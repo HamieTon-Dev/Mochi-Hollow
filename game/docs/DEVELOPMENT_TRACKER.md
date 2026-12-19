@@ -233,9 +233,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 
 ## 13. Music and clock, 2026-12-18
 - **Music** (`src/data/music.ts` rules, `src/core/music.ts` player, `tools/make_music.py` converter): six owner-supplied songs, cover art and tags removed, equal loudness, Opus 64 kbps, 9.8 MB in total (was 31 MB). Originals are not in the repository.
-  - Day (6:00-20:00), anywhere, menu and splash: `mochi_morning`, `link_cable`, `new_game_plus`. Night: `mochi_night_1`, `mochi_night_2`. `link_cable` and `new_game_plus` were put in the day group from their tempo and cover art, not by ear: owner to confirm.
+  - Day (6:00-20:00), anywhere, menu and splash: `mochi_morning`, `link_cable`. Night: `mochi_night_1`, `mochi_night_2`. `link_cable` was put in the day group from its tempo and cover art, not by ear: owner to confirm.
   - `sprout_meadow` plays only there: first on arrival, then in turn with the songs for the time of day.
-  - **Missing: the Starlight Grotto song.** The owner mentioned one, but it was not among the files ("Mochi Morning Loop" and "Mochi Morning Loop 2" were identical). Add the file to `SONGS` in the converter and one line with `biome: 'starlight_grotto'` in `MUSIC`.
+  - `new_game_plus` plays only in Starlight Grotto, never on the splash or main menu (owner, 2026-12-19). `biome: 'starlight_grotto'` in `MUSIC`.
   - Songs are streamed, not unpacked into memory. 2.5 s crossfades; pauses in the background; own Music switch in both settings screens. Browsers hold sound back until the first tap.
 - **Clock** at the top centre: local time in the player's 12 or 24 hour style; face yellow by day, blue at night.
 - Night sparkles (fireflies) removed at the owner's request. All five biomes checked at night.
@@ -249,7 +249,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Checked at 360x640, 375x812, 768x1024 and 1280x720. Not yet on a real phone.
 - Tests: 104/104.
 
-## 15. Food cart update, 2026-12-19 (Sprout Meadow only; other biomes wait for the owner's look at this art)
+## 15. Food cart update, 2026-12-19 (Sprout Meadow; the other biomes are in section 16)
 - **Ingredients** (`GATHER`, `src/data/kitchen.ts`): berry, petal, wheat, honey, sugar, gathered by Mochi at the Berry Patch, Flower Bed, Wheat Field, Honey Hive and Sugar Patch, also while away. 1 per 15 s of work for a Common at level 1; station level and rarity add speed.
 - **New stations:** Wheat Field, Sugar Patch, Bubble Laundry, Toy Workshop, Kite Stand, each with its own work motion. Wheat and sugar have two looks, the other three one.
 - **Food cart** (`src/game/kitchen.ts`, `src/ui/cookWindow.ts`): opens at biome level 3. Choose a cook, drag (or tap) ingredients into the pot, stir in circles, take the dish out in the gold. Timing adds up to 50%; nothing can fail. The dish is owed from the moment ingredients are taken, so closing the game never loses it. 14 recipes, Berry Jam 500 to Rainbow Birthday Cake 500K.
@@ -263,3 +263,29 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Pacing (12 days, 2 seeds, 3 dishes a visit, no ads): level 20 active 2.0-2.7 d against 2.0-3.0 d without the update, casual 6.1-7.8 d against 5.2-5.8 d, offline 8.3-8.5 d against 8.2-9.3 d. Two seeds is a rough check only, so the differences are within the noise.
 - Browser-checked at 375x740, 450x800 and 768x1024 with no text overlaps; a full dish cooked with normal and with reduced motion. Not yet on a phone.
 - PixelLab: 69 generations, 3,116 left. Cart animation (no new PixelLab spend): the painted smoke was removed from the cart pictures; moving smoke and random oven glows run on the map and in the cooking window. Pot (glow, flames, lid), spoon and batter (follow the finger), oven (glow, embers, gold) and the happy Mochi (hops, hearts, stars) are drawn by code; `make_kitchen_art.py` cuts `pot`, `lid` and `cart_bare` from the cart. All of it is off or still with reduced motion. Tests: 117/117. Package assets 32.7 MB.
+
+## 16. Cooking in every biome, 2026-12-19 (owner: "finish all so that I'll have a full testing app")
+- Petal Creek, Honey Orchard, Tide Lagoon and Starlight Grotto each have five ingredients, 14 recipes, two crop patches, three new money stations and their own cart and window scenery. Each biome's first recipe sells for more than the last one of the biome before (test).
+- New plots `p_crop1`, `p_crop2`, `p_extra1..3`; old saves get them on load (`addPlots`).
+- All crop patches have a third, grand look from level 20 and sway in the wind. Patches whose PixelLab loop changed colour or shape use a 1-2 px sway of the still picture instead.
+- Scenery is cleared from behind map names.
+- Only the current biome's station pictures stay loaded.
+- Pacing with cooking (45 days, 3 seeds, small sample): Petal / Honey / Tide open on day 2.5 / 13.0 / 29.0 active and 5.0 / 18.4 / 41.8 casual; without cooking 4.8 / 12.5 / 31.0 and 5.8 / 16.7 / 35.5.
+
+## 17. Mochi Egg Merchant, 2026-12-19 (owner's idea)
+- A cart in every biome, open from the start, nothing to build. Eggs are bought there; the hatchery only hatches. Rules `src/game/eggShop.ts`, numbers `src/data/eggShop.ts`, panel `src/ui/eggShopPanel.ts`.
+- Ten eggs. Buying one puts it in the bag and starts that spot's countdown. Unsold eggs are swapped every 4 hours. What is on sale follows from the save, so reopening the game cannot reroll it.
+- **All numbers PROVISIONAL, waiting for the owner:**
+
+| Egg | Holds | Chance per spot | Price | New egg after |
+|---|---|---|---|---|
+| Mochi egg | anyone, same odds as before | the rest | 1x (the approved egg price) | 5 min |
+| Rare egg | Rare or better | 4% | 1.5x | 30 min |
+| Legendary egg | Legendary or better, from hatchery level 3 | 0.4% | 2.5x | 2 h |
+
+- The approved price formula and biome steps are unchanged. Bought eggs waiting in the bag count towards the next price, so stocking up is not cheaper. Rare and Legendary eggs neither use nor reset the guarantees.
+- Simulated 14 days, 3 seeds, mix after one week, with against without the special eggs: Rare or better 43% against 41% (active), 42% against 33% (casual). Petal Creek opens about day 2.6 against 3.2 (active) and 4.3 against 6.6 (casual). Small sample.
+- Save v12 (new `shop`). Tests: 128/128.
+
+## 18. Home screen icon, 2026-12-19
+- The painted waving Mochi of the Play Store icon, as two Android layers plus the older square and round pictures. `py tools/store_art/phone_icon.py DIR` rebuilds it. The opening splash of the phone uses the same Mochi. Not yet seen on a phone; no Android build tools on this computer, GitHub builds the app.

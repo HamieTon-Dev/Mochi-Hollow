@@ -50,3 +50,8 @@ python tools/install_species.py tools/roster/tide_lagoon.json ../work/raw/roster
 Replace `tide_lagoon` with the completed biome. Only after the installer passes and reports installation success, enable that biome in `src/data/species.ts`. Run `npm test`, `npm run typecheck`, and `npm run build`; manually hatch and verify the newly installed species and existing-save conversion in the browser. Produce a review GIF with `python tools/species_gif.py <biome> <output.gif>`. Commit each complete milestone to the current development branch; do not merge into main until approved.
 
 Pause on any balance, authentication, rate-limit, unexpected server error, or quality problem needing an additional paid attempt. No later development phases or economy changes are part of this generation queue.
+
+## Food cart art log (owner approved about 800 generations for all five biomes)
+- Sprout Meadow: 69. Other biomes: 50 icons, 24 stations, 4 cart edits, sugar and wheat grand looks, 30 patch loops: about 323.
+- Egg merchant cart: one edit of the food cart, 9 (outside the food cart plan; told to the owner).
+- Balance afterwards: see `get_balance`; 2,793 were left just before the merchant cart. Keep at least 2,000.

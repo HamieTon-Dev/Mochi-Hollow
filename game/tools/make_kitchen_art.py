@@ -37,7 +37,8 @@ for name, m in (('pot', pot), ('lid', lid)):
     p = cart.copy(); p[~m] = 0; Image.fromarray(p[132:164, 200:244]).save(out / 'kitchen' / f'{name}.png', optimize=True)
 bare = cart.copy(); bare[lid | pot] = 0; bare[pot & (yy >= 154)] = (0x4b, 0x35, 0x3c, 255)   # the stove under the pot
 Image.fromarray(bare).save(out / 'kitchen' / 'cart_bare.png', optimize=True)
-for a, b in {'p0': 'wheat_basic', 'p1': 'wheat_improved', 'p2': 'sugar_basic', 'p3': 'sugar_improved', 'q0': 'laundry', 'q1': 'toys', 'q2': 'kites'}.items():
+# wheat and sugar patches are made by make_biome_kitchen_art.py
+for a, b in {'q0': 'laundry', 'q1': 'toys', 'q2': 'kites'}.items():
     Image.open(src / f'{a}.png').convert('RGBA').save(out / 'sprout_meadow' / 'stations' / f'{b}.png', optimize=True)
 SR = 22050
 def save(name, x):
