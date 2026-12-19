@@ -23,7 +23,7 @@ import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
-import { LAND_CLOUD_DEPTH, LandClouds } from '../world/landClouds.ts';
+import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
 import { CartView, EggCartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
 import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
@@ -38,6 +38,9 @@ export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' }
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
+
+/** Height of a cart picture with room for its smoke. */
+const CART_TOP = 250 + 45;
 
 export class WorldScene extends Phaser.Scene {
   size!: WorldSize;
@@ -76,6 +79,11 @@ export class WorldScene extends Phaser.Scene {
   private merchant!: EggCartView;
   private sky!: SkyView;
   private sceneLamps: Lamp[] = [];
+  /** Clouds over locked land end above the carts that stand just below it, so the whole cart and its smoke can be seen. */
+  private cloudRect(r: Rect): Rect {
+    const carts = [CART.at[this.biome.id], EGG_SHOP.at[this.biome.id]].filter(Boolean).map(p => this.toWorld(p.u, p.v)).filter(p => p.y > r.y1 && p.x > r.x0 && p.x < r.x1);
+    return { ...r, y1: Math.min(r.y1, ...carts.map(p => p.y - CART_TOP - CLOUD_REACH)) };
+  }
   private landClouds: LandClouds[] = [];
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
   private lockedLand = new Set<string>();
@@ -196,13 +204,13 @@ export class WorldScene extends Phaser.Scene {
       const r = this.regionRect(t.region), id = `${this.biome.id}:${t.id}`;
       if (!this.lockedLand.has(id)) {
         if (!wasLocked.has(id)) continue;
-        const clouds = new LandClouds(this, r, this.size, [], this.reduce);
+        const clouds = new LandClouds(this, this.cloudRect(r), this.size, [], this.reduce);
         this.landClouds.push(clouds); uncovered = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
         this.time.delayedCall(500, () => clouds.part());
         continue;
       }
       this.nav.blockRect(r.x0, r.y0, r.x1, r.y1);
-      this.landClouds.push(new LandClouds(this, r, this.size, lockedRects.filter(x => x.id !== t.id), this.reduce));
+      this.landClouds.push(new LandClouds(this, this.cloudRect(r), this.size, lockedRects.filter(x => x.id !== t.id), this.reduce));
       const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
       const sign = this.add.container(cx, cy).setDepth(LAND_CLOUD_DEPTH + 100);
       const board = this.add.graphics();
@@ -516,6 +524,7 @@ export class WorldScene extends Phaser.Scene {
   focusOn(x: number, y: number, zoom = 1.15): void {
     const cam = this.cameras.main;
     cam.stopFollow();
+    if (this.scale.height < 1000 && this.scale.width > this.scale.height * 1.3) { x += cam.width * 0.22 / zoom; y += 60; }   // held sideways, the sheet covers the right half
     cam.pan(x, y, 450, 'Sine.easeInOut');
     cam.zoomTo(Phaser.Math.Clamp(zoom, this.minZoom(), MAX_ZOOM), 450, 'Sine.easeInOut');
   }

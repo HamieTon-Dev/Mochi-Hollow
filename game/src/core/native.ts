@@ -2,6 +2,7 @@
 import type Phaser from 'phaser';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
+import { applyTurn } from './turn.ts';
 import { game as mochi } from '../game/service.ts';
 
 /** A scene that can use the Android Back button: true = handled (it closed something). */
@@ -13,6 +14,7 @@ export function goBack(game: Phaser.Game): boolean {
 }
 export function setupNative(game: Phaser.Game): void {
   if (!Capacitor.isNativePlatform()) return;
+  applyTurn();
   void App.addListener('backButton', () => { if (!goBack(game)) { mochi.save(); void App.minimizeApp(); } });
   void App.addListener('pause', () => mochi.save());
 }

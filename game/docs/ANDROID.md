@@ -27,7 +27,7 @@ The list is `src/data/shipped.ts` plus the path rules in `tools/stage.ts`. `test
 Development tools, debug hooks and the test ad are not available in release builds.
 
 ## Phone behaviour
-- Portrait only. Screen edges (camera, gesture bar) are kept clear: `src/core/device.ts`.
+- Upright, sideways or turning with the phone: the Screen setting (`ScreenTurnPlugin.java`). From Android 16, large screens ignore a fixed direction unless the app is marked as a game (it is, in the manifest). Screen edges (camera, gesture bar) are kept clear: `src/core/device.ts`.
 - Back closes the open window, then the open panel, then sends the app to the background: `src/core/native.ts`.
 - The game saves when it leaves the screen. Back after 5 minutes or more: the welcome-back report appears.
 - Settings has a battery saver (30 frames per second).
@@ -51,3 +51,23 @@ Frame rate at 25/50/100/200 Mochi, memory, start time, pinch zoom, sound after s
 - Signing key: create and keep it outside the repository (`*.jks`, `*.keystore` and `keystore.properties` are ignored).
 - Privacy policy: https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/ (source: the public repository `HamieTon-Dev/Mochi-Hollow-Privacy-Policy`, branch `gh-pages`; keep it public. The older copy on this repository's own `gh-pages` branch can go once Play Console uses the new link). It says the game collects nothing and has no ads or purchases: update it BEFORE releasing ads, purchases, analytics or online features.
 - A real ad provider (Phase 8), store listing.
+
+## Turning on real purchases (owner, in Play Console)
+Until these steps are done the shop says that nothing is for sale.
+1. Set up a payments profile (Play Console asks for it under Monetize).
+2. Upload a build that contains the shop to a test track. Test build 4 does not.
+3. Under Monetize with Play > Products > One-time products, create each product with **exactly** this id. An id can never be changed or used again.
+
+| Product id | Name | Suggested price | Contents |
+|---|---|---:|---|
+| `starter_pack` | Starter Pack | $2.99 | 300 Crystals, Blossom Basket; once |
+| `crystals_100` | 100 Crystals | $0.99 | |
+| `crystals_550` | 550 Crystals | $4.99 | |
+| `crystals_1200` | 1,200 Crystals | $9.99 | |
+| `crystals_2600` | 2,600 Crystals | $19.99 | |
+| `supporter_pack` | Supporter Pack | $4.99 | Golden Dome, Crystal Dome, thank-you line; once, looks only |
+
+   Leave "multi-quantity" off. `remove_ads` waits until the game has real ads.
+4. Add your own account under Settings > License testing, then install from the test track. Testers pay nothing.
+5. Try: buy a pack, buy it again, cancel, the slow test card, close the game during payment, reinstall and Restore purchases.
+6. Before selling: update the privacy policy (it says there are no purchases), the Data safety form and the content rating answers.

@@ -16,7 +16,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 | 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v0.1.0-test.4`. **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 12. Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
+Saves are version 13 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
@@ -66,6 +66,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 **UI:** text must never touch or overlap any UI element, on any screen. Numbers: plain to 999, K/M/B/T to 999T, then scientific. Use the helpers in `src/ui/fit.ts` and `src/ui/format.ts`.
 
 **Standing rules**
+- The shop code exists (tracker section 20) but sells nothing until the owner creates the products in Play Console. Product contents and prices are provisional. Product ids are permanent.
 - No real-money purchases, publishing, deploying or paid services without the owner's clear yes. Never spend Crystals automatically.
 - Ask before large PixelLab spending and before finalizing prices, odds or unlock levels (simulate first).
 - Never change existing ids, egg indices or species order, and never edit a shipped migration.
@@ -91,7 +92,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 129/129 tests, build reports "staged 1102 assets, 34.7 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 136/136 tests, build reports "staged 1105 assets, 35.0 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

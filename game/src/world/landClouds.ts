@@ -11,6 +11,8 @@ const BACKING = 0x453d5c, SCALE = 1.4, PART_MS = 1600;
 const BODY_W = 230 * SCALE, BODY_H = 150 * SCALE;   // half the painted part of one cloud
 const OVER = 35, OVER_EDGE = 170;                   // how far clouds reach past the land; further where nothing open is hidden
 export const LAND_CLOUD_DEPTH = 1e6;
+/** Lowest point of the clouds below open-side land edges, drifting included. */
+export const CLOUD_REACH = OVER + 10;
 
 type Puff = { img: Phaser.GameObjects.Image; x: number; y: number; phase: number; dx: number; dy: number };
 

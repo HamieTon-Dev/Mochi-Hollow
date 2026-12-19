@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import type { Goal, Result } from '../game/economy.ts';
 import {
-  awards, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, giftReady, giftReward, giftStep, goalProgress, goalReady,
+  awards, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
   goalReward, pediaFor, pediaStats, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
 } from '../game/goals.ts';
 import { DECOR, GIFTS } from '../data/goals.ts';
@@ -15,7 +15,8 @@ import { applyFrameRate } from '../core/native.ts';
 import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
-import { soundSliders } from './slider.ts';
+import { sizeSliders, soundSliders } from './slider.ts';
+import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import type { KitchenSel } from './kitchenPanels.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
@@ -34,7 +35,7 @@ export interface Kit {
   open(sel: PanelSel | { kind: 'menu' }): void;
   /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' }): void;
   /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
-  redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void;
+  redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
   /** pets: front picture plus idle, ready to play. */
   need(what: 'portraits' | 'pets' | 'props', keys: readonly string[]): boolean;
@@ -176,12 +177,12 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   }
   if (sel.kind === 'decorSpot') {
     const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome).find(x => x.id === sel.slot)!;
-    if (!k.need('props', DECOR.map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
-    const afford = (id: string) => d.owned.includes(id) || s.ledger.wallet.coins >= decorCost(game.biome, id);
-    cards(k, rows, [...DECOR], 5, 148, (x, cx, y, w) => {
+    if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
+    const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= decorCost(game.biome, id);
+    cards(k, rows, [...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
       k.put(k.scene.add.image(cx, y + 52, x.prop).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
-      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : d.owned.includes(x.id) ? 'Owned' : withCoin(decorCost(game.biome, x.id)), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
+      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(decorCost(game.biome, x.id)), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
     k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor' }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
@@ -191,6 +192,8 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
+  rows.push({ h: 178, draw: y => k.put(k.scene.add.container(0, 0, sizeSliders(k.scene, 0, y + 42, k.width - 90, () => k.refit()))) });
+  if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';

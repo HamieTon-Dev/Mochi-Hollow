@@ -1,8 +1,10 @@
 // Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
 // Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import { PRODUCTS } from '../data/products.ts';
+import { owns } from './purchases.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
-import { AWARDS, DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
+import { AWARDS, DECOR, PACK_DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { SPECIES } from '../data/species.ts';
@@ -204,8 +206,11 @@ export function decorSlots(biome: string): DecorSlot[] {
   slotCache.set(biome, out);
   return out;
 }
-export const decorDef = (id: string) => DECOR.find(x => x.id === id);
-export const decorCost = (biome: string, id: string) => Math.round((decorDef(id)?.cost ?? 0) * biomeScale(biome));
+export const decorDef = (id: string) => DECOR.find(x => x.id === id) ?? PACK_DECOR.find(x => x.id === id);
+export const decorCost = (biome: string, id: string) => Math.round((DECOR.find(x => x.id === id)?.cost ?? 0) * biomeScale(biome));
+const isPack = (id: string) => PACK_DECOR.some(x => x.id === id);
+/** Decorations from bought packs, usable in every biome. */
+export const packDecor = (s: GameState) => PACK_DECOR.filter(x => PRODUCTS.some(p => p.decor.includes(x.id) && owns(s, p.id)));
 const book = (s: GameState, biome: string) => s.goals.decor[biome] ??= { owned: [], placed: {} };
 export const decorIn = (s: GameState, biome: string) => s.goals.decor[biome] ?? { owned: [], placed: {} };
 /** Put a decoration in a spot, buying it first if this biome does not own it. null clears the spot. */
@@ -215,6 +220,7 @@ export function placeDecor(s: GameState, biome: string, slot: string, id: string
   if (id === null) { delete book(s, biome).placed[slot]; return OK; }
   if (!decorDef(id)) return fail('Unknown decoration');
   const d = book(s, biome);
+  if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail('Comes with a shop pack'); d.placed[slot] = id; return OK; }
   if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', decorCost(biome, id))) return fail('Not enough coins'); d.owned.push(id); }
   d.placed[slot] = id;
   return OK;

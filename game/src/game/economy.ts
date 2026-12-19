@@ -1,6 +1,7 @@
 // Mochi Hollow idle economy: pure, deterministic, engine-free.
 // The game, offline catch-up, tests and the simulator all run these exact rules.
 // Rewards never depend on animations. All times are seconds.
+import { newStore, type StoreState } from './purchases.ts';
 import { RARITIES, TIER_COUNT } from '../data/rarity.ts';
 import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
 import { biomeBuildSec, biomeHatchSec, biomeScale } from '../data/biome_scale.ts';
@@ -11,7 +12,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -67,7 +68,7 @@ export type GoalState = {
 export const newGoals = (): GoalState => ({ gift: { day: -1, count: 0 }, daily: { period: -1, list: [] }, weekly: { period: -1, list: [] },
   awards: [], tutorial: { step: 0, seen: [] }, decor: {} });
 export type GameState = {
-  version: number; createdAt: number; clock: ClockState; ledger: LedgerState; rng: number; nextId: number;
+  version: number; createdAt: number; clock: ClockState; ledger: LedgerState; store: StoreState; rng: number; nextId: number;
   biomes: Record<string, BiomeState>; mochi: Record<string, Mochi>; eggs: EggItem[];
   pedia: Record<string, { first: number; count: number }>;
   drops: { day: number; count: number };
@@ -308,7 +309,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   for (const d of BIOMES) biomes[d.id] = freshBiome(d);
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
-  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), rng: seed >>> 0,
+  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
     nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {} };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
+import { earnedCrystals } from '../game/ledger.ts';
 import { buySpin, freeSpins, prizes, spin, spinsLeft, type Prize } from '../game/machine.ts';
 import { secondsToNextDay } from '../game/goals.ts';
 import { biomeDef } from '../data/biomes.ts';
@@ -141,7 +142,7 @@ export class MachineWindow {
     let from: number | null = null, moved = 0;
     const move = (q: Phaser.Input.Pointer) => {
       if (from === null || this.busy) return;
-      moved = Math.max(moved, Math.abs(q.y - from)); this.drawLever(Phaser.Math.Clamp((q.y - from) / (SWING * 1.7), 0, 1));
+      const d = (q.y - from) / (this.p.getWorldTransformMatrix().scaleY || 1); moved = Math.max(moved, Math.abs(d)); this.drawLever(Phaser.Math.Clamp(d / (SWING * 1.7), 0, 1));
     };
     const up = () => {
       if (from === null) return;
@@ -232,12 +233,12 @@ export class MachineWindow {
     game.commit(); this.host.chime('mh_sfx_discover'); this.say('One more spin is ready. Pull the lever!');
   }
   private refresh(): void {
-    const s = game.state, left = spinsLeft(s), free = freeSpins(s), n = MACHINE.spinCrystals, rich = s.ledger.wallet.crystals >= n;
+    const s = game.state, left = spinsLeft(s), free = freeSpins(s), n = MACHINE.spinCrystals, mine = earnedCrystals(s.ledger), rich = mine >= n;
     setFitted(this.status, this.said || (free ? 'Your free spin is ready!' : left ? `${left} spin${left > 1 ? 's' : ''} ready` : 'Come back tomorrow for a free spin'), { w: 600, h: 44 });
     this.main.setLabel(this.won ? 'Spin again' : free ? 'Free spin' : 'Pull the lever'); this.main.setEnabled(left > 0 && !this.busy);
     this.buy.setLabel(this.won ? 'Go to hatchery' : this.confirming ? `Yes, spend ${n} ◆` : `Buy a spin · ${n} ◆`); this.buy.setEnabled(!this.busy && (!!this.won || rich));
     setFitted(this.note, free ? 'One free spin every day' : `Next free spin in ${duration(secondsToNextDay(s))}`, { w: 600, h: 28 });
-    setFitted(this.wallet, `You have ${fmt(s.ledger.wallet.crystals)} ◆`, { w: 600, h: 28 });
+    setFitted(this.wallet, s.ledger.bought ? `You earned ${fmt(mine)} ◆ to spin with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
   }
   private drawBulbs(n: number): void {
     const g = this.bulbs.clear();

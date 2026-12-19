@@ -14,7 +14,10 @@ import { idleKey, petFitScale, petOriginY, petReady, portraitKey, preparePixelAr
 
 // The food cart window. game/kitchen.ts takes the ingredients and hands out the dish; this only plays the cooking.
 export const KITCHEN_WINDOW_H = 1130;
+/** Phone held sideways: the cart stands left, the cooking right. */
+export const KITCHEN_WIDE = { w: 1200, h: 690 };
 export interface CookHost {
+  wide: boolean;
   txt(x: number, y: number, s: string, size?: number, color?: string, font?: string): Phaser.GameObjects.Text;
   tap(): void; chime(key: string): void; close(): void; toast(m: string): void; reduce: boolean; audit(where: string): void;
 }
@@ -53,13 +56,17 @@ export class CookWindow {
   private stirred = 0.5;
   private off: (() => void)[] = [];
   private cooking = false;
+  /** Where the cart picture and the controls stand in the window, and the pot as the controls see it. */
+  private spot = { stage: { x: 0, y: 0 }, area: { x: 0, y: 0 }, pot: POT };
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: CookHost) {
     this.scene = scene; this.p = panel; this.host = host;
-    panel.add(fitText(host.txt(0, -527, 'Mochi Food Cart', 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 420, h: 56 }));
-    panel.add(makeButton(scene, 252, -527, 60, 54, '✕', () => { host.tap(); host.close(); }, false, 26));
+    if (host.wide) { const stage = { x: -292, y: 205 }, area = { x: 292, y: -270 }; this.spot = { stage, area, pot: { x: POT.x + stage.x - area.x, y: POT.y + stage.y - area.y } }; }
+    const tx = host.wide ? 270 : 0, ty = host.wide ? -300 : -527;
+    panel.add(fitText(host.txt(tx, ty, 'Mochi Food Cart', 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 420, h: 56 }));
+    panel.add(makeButton(scene, host.wide ? 552 : 252, ty, 60, 54, '✕', () => { host.tap(); host.close(); }, false, 26));
     this.drawStage();
-    this.area = scene.add.container(0, 0); panel.add(this.area);
+    this.stage.setPosition(this.spot.stage.x, this.spot.stage.y); this.area = scene.add.container(this.spot.area.x, this.spot.area.y); panel.add(this.area);
     const list = cooksFor(game.state, this.biome), last = game.state.kitchen.lastCook;
     this.setCook(list.find(m => m.uid === last) ?? list[0]);
     const open = recipesOf(this.biome).filter(r => recipeOpen(game.state, r)).length;
@@ -75,7 +82,7 @@ export class CookWindow {
   }
   private get alive(): boolean { return this.p.active; }
   private clean(): void { this.off.forEach(f => f()); this.off = []; this.tick = undefined; }
-  private clear(): Phaser.GameObjects.Container { this.clean(); this.area.removeAll(true); return this.area; }
+  private clear(): Phaser.GameObjects.Container { this.clean(); this.area.removeAll(true); this.area.setPosition(this.spot.area.x, this.spot.area.y); return this.area; }
   private text(x: number, y: number, s: string, size: number, color: string, w: number, h = size + 10, font: string = FONT.body, left = false): Phaser.GameObjects.Text {
     const t = fitText(this.host.txt(x, y, s, size, color, font).setOrigin(left ? 0 : 0.5, 0.5).setAlign(left ? 'left' : 'center'), { w, h, wrap: h > size * 1.9 });
     this.area.add(t); return t;
@@ -259,9 +266,9 @@ export class CookWindow {
   }
   /** 1. Everything goes in the pot: drag it, or just tap it. */
   private add(r: Recipe): void {
-    const a = this.clear(), s = this.scene, ids = Object.entries(r.needs), gap = Math.min(160, 560 / ids.length); let left = ids.length;
+    const a = this.clear(), s = this.scene, ids = Object.entries(r.needs), gap = Math.min(160, 560 / ids.length); let left = ids.length; const pot = this.spot.pot, zoom = () => a.getWorldTransformMatrix().scaleX || 1;
     this.heading(r.name, 'Drag everything into the pot'); this.walk(BY_POT); this.heat.potTo = 0.35; this.heat.ovenTo = 0;
-    const ring = s.add.graphics(); ring.lineStyle(6, C.honey, 1).strokeCircle(POT.x, POT.y, 50); a.add(ring);
+    const ring = s.add.graphics(); ring.lineStyle(6, C.honey, 1).strokeCircle(pot.x, pot.y, 50); a.add(ring);
     if (!this.host.reduce) s.tweens.add({ targets: ring, alpha: 0.25, duration: 520, yoyo: true, repeat: -1 });
     ids.forEach(([id, n], i) => {
       const x = (i - (ids.length - 1) / 2) * gap, y = 300, g = s.add.graphics();
@@ -272,12 +279,12 @@ export class CookWindow {
         im.disableInteractive(); from = null; left--;
         const done = () => { im.destroy(); this.host.chime('mh_k_plop'); this.hop(); this.heat.flash = 1; this.heat.potTo = 1 - 0.65 * left / ids.length; for (let j = 0; j < 4; j++) this.puff(POT.x, POT.y - 20, [0xfff0c0, 0xffc9a0][j % 2], 0.95); if (!left) { ring.destroy(); this.wait(350, () => this.stir(r)); } };
         if (this.host.reduce) { done(); return; }
-        s.tweens.add({ targets: im, x: POT.x, duration: 340 });
-        s.tweens.chain({ targets: im, tweens: [{ y: POT.y - 110, duration: 180, ease: 'Quad.Out' }, { y: POT.y, scale: 0.35, duration: 160, ease: 'Quad.In', onComplete: () => { if (this.alive) done(); } }] });
+        s.tweens.add({ targets: im, x: pot.x, duration: 340 });
+        s.tweens.chain({ targets: im, tweens: [{ y: pot.y - 110, duration: 180, ease: 'Quad.Out' }, { y: pot.y, scale: 0.35, duration: 160, ease: 'Quad.In', onComplete: () => { if (this.alive) done(); } }] });
       };
-      im.on('pointerdown', (q: Phaser.Input.Pointer) => { from = { x: q.x - im.x, y: q.y - im.y }; moved = 0; a.bringToTop(im); });
-      this.follow(q => { if (!from) return; im.setPosition(q.x - from.x, q.y - from.y); moved = Math.max(moved, Math.hypot(im.x - x, im.y - y)); },
-        () => { if (!from) return; if (moved < 12 || Phaser.Math.Distance.Between(im.x, im.y, POT.x, POT.y) < 130) drop(); else { from = null; s.tweens.add({ targets: im, x, y, duration: 200, ease: 'Back.Out' }); } });
+      im.on('pointerdown', (q: Phaser.Input.Pointer) => { const z = zoom(); from = { x: q.x / z - im.x, y: q.y / z - im.y }; moved = 0; a.bringToTop(im); });
+      this.follow(q => { if (!from) return; const z = zoom(); im.setPosition(q.x / z - from.x, q.y / z - from.y); moved = Math.max(moved, Math.hypot(im.x - x, im.y - y)); },
+        () => { if (!from) return; if (moved < 12 || Phaser.Math.Distance.Between(im.x, im.y, pot.x, pot.y) < 130) drop(); else { from = null; s.tweens.add({ targets: im, x, y, duration: 200, ease: 'Back.Out' }); } });
     });
     this.audit('kitchen add');
   }
@@ -308,7 +315,7 @@ export class CookWindow {
       if (turn >= TURNS) { done = true; this.still(); this.stirred = stirScore((s.time.now - t0) / 1000); this.wait(350, () => this.bake(r)); }
     };
     show();
-    const where = (q: Phaser.Input.Pointer) => { const m = this.p.getWorldTransformMatrix(); return Math.atan2(q.y - m.ty - pot.y, q.x - m.tx - pot.x); };
+    const where = (q: Phaser.Input.Pointer) => { const m = a.getWorldTransformMatrix(), z = m.scaleX || 1; return Math.atan2((q.y - m.ty) / z - pot.y, (q.x - m.tx) / z - pot.x); };
     hit.on('pointerdown', (q: Phaser.Input.Pointer) => { angle = at = where(q); spun = 0; show(); });   // the spoon jumps to the finger
     this.follow(q => { if (angle === null) { if (!q.isDown) return; angle = at = where(q); spun = 0; } const n = where(q), d = Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(n - angle), -0.9, 0.9); angle = at = n; spun += Math.abs(d); gain(d); },
       () => {
@@ -365,10 +372,11 @@ export class CookWindow {
   }
   private result(r: Recipe, price: number, skill: number): void {
     const a = this.clear(), s = this.scene, stars = skill >= 0.9 ? 3 : skill >= 0.55 ? 2 : 1, extra = Math.round(skill * CART.skillBonus * 100), layer = this.area;
-    this.p.bringToTop(layer);
+    this.p.bringToTop(layer); if (this.host.wide) layer.setPosition(0, -5);
+    const w = this.host.wide ? KITCHEN_WIDE.w : 600, h = this.host.wide ? KITCHEN_WIDE.h : KITCHEN_WINDOW_H, top = -h / 2 - layer.y;
     const g = s.add.graphics(), rays = s.add.graphics({ x: 62, y: -105 });
-    g.fillStyle(C.plumDeep, 0.55).fillRoundedRect(-300, -KITCHEN_WINDOW_H / 2, 600, KITCHEN_WINDOW_H, 40).fillStyle(0xfffbef, 1).fillRoundedRect(-250, -330, 500, 670, 40).lineStyle(6, C.honey, 1).strokeRoundedRect(-250, -330, 500, 670, 40);
-    g.setInteractive(new Phaser.Geom.Rectangle(-300, -KITCHEN_WINDOW_H / 2, 600, KITCHEN_WINDOW_H), Phaser.Geom.Rectangle.Contains);
+    g.fillStyle(C.plumDeep, 0.55).fillRoundedRect(-w / 2, top, w, h, 40).fillStyle(0xfffbef, 1).fillRoundedRect(-250, -330, 500, 670, 40).lineStyle(6, C.honey, 1).strokeRoundedRect(-250, -330, 500, 670, 40);
+    g.setInteractive(new Phaser.Geom.Rectangle(-w / 2, top, w, h), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -250, -330, 500, 670, 8);
     rays.fillStyle(C.honey, 0.28); for (let i = 0; i < 12; i++) rays.slice(0, 0, 138, i * Math.PI / 6, i * Math.PI / 6 + 0.26).fillPath();
     a.add([g, rays]);

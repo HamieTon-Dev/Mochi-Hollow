@@ -1,7 +1,7 @@
 // Lucky Mochi Machine rules: every spin wins an egg that holds a known Mochi. The window only shows what these decide.
 import { MACHINE } from '../data/machine.ts';
 import { indicesFor, speciesFor, type SpeciesDef } from '../data/roster.ts';
-import { debit } from './ledger.ts';
+import { debit, debitEarned } from './ledger.ts';
 import { dayOf } from './goals.ts';
 import { eggNumberFor, newId, ownedSpecies, rand, type EggItem, type GameState, type Result } from './economy.ts';
 
@@ -25,7 +25,7 @@ export const spinsLeft = (s: GameState) => machineStage(s) === 'ready' ? freeSpi
 /** Buying adds one spin to the machine. It waits there, saved, until the lever is pulled. */
 export function buySpin(s: GameState): Result {
   if (machineStage(s) !== 'ready') return fail('Not built yet');
-  if (!debit(s.ledger, 'crystals', MACHINE.spinCrystals)) return fail('Not enough Crystals');
+  if (!debitEarned(s.ledger, MACHINE.spinCrystals)) return fail('Not enough earned Crystals');
   s.machine.bought++;
   return { ok: true };
 }

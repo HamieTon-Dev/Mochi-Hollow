@@ -1,3 +1,5 @@
+import { Shopkeeper, type PurchaseProvider } from '../core/purchases.ts';
+import { grantPurchase } from './purchases.ts';
 import Phaser from 'phaser';
 import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
 import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
@@ -49,6 +51,18 @@ class GameService extends Phaser.Events.EventEmitter {
       this.commit();
       return true;
     });
+  }
+
+  /** The app store on this device; null where nothing can be bought. */
+  shop: Shopkeeper | null = null;
+  openShop(store: PurchaseProvider | null): void {
+    this.shop = store && new Shopkeeper(store, b => {
+      const r = grantPurchase(this.state, b.id, b.token, b.quantity);
+      if (r === 'unknown') return r;
+      this.commit();
+      return readSave(browserStorage, wallSeconds()).state.store.done.includes(b.token) ? r : 'unsaved';   // only what is really on the phone counts
+    }, id => this.emit('purchased', id));
+    void this.shop?.open().then(() => this.emit('shop'));
   }
 
   private known = new Set<string>();

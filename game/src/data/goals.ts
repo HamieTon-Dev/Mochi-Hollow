@@ -90,4 +90,10 @@ export const DECOR = [
   { id: 'cat_fountain', name: 'Cat Fountain', prop: 'mh_b2_prop_cat_fountain', cost: 100000, scale: 0.7 },
   { id: 'gazebo', name: 'Petal Gazebo', prop: 'mh_prop_petal_gazebo', cost: 500000, scale: 0.9 },
 ] as const;
+/** Decorations that come with shop packs (data/products.ts): free to place in every biome. */
+export const PACK_DECOR = [
+  { id: 'blossom_basket', name: 'Blossom Basket', prop: 'mh_b2_prop_three_egg_basket_empty', scale: 0.55 },
+  { id: 'golden_dome', name: 'Golden Dome', prop: 'mh_b2_prop_golden_incubator_empty', scale: 0.65 },
+  { id: 'crystal_dome', name: 'Crystal Dome', prop: 'mh_b2_prop_crystal_incubator_empty', scale: 0.65 },
+] as const;
 export const DECOR_PER_LAND = 2;

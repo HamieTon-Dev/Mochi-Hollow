@@ -96,20 +96,20 @@ export class Meadow {
 
   /** Place every layer for the current screen. `o` is the design frame's corner. */
   layout(): void {
-    const { width: w, height: h } = this.s.scale; const ox = Math.round((w - DESIGN_W) / 2); const oy = Math.round((h - 1280) / 2);
-    const hz = oy + HORIZON; const wide = Math.max(1, w / DESIGN_W); const trim = Math.min(wide, 1.35);
-    this.stage.setPosition(ox, oy);
+    const { width: w, height: h } = this.s.scale; const ox = Math.round((w - DESIGN_W) / 2); const oy = Math.max(0, Math.round((h - 1280) / 2)), z = Math.min(1, h / 1280);
+    const hz = oy + HORIZON * z; const wide = Math.max(1, w / DESIGN_W); const trim = Math.min(wide, 1.35);
+    this.stage.setPosition(Math.round((w - DESIGN_W * z) / 2), oy).setScale(z);
     this.sky.setDisplaySize(w, hz + 60);
     this.hills.setScale(K * wide).setPosition(w / 2, hz + 44);
     this.lawn.setPosition(w / 2, hz).setDisplaySize(w + 4, Math.max(900 * K, h - hz + 4));
-    for (const c of this.clouds) c.img.y = oy + c.y;
+    for (const c of this.clouds) c.img.y = oy + c.y * z;
     // a little past the edge, so swaying never shows where the picture ends
     this.bL.setScale(K * trim).setPosition(-12, -10); this.bR.setScale(K * trim).setPosition(w + 12, -10);
     this.fL.setScale(1.06 * trim).setPosition(-4, h - Math.max(60, oy * 0.6)); this.fR.setScale(1.06 * trim).setPosition(w + 4, h - Math.max(40, oy * 0.45));
     CAST.forEach(c => {
       if (!c.edge) return; const f = this.friends.find(f => f.img.texture.key === key(c.art))!;
       // the rabbit's rock is cut by the picture's side: keep it on the screen's edge
-      f.x = c.edge < 0 ? -ox + f.img.displayWidth / 2 - 4 : c.x + Math.min(ox * 0.5, 160); f.box.x = f.x; if (f.shadow) f.shadow.x = f.x;
+      f.x = c.edge < 0 ? -this.stage.x / z + f.img.displayWidth / 2 - 4 : c.x + Math.min(ox * 0.5, 160); f.box.x = f.x; if (f.shadow) f.shadow.x = f.x;
     });
   }
 

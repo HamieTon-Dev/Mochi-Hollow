@@ -1,3 +1,4 @@
+import { view } from '../core/settings.ts';
 import Phaser from 'phaser';
 import { fitText, setFitted } from './fit.ts';
 
@@ -46,7 +47,7 @@ export function makeButton(
   };
   draw(fill);
   const t = scene.add.text(0, -2, label, {
-    fontFamily: FONT.body, fontSize: `${fontSize}px`, color: CSS.plum, fontStyle: 'bold',
+    fontFamily: FONT.body, fontSize: `${fontSize * view.text}px`, color: CSS.plum, fontStyle: 'bold',
   }).setOrigin(0.5);
   const hit = scene.add.zone(0, 0, w, h + 8).setInteractive({ useHandCursor: true });
   // labels always fit inside the button (wrap to 2 lines, then shrink)

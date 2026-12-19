@@ -292,3 +292,15 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - `tools/sway_patches.py`: how the crop patch loops were colour-corrected or swayed (paths at the top point to a scratch folder).
 - Removed four solved entries from section 6.
 - Waiting for the owner: slot machine, ad and goal numbers; phone test; music rights; merge to `main`.
+
+## 20. Clouds, screen shapes, sizes and the shop, 2026-12-19 (owner's requests)
+- Clouds over locked land end above the carts that stand just below it (`cloudRect` in `WorldScene.ts`), so roofs, sign and smoke are visible. Only bare ground shows in the freed strip.
+- Screen setting (Upright / Turns with the phone / Sideways): `src/core/turn.ts` and `ScreenTurnPlugin.java`. Phones start upright, tablets follow the screen. Shown only in the app and in development.
+- Phone held sideways: shorter design frame (`frameHeight` in `main.ts`), bars left, panels right at full height (`frame()` in `HudScene.ts`), cart window side by side. Tablets and computers keep the normal layout.
+- Button size and text size, 80 to 140%, in both settings screens. Where a narrow screen has no room to widen, buttons grow taller; text grows until its box is full. Map labels are not affected (they zoom with the map).
+- Overlap audit, 20 panels each: 0 hits at 140% on 390x844, 844x390, 360x640 and 1024x768, and at 80% on 390x844.
+- Shop: `src/data/products.ts` (**all PROVISIONAL**), rules `src/game/purchases.ts`, store side `src/core/purchases.ts` (`PurchaseProvider`; Google Play now, another store adds one class), `PlayStorePlugin.java` (Play Billing 9.2.1), development stand-in `src/core/testStore.ts`, screen `src/ui/shopPanel.ts`.
+- Order for each purchase: hand out, save, read the save back, then confirm (one-time) or use up (packs) at the store. A crash in between repeats safely; tokens are kept for good in `store.done`.
+- Bought Crystals are counted apart (`ledger.bought`), spent first, and refused by the Lucky Machine.
+- Not done: checking receipts on a server (slot: `genuine` in `Shopkeeper`), taking items back after a refund. Nothing has been bought through Google yet: it needs products in Play Console and a build installed from a test track.
+- Save v13 (`store`, `ledger.bought`). Tests: 136/136. Build: 1105 assets, 35.0 MB.

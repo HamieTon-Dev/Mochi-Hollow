@@ -2,7 +2,7 @@
 // release builds copy only these files (tools/stage.ts), so a key missing here fails the tests.
 import { BIOMES, type BiomeDef } from './biomes.ts';
 import { workstationDef } from './workstations.ts';
-import { DECOR } from './goals.ts';
+import { DECOR, PACK_DECOR } from './goals.ts';
 
 /** Pack art of the title screen (its painted scene loads by path: src/ui/meadow.ts). Loaded behind the studio card. */
 export const TITLE_KEYS = [
@@ -20,4 +20,4 @@ export const biomeKeys = (b: BiomeDef): string[] => [...new Set([
   ...b.theme.trees, ...b.theme.plants, ...b.theme.logs, ...b.territories.flatMap(t => t.spots.map(s => s.prop)),
   ...b.territories.flatMap(t => t.plots.map(p => p.station)).map(workstationDef).flatMap(w => w.stages.map(s => s.texture)).filter(k => !k.startsWith('px_')),
 ])];
-export const shippedKeys = (): string[] => [...new Set([...TITLE_KEYS, ...ADDON_KEYS, ...FX, ...WORLD_SFX, ...DECOR.map(d => d.prop), ...BIOMES.flatMap(biomeKeys)])].sort();
+export const shippedKeys = (): string[] => [...new Set([...TITLE_KEYS, ...ADDON_KEYS, ...FX, ...WORLD_SFX, ...DECOR.map(d => d.prop), ...PACK_DECOR.map(d => d.prop), ...BIOMES.flatMap(biomeKeys)])].sort();
