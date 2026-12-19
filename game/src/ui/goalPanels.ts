@@ -1,0 +1,171 @@
+// Phase 6 panels: goals, awards, Mochipedia, decorations and settings.
+// They only show state and call the rules in goals.ts; the HUD owns the sheet they draw into.
+import Phaser from 'phaser';
+import { game } from '../game/service.ts';
+import type { Goal, Result } from '../game/economy.ts';
+import {
+  awards, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, giftReady, giftReward, giftStep, goalProgress, goalReady,
+  goalReward, pediaFor, pediaStats, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
+} from '../game/goals.ts';
+import { DECOR, GIFTS } from '../data/goals.ts';
+import { BIOMES, biomeDef } from '../data/biomes.ts';
+import { RARITIES } from '../data/rarity.ts';
+import { loadSettings, saveSettings } from '../core/settings.ts';
+import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
+import { coins as fmt, duration } from './format.ts';
+import { fitText, markFrame } from './fit.ts';
+import { C, CSS, makeButton } from './theme.ts';
+
+export type Rows = { h: number; draw: (y: number) => void }[];
+export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string } | { kind: 'friend'; biome: string; art: string }
+  | { kind: 'decor' } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
+/** What the HUD lends to a panel. */
+export interface Kit {
+  scene: Phaser.Scene; width: number;
+  line(rows: Rows, text: string | (() => string), size?: number, color?: string, live?: (() => void)[]): void;
+  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean }[]): void;
+  txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
+  put(o: Phaser.GameObjects.GameObject): void;
+  open(sel: PanelSel | { kind: 'menu' }): void;
+  redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void;
+  /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
+  need(what: 'portraits' | 'props', keys: readonly string[]): boolean;
+}
+const GREEN = '#4d7a45', day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : ''].filter(Boolean).join(' + ');
+
+/** Changes when a panel must be rebuilt. */
+export function panelSig(sel: PanelSel): string {
+  const s = game.state, g = s.goals;
+  if (sel.kind === 'goals') return `${giftReady(s)}:${[...g.daily.list, ...g.weekly.list].map(x => `${fmt(goalProgress(s, x))}${x.claimed}`).join()}`;
+  if (sel.kind === 'awards') return `${sel.page}:${awards(s).map(a => `${a.id}${fmt(a.value)}${a.claimed}`).join()}`;
+  if (sel.kind === 'decorSpot') return `${Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20)}:${JSON.stringify(decorIn(s, game.biome))}`;
+  return 'static';
+}
+
+/** Title, detail and progress on the left, one button on the right. */
+function progressRow(k: Kit, rows: Rows, o: { title: string; sub: string; frac: number; label: string; enabled: boolean; fn: () => void }): void {
+  rows.push({ h: 92, draw: y => {
+    const x = -k.width / 2 + 36, w = k.width - 72 - 176;
+    k.put(fitText(k.txt(x, y, o.title, 23), { w, h: 32 }));
+    k.put(fitText(k.txt(x, y + 32, o.sub, 18, CSS.shadow), { w, h: 26 }));
+    k.put(k.scene.add.graphics().fillStyle(C.plumDeep, 0.2).fillRoundedRect(x, y + 62, w, 10, 5)
+      .fillStyle(C.honey, 1).fillRoundedRect(x, y + 62, Math.max(10, w * Math.min(1, o.frac)), 10, 5));
+    const b = makeButton(k.scene, k.width / 2 - 36 - 80, y + 37, 160, 64, o.label, () => { k.tap(); o.fn(); }, o.enabled, 24);
+    b.setEnabled(o.enabled); k.put(b);
+  } });
+}
+/** Grid of tappable cards. */
+function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number, draw: (item: T, x: number, y: number, w: number) => void, tap: (item: T) => void, edge: (item: T) => { color: number; on: boolean }): void {
+  const gap = 8, w = (k.width - 56 - (cols - 1) * gap) / cols;
+  for (let r = 0; r * cols < list.length; r++) rows.push({ h: h + gap, draw: y => list.slice(r * cols, (r + 1) * cols).forEach((item, i) => {
+    const x = -k.width / 2 + 28 + i * (w + gap), e = edge(item), g = k.scene.add.graphics();
+    g.fillStyle(e.on ? 0xffffff : C.creamDim, e.on ? 0.9 : 0.7).fillRoundedRect(x, y, w, h, 16).lineStyle(4, e.color, e.on ? 1 : 0.45).strokeRoundedRect(x, y, w, h, 16);
+    markFrame(g, x, y, w, h, 2); k.put(g);
+    draw(item, x + w / 2, y, w);
+    const hit = k.scene.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true });
+    hit.on('pointerup', () => { k.tap(); tap(item); }); k.put(hit);
+  }) });
+}
+const rarityHex = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
+function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number): void {
+  const im = k.scene.add.image(x, feet, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, h, 2.2));
+  if (!e.hatched) im.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
+  k.put(im);
+}
+
+function goalText(g: Goal): string {
+  const n = fmt(g.target), s = g.target === 1 ? '' : 's';
+  return { jobs: `Finish ${n} job${s}`, earned: `Earn ${n} coins from jobs`, hatch: `Hatch ${n} egg${s}`, upgrades: `Start ${n} build${s} or upgrade${s}`, pets: `Tap Mochi to cuddle them ${n}×` }[g.metric];
+}
+function tabs(k: Kit, rows: Rows, at: 'goals' | 'awards'): void {
+  const ready = awards(game.state).filter(a => a.done && !a.claimed).length;
+  k.buttons(rows, [{ label: 'Goals', fn: () => k.open({ kind: 'goals' }), primary: at === 'goals' }, { label: ready ? `Awards · ${ready} ready` : 'Awards', fn: () => k.open({ kind: 'awards', page: 0 }), primary: at === 'awards' }]);
+}
+
+export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[]): string {
+  const s = game.state;
+  const won = (r: Reward | null) => { if (!r) return; k.chime('mh_sfx_discover'); k.toast(`+${price(r)}`, GREEN); game.commit(); };
+  if (sel.kind === 'goals') {
+    tabs(k, rows, 'goals');
+    const ready = giftReady(s), step = giftStep(s);
+    progressRow(k, rows, { title: ready ? `Daily gift · day ${step + 1} of ${GIFTS.length}` : 'Daily gift opened', sub: ready ? price(giftReward(s)) : `Next: ${price(giftReward(s))}`,
+      frac: step / GIFTS.length, label: ready ? 'Open' : 'Tomorrow', enabled: ready, fn: () => won(claimGift(s)) });
+    const span = (name: Span, title: string, left: () => number) => {
+      k.line(rows, () => `${title} · ${price(goalReward(game.state, name))} each · new in ${duration(left())}`, 20, CSS.mochi, live);
+      s.goals[name].list.forEach((g, i) => {
+        const at = goalProgress(s, g);
+        progressRow(k, rows, { title: goalText(g), sub: `${fmt(at)} of ${fmt(g.target)}`, frac: at / g.target, label: g.claimed ? 'Done ✓' : 'Claim', enabled: goalReady(s, g), fn: () => won(claimGoal(s, name, i)) });
+      });
+    };
+    span('daily', 'Today', () => secondsToNextDay(game.state));
+    span('weekly', 'This week', () => secondsToNextWeek(game.state));
+    return 'Goals';
+  }
+  if (sel.kind === 'awards') {
+    tabs(k, rows, 'awards');
+    const all = awards(s), per = 7, pages = Math.ceil(all.length / per), page = Math.min(sel.page, pages - 1);
+    k.line(rows, `${all.filter(a => a.claimed).length} of ${all.length} collected`, 20, CSS.mochi);
+    for (const a of all.slice(page * per, (page + 1) * per)) {
+      const frac = a.metric === 'tier' ? (a.done ? 1 : 0) : a.goal >= 1000 ? Math.log10(1 + a.value) / Math.log10(1 + a.goal) : a.value / a.goal;
+      progressRow(k, rows, { title: a.name, sub: `${a.text}${a.done || a.metric === 'tier' ? '' : ` · ${fmt(a.value)} so far`}`, frac, label: a.claimed ? 'Done ✓' : `${a.crystals} ◆`, enabled: a.done && !a.claimed, fn: () => won(claimAward(s, a.id)) });
+    }
+    k.buttons(rows, [{ label: '‹ Prev', fn: () => k.open({ kind: 'awards', page: page - 1 }), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
+      { label: 'Next ›', fn: () => k.open({ kind: 'awards', page: page + 1 }), enabled: page < pages - 1, primary: false }]);
+    return 'Awards';
+  }
+  if (sel.kind === 'pedia') {
+    const list = pediaFor(s, sel.biome), all = BIOMES.flatMap(b => pediaFor(s, b.id)).filter(e => e.hatched).length;
+    k.line(rows, `${biomeDef(sel.biome).name}: ${list.filter(e => e.hatched).length} of ${list.length} found  ·  all biomes: ${all} of 180`, 22, CSS.mochi);
+    k.buttons(rows, BIOMES.map(b => ({ label: b.name, fn: () => k.open({ kind: 'pedia', biome: b.id }), primary: b.id === sel.biome })));
+    if (!k.need('portraits', list.map(e => e.art))) { k.line(rows, 'Turning the page…', 24, CSS.shadow); return 'Mochipedia'; }
+    cards(k, rows, list, 6, 96, (e, x, y, w) => {
+      portrait(k, e, x, y + 66, 56);
+      k.put(fitText(k.txt(x, y + 81, e.hatched ? e.name : '???', 16, e.hatched ? CSS.plum : CSS.shadow).setOrigin(0.5), { w: w - 10, h: 22 }));
+    }, e => k.open({ kind: 'friend', biome: e.biome, art: e.art }), e => ({ color: rarityHex(e.tier), on: e.hatched > 0 }));
+    return 'Mochipedia';
+  }
+  if (sel.kind === 'friend') {
+    const list = pediaFor(s, sel.biome), i = list.findIndex(x => x.art === sel.art), e = list[i], r = RARITIES[e.tier];
+    if (k.need('portraits', [e.art])) rows.push({ h: 236, draw: y => { k.put(k.scene.add.circle(0, y + 112, 108, rarityHex(e.tier), 0.35)); portrait(k, e, 0, y + 208, 190); } });
+    else k.line(rows, 'Turning the page…');
+    k.line(rows, `${r.name} · ${biomeDef(e.biome).name} · ${fmt(r.production)}× coins`, 26);
+    if (e.hatched) {
+      const st = pediaStats(s, e);
+      k.line(rows, `Hatched ${fmt(e.hatched)} · living with you ${fmt(e.owned)} · first met ${day(e.first!)}`, 22, CSS.shadow);
+      k.line(rows, `Together they earn ${fmt(st.total)} coins/hour · best ${fmt(st.best)} · ${fmt(st.jobs)} jobs done`, 22, CSS.mochi);
+      k.line(rows, st.loves.length ? `Favourite jobs: ${st.loves.join(', ')}` : 'None living with you right now.', 22, CSS.shadow);
+    } else k.line(rows, `Not found yet. ${biomeDef(e.biome).name} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 22, CSS.shadow);
+    const to = (j: number) => k.open({ kind: 'friend', biome: e.biome, art: list[j].art });
+    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open({ kind: 'pedia', biome: e.biome }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
+    return e.hatched ? e.name : 'Unknown Mochi';
+  }
+  if (sel.kind === 'decor') {
+    const d = decorIn(s, game.biome), mine = decorSlots(game.biome).filter(x => s.biomes[game.biome].territories.includes(x.land));
+    k.line(rows, 'Pick a spot to decorate. Decorations are just for looks; buy one once and use it all over this biome.', 20, CSS.shadow);
+    for (let i = 0; i < mine.length; i += 2) k.buttons(rows, mine.slice(i, i + 2).map(x => {
+      const at = decorDef(d.placed[x.id] ?? ''); return { label: `${x.name} · ${at?.name ?? 'empty'}`, fn: () => k.open({ kind: 'decorSpot', slot: x.id }), primary: !at };
+    }));
+    if (mine.length < decorSlots(game.biome).length) k.line(rows, 'New lands bring more spots.', 20, CSS.shadow);
+    return 'Decorate';
+  }
+  if (sel.kind === 'decorSpot') {
+    const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome).find(x => x.id === sel.slot)!;
+    if (!k.need('props', DECOR.map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
+    const afford = (id: string) => d.owned.includes(id) || s.ledger.wallet.coins >= decorCost(game.biome, id);
+    cards(k, rows, [...DECOR], 5, 148, (x, cx, y, w) => {
+      k.put(k.scene.add.image(cx, y + 52, x.prop).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
+      k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
+      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : d.owned.includes(x.id) ? 'Owned' : fmt(decorCost(game.biome, x.id)), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
+    }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
+    x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
+    k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor' }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
+    return slot.name;
+  }
+  const st = loadSettings();
+  const flip = (key: 'sound' | 'reduceMotion') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); k.scene.sound.mute = !n.sound; k.redraw(); };
+  k.buttons(rows, [{ label: `Sound: ${st.sound ? 'on' : 'off'}`, fn: () => flip('sound'), primary: st.sound }, { label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }]);
+  k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
+  k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
+  return 'Settings';
+}

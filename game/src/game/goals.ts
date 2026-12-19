@@ -1,0 +1,218 @@
+// Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
+// Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import { AWARDS, DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
+import { BIOMES, biomeDef } from '../data/biomes.ts';
+import { biomeScale } from '../data/biome_scale.ts';
+import { SPECIES } from '../data/species.ts';
+import { indicesFor, speciesFor } from '../data/roster.ts';
+import { RARITIES } from '../data/rarity.ts';
+import { workstationDef } from '../data/workstations.ts';
+import { biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, workRate, type GameState, type Goal, type Result } from './economy.ts';
+import { credit, debit } from './ledger.ts';
+
+const OK: Result = { ok: true };
+const fail = (why: string): Result => ({ ok: false, why });
+export const DAY = 86400;
+/** Days run on the saved game clock (UTC), which never moves backwards. */
+export const dayOf = (s: GameState) => Math.floor(s.clock.simNow / DAY);
+/** Weeks start on Monday (day 0 was a Thursday). */
+export const weekOf = (s: GameState) => Math.floor((dayOf(s) + 3) / 7);
+export const secondsToNextDay = (s: GameState) => (dayOf(s) + 1) * DAY - s.clock.simNow;
+export const secondsToNextWeek = (s: GameState) => ((weekOf(s) + 1) * 7 - 3) * DAY - s.clock.simNow;
+
+export type Reward = { coins: number; crystals: number };
+const worth = (s: GameState, minutes: number, crystals: number): Reward =>
+  ({ coins: Math.max(MIN_COINS_PER_MINUTE * minutes, Math.round(incomePerHour(s) * minutes / 60)), crystals });
+function pay(s: GameState, txn: string, r: Reward): boolean {
+  if (r.coins > 0 && !credit(s.ledger, 'coins', r.coins, `${txn}:coins`)) return false;
+  if (r.crystals > 0) credit(s.ledger, 'crystals', r.crystals, `${txn}:crystals`);
+  return true;
+}
+
+// ------------------------------------------------------------------ Mochipedia
+export type PediaEntry = { art: string; name: string; biome: string; tier: number; hatched: number; owned: number; first: number | null };
+/** Every species of a biome, in roster order, with what this player knows about it. */
+export function pediaFor(s: GameState, biome: string): PediaEntry[] {
+  const seen = new Map<string, { hatched: number; first: number }>();
+  for (let t = 0; t < RARITIES.length; t++) for (const i of indicesFor(biome, t)) {
+    const p = s.pedia[i]; if (!p) continue;
+    const art = speciesFor(biome, t, i).art, e = seen.get(art);
+    seen.set(art, { hatched: (e?.hatched ?? 0) + p.count, first: Math.min(e?.first ?? Infinity, p.first) });
+  }
+  const own = new Map<string, number>();
+  for (const m of residents(s, biome)) { const art = speciesFor(biome, m.tier, m.index).art; own.set(art, (own.get(art) ?? 0) + 1); }
+  return (SPECIES[biome] ?? []).map(x => ({ art: x.id, name: x.name, biome, tier: x.tier,
+    hatched: seen.get(x.id)?.hatched ?? 0, owned: own.get(x.id) ?? 0, first: seen.get(x.id)?.first ?? null }));
+}
+/** What the ones living with you do: total pay, best earner and favourite jobs. */
+export function pediaStats(s: GameState, e: PediaEntry) {
+  const crews = crewCounts(s), mine = residents(s, e.biome).filter(m => speciesFor(e.biome, m.tier, m.index).art === e.art);
+  const pays = mine.map(m => { const r = rhythmOf(m.seed); return workRate(s, m, crews) * 3600 * r.workPerCycle / r.cycle; });
+  return { total: pays.reduce((x, y) => x + y, 0), best: Math.max(0, ...pays), loves: [...new Set(mine.map(m => m.specialty))], jobs: Math.floor(mine.reduce((x, m) => x + m.jobs, 0)) };
+}
+
+// ------------------------------------------------------------------ progress counters
+const earned = (s: GameState) => Object.values(s.biomes).reduce((x, b) => x + b.lifetimeIncome, 0);
+const counter = (s: GameState, m: Metric): number =>
+  m === 'jobs' ? s.stats.jobs : m === 'hatch' ? s.stats.eggsHatched : m === 'upgrades' ? s.stats.upgrades : m === 'pets' ? s.stats.pets : earned(s);
+
+export const petMochi = (s: GameState) => { s.stats.pets++; };
+
+// ------------------------------------------------------------------ daily gift
+export const giftReady = (s: GameState) => dayOf(s) > s.goals.gift.day;
+export const giftStep = (s: GameState) => s.goals.gift.count % GIFTS.length;
+export const giftReward = (s: GameState): Reward => { const g = GIFTS[giftStep(s)]; return worth(s, g.minutes, g.crystals); };
+export function claimGift(s: GameState): Reward | null {
+  if (!giftReady(s)) return null;
+  const r = giftReward(s), day = dayOf(s);
+  if (!pay(s, `gift_${day}`, r)) return null;
+  s.goals.gift = { day, count: s.goals.gift.count + 1 };
+  return r;
+}
+
+// ------------------------------------------------------------------ daily and weekly goals
+export type Span = 'daily' | 'weekly';
+const nice = (n: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
+const jobsPerHour = (s: GameState) => Object.values(s.mochi).reduce((x, m) => {
+  const st = m.home ? s.biomes[m.biome].stations[m.home.split(':')[1]] : null;
+  const r = rhythmOf(m.seed); return st ? x + 3600 * r.workPerCycle / r.cycle / workstationDef(st.type).jobSec : x;
+}, 0);
+function targetFor(s: GameState, span: Span, m: Metric): number {
+  const n = GOALS.size[span][m];
+  if (m === 'jobs') return nice(Math.max(GOALS.min[span].jobs, jobsPerHour(s) * n));
+  if (m === 'earned') return nice(Math.max(GOALS.min[span].earned, incomePerHour(s) * n));
+  return n;
+}
+/** Hatching is only asked for when there is an egg on the way or a free home. */
+const canHatch = (s: GameState) => Object.values(s.biomes).some(b => b.unlocked && (incubating(b) > 0 || residents(s, b.id).length < capacity(b)));
+function roll(s: GameState, span: Span, period: number): Goal[] {
+  const pool = (['jobs', 'earned', 'hatch', 'upgrades', 'pets'] as Metric[]).filter(m => m !== 'hatch' || canHatch(s));
+  const start = period % pool.length;   // rotate, so the mix changes every period without a reroll
+  return Array.from({ length: GOALS[span].pick }, (_, i) => pool[(start + i * 2) % pool.length]).filter((m, i, all) => all.indexOf(m) === i)
+    .map(metric => ({ metric, target: targetFor(s, span, metric), base: counter(s, metric), claimed: false }));
+}
+export const goalProgress = (s: GameState, g: Goal) => Math.min(g.target, Math.max(0, counter(s, g.metric) - g.base));
+export const goalReady = (s: GameState, g: Goal) => !g.claimed && goalProgress(s, g) >= g.target;
+export const goalReward = (s: GameState, span: Span): Reward => worth(s, GOALS[span].minutes, GOALS[span].crystals);
+export function claimGoal(s: GameState, span: Span, i: number): Reward | null {
+  const set = s.goals[span], g = set.list[i];
+  if (!g || !goalReady(s, g)) return null;
+  const r = goalReward(s, span);
+  if (!pay(s, `${span}_${set.period}_${i}`, r)) return null;
+  g.claimed = true;
+  return r;
+}
+/** Start new goals when the day or week changes. Finished but unclaimed ones are paid first, never lost. */
+export function refreshGoals(s: GameState): { paid: number } {
+  let paid = 0;
+  for (const span of ['daily', 'weekly'] as const) {
+    const period = span === 'daily' ? dayOf(s) : weekOf(s);
+    if (period <= s.goals[span].period) continue;
+    s.goals[span].list.forEach((_, i) => { if (claimGoal(s, span, i)) paid++; });
+    s.goals[span] = { period, list: roll(s, span, period) };
+  }
+  return { paid };
+}
+
+// ------------------------------------------------------------------ awards
+function awardCounts(s: GameState): Record<AwardMetric, number> {
+  const books = BIOMES.map(b => pediaFor(s, b.id)), known = books.flat().filter(e => e.hatched);
+  return {
+    jobs: s.stats.jobs, earned: earned(s), hatch: s.stats.eggsHatched, upgrades: s.stats.upgrades, pets: s.stats.pets,
+    species: known.length, tier: Math.max(-1, ...known.map(e => e.tier)),
+    biomes: Object.values(s.biomes).filter(b => b.unlocked).length,
+    complete: books.filter(b => b.length > 0 && b.every(e => e.hatched)).length,
+    topLevel: Math.max(...BIOMES.map(b => s.biomes[b.id].unlocked ? biomeLevel(s, b.id).level : 0)),
+    gifts: s.goals.gift.count, decor: Object.values(s.goals.decor).reduce((x, d) => x + Object.keys(d.placed).length, 0),
+  };
+}
+export type AwardView = Award & { value: number; done: boolean; claimed: boolean };
+/** Ready to claim first, then in progress, then claimed. */
+export function awards(s: GameState): AwardView[] {
+  const c = awardCounts(s), rank = (x: AwardView) => x.claimed ? 2 : x.done ? 0 : 1;
+  return AWARDS.map(x => ({ ...x, value: Math.max(0, Math.min(x.goal, c[x.metric])), done: c[x.metric] >= x.goal, claimed: s.goals.awards.includes(x.id) }))
+    .sort((x, y) => rank(x) - rank(y));
+}
+export function claimAward(s: GameState, id: string): Reward | null {
+  const x = awards(s).find(y => y.id === id);
+  if (!x || !x.done || x.claimed) return null;
+  const r = { coins: 0, crystals: x.crystals };
+  s.goals.awards.push(id);
+  return credit(s.ledger, 'crystals', r.crystals, `award_${id}`) ? r : null;
+}
+export const claimable = (s: GameState) => ({
+  goals: (giftReady(s) ? 1 : 0) + [...s.goals.daily.list, ...s.goals.weekly.list].filter(g => goalReady(s, g)).length,
+  awards: awards(s).filter(x => x.done && !x.claimed).length,
+});
+
+// ------------------------------------------------------------------ tutorial
+export const tutorialStep = (s: GameState) => TUTORIAL[s.goals.tutorial.step] ?? null;
+const stepDone: Record<typeof TUTORIAL[number]['id'], (s: GameState) => boolean> = {
+  egg: s => s.stats.eggsHatched > 0 || incubating(s.biomes[BIOMES[0].id]) > 0,
+  hatch: s => s.stats.eggsHatched > 0,
+  crew: s => s.goals.tutorial.seen.includes('crew'),
+  coins: s => s.stats.jobs > 0,
+  upgrade: s => s.stats.upgrades > 0,
+  second: s => Object.values(s.biomes[BIOMES[0].id].stations).filter(st => !workstationDef(st.type).housing && (st.level > 0 || st.timer)).length > 1,
+  biomes: s => s.goals.tutorial.seen.includes('biomes'),
+  offline: s => s.goals.tutorial.seen.includes('offline'),
+};
+/** Note that a panel was opened. Only the current step counts, so nothing is skipped by accident. */
+export function tutorialSeen(s: GameState, id: string): void {
+  const t = s.goals.tutorial;
+  if (tutorialStep(s)?.id === id && !t.seen.includes(id)) t.seen.push(id);
+}
+/** Move past finished steps. True if the step changed. */
+export function advanceTutorial(s: GameState): boolean {
+  const t = s.goals.tutorial, from = t.step;
+  for (let cur = tutorialStep(s); cur && stepDone[cur.id](s); cur = tutorialStep(s)) t.step++;
+  if (t.step !== from && t.step >= TUTORIAL.length) credit(s.ledger, 'crystals', TUTORIAL_REWARD.crystals, 'tutorial_done');
+  return t.step !== from;
+}
+export const skipTutorial = (s: GameState) => { s.goals.tutorial.step = TUTORIAL.length; };
+/** Menus appear as the tutorial reaches them. */
+export function featureOpen(s: GameState, f: 'mochi' | 'goals' | 'biomes'): boolean {
+  const step = s.goals.tutorial.step, at = (id: string) => TUTORIAL.findIndex(x => x.id === id);
+  return f === 'mochi' ? s.stats.eggsHatched > 0 || step >= at('crew') : f === 'goals' ? step >= at('upgrade') : step >= at('biomes');
+}
+
+// ------------------------------------------------------------------ decorations
+export type DecorSlot = { id: string; land: string; name: string; u: number; v: number };
+const slotCache = new Map<string, DecorSlot[]>();
+/** Fixed decoration spots: the roomiest points of each land, away from stations, play spots and each other. */
+export function decorSlots(biome: string): DecorSlot[] {
+  const hit = slotCache.get(biome); if (hit) return hit;
+  const d = biomeDef(biome), W = 1500, H = 3040;   // Expanded map's content area: u and v are not square
+  const busy = [d.hatchery, ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
+  const gap = (u: number, v: number) => Math.min(...busy.map(p => Math.hypot((p.u - u) * W, (p.v - v) * H)));
+  const out: DecorSlot[] = [];
+  for (const t of d.territories) {
+    const [u0, v0, u1, v1] = t.region;
+    for (let n = 1; n <= DECOR_PER_LAND; n++) {
+      let best = { u: 0, v: 0, g: -1 };
+      for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) {
+        const u = u0 + (u1 - u0) * (0.08 + 0.84 * i / 20), v = Math.max(0.05, v0) + (Math.min(0.96, v1) - Math.max(0.05, v0)) * (0.08 + 0.84 * j / 20);
+        const g = gap(u, v); if (g > best.g + 1e-9) best = { u, v, g };
+      }
+      busy.push({ u: best.u, v: best.v });
+      out.push({ id: `${t.id}:${n}`, land: t.id, name: `${t.name} ${n}`, u: best.u, v: best.v });
+    }
+  }
+  slotCache.set(biome, out);
+  return out;
+}
+export const decorDef = (id: string) => DECOR.find(x => x.id === id);
+export const decorCost = (biome: string, id: string) => Math.round((decorDef(id)?.cost ?? 0) * biomeScale(biome));
+const book = (s: GameState, biome: string) => s.goals.decor[biome] ??= { owned: [], placed: {} };
+export const decorIn = (s: GameState, biome: string) => s.goals.decor[biome] ?? { owned: [], placed: {} };
+/** Put a decoration in a spot, buying it first if this biome does not own it. null clears the spot. */
+export function placeDecor(s: GameState, biome: string, slot: string, id: string | null): Result {
+  const b = s.biomes[biome], at = b?.unlocked ? decorSlots(biome).find(x => x.id === slot) : undefined;
+  if (!at || !b.territories.includes(at.land)) return fail('Unlock this land first');
+  if (id === null) { delete book(s, biome).placed[slot]; return OK; }
+  if (!decorDef(id)) return fail('Unknown decoration');
+  const d = book(s, biome);
+  if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', decorCost(biome, id))) return fail('Not enough coins'); d.owned.push(id); }
+  d.placed[slot] = id;
+  return OK;
+}

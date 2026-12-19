@@ -14,6 +14,7 @@ import { ADDON_KEYS, HatcheryView, StationView, tierColor, WORLD_SCALE } from '.
 import { coins as fmt } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
+import { decorDef, decorIn, decorSlots, petMochi } from '../game/goals.ts';
 
 const FX = ['mh_fx_sparkle', 'mh_fx_heart', 'mh_fx_bubble', 'mh_fx_petal', 'mh_fx_nectar', 'mh_fx_leaf', 'mh_fx_sleep', 'mh_fx_glow', 'mh_fx_hatch_ring'];
 const MOCHI_SCALE = 0.72;
@@ -36,6 +37,8 @@ export class WorldScene extends Phaser.Scene {
   private lastRefresh = 0;
   private lastCoinPop = new Map<string, number>();
   private navDebug?: Phaser.GameObjects.Graphics;
+  private decor = new Map<string, { id: string; im: Phaser.GameObjects.Image }>();
+  private marker?: Phaser.GameObjects.Graphics;
   // camera gesture state
   private drag = { down: false, moved: 0, vx: 0, vy: 0, startT: 0, pinch: 0, uiCapture: false };
   stats = { visible: 0, total: 0, agents: 0, fps: 0 };
@@ -60,7 +63,8 @@ export class WorldScene extends Phaser.Scene {
     const stationProps = [...new Set(this.biome.territories.flatMap(t => t.plots.map(p => p.station)))].map(workstationDef).flatMap(w => w.stages.map(s => s.texture)).filter(k => !PIXEL_STATION_ART[k]);
     for (const [k, a] of Object.entries(PIXEL_STATION_ART)) if (!this.textures.exists(k)) this.load.image(k, a.url);
     queueKeys(this, [...new Set([...mapPropKeys(this.biome), ...spotProps, ...stationProps, ...ADDON_KEYS, ...FX,
-      'mh_sfx_ui_tap', 'mh_sfx_pet_affection', 'mh_sfx_ui_close'])]);
+      ...Object.values(decorIn(game.state, this.biome.id).placed).map(id => decorDef(id)?.prop ?? '').filter(Boolean),
+      'mh_sfx_ui_tap', 'mh_sfx_pet_affection', 'mh_sfx_ui_close', 'mh_sfx_discover', 'mh_sfx_place_decor'])]);
     dropOtherPets(this, artFor(this.biome.id));
     queuePixelPets(this, artFor(this.biome.id));
     queuePixelEggs(this);
@@ -85,9 +89,13 @@ export class WorldScene extends Phaser.Scene {
     // ground, paths, scenery
     const built = buildWorld(this, this.biome, this.size, anchors, hub);
     this.culler = new Culler();
-    built.placed.forEach(p => this.culler.add(p));
+    // keep decoration spots free of random scenery
+    this.decor.clear(); this.marker = undefined;
+    const clearings = decorSlots(this.biome.id).map(d => this.toWorld(d.u, d.v));
+    const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
+    for (const p of built.placed) if (p.obj.depth > 0 && inClearing(p.obj.x, p.obj.y)) p.obj.destroy(); else this.culler.add(p);
     this.nav = new NavGrid(this.size.w, this.size.h, 40);
-    built.obstacles.forEach(o => this.nav.mark(o));
+    built.obstacles.filter(o => !inClearing(o.x, o.y + 8)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
     // rest/play/sleep spots (props) in every territory; locked ones show under fog
@@ -252,11 +260,38 @@ export class WorldScene extends Phaser.Scene {
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
     if (full) {
+      this.refreshDecor();
       // homes may have changed: replan workers; add any Mochi missing a view
       for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
       for (const [uid, a] of this.agents) if (!a.info.ghost && !s.mochi[uid]) { a.destroy(); this.agents.delete(uid); }
       for (const a of this.agents.values()) if (a.activity === 'work' || a.activity === 'wander') a.replan();
     }
+  }
+
+  // ---------------------------------------------------------------- decorations
+  /** Match the world to the saved decorations. Mochi walk around them. */
+  private refreshDecor(): void {
+    const want = decorIn(game.state, this.biome.id).placed;
+    for (const slot of decorSlots(this.biome.id)) {
+      const have = this.decor.get(slot.id), id = want[slot.id], def = id ? decorDef(id) : undefined;
+      if (have?.id === id) continue;
+      const p = this.toWorld(slot.u, slot.v), foot = { x: p.x, y: p.y - 10, rx: 46, ry: 20 };
+      if (have) { this.culler.remove(have.im); have.im.destroy(); this.decor.delete(slot.id); this.nav.mark(foot, 0); }
+      if (!def || !this.textures.exists(def.prop)) continue;
+      const im = this.add.image(p.x, p.y, def.prop).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y);
+      this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
+      this.nav.mark(foot); this.decor.set(slot.id, { id: id!, im });
+    }
+  }
+  /** Ring around the spot being decorated (null hides it). */
+  showSpot(slotId: string | null): void {
+    this.marker?.destroy(); this.marker = undefined;
+    const slot = slotId ? decorSlots(this.biome.id).find(x => x.id === slotId) : undefined;
+    if (!slot) return;
+    const p = this.toWorld(slot.u, slot.v);
+    this.marker = this.add.graphics({ x: p.x, y: p.y - 6 }).setDepth(p.y - 200);
+    this.marker.fillStyle(C.cream, 0.35).fillEllipse(0, 0, 190, 84).lineStyle(6, C.honey, 1).strokeEllipse(0, 0, 190, 84);
+    this.focusOn(p.x, p.y + 170, 1.15);
   }
 
   // ---------------------------------------------------------------- dev helpers
@@ -355,7 +390,10 @@ export class WorldScene extends Phaser.Scene {
     this.sound.play('mh_sfx_ui_tap', { volume: 0.5 });
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
-    if (sel.kind === 'mochi') { this.follow(sel.uid); this.cameras.main.zoomTo(Phaser.Math.Clamp(1.4, this.minZoom(), MAX_ZOOM), 400); }
+    if (sel.kind === 'mochi') {
+      const a = this.agents.get(sel.uid);
+      if (a) { petMochi(game.state); a.view.cheer(); this.fx('mh_fx_heart', a.x, a.y - 90, { scale: 0.8 }); }
+      this.follow(sel.uid); this.cameras.main.zoomTo(Phaser.Math.Clamp(1.4, this.minZoom(), MAX_ZOOM), 400); }
     this.scene.get('Hud').events.emit('select', sel);
   }
 

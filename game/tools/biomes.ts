@@ -19,7 +19,7 @@ if (one) {
   const jobs = profiles.flatMap(p => Array.from({ length: seeds }, (_, i) => `${p}:${1000 + i * 7919}`)), out: R[] = [];
   const work = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) out.push(JSON.parse(await new Promise<string>((ok, no) =>
     execFile(process.execPath, ['tools/biomes.ts', '--one', j!, '--days', String(days), '--step', String(step)], (e, so) => e ? no(e) : ok(so))))); };
-  await Promise.all(Array.from({ length: 12 }, work));
+  await Promise.all(Array.from({ length: Number(opt('par', '12')) }, work));
   const L = [`# Biome pacing (Phase 5)`, '', `${seeds} simulated players per type, ${days} days. Day each biome opens: typical (unlucky 1 in 10).`, '',
     `| Player | ${BIOMES.slice(1).map(b => b.name).join(' | ')} | Longest wait |`, `|---|${'---:|'.repeat(BIOMES.length)}`];
   for (const p of profiles) {
@@ -30,6 +30,6 @@ if (one) {
   L.push('', `State on day ${days}, typical active player:`, '', '| Biome | Level | Mochi | Coins/h |', '|---|---:|---:|---:|');
   const a = out.filter(r => r.p === profiles[0]);
   for (const b of BIOMES) { const m = (f: 'level' | 'pop' | 'ihr') => pct(a.map(r => r.biomes[b.id]?.[f] ?? 0), 0.5); L.push(`| ${b.name} | ${m('level')} | ${m('pop')} | ${fmtN(m('ihr'))} |`); }
-  if (!step) writeFileSync('docs/biome_pacing.md', L.join('\n') + '\n');
+  if (!step && !opt('dry', '')) writeFileSync('docs/biome_pacing.md', L.join('\n') + '\n');
   console.log(L.join('\n'));
 }

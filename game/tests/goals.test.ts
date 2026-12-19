@@ -1,0 +1,119 @@
+// Phase 6: Mochipedia, gift, goals, awards, tutorial, decorations, save v7 -> v8.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { advance, claim, incubate, newGame, residents, upgradeStation, type GameState } from '../src/game/economy.ts';
+import {
+  DAY, advanceTutorial, awards, claimAward, claimGift, claimGoal, claimable, dayOf, decorCost, decorIn, decorSlots, featureOpen, giftReady,
+  goalProgress, pediaFor, petMochi, placeDecor, refreshGoals, skipTutorial, tutorialSeen, tutorialStep, weekOf,
+} from '../src/game/goals.ts';
+import { AWARDS, DECOR, GIFTS, TUTORIAL } from '../src/data/goals.ts';
+import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
+import { indicesFor } from '../src/data/roster.ts';
+import { BIOMES } from '../src/data/biomes.ts';
+import { RARITIES } from '../src/data/rarity.ts';
+
+const B = BIOMES[0].id, T0 = 20000 * DAY + 100;
+const fresh = () => { const s = newGame(T0, 7); refreshGoals(s); return s; };
+const hatchOne = (s: GameState) => { assert.ok(incubate(s, B, 0).ok); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); return claim(s, B, 0)!; };
+
+test('mochipedia: 180 entries; a hatch marks exactly one species as found and owned', () => {
+  const s = fresh();
+  assert.equal(BIOMES.flatMap(b => pediaFor(s, b.id)).length, 180);
+  assert.equal(pediaFor(s, B).filter(e => e.hatched).length, 0);
+  const m = hatchOne(s), found = pediaFor(s, B).filter(e => e.hatched);
+  assert.deepEqual(found.map(e => [e.name, e.tier, e.owned, e.hatched]), [[m.name, m.tier, 1, 1]]);
+  assert.equal(found[0].first, m.bornAt);
+});
+test('mochipedia: every egg index of every biome belongs to one entry', () => {
+  const s = fresh(); let n = 0;
+  for (const b of BIOMES) for (let t = 0; t < RARITIES.length; t++) for (const i of indicesFor(b.id, t)) { s.pedia[i] = { first: 1, count: 1 }; n++; }
+  assert.equal(BIOMES.flatMap(b => pediaFor(s, b.id)).reduce((a, e) => a + e.hatched, 0), n);
+  assert.equal(awards(s).find(x => x.id === 'complete_5')!.done, true);
+});
+test('daily gift: once per day, also after a reload, and a missed day keeps your place', () => {
+  const s = fresh(), coins = s.ledger.wallet.coins, r = claimGift(s)!;
+  assert.ok(r.coins > 0); assert.equal(s.ledger.wallet.coins, coins + r.coins);
+  assert.equal(claimGift(s), null);
+  const store = memoryStorage(); writeSave(store, s, T0);
+  assert.equal(claimGift(readSave(store, T0).state), null);
+  advance(s, T0 + 3 * DAY); assert.ok(giftReady(s)); assert.ok(claimGift(s)); assert.equal(s.goals.gift.count, 2);
+});
+test('daily gift: crystals follow the seven-step cycle', () => {
+  const s = fresh();
+  for (let d = 0; d < 8; d++) { advance(s, T0 + d * DAY); assert.equal(claimGift(s)!.crystals, GIFTS[d % 7].crystals); }
+});
+test('goals: three daily and three weekly, all different, and reachable only by playing', () => {
+  for (let d = 0; d < 14; d++) {
+    const s = newGame(T0 + d * DAY, 3); refreshGoals(s);
+    for (const g of [s.goals.daily, s.goals.weekly]) {
+      assert.equal(new Set(g.list.map(x => x.metric)).size, 3);
+      for (const x of g.list) { assert.ok(x.target > 0); assert.equal(goalProgress(s, x), 0); }
+    }
+    assert.equal(claimGoal(s, 'daily', 0), null);
+  }
+});
+test('goals: pay once, do not reroll within the day, and pay finished ones at rollover', () => {
+  const s = fresh(); s.goals.daily.list = ['pets', 'jobs', 'earned'].map(m => ({ metric: m as 'pets', target: 2, base: 0, claimed: false }));
+  const kept = structuredClone(s.goals.daily); refreshGoals(s); assert.deepEqual(s.goals.daily, kept);
+  petMochi(s); assert.equal(claimGoal(s, 'daily', 0), null); petMochi(s);
+  assert.equal(claimable(s).goals, 2);   // gift + this goal
+  const c = s.ledger.wallet.crystals;
+  advance(s, T0 + DAY); assert.equal(refreshGoals(s).paid, 1); assert.equal(s.ledger.wallet.crystals, c + 1);
+  assert.equal(refreshGoals(s).paid, 0); assert.equal(s.goals.daily.period, dayOf(s)); assert.equal(s.goals.weekly.period, weekOf(s));
+});
+test('awards: unique ids, claim once, and only when reached', () => {
+  assert.equal(new Set(AWARDS.map(a => a.id)).size, AWARDS.length);
+  const s = fresh();
+  assert.equal(claimAward(s, 'hatch_1'), null); assert.equal(awards(s).filter(a => a.done).length, 0);
+  hatchOne(s);
+  assert.equal(claimAward(s, 'hatch_1')!.crystals, 1); assert.equal(claimAward(s, 'hatch_1'), null); assert.equal(s.ledger.wallet.crystals, 1);
+});
+test('tutorial: follows play in order, opens menus step by step, rewards once', () => {
+  const s = fresh(), at = () => tutorialStep(s)?.id;
+  advanceTutorial(s); assert.equal(at(), 'egg'); assert.ok(!featureOpen(s, 'mochi') && !featureOpen(s, 'goals') && !featureOpen(s, 'biomes'));
+  tutorialSeen(s, 'biomes'); assert.deepEqual(s.goals.tutorial.seen, []);   // too early to count
+  incubate(s, B, 0); advanceTutorial(s); assert.equal(at(), 'hatch');
+  advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'crew');
+  tutorialSeen(s, 'crew'); advanceTutorial(s); assert.equal(at(), 'coins');
+  advance(s, s.clock.simNow + 3600); advanceTutorial(s); assert.equal(at(), 'upgrade'); assert.ok(featureOpen(s, 'goals'));
+  s.ledger.wallet.coins = 1e6; assert.ok(upgradeStation(s, B, 'p_berry').ok); advanceTutorial(s); assert.equal(at(), 'second');
+  s.biomes[B].bestScore = 1e5; assert.ok(upgradeStation(s, B, 'p_flower').ok); advanceTutorial(s); assert.equal(at(), 'biomes'); assert.ok(featureOpen(s, 'biomes'));
+  tutorialSeen(s, 'biomes'); advanceTutorial(s); tutorialSeen(s, 'offline'); const c = s.ledger.wallet.crystals;
+  advanceTutorial(s); assert.equal(at(), undefined); assert.equal(s.ledger.wallet.crystals, c + 3); advanceTutorial(s); assert.equal(s.ledger.wallet.crystals, c + 3);
+});
+test('tutorial: skipping opens everything and pays nothing', () => {
+  const s = fresh(); skipTutorial(s); assert.equal(advanceTutorial(s), false); assert.equal(s.ledger.wallet.crystals, 0);
+  assert.ok(featureOpen(s, 'mochi') && featureOpen(s, 'goals') && featureOpen(s, 'biomes'));
+});
+test('decorations: bought once per biome, only on owned land, never change income', () => {
+  const s = fresh(); hatchOne(s); const [a, b] = decorSlots(B), far = decorSlots(B).find(x => x.land !== 'core')!, id = DECOR[0].id;
+  s.ledger.wallet.coins = 0; assert.equal(placeDecor(s, B, a.id, id).ok, false);
+  s.ledger.wallet.coins = 1000; assert.ok(placeDecor(s, B, a.id, id).ok); assert.equal(s.ledger.wallet.coins, 1000 - decorCost(B, id));
+  assert.ok(placeDecor(s, B, b.id, id).ok); assert.equal(s.ledger.wallet.coins, 1000 - decorCost(B, id));
+  assert.equal(placeDecor(s, B, far.id, id).ok, false); assert.equal(placeDecor(s, 'petal_creek', decorSlots('petal_creek')[0].id, id).ok, false);
+  assert.ok(placeDecor(s, B, a.id, null).ok); assert.deepEqual(Object.keys(decorIn(s, B).placed), [b.id]);
+});
+test('decorations: every spot sits in its land, clear of stations, play spots and other decorations', () => {
+  for (const d of BIOMES) {
+    const slots = decorSlots(d.id), px = (p: { u: number; v: number }) => [p.u * 1500, p.v * 3040];
+    assert.equal(slots.length, d.territories.length * 2);
+    const busy = [d.hatchery, ...d.territories.flatMap(t => [...t.plots, ...t.spots])];
+    for (const x of slots) {
+      const r = d.territories.find(t => t.id === x.land)!.region;
+      assert.ok(x.u > r[0] && x.u < r[2] && x.v > r[1] && x.v < r[3]);
+      for (const p of [...busy, ...slots.filter(y => y !== x)]) assert.ok(Math.hypot(px(p)[0] - px(x)[0], px(p)[1] - px(x)[1]) > 150, `${d.id} ${x.id}`);
+    }
+  }
+  const pack = JSON.parse(readFileSync('public/assets/mochi_expansion/data/assets.json', 'utf8')), list = (pack.assets ?? pack) as { key: string; path: string }[];
+  for (const x of DECOR) { const at = list.find(y => y.key === x.prop); assert.ok(at && existsSync(`public/assets/mochi_expansion/${at.path}`), x.prop); }
+});
+test('migration v7 -> v8: progress untouched, past upgrades counted, tutorial finished for existing players', () => {
+  const s = fresh(); hatchOne(s); s.ledger.wallet.coins = 1e6; upgradeStation(s, B, 'p_berry'); advance(s, s.clock.simNow + DAY); upgradeStation(s, B, 'p_berry');
+  const old = JSON.parse(JSON.stringify(s)); old.version = 7; delete old.goals; delete old.stats.upgrades; delete old.stats.pets;
+  const up = migrate(structuredClone(old)); assert.deepEqual(validate(up), []);
+  assert.equal(up.stats.upgrades, 2); assert.equal(up.goals.tutorial.step, TUTORIAL.length);
+  assert.deepEqual([up.mochi, up.biomes, up.ledger, up.eggs, up.pedia], [old.mochi, old.biomes, old.ledger, old.eggs, old.pedia]);
+  const none = JSON.parse(JSON.stringify(newGame(T0, 1))); none.version = 7; delete none.goals; delete none.stats.upgrades; delete none.stats.pets;
+  assert.equal(migrate(none).goals.tutorial.step, 0); assert.equal(residents(up, B).length, 1);
+});

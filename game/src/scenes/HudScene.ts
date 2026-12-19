@@ -22,13 +22,21 @@ import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { CloudScene } from './CloudScene.ts';
+import { drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
+import { claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
+import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
+import { queuePortraits } from '../core/pixelMochi.ts';
+import { queueKeys } from '../core/assets.ts';
+import { safeInsets } from '../core/device.ts';
 
 const ACT_LABEL = { work: 'Working', play: 'Playing', rest: 'Soaking in the hot spring', sleep: 'Napping' } as const;
+const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings']);
+const isPanel = (sel: Sheet['sel']): sel is PanelSel => PANELS.has(sel.kind);
 const SHEET_W = 680;
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
-type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' }; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' } | PanelSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
 
 export class HudScene extends Phaser.Scene {
   private top!: Phaser.GameObjects.Container;
@@ -49,6 +57,12 @@ export class HudScene extends Phaser.Scene {
   private tripEnding = false;
   private tripToken = 0;
   private tripTimer?: number;
+  private coach?: Phaser.GameObjects.Container;
+  private coachStep = -1;
+  private barKey = '';
+  private dots = new Map<string, Phaser.GameObjects.Arc>();
+  private lastDots = 0;
+  private edge = { top: 0, bottom: 0 };
 
   constructor() { super('Hud'); }
 
@@ -61,7 +75,9 @@ export class HudScene extends Phaser.Scene {
     this.travelling = this.tripEnding = false;
     this.sheet = this.modal = undefined;
     this.toasts = [];
+    this.coach = undefined; this.coachStep = -1; this.barKey = '';
     this.buildTop();
+    this.bottom = this.add.container(0, 0).setDepth(10);
     this.buildBottom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.on('select', this.openSheet, this);
@@ -69,8 +85,9 @@ export class HudScene extends Phaser.Scene {
     this.events.on('world-ready', this.onWorldReady, this);
     game.on('changed', this.onChanged, this);
     game.on('unlocked', this.onUnlocked, this);
+    game.on('goals-paid', this.onGoalsPaid, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this);
+      game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this); game.off('goals-paid', this.onGoalsPaid, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.events.off('select', this.openSheet, this);
       this.events.off('deselect', this.closeSheet, this);
@@ -127,32 +144,105 @@ export class HudScene extends Phaser.Scene {
   }
 
   private buildBottom(): void {
-    this.bottom = this.add.container(0, 0).setDepth(10);
-    const btns: [string, () => void][] = [
+    const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals'), biomes: featureOpen(s, 'biomes') };
+    const key = JSON.stringify(open);
+    if (key === this.barKey) return;
+    this.barKey = key;
+    this.bottom.removeAll(true); this.dots.clear();
+    const all: [string, () => void, boolean?][] = [
       ['Hatchery', () => this.world.select({ kind: 'hatchery' })],
-      ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }],
-      ['Overview', () => this.world.overview()],
-      ['Biomes', () => this.openSheet({ kind: 'biomes' })],
+      ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
+      ['Goals', () => this.openSheet({ kind: 'goals' }), open.goals],
+      ['Map', () => this.world.overview()],
+      ['Biomes', () => this.openSheet({ kind: 'biomes' }), open.biomes],
       ['Menu', () => this.openSheet({ kind: 'menu' })],
     ];
-    if (import.meta.env.DEV) btns.splice(4, 0, ['Dev', () => this.openSheet({ kind: 'dev' })]);
+    const btns = all.filter(b => b[2] !== false);
     const w = Math.min(160, 680 / btns.length - 8);
     // one shared label size for the whole bar: the largest that fits every label on one line
     const probe = this.txt(0, 0, '', 22); let size = 22;
-    for (; size > 12; size--) { probe.setFontSize(size); if (btns.every(([l]) => probe.setText(l).width <= w - 20)) break; }
+    for (; size > 12; size--) { probe.setFontSize(size); if (btns.every(([l]) => probe.setText(l).width <= w - 34)) break; }
     probe.destroy();
-    btns.forEach(([label, fn], i) => this.bottom.add(makeButton(this, (i - (btns.length - 1) / 2) * (w + 8), 0, w, 66, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size)));
+    btns.forEach(([label, fn], i) => {
+      const x = (i - (btns.length - 1) / 2) * (w + 8);
+      this.bottom.add(makeButton(this, x, 0, w, 66, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size));
+      const dot = this.add.circle(x + w / 2 - 12, -30, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
+      this.bottom.add(dot); this.dots.set(label, dot);
+    });
+    this.lastDots = 0;
     this.devText = this.txt(0, -60, '', 16, CSS.plum, FONT.mono).setOrigin(0.5).setStroke(CSS.cream, 4);
     this.bottom.add(this.devText);
   }
 
   private layout(): void {
     const { width: w, height: h } = this.scale;
-    this.top.setPosition(w / 2, 18);
-    this.bottom.setPosition(w / 2, h - 52);
-    if (this.sheet) this.sheet.root.setPosition(w / 2, h - 100);
+    const px = h / Math.max(1, this.scale.displaySize.height), safe = safeInsets();
+    this.edge = { top: safe.top * px, bottom: safe.bottom * px };
+    this.top.setPosition(w / 2, 18 + this.edge.top);
+    this.bottom.setPosition(w / 2, h - 52 - this.edge.bottom);
+    if (this.sheet) this.sheet.root.setPosition(w / 2, this.sheetY());
+    this.coach?.setPosition(w / 2, this.coachY());
     this.modal?.setPosition(0, 0);
   }
+
+  private sheetY(): number { return this.scale.height - 100 - this.edge.bottom; }
+  private coachY(): number { return 184 + this.edge.top; }
+
+  // ---------------------------------------------------------------- tutorial banner and badges
+  /** One short hint under the top bar until the tutorial is done or skipped. */
+  private refreshCoach(): void {
+    const s = game.state, step = tutorialStep(s);
+    if (this.coachStep === s.goals.tutorial.step) return;
+    if (this.coachStep >= 0 && s.goals.tutorial.step >= TUTORIAL.length && s.ledger.applied.includes('tutorial_done')) this.toast(`Tutorial done! +${TUTORIAL_REWARD.crystals} ◆`, '#4d7a45');
+    this.coachStep = s.goals.tutorial.step;
+    this.coach?.destroy(); this.coach = undefined;
+    if (!step) return;
+    const c = this.coach = this.add.container(this.scale.width / 2, this.coachY()).setDepth(9), g = this.add.graphics();
+    g.fillStyle(C.plum, 0.3).fillRoundedRect(-340, -46, 680, 100, 26).fillStyle(0xfffbef, 0.97).fillRoundedRect(-340, -50, 680, 100, 26).lineStyle(4, C.honey, 1).strokeRoundedRect(-340, -50, 680, 100, 26);
+    g.setInteractive(new Phaser.Geom.Rectangle(-340, -50, 680, 100), Phaser.Geom.Rectangle.Contains);
+    markFrame(g, -340, -50, 680, 100, 6);
+    const last = step.id === 'offline';
+    const text = fitText(this.txt(-316, 0, step.text, 22).setOrigin(0, 0.5), { w: 390, h: 84, wrap: true });
+    const main = makeButton(this, 170, 0, 150, 60, last ? 'Got it' : 'Show me', () => { if (this.travelling) return; this.tap(); this.showStep(step.id); }, true, 22);
+    const skip = makeButton(this, 292, 0, 76, 52, 'Skip', () => { this.tap(); skipTutorial(game.state); game.commit(); }, false, 18);
+    c.add([g, text, main, skip]);
+    if (import.meta.env.DEV) this.time.delayedCall(0, () => { if (this.coach === c) this.devAudit(`tutorial ${step.id}`); });
+  }
+  private showStep(id: typeof TUTORIAL[number]['id']): void {
+    if (id === 'offline') { tutorialSeen(game.state, 'offline'); game.commit(); return; }
+    if (id === 'biomes') { this.openSheet({ kind: 'biomes' }); return; }
+    if (game.biome !== BIOMES[0].id) { this.toast(`Visit ${BIOMES[0].name} for this step.`); return; }
+    this.world.select(id === 'egg' || id === 'hatch' ? { kind: 'hatchery' } : { kind: 'station', plot: id === 'second' ? 'p_flower' : 'p_berry' });
+  }
+  /** Red dots: an egg is ready, or something can be claimed. */
+  private refreshDots(): void {
+    const s = game.state, c = claimable(s), now = s.clock.simNow;
+    const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
+    this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0);
+    this.dots.get('Hatchery')?.setVisible(ready(s.biomes[game.biome]));
+    this.dots.get('Biomes')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && ready(b)));
+  }
+  private onGoalsPaid(n: number): void { this.toast(`${n} finished goal${n > 1 ? 's' : ''} from before: reward paid!`, '#4d7a45'); }
+
+  // ---------------------------------------------------------------- what the Phase 6 panels may use
+  private kit: Kit = {
+    scene: this, width: SHEET_W,
+    line: (...a) => this.line(...a), buttons: (...a) => this.buttons(...a),
+    txt: (x, y, s, size, color) => this.txt(x, y, s, size, color),
+    put: o => { this.sheet!.root.add(o); },
+    open: sel => this.openSheet(sel), redraw: () => { if (this.sheet) this.renderSheet(true); },
+    toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
+    chime: key => { if (this.cache.audio.exists(key)) this.sound.play(key, { volume: 0.6 }); },
+    need: (what, keys) => {
+      const missing = () => keys.filter(k => !this.textures.exists(what === 'props' ? k : `px_${k}_south`)).length;
+      if (what === 'portraits') queuePortraits(this, keys); else queueKeys(this, keys);
+      if (!missing()) return true;
+      const sheet = this.sheet;
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.sheet === sheet && sheet && !missing()) this.renderSheet(true); });
+      if (!this.load.isLoading()) this.load.start();
+      return false;
+    },
+  };
 
   private tap(): void { if (this.cache.audio.exists('mh_sfx_ui_tap')) this.sound.play('mh_sfx_ui_tap', { volume: 0.5 }); }
 
@@ -160,7 +250,7 @@ export class HudScene extends Phaser.Scene {
     const t = this.txt(this.scale.width / 2, 150, msg, 26, color).setOrigin(0.5, 0).setAlign('center').setStroke(CSS.cream, 8).setDepth(50);
     fitText(t, { w: Math.min(this.scale.width, 720) - 60, h: 70, wrap: true });
     this.toasts.push(t);
-    let ty = 128;   // below the info line; newest on top, stacked by real height
+    let ty = (this.coach ? 248 : 128) + this.edge.top;   // below the info line and the tutorial hint; newest on top, stacked by real height
     for (let i = this.toasts.length - 1; i >= 0; i--) { this.toasts[i].setY(ty); ty += this.toasts[i].height + 6; }
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 500, onComplete: () => { t.destroy(); this.toasts = this.toasts.filter(x => x !== t); } });
   }
@@ -170,7 +260,7 @@ export class HudScene extends Phaser.Scene {
     this.toast(r.why, '#a8434f'); return false;
   }
 
-  private onChanged(): void { if (this.sheet) this.renderSheet(true); }
+  private onChanged(): void { this.buildBottom(); this.refreshCoach(); this.lastDots = 0; if (this.sheet) this.renderSheet(true); }
 
   // ---------------------------------------------------------------- per-frame
   update(time: number): void {
@@ -185,6 +275,7 @@ export class HudScene extends Phaser.Scene {
       const st = this.world?.stats;
       this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · props ${st.visible}/${st.total} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.name}` : '');
     }
+    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.buildBottom(); this.refreshCoach(); this.refreshDots(); }
     if (time - this.lastLive > 250) { this.lastLive = time; this.sheet?.live.forEach(fn => fn()); if (this.sheet) this.renderSheet(false); }
   }
 
@@ -192,6 +283,7 @@ export class HudScene extends Phaser.Scene {
   private closeSheet(): void {
     if (!this.sheet) return;
     const r = this.sheet.root; this.sheet = undefined; this.confirmSkip = null;
+    if (this.world?.sys.isActive()) this.world.showSpot(null);
     this.tweens.add({ targets: r, y: r.y + 60, alpha: 0, duration: 140, onComplete: () => r.destroy() });
   }
 
@@ -199,11 +291,14 @@ export class HudScene extends Phaser.Scene {
     if (this.travelling) return;
     this.sheet?.root.destroy();
     this.confirmSkip = null;
-    const root = this.add.container(this.scale.width / 2, this.scale.height - 100).setDepth(20);
+    const root = this.add.container(this.scale.width / 2, this.sheetY()).setDepth(20);
     this.sheet = { sel, root, sig: '', live: [] };
     this.renderSheet(true);
     root.setAlpha(0).setY(root.y + 40);
     this.tweens.add({ targets: root, y: root.y - 40, alpha: 1, duration: 180, ease: 'Back.Out' });
+    if (this.world?.sys.isActive()) this.world.showSpot(sel.kind === 'decorSpot' ? sel.slot : null);
+    const step = tutorialStep(game.state)?.id;
+    if ((sel.kind === 'station' && step === 'crew') || (sel.kind === 'biomes' && step === 'biomes')) { tutorialSeen(game.state, step!); game.commit(); }
   }
 
   /** Rebuild sheet content when its signature changes (so buttons are not recreated mid-press). */
@@ -231,6 +326,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private sheetSig(sel: Sheet['sel']): string {
+    if (isPanel(sel)) return panelSig(sel);
     const s = game.state, b = s.biomes[game.biome], now = s.clock.simNow;
     const coinsBucket = Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20);
     switch (sel.kind) {
@@ -282,6 +378,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private sheetContent(sel: Sheet['sel'], rows: { h: number; draw: (y: number) => void }[], live: (() => void)[]): string {
+    if (isPanel(sel)) return drawPanel(this.kit, sel, rows, live);
     const s = game.state, b = s.biomes[game.biome], lv = biomeLevel(s, game.biome).level;
     const now = () => game.state.clock.simNow;
     const builderLine = (t: Timer) => {
@@ -337,7 +434,9 @@ export class HudScene extends Phaser.Scene {
       return 'Biomes';
     }
     if (sel.kind === 'menu') {
-      this.buttons(rows, [{ label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }) }]);
+      this.buttons(rows, [{ label: 'Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }, { label: 'Decorate', fn: () => this.openSheet({ kind: 'decor' }), primary: true }]);
+      this.buttons(rows, [{ label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false }, { label: 'Settings', fn: () => this.openSheet({ kind: 'settings' }) }]);
+      if (import.meta.env.DEV) this.buttons(rows, [{ label: 'Dev tools', fn: () => this.openSheet({ kind: 'dev' }), primary: false }]);
       this.buttons(rows, [{ label: 'Back to title', fn: () => { this.scene.stop(); this.scene.stop('World'); this.scene.start('Title'); }, primary: false }]);
       return 'Menu';
     }
@@ -366,6 +465,7 @@ export class HudScene extends Phaser.Scene {
         this.buttons(rows, [{ label: `${m.name} · ${RARITIES[m.tier].name} · ${job}${m.pinned ? ' 📌' : ''} · ${fmt(ph)}/h`, fn: () => this.world.select({ kind: 'mochi', uid: m.uid }), primary: false }]);
       }
       if (!all.length) this.line(rows, 'No Mochi yet: warm an egg at the hatchery!');
+      this.buttons(rows, [{ label: 'Open the Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }]);
       if (pages > 1) this.buttons(rows, [
         { label: '‹ Prev', fn: () => { this.rosterPage = Math.max(0, page - 1); this.renderSheet(true); }, enabled: page > 0, primary: false },
         { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },

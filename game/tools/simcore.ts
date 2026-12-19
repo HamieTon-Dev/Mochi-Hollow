@@ -3,6 +3,7 @@ import {
   advance, biomeLevel, capacity, claim, eggPrice, eggSlots, hatcheryUpgradeCost, incomePerHour, incubate, newGame,
   plotsOf, residents, stationUpgradeCost, unlockTerritory, upgradeHatchery, upgradeStation, type GameState,
 } from '../src/game/economy.ts';
+import { awards, claimAward, claimGift, claimGoal, refreshGoals } from '../src/game/goals.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
 import { RARITIES } from '../src/data/rarity.ts';
 import { workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
@@ -24,7 +25,15 @@ export const fmtT = (sec?: number) => sec === undefined || !Number.isFinite(sec)
 export { num as fmtN } from '../src/ui/format.ts';
 export const pct = (xs: number[], p: number) => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
 
+/** REWARDS=0 plays without the Phase 6 gift, goals and awards, to compare pacing. Crystals are never spent. */
+const REWARDS = process.env.REWARDS !== '0';
+function collect(s: GameState): void {
+  refreshGoals(s); claimGift(s);
+  for (const span of ['daily', 'weekly'] as const) s.goals[span].list.forEach((_, i) => claimGoal(s, span, i));
+  for (const x of awards(s)) if (x.done && !x.claimed) claimAward(s, x.id);
+}
 export function act(s: GameState, p: Profile): void {
+  if (REWARDS) collect(s);
   for (const b of Object.values(s.biomes)) if (b.unlocked) b.hatchery.slots.forEach((_, i) => claim(s, b.id, i));
   for (let guard = 0; guard < 300; guard++) {
     const opts: { cost: number; score: number; run: () => boolean }[] = [];

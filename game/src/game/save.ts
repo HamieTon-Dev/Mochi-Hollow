@@ -1,9 +1,11 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newGame, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newGame, newGoals, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { speciesFor } from '../data/roster.ts';
+import { workstationDef } from '../data/workstations.ts';
+import { TUTORIAL } from '../data/goals.ts';
 
 export type Storage = { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void };
 export const browserStorage: Storage = {
@@ -86,6 +88,16 @@ const MIGRATIONS: Record<number, Migration> = {
     for (const [id, b] of Object.entries(s.biomes)) for (const i of b.hatchery.slots) if (i && isOld(i.speciesId)) i.speciesId = speciesFor(id, i.tier, i.index).id;
     return old;
   },
+  // v7 -> v8 (Phase 6): goals, awards, tutorial and decorations start empty. Past upgrades are counted from
+  // today's levels. Anyone who already hatched an egg knows the game, so the tutorial counts as finished.
+  7: old => {
+    const s = old as unknown as GameState;
+    const built = Object.values(s.biomes).reduce((n, b) => n + b.hatchery.level - 1 + (b.hatchery.timer ? 1 : 0) + Object.values(b.stations)
+      .reduce((m, st) => m + Math.max(0, st.level - (workstationDef(st.type).build.cost === 0 ? 1 : 0)) + (st.timer ? 1 : 0), 0), 0);
+    s.stats.upgrades ??= built; s.stats.pets ??= 0;
+    if (!s.goals) { s.goals = newGoals(); if (s.stats.eggsHatched > 0) s.goals.tutorial.step = TUTORIAL.length; }
+    return old;
+  },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -110,6 +122,17 @@ export function validate(s: GameState): string[] {
   if (!count(s.ads?.used)) errs.push('ads.used');
   if (!count(s.ads?.watched)) errs.push('ads.watched');
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
+  if (!count(s.stats?.upgrades)) errs.push('stats.upgrades');
+  if (!count(s.stats?.pets)) errs.push('stats.pets');
+  const g = s.goals;
+  if (!count(g?.gift?.count)) errs.push('goals.gift'); num(g?.gift?.day, 'goals.gift.day');
+  for (const span of ['daily', 'weekly'] as const) {
+    num(g?.[span]?.period, `goals.${span}`);
+    if (!Array.isArray(g?.[span]?.list)) errs.push(`goals.${span}.list`); else for (const x of g[span].list) { num(x.target, 'goal.target'); num(x.base, 'goal.base'); }
+  }
+  if (!Array.isArray(g?.awards)) errs.push('goals.awards');
+  if (!count(g?.tutorial?.step) || !Array.isArray(g?.tutorial?.seen)) errs.push('goals.tutorial');
+  if (!g?.decor || typeof g.decor !== 'object') errs.push('goals.decor');
   if (!s.biomes || typeof s.biomes !== 'object') errs.push('biomes');
   for (const b of Object.values(s.biomes ?? {})) { num(b.hatchery?.pity?.rare, `${b.id} pity.rare`); num(b.hatchery?.pity?.high, `${b.id} pity.high`); }
   if (!s.mochi || typeof s.mochi !== 'object') errs.push('mochi');

@@ -58,6 +58,18 @@ export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): voi
   }
 }
 
+export const portraitKey = (id: string) => rotKey(id, 'south');
+/** Front pictures only (Mochipedia): returns how many still have to load. */
+export function queuePortraits(scene: Phaser.Scene, ids: readonly string[]): number {
+  let n = 0;
+  for (const id of ids) {
+    const k = rotKey(id, 'south'), def = PIXEL_PETS[id];
+    if (scene.textures.exists(k)) { scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); continue; }
+    n++; scene.load.image(k, `${ROOT}${def.folder}/${def.front ? 'front_128px' : 'south/rotation_128px'}.png`);
+  }
+  return n;
+}
+
 export function queuePixelEggs(scene: Phaser.Scene): void {
   for (const e of Object.values(PIXEL_EGGS)) if (!scene.textures.exists(e.key)) scene.load.image(e.key, e.path);
 }

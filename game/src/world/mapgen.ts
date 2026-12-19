@@ -122,17 +122,11 @@ export function buildWorld(
   return { placed, obstacles };
 }
 
-/** Bucketed culler: hides props outside the camera view (+margin); drops detail when zoomed far out. */
+/** Culler: hides props outside the camera view (+margin); drops detail when zoomed far out. */
 export class Culler {
-  private cells = new Map<string, Placed[]>();
   private all: Placed[] = [];
-  private readonly cell: number;
-  constructor(cell = 512) { this.cell = cell; }
-  add(p: Placed): void {
-    this.all.push(p);
-    const k = `${Math.floor(p.x / this.cell)},${Math.floor(p.y / this.cell)}`;
-    (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(p);
-  }
+  add(p: Placed): void { this.all.push(p); }
+  remove(obj: Placed['obj']): void { this.all = this.all.filter(p => p.obj !== obj); }
   update(cam: Phaser.Cameras.Scene2D.Camera, lowDetail: boolean): { visible: number; total: number } {
     const v = cam.worldView, m = 260;
     let visible = 0;

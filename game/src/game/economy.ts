@@ -10,7 +10,7 @@ import { indicesFor, speciesFor } from '../data/roster.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -38,14 +38,27 @@ export type OfflineReport = { id: string; away: number; credited: number; coins:
 /** used: ads rewarded this round. readyAt: game time the next round opens (null = round open). watched: all-time count. */
 export type AdState = { used: number; readyAt: number | null; watched: number };
 export const newAds = (): AdState => ({ used: 0, readyAt: null, watched: 0 });
+/** One daily or weekly goal: progress is the counter now minus `base`. */
+export type Goal = { metric: 'jobs' | 'earned' | 'hatch' | 'upgrades' | 'pets'; target: number; base: number; claimed: boolean };
+/** Phase 6 state; the rules live in goals.ts. `day` and `period` are the last one handled (-1 = none yet). */
+export type GoalState = {
+  gift: { day: number; count: number };
+  daily: { period: number; list: Goal[] }; weekly: { period: number; list: Goal[] };
+  awards: string[];
+  tutorial: { step: number; seen: string[] };
+  decor: Record<string, { owned: string[]; placed: Record<string, string> }>;
+};
+export const newGoals = (): GoalState => ({ gift: { day: -1, count: 0 }, daily: { period: -1, list: [] }, weekly: { period: -1, list: [] },
+  awards: [], tutorial: { step: 0, seen: [] }, decor: {} });
 export type GameState = {
   version: number; createdAt: number; clock: ClockState; ledger: LedgerState; rng: number; nextId: number;
   biomes: Record<string, BiomeState>; mochi: Record<string, Mochi>; eggs: EggItem[];
   pedia: Record<string, { first: number; count: number }>;
   drops: { day: number; count: number };
-  stats: { jobs: number; eggsHatched: number };
+  stats: { jobs: number; eggsHatched: number; upgrades: number; pets: number };
   pendingOffline: OfflineReport | null;
   ads: AdState;
+  goals: GoalState;
 };
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
@@ -259,7 +272,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0 }, pendingOffline: null, ads: newAds() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;
@@ -419,6 +432,7 @@ export function upgradeStation(s: GameState, biome: string, plot: string): Resul
   if (st.level >= d.maxLevel) return fail('Max level');
   if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(`Needs biome level ${d.unlock.biomeLevel}`);
   if (!debit(s.ledger, 'coins', stationUpgradeCost(d, st.level))) return fail('Not enough coins');
+  s.stats.upgrades++;
   const sec = stationUpgradeSec(d, st.level);
   if (sec <= 0) { st.level++; assignHomes(s, biome); refreshProgress(s); }
   else st.timer = startTimer(s, biome, sec);
@@ -431,6 +445,7 @@ export function upgradeHatchery(s: GameState, biome: string): Result {
   if (h.timer) return fail('Already upgrading');
   if (h.level >= HATCHERY.maxLevel) return fail('Max level');
   if (!debit(s.ledger, 'coins', hatcheryUpgradeCost(h.level, biome))) return fail('Not enough coins');
+  s.stats.upgrades++;
   h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level));
   return OK;
 }

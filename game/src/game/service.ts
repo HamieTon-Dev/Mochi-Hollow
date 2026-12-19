@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
 import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
 import { BIOMES } from '../data/biomes.ts';
+import { advanceTutorial, refreshGoals } from './goals.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
 import { wallSeconds as realWall } from './clock.ts';
 import { AdRunner, type AdOutcome, type AdProvider } from '../core/ads.ts';
@@ -53,6 +54,7 @@ class GameService extends Phaser.Events.EventEmitter {
     if (!this.visit(loadSettings().biome)) this.biome = BIOMES[0].id;
     for (const b of Object.values(this.state.biomes)) if (b.unlocked) this.known.add(b.id);
     syncToWall(this.state, wallSeconds(), true);   // offline catch-up -> state.pendingOffline
+    this.goals();
     this.save();
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
@@ -60,16 +62,25 @@ class GameService extends Phaser.Events.EventEmitter {
     }
   }
 
+  /** Roll goals over at midnight and move the tutorial along. True if something changed. */
+  private goals(): boolean {
+    const day = this.state.goals.daily.period, { paid } = refreshGoals(this.state);
+    if (paid) this.emit('goals-paid', paid);
+    const moved = advanceTutorial(this.state);
+    if (moved) this.emit('tutorial');
+    return moved || day !== this.state.goals.daily.period;
+  }
+
   tick(): AdvanceReport {
     const rep = syncToWall(this.state, wallSeconds());
     this.announce();
-    if (rep.finished.length || rep.unlocked.length || rep.drops) { this.emit('changed'); this.save(); }
+    if (this.goals() || rep.finished.length || rep.unlocked.length || rep.drops) { this.emit('changed'); this.save(); }
     else if (wallSeconds() - this.lastSave > 10) this.save();
     return rep;
   }
 
   /** Call after any player action that mutated state. */
-  commit(): void { this.announce(); this.save(); this.emit('changed'); }
+  commit(): void { this.announce(); this.goals(); this.save(); this.emit('changed'); }
   save(): void { writeSave(browserStorage, this.state, wallSeconds()); this.lastSave = wallSeconds(); }
   reset(): void { wipeSave(browserStorage); this.state = newGame(wallSeconds()); this.known = new Set([BIOMES[0].id]); this.visit(BIOMES[0].id); this.commit(); }
 }
