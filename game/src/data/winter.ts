@@ -1,5 +1,5 @@
 // Winter Mochi Fest (owner's event, 2026-12-19): every year from November 30 to January 31, by the game clock in the player's own time zone.
-// PROVISIONAL, waiting for the owner: the Winter egg's price and countdown. Dates and discounts are the owner's. Engine-free.
+// Dates, discounts and the Winter egg's price and countdown were all chosen by the owner. Engine-free.
 export const WINTER = {
   name: 'Winter Mochi Fest',
   /** First year the fest is held. Day and month are inclusive. */
@@ -9,7 +9,7 @@ export const WINTER = {
   /** Crystal packs: half price, through their own store products (data/products.ts). */
   crystalsOff: 0.5,
   /** price: times a normal egg here. restockSec: countdown after buying one, per biome. */
-  egg: { price: 2, restockSec: 20 * 60 },
+  egg: { price: 1.5, restockSec: 5 * 60 },
   /** The visit gift: one egg, always this rarity or better. */
   gift: { atLeast: 4 },
 } as const;

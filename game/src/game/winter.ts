@@ -7,7 +7,7 @@ import { debit } from './ledger.ts';
 const fail = (why: string): Result => ({ ok: false, why });
 export const festLeft = (s: GameState): number => { const y = fest(s); return y === null ? 0 : Math.max(0, winterEnds(y) - s.clock.simNow); };
 /** Already with the fest discount, because a normal egg is. */
-export const winterEggPrice = (s: GameState, biome: string): number => eggPrice(s, biome) * WINTER.egg.price;
+export const winterEggPrice = (s: GameState, biome: string): number => Math.ceil(eggPrice(s, biome) * WINTER.egg.price);
 export const winterEggWait = (s: GameState, biome: string): number => Math.max(0, (s.winter.shop[biome] ?? 0) - s.clock.simNow);
 const egg = (s: GameState, biome: string, better?: number): EggItem => ({ id: newId(s, 'egg'), biome, source: 'winter', winter: true, at: s.clock.simNow, ...(better ? { atLeast: better } : {}) });
 

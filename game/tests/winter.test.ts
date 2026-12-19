@@ -44,6 +44,7 @@ test('everything bought with coins costs 25% less during the fest only', () => {
 });
 test('Winter eggs: sold, warmed and hatched only during the fest, always a Winter Mochi', () => {
   const s = game(at(2026, 12, 20)), price = winterEggPrice(s, B), was = s.ledger.wallet.coins;
+  assert.equal(price, Math.ceil(eggPrice(s, B) * 1.5)); assert.equal(WINTER.egg.restockSec, 300);
   assert.ok(buyWinterEgg(s, B).ok); assert.equal(was - s.ledger.wallet.coins, price); assert.equal(buyWinterEgg(s, B).ok, false);
   s.clock.simNow += WINTER.egg.restockSec; assert.ok(buyWinterEgg(s, B).ok);
   const [one, two] = s.eggs.filter(e => e.winter), pity = JSON.stringify(pityLeft(s.biomes[B]));
