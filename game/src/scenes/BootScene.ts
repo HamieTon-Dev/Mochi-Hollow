@@ -1,3 +1,4 @@
+import { COIN } from '../ui/format.ts';
 import Phaser from 'phaser';
 import { preloadExpansionManifests } from '../expansion/mochiAssets';
 import { ensureWordmarkTexture } from '../ui/wordmark';
@@ -16,7 +17,7 @@ export class BootScene extends Phaser.Scene {
   async create(): Promise<void> {
     const fonts = ['700 40px Fraunces', '700 40px Nunito', '400 40px "DM Mono"'];
     const timeout = new Promise(res => setTimeout(res, 3000));
-    try { await Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), timeout]); } catch { /* fall back */ }
+    try { await Promise.race([Promise.all(fonts.map(f => document.fonts.load(f)).concat(document.fonts.load('40px MochiIcons', COIN))), timeout]); } catch { /* fall back */ }
     ensureWordmarkTexture(this);
     game.boot();   // load save (main/temp/backup), migrate, validate, offline catch-up
     this.scene.start('Splash');

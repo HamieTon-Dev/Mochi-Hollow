@@ -21,6 +21,9 @@ export const EGGS = {
  */
 export const PITY = { rareTier: 2, rareAt: 8, highTier: 4, highAt: 30, quickSec: 900, quickBonus: 1 } as const;
 
+/** Chance that an egg holds a Mochi the player already owns, while its rarity still has one they do not (owner, 2026-12-18). */
+export const REPEAT_CHANCE = 0.1;
+
 export const HATCHERY = {
   maxLevel: 30,
   slotsByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6],

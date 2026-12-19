@@ -132,3 +132,18 @@ test('first egg: every new player starts with 1 Crystal, and it finishes that eg
     assert.equal(eco.skipCost(s, t, true), 12);  // later eggs: normal price
   }
 });
+
+test('repeats: about 10% while a rarity still has an unowned Mochi, and eggs warming together differ', () => {
+  let eggs = 0, repeats = 0;
+  for (let seed = 1; seed <= 1500; seed++) {
+    const s = newGame(T0, seed), own = new Set<string>();
+    for (let n = 0; n < 4; n++) {
+      s.ledger.wallet.coins = 1e9; assert.ok(incubate(s, B, 0).ok);
+      const x = s.biomes[B].hatchery.slots[0]!, of = (t: number) => [...own].filter(id => id.includes(`.t${String(t).padStart(2, '0')}.`)).length;
+      const had = of(x.tier);
+      if (had > 0 && had < 3) { eggs++; if (own.has(x.speciesId)) repeats++; } else if (!had) assert.ok(!own.has(x.speciesId));
+      advance(s, x.readyAt); own.add(claim(s, B, 0)!.speciesId);
+    }
+  }
+  assert.ok(eggs > 1000); assert.ok(Math.abs(repeats / eggs - 0.1) < 0.02, `${repeats}/${eggs}`);
+});

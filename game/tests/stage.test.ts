@@ -24,3 +24,7 @@ test('release assets: the development library stays out and the total stays smal
   assert.ok(size < 40e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(!p.files.some(f => /concept|preview|review|manifests|third_party|master|256px|\.jsonl$/.test(f)));
 });
+test('coin prices: no build, upgrade, egg, land or decoration cost is shown as a bare number', () => {
+  for (const f of src('src')) for (const line of readFileSync(f, 'utf8').split('\n'))
+    assert.ok(!/fmt\((cost|price|t\.cost|stationUpgradeCost|decorCost|hatcheryUpgradeCost)\b(?!\)\} (Crystal|◆|\$\{cost === 1))/.test(line), `${f}: ${line.trim().slice(0, 120)}`);
+});

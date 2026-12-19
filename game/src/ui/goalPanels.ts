@@ -13,7 +13,7 @@ import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
 import { applyFrameRate } from '../core/native.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
-import { coins as fmt, duration } from './format.ts';
+import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
@@ -157,7 +157,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     cards(k, rows, [...DECOR], 5, 148, (x, cx, y, w) => {
       k.put(k.scene.add.image(cx, y + 52, x.prop).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
-      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : d.owned.includes(x.id) ? 'Owned' : fmt(decorCost(game.biome, x.id)), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
+      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : d.owned.includes(x.id) ? 'Owned' : withCoin(decorCost(game.biome, x.id)), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
     k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor' }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);

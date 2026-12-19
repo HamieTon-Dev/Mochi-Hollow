@@ -8,7 +8,7 @@ import type { NavGrid, Pt } from './nav.ts';
 // (activityAt over its seeded rhythm) and pays for work by time; this agent only
 // walks there and acts it out. Rewards never wait on animations.
 
-export type Seat = { x: number; y: number; depth?: number; action?: JobAction; stationId?: string };
+export type Seat = { x: number; y: number; depth?: number; action?: JobAction; stationId?: string; /** On or in a prop (pool, bed): walk up to it, then hop in. */ inside?: boolean };
 export type AgentWorld = {
   nav: NavGrid;
   simNow(): number;
@@ -47,7 +47,8 @@ export class MochiAgent {
     // rarity ring under the feet: readable at a distance even with placeholder art
     this.ring = scene.add.ellipse(0, -2, 70 * scale, 20 * scale).setStrokeStyle(3, tierColor, 0.9);
     this.view.addAt(this.ring, 0);
-    this.view.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-40 * scale, -110 * scale, 80 * scale, 115 * scale), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    // Phaser measures a sized container's tap area from its top-left corner, not from the feet
+    this.view.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(this.view.displayOriginX - 40 * scale, this.view.displayOriginY - 110 * scale, 80 * scale, 115 * scale), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     // stagger first decisions so a crowd never moves in unison
     this.nextThink = scene.time.now + this.rand.between(200, 4000);
   }
@@ -78,6 +79,7 @@ export class MochiAgent {
     this.activity = 'travel';
     const dest = seat ?? this.world.wanderPoint({ x: this.view.x, y: this.view.y });
     const path = this.world.nav.find({ x: this.view.x, y: this.view.y }, dest);
+    if (seat?.inside) path.push({ x: seat.x, y: seat.y });
     const speed = 62 + this.rand.between(-10, 14);
     const ok = await this.view.walkPath(path, this.world.reduceMotion ? speed * 0.7 : speed);
     if (!ok || this.target !== act) return;

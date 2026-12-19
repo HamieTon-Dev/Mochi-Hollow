@@ -3,17 +3,17 @@ import { queueKeys } from '../core/assets.ts';
 import { loadSettings } from '../core/settings.ts';
 import { dropOtherPets, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
 import { game } from '../game/service.ts';
-import { biomeLevel, crewCounts, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
+import { biomeLevel, crewCounts, eggSlots, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
 import { artFor, speciesFor } from '../data/roster.ts';
-import { buildWorld, Culler, dropOtherGround, tileKeys, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
-import { NavGrid, type Pt } from '../world/nav.ts';
+import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
+import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { LAND_CLOUD_DEPTH, LandClouds } from '../world/landClouds.ts';
-import { HatcheryView, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
-import { coins as fmt } from '../ui/format.ts';
+import { HatcheryView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { decorDef, decorIn, decorSlots, petMochi } from '../game/goals.ts';
@@ -55,6 +55,8 @@ export class WorldScene extends Phaser.Scene {
     return { x0: reg[0] <= 0 ? 0 : a.x, y0: reg[1] <= 0 ? 0 : a.y, x1: reg[2] >= 1 ? this.size.w : b.x, y1: reg[3] >= 1 ? this.size.h : b.y };
   }
 
+  private stationGround = new Map<string, Obstacle[]>();
+  private eggRow = 0;
   private landClouds: LandClouds[] = [];
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
   private lockedLand = new Set<string>();
@@ -96,8 +98,8 @@ export class WorldScene extends Phaser.Scene {
     const clearings = decorSlots(this.biome.id).map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
     for (const p of built.placed) if (p.obj.depth > 0 && inClearing(p.obj.x, p.obj.y)) p.obj.destroy(); else this.culler.add(p);
-    this.nav = new NavGrid(this.size.w, this.size.h, 40);
-    built.obstacles.filter(o => !inClearing(o.x, o.y + 8)).forEach(o => this.nav.mark(o));
+    this.nav = new NavGrid(this.size.w, this.size.h);
+    built.obstacles.filter(o => !inClearing(o.x, o.y + 12)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
     // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
@@ -107,7 +109,7 @@ export class WorldScene extends Phaser.Scene {
       const big = sp.prop.includes('hot_spring') ? 0.85 : 0.5;
       im.setScale(big * WORLD_SCALE);
       this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
-      if (sp.prop.includes('hot_spring')) this.nav.mark({ x: p.x, y: p.y - 40, rx: 60, ry: 28 }, 0);
+      this.nav.mark(footprint(p.x, p.y, PROP_BASE * big * WORLD_SCALE));
       this.spots.push({ id: `${sp.t.id}:${sp.i}`, kind: sp.kind as Activity, x: p.x, y: p.y, taken: new Set() });
     }
 
@@ -116,11 +118,12 @@ export class WorldScene extends Phaser.Scene {
       const at = this.toWorld(p.u, p.v);
       const v = new StationView(this, at.x, at.y, p.id, p.station);
       this.stations.set(p.id, v);
-      this.nav.mark({ x: at.x, y: at.y - 18, rx: 60 * WORLD_SCALE, ry: 24 * WORLD_SCALE });
+      this.stationGround.set(p.id, []);
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'station', plot: p.id }));
     }
     this.hatchery = new HatcheryView(this, hub.x, hub.y);
-    this.nav.mark({ x: hub.x, y: hub.y - 30, rx: 90, ry: 40 });
+    this.nav.mark(footprint(hub.x, hub.y, 80));
+    this.eggRow = 0;
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
 
     // locked land: dark clouds + sign, blocked for walking; land bought a moment ago is uncovered
@@ -138,14 +141,14 @@ export class WorldScene extends Phaser.Scene {
         this.time.delayedCall(500, () => clouds.part());
         continue;
       }
-      this.nav.setRect(r.x0, r.y0, r.x1, r.y1, 1);
+      this.nav.blockRect(r.x0, r.y0, r.x1, r.y1);
       this.landClouds.push(new LandClouds(this, r, this.size, lockedRects.filter(x => x.id !== t.id), this.reduce));
       const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
       const sign = this.add.container(cx, cy).setDepth(LAND_CLOUD_DEPTH + 100);
       const board = this.add.graphics();
       board.fillStyle(C.cream, 1).fillRoundedRect(-190, -70, 380, 140, 28).lineStyle(5, C.plum, 1).strokeRoundedRect(-190, -70, 380, 140, 28);
       const t1 = this.add.text(0, -28, `🔒 ${t.name}`, { fontFamily: FONT.display, fontSize: '36px', color: CSS.plum, fontStyle: 'bold' }).setOrigin(0.5);
-      const t2 = this.add.text(0, 26, `Biome Lv ${t.biomeLevel} · ${fmt(t.cost)} coins`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 26, `Biome Lv ${t.biomeLevel} · ${withCoin(t.cost)}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
       fitText(t1, { w: 340, h: 50 }); fitText(t2, { w: 340, h: 40 });
       sign.add([board, t1, t2]).setSize(380, 140).setInteractive({ useHandCursor: true });
       sign.on('pointerup', () => this.wasTap() && this.select({ kind: 'land', id: t.id }));
@@ -217,7 +220,7 @@ export class WorldScene extends Phaser.Scene {
     const n = sp.taken.size; sp.taken.add(a.info.uid);
     if (act === 'rest' && n < 4) {
       // inside the pool, behind its front rim
-      return { x: sp.x + [-34, 34, -10, 14][n] * WORLD_SCALE, y: sp.y - [44, 44, 62, 30][n] * WORLD_SCALE, depth: sp.y - 1 };
+      return { x: sp.x + [-34, 34, -10, 14][n] * WORLD_SCALE, y: sp.y - [44, 44, 62, 30][n] * WORLD_SCALE, depth: sp.y - 1, inside: true };
     }
     const ang = (a.info.seed % 360) * Math.PI / 180 + n * 0.9, rad = (act === 'sleep' && n === 0 ? 0 : 70 + (n % 3) * 26) * WORLD_SCALE;
     return { x: sp.x + Math.cos(ang) * rad, y: sp.y + 20 + Math.sin(ang) * rad * 0.5, depth: act === 'sleep' && n === 0 ? sp.y + 1 : undefined };
@@ -260,6 +263,19 @@ export class WorldScene extends Phaser.Scene {
     this.fx('mh_fx_hatch_ring', a.x, a.y - 50, { scale: 2, rise: 0 });
   }
 
+  /** Keep the walk grid in step with station levels and egg slots, which grow while the map is open. */
+  private refreshGround(): void {
+    const b = game.state.biomes[this.biome.id];
+    for (const [plot, v] of this.stations) {
+      const want = stationObstacles(v.x, v.y, b.stations[plot]?.level ?? 0), have = this.stationGround.get(plot)!;
+      if (want.length === have.length) continue;
+      have.forEach(o => this.nav.unmark(o)); want.forEach(o => this.nav.mark(o));
+      this.stationGround.set(plot, want);
+    }
+    for (const n = eggSlots(b.hatchery.level); this.eggRow < n; this.eggRow++)
+      for (const side of this.eggRow ? [-1, 1] : [0]) this.nav.mark({ x: this.hatchery.x + side * this.eggRow * 29, y: this.hatchery.y + 48, rx: 42, ry: 18 });
+  }
+
   refreshViews(full = false): void {
     const s = game.state, b = s.biomes[this.biome.id], now = s.clock.simNow, lv = biomeLevel(s, this.biome.id).level;
     for (const [plot, v] of this.stations) {
@@ -271,6 +287,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
     if (full) {
+      this.refreshGround();
       this.refreshDecor();
       // homes may have changed: replan workers; add any Mochi missing a view
       for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
@@ -286,12 +303,12 @@ export class WorldScene extends Phaser.Scene {
     for (const slot of decorSlots(this.biome.id)) {
       const have = this.decor.get(slot.id), id = want[slot.id], def = id ? decorDef(id) : undefined;
       if (have?.id === id) continue;
-      const p = this.toWorld(slot.u, slot.v), foot = { x: p.x, y: p.y - 10, rx: 46, ry: 20 };
-      if (have) { this.culler.remove(have.im); have.im.destroy(); this.decor.delete(slot.id); this.nav.mark(foot, 0); }
+      const p = this.toWorld(slot.u, slot.v), size = (d?: { scale: number }) => footprint(p.x, p.y, PROP_BASE * (d?.scale ?? 0) * WORLD_SCALE);
+      if (have) { this.culler.remove(have.im); have.im.destroy(); this.decor.delete(slot.id); this.nav.unmark(size(decorDef(have.id))); }
       if (!def || !this.textures.exists(def.prop)) continue;
       const im = this.add.image(p.x, p.y, def.prop).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y);
       this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
-      this.nav.mark(foot); this.decor.set(slot.id, { id: id!, im });
+      this.nav.mark(size(def)); this.decor.set(slot.id, { id: id!, im });
     }
   }
   /** Ring around the spot being decorated (null hides it). */
@@ -441,7 +458,7 @@ export class WorldScene extends Phaser.Scene {
       const crews = crewCounts(s);
       const w = [...this.agents.values()].filter(a => a.activity === 'work' && a.seatInfo?.stationId === plot && !a.info.ghost);
       const earn = w.reduce((acc, a) => acc + workRate(s, s.mochi[a.info.uid], crews) * Math.max(4, v.def.jobSec), 0);
-      if (earn > 0) this.coinPop(v.x, v.y - 130, `+${fmt(earn)}`);
+      if (earn > 0) this.coinPop(v.x, v.y - 130, `+${withCoin(earn)}`);
     }
   }
 }

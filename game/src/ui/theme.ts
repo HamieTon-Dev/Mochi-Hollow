@@ -14,8 +14,8 @@ export const CSS = {
   mochi: '#68965f', hollow: '#bc7b50', shadow: '#70516b', mist: '#91b7ad', paper: '#eaf8f2',
 } as const;
 export const FONT = {
-  display: "'Fraunces', Georgia, serif",
-  body: "'Nunito', 'Trebuchet MS', sans-serif",
+  display: "'Fraunces', 'MochiIcons', Georgia, serif",
+  body: "'Nunito', 'MochiIcons', 'Trebuchet MS', sans-serif",
   mono: "'DM Mono', Consolas, monospace",
 } as const;
 

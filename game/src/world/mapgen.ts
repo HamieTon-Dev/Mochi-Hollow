@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { BiomeDef } from '../data/biomes.ts';
+import { footprint } from './nav.ts';
 
 // Modular world builder: no giant textures. Ground is one GPU-repeated tile,
 // softened by stamped painted patches and paths; scenery is individual props
@@ -14,6 +15,11 @@ export const WORLD_SIZES: WorldSize[] = [
 
 export type Obstacle = { x: number; y: number; rx: number; ry: number };
 export type Placed = { obj: Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite; x: number; y: number; r: number; detail: boolean };
+
+/** Half the base width of pack art (256 px pictures), measured from the drawings. */
+export const TRUNK = 75, PROP_BASE = 100;
+/** Props that lie flat: Mochi may step on them. */
+const FLAT = new Set(['mh_b2_prop_stepping_stones']);
 
 const PROP_ORIGIN_Y = 232 / 256;
 
@@ -89,7 +95,7 @@ export function buildWorld(
     const img = scene.add.image(x, y, key).setOrigin(0.5, PROP_ORIGIN_Y).setScale(scale).setDepth(y);
     if (rnd.frac() < 0.5) img.setFlipX(true);
     placed.push({ obj: img, x, y: y - 90 * scale, r: 160 * scale, detail });
-    if (block) obstacles.push({ x, y: y - 8, rx: block * scale, ry: block * scale * 0.45 });
+    if (!FLAT.has(key)) obstacles.push(footprint(x, y, block * scale));
   };
   const clear = (x: number, y: number, r: number) => anchors.every(a => Phaser.Math.Distance.Between(a.x, a.y, x, y) > r)
     && Phaser.Math.Distance.Between(hub.x, hub.y, x, y) > r;
@@ -98,24 +104,24 @@ export function buildWorld(
   for (const inset of [30, 150]) {
     const step = inset === 30 ? 120 : 170;
     for (let x = 0; x <= W; x += step) {
-      prop(rnd.pick(biome.theme.trees), x + rnd.between(-30, 30), inset + 120 + rnd.between(-20, 20), rnd.realInRange(0.7, 0.85), 70, false);
-      prop(rnd.pick(biome.theme.trees), x + rnd.between(-30, 30), H - inset + rnd.between(-20, 20), rnd.realInRange(0.7, 0.85), 70, false);
+      prop(rnd.pick(biome.theme.trees), x + rnd.between(-30, 30), inset + 120 + rnd.between(-20, 20), rnd.realInRange(0.7, 0.85), TRUNK, false);
+      prop(rnd.pick(biome.theme.trees), x + rnd.between(-30, 30), H - inset + rnd.between(-20, 20), rnd.realInRange(0.7, 0.85), TRUNK, false);
     }
     for (let y = inset + 200; y <= H - inset; y += step) {
-      prop(rnd.pick(biome.theme.trees), inset + rnd.between(-20, 20), y + rnd.between(-30, 30), rnd.realInRange(0.7, 0.85), 70, false);
-      prop(rnd.pick(biome.theme.trees), W - inset + rnd.between(-20, 20), y + rnd.between(-30, 30), rnd.realInRange(0.7, 0.85), 70, false);
+      prop(rnd.pick(biome.theme.trees), inset + rnd.between(-20, 20), y + rnd.between(-30, 30), rnd.realInRange(0.7, 0.85), TRUNK, false);
+      prop(rnd.pick(biome.theme.trees), W - inset + rnd.between(-20, 20), y + rnd.between(-30, 30), rnd.realInRange(0.7, 0.85), TRUNK, false);
     }
   }
-  // interior groves (blocking) and flowers (walk-through)
+  // interior groves and flowers
   for (let i = 0; i < Math.round(W * H / 700000); i++) {
     const x = rnd.between(320, W - 320), y = rnd.between(420, H - 320);
     if (!clear(x, y, 260)) continue;
-    for (let k = 0; k < rnd.between(2, 4); k++) prop(rnd.pick(biome.theme.trees), x + rnd.between(-90, 90), y + rnd.between(-50, 50), rnd.realInRange(0.65, 0.8), 70, false);
+    for (let k = 0; k < rnd.between(2, 4); k++) prop(rnd.pick(biome.theme.trees), x + rnd.between(-90, 90), y + rnd.between(-50, 50), rnd.realInRange(0.65, 0.8), TRUNK, false);
   }
   for (let i = 0; i < Math.round(W * H / 45000); i++) {
     const x = rnd.between(200, W - 200), y = rnd.between(320, H - 200);
     if (!clear(x, y, 150)) continue;
-    prop(rnd.pick(rnd.frac() < 0.12 ? biome.theme.logs : biome.theme.plants), x, y, rnd.realInRange(0.32, 0.45), 0, true);
+    prop(rnd.pick(rnd.frac() < 0.12 ? biome.theme.logs : biome.theme.plants), x, y, rnd.realInRange(0.32, 0.45), PROP_BASE, true);
   }
   return { placed, obstacles };
 }

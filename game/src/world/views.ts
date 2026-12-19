@@ -4,6 +4,8 @@ import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
+import { footprint } from './nav.ts';
+import type { Obstacle } from './mapgen.ts';
 import { PIXEL_EGGS } from '../core/pixelMochi.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
@@ -30,6 +32,18 @@ function bar(g: Phaser.GameObjects.Graphics, y: number, w: number, frac: number,
 
 export type BuildState = 'ready' | 'locked';
 
+/** Small props in front of a station: [from level, picture, x, y, scale]. */
+const EXTRAS: [number, string, number, number, number][] = [
+  [2, 'mh_prop_daisy_cluster', -78, 18, 0.3], [3, 'mh_prop_garden_lantern', 82, 10, 0.34], [10, 'mh_b2_prop_supply_crate', -96, 30, 0.3],
+  [15, 'mh_b2_prop_firefly_lantern', 104, 34, 0.32], [30, 'mh_prop_tulip_cluster', 60, 40, 0.3],
+];
+/** Ground a station covers at a level; grows with its fences and extras. */
+export const stationObstacles = (x: number, y: number, level: number): Obstacle[] => [
+  footprint(x, y, 95),
+  ...(level >= 5 ? [-1, 1].map(d => footprint(x + d * 88, y - 17, 48)) : []),
+  ...EXTRAS.filter(e => level >= e[0]).map(e => footprint(x + e[2] * WORLD_SCALE, y + e[3] * WORLD_SCALE, 100 * e[4] * WORLD_SCALE)),
+];
+
 export class StationView extends Phaser.GameObjects.Container {
   readonly def: WorkstationDef;
   private main?: Phaser.GameObjects.Image;
@@ -49,7 +63,8 @@ export class StationView extends Phaser.GameObjects.Container {
     this.title = label(scene, 40, this.def.name, 22);
     this.badge = label(scene, -10, '', 20);
     this.add([this.gfx, this.title, this.badge]);
-    this.setSize(this.def.footprint.w * WORLD_SCALE + 40, 200 * WORLD_SCALE).setDepth(y);
+    // no setSize: Phaser shifts a sized container's tap area by half its size, which made build spots miss taps
+    this.setDepth(y);
     this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-this.def.footprint.w * 0.75, -190 * WORLD_SCALE, this.def.footprint.w * 1.5, 230 * WORLD_SCALE), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     scene.add.existing(this);
   }
@@ -82,11 +97,7 @@ export class StationView extends Phaser.GameObjects.Container {
         this.main = this.scene.add.image(0, 0, stage.texture).setOrigin(0.5, px?.originY ?? PROP_OY)
           .setScale(px ? stage.scale : stage.scale * WORLD_SCALE * 1.35);
         this.addAt(this.main, this.list.length - 2);
-        if (L >= 2) add('mh_prop_daisy_cluster', -78, 18, 0.3, false, false);
-        if (L >= 3) add('mh_prop_garden_lantern', 82, 10, 0.34, false, false);
-        if (L >= 10) add('mh_b2_prop_supply_crate', -96, 30, 0.3, false, false);
-        if (L >= 15) add('mh_b2_prop_firefly_lantern', 104, 34, 0.32, false, false);
-        if (L >= 30) add('mh_prop_tulip_cluster', 60, 40, 0.3, false, false);
+        for (const [lv, k, x, y, s] of EXTRAS) if (L >= lv) add(k, x, y, s, false, false);
         if (L >= 40 && !reduceMotion) {
           this.glowTween = this.scene.tweens.add({ targets: this.main, scale: { from: this.main.scale, to: this.main.scale * 1.035 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         }

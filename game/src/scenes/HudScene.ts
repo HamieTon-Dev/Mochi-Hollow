@@ -17,7 +17,7 @@ import { loadSettings, saveSettings, type WorldSizeId } from '../core/settings.t
 import { WORLD_SIZES } from '../world/mapgen.ts';
 import { petFitScale, petOriginY } from '../core/pixelMochi.ts';
 import { eggKeyForTier } from '../world/views.ts';
-import { coins as fmt, duration } from '../ui/format.ts';
+import { coins as fmt, duration, withCoin } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
@@ -407,7 +407,7 @@ export class HudScene extends Phaser.Scene {
           : `${d.name}: Mochi ${d.action} here for coins. ${stationWorkers(d, 1)} worker seat(s), one job every ${d.jobSec}s.`);
         if (st.timer) { this.line(rows, () => `Building… ${duration(st.timer!.endsAt - now())} left`, 26, CSS.mochi, live); this.line(rows, builderLine(st.timer), 20, CSS.shadow); this.skipRow(rows, sel.plot, st.timer); }
         else if (lv < d.unlock.biomeLevel) this.line(rows, `Unlocks at biome level ${d.unlock.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
-        else this.buttons(rows, [{ label: `Build · ${fmt(stationUpgradeCost(d, 0))} · ${timeWith(stationUpgradeSec(d, 0))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), `${d.name} construction started`), enabled: s.ledger.wallet.coins >= stationUpgradeCost(d, 0) }]);
+        else this.buttons(rows, [{ label: `Build · ${withCoin(stationUpgradeCost(d, 0))} · ${timeWith(stationUpgradeSec(d, 0))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), `${d.name} construction started`), enabled: s.ledger.wallet.coins >= stationUpgradeCost(d, 0) }]);
         return d.name;
       }
       if (home) {
@@ -423,7 +423,7 @@ export class HudScene extends Phaser.Scene {
         const cost = stationUpgradeCost(d, st.level);
         const gain = home ? `+${d.housing!.perLevel} homes` : `+${Math.round((d.incomeGrowth - 1) * 100)}% pay${stationWorkers(d, st.level + 1) > stationWorkers(d, st.level) ? ', +1 seat' : ''}`;
         this.line(rows, `Next: ${gain}. Looks improve at 5, 10, 20, 40 and 50.`, 20, CSS.shadow);
-        this.buttons(rows, [{ label: `Upgrade · ${fmt(cost)} · ${timeWith(stationUpgradeSec(d, st.level))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), 'Upgrade started'), enabled: s.ledger.wallet.coins >= cost }]);
+        this.buttons(rows, [{ label: `Upgrade · ${withCoin(cost)} · ${timeWith(stationUpgradeSec(d, st.level))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), 'Upgrade started'), enabled: s.ledger.wallet.coins >= cost }]);
       }
       return d.name;
     }
@@ -437,7 +437,7 @@ export class HudScene extends Phaser.Scene {
           continue;
         }
         const eggs = x.hatchery.slots.filter(i => i && i.readyAt <= now()).length;
-        this.buttons(rows, [{ label: `${here ? '● ' : ''}${d.name} · Lv ${biomeLevel(s, d.id).level} · ${residents(s, d.id).length}/${capacity(x)} Mochi · ${fmt(incomePerHour(s, d.id))}/h${eggs ? ` · ${eggs} ready` : ''}`,
+        this.buttons(rows, [{ label: `${here ? '● ' : ''}${d.name} · Lv ${biomeLevel(s, d.id).level} · ${residents(s, d.id).length}/${capacity(x)} Mochi · ${withCoin(incomePerHour(s, d.id))}/h${eggs ? ` · ${eggs} ready` : ''}`,
           fn: () => this.travel(d.id), enabled: !here, primary: !here }]);
       }
       return 'Biomes';
@@ -471,7 +471,7 @@ export class HudScene extends Phaser.Scene {
       for (const m of all.slice(page * per, page * per + per)) {
         const job = m.home ? workstationDef(b.stations[m.home.split(':')[1]].type).name : 'Builder / free';
         const rh = rhythmOf(m.seed), ph = workRate(s, m, crews2) * 3600 * rh.workPerCycle / rh.cycle;
-        this.buttons(rows, [{ label: `${m.name} · ${RARITIES[m.tier].name} · ${job}${m.pinned ? ' 📌' : ''} · ${fmt(ph)}/h`, fn: () => this.world.select({ kind: 'mochi', uid: m.uid }), primary: false }]);
+        this.buttons(rows, [{ label: `${m.name} · ${RARITIES[m.tier].name} · ${job}${m.pinned ? ' 📌' : ''} · ${withCoin(ph)}/h`, fn: () => this.world.select({ kind: 'mochi', uid: m.uid }), primary: false }]);
       }
       if (!all.length) this.line(rows, 'No Mochi yet: warm an egg at the hatchery!');
       this.buttons(rows, [{ label: 'Open the Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }]);
@@ -494,7 +494,7 @@ export class HudScene extends Phaser.Scene {
         const inc = h.slots[i];
         if (!inc) {
           const bag = s.eggs.some(e => e.biome === game.biome), price = eggPrice(s, game.biome);
-          this.buttons(rows, [{ label: full ? `Slot ${i + 1}: biome full` : bag ? `Slot ${i + 1}: incubate egg from bag` : `Slot ${i + 1}: buy egg · ${fmt(price)}`,
+          this.buttons(rows, [{ label: full ? `Slot ${i + 1}: biome full` : bag ? `Slot ${i + 1}: incubate egg from bag` : `Slot ${i + 1}: buy egg · ${withCoin(price)}`,
             fn: () => this.act(incubate(s, game.biome, i), 'Egg is warming up…'), enabled: !full && (bag || s.ledger.wallet.coins >= price) }]);
         } else if (inc.readyAt <= now()) {
           this.buttons(rows, [{ label: `Slot ${i + 1}: Hatch!`, fn: () => this.hatch(i) }]);
@@ -507,7 +507,7 @@ export class HudScene extends Phaser.Scene {
       else if (h.level < HATCHERY.maxLevel) {
         const cost = hatcheryUpgradeCost(h.level, game.biome);
         this.line(rows, `Next level: better odds, faster eggs (${duration(incubationTime(0, h.level + 1))} for Common)${eggSlots(h.level + 1) > n ? ', +1 slot' : ''}.`, 20, CSS.shadow);
-        this.buttons(rows, [{ label: `Upgrade hatchery · ${fmt(cost)} · ${timeWith(hatcheryUpgradeSec(h.level))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
+        this.buttons(rows, [{ label: `Upgrade hatchery · ${withCoin(cost)} · ${timeWith(hatcheryUpgradeSec(h.level))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
       }
       return 'Hatchery';
     }
@@ -516,7 +516,7 @@ export class HudScene extends Phaser.Scene {
       if (b.territories.includes(t.id)) { this.line(rows, 'Already yours!'); return t.name; }
       this.line(rows, `New land: +${t.population} Mochi homes, ${t.plots.length} build plot(s) (${t.plots.map(p => workstationDef(p.station).name).join(', ')}), and ${t.spots.length} play/rest spot(s).`);
       if (lv < t.biomeLevel) this.line(rows, `Needs biome level ${t.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
-      this.buttons(rows, [{ label: `Unlock · ${fmt(t.cost)} coins`, fn: () => { if (this.act(unlockTerritory(s, game.biome, t.id), `${t.name} unlocked!`)) { this.closeSheet(); this.world.scene.restart(); } }, enabled: lv >= t.biomeLevel && s.ledger.wallet.coins >= t.cost }]);
+      this.buttons(rows, [{ label: `Unlock · ${withCoin(t.cost)}`, fn: () => { if (this.act(unlockTerritory(s, game.biome, t.id), `${t.name} unlocked!`)) { this.closeSheet(); this.world.scene.restart(); } }, enabled: lv >= t.biomeLevel && s.ledger.wallet.coins >= t.cost }]);
       return t.name;
     }
     if (sel.kind === 'mochi') {

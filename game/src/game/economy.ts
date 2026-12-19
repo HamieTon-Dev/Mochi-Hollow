@@ -5,7 +5,7 @@ import { RARITIES, TIER_COUNT } from '../data/rarity.ts';
 import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
-import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, START } from '../data/economy.ts';
+import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, REPEAT_CHANCE, START } from '../data/economy.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
@@ -361,6 +361,16 @@ export function nextEggOdds(b: BiomeState): number[] {
 }
 export const isQuickHatch = (s: GameState, inc: Incubation) => PITY.quickBonus > 0 && s.clock.simNow - inc.readyAt <= PITY.quickSec;
 
+/** Which Mochi of this rarity the egg holds. Owned = living in the biome or already warming in another slot. */
+function pickIndex(s: GameState, biome: string, tier: number): number {
+  const species = (i: number) => speciesFor(biome, tier, i).id, pool = indicesFor(biome, tier);
+  const owned = new Set([...residents(s, biome), ...s.biomes[biome].hatchery.slots].map(x => x?.speciesId));
+  const fresh = pool.filter(i => !owned.has(species(i))), repeat = pool.filter(i => owned.has(species(i)));
+  const from = !fresh.length ? repeat : !repeat.length ? fresh : rand(s) < REPEAT_CHANCE ? repeat : fresh;
+  const unseen = from.filter(i => !s.pedia[i]), pick = unseen.length ? unseen : from;
+  return pick[Math.floor(rand(s) * pick.length)];
+}
+
 /** Start incubating: uses an inventory egg for this biome if present, else buys one. Commits the outcome. */
 export function incubate(s: GameState, biome: string, slot: number): Result {
   const b = s.biomes[biome];
@@ -376,10 +386,7 @@ export function incubate(s: GameState, biome: string, slot: number): Result {
   const pity = b.hatchery.pity;
   pity.rare = tier >= PITY.rareTier ? 0 : pity.rare + 1;
   pity.high = tier >= PITY.highTier ? 0 : pity.high + 1;
-  const pool = indicesFor(biome, tier);
-  const unseen = pool.filter(i => !s.pedia[i]);
-  const from = unseen.length ? unseen : pool;
-  const index = from[Math.floor(rand(s) * from.length)];
+  const index = pickIndex(s, biome, tier);
   const now = s.clock.simNow;
   b.hatchery.slots[slot] = { id: id(s, 'inc'), tier, index, speciesId: speciesFor(biome, tier, index).id,
     seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level) };

@@ -47,3 +47,8 @@ export function duration(sec: number): string {
   if (sec < 86400 * 1000) return `${Math.floor(sec / 86400)}d ${Math.floor((sec % 86400) / 3600)}h`;
   return `${num(Math.floor(sec / 86400))}d`;
 }
+
+/** The coin, as a letter of our icon font (tools/make_icon_font.py). Works in any label. */
+export const COIN = '\uE000';
+/** Every coin price and coin amount without the word "coins" goes through here (owner rule, 2026-12-18). */
+export const withCoin = (n: number): string => `${coins(n)} ${COIN}`;
