@@ -201,3 +201,19 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Locked land is hidden by dark clouds** (was a white wash); no white or pale clouds there. They drift slowly, stand still with reduced motion, and part when the land is bought, with the camera on the new land. `src/world/landClouds.ts`; painting shared with biome travel in `src/core/cloudArt.ts`.
 - **New players start with 1 Crystal** (`START.crystals`), and finishing the very first egg always costs 1 Crystal, whatever its rarity (`skipCost`). The player still confirms. Saves that already exist are not changed.
 - Tests: 81/81.
+- **Walking:** every prop, station, fence and egg row is solid; Mochi path around them on a 20 px grid (`src/world/nav.ts`). If a place cannot be reached they stop as near as possible. Stepping stones stay walkable.
+- **Tapping build spots and Mochi:** tap areas were shifted up and left by half their size; fixed.
+- **Coin symbol** on every coin price and rate: one glyph in our own icon font (`tools/make_icon_font.py`, `withCoin` in `src/ui/format.ts`). A test rejects bare prices.
+- **Repeat Mochi:** 10% while that rarity still has an unowned Mochi in the biome (`REPEAT_CHANCE`). Rarity odds unchanged, so repeats are unavoidable once all three of a rarity are owned.
+- **Map and Biomes are one button, "Map":** travel, a line about each place, Mochi found, what unlocks the next, and zoom out.
+- **Slower later biomes** (`BIOME_TIME`, exact numbers provisional). Base times without builders, hatchery level 1 for eggs:
+
+| Biome | 2nd station: build | 3rd station: build | Last station: build | First station Lv 10 | Hatchery Lv 10 | Common egg | Legendary egg | Rarest egg |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Sprout Meadow | 75 s | 5 min | 11.1 h | 27 min | 34 min | 60 s | 23 min | 4.1 d |
+| Petal Creek | 8 min | 1.7 h | 2.8 d | 2.7 h | 3.4 h | 3 min | 47 min | 4.6 d |
+| Honey Orchard | 25 min | 5.6 h | 5.0 d | 8.9 h | 11.5 h | 5 min | 86 min | 5.4 d |
+| Tide Lagoon | 63 min | 13.9 h | 7.0 d | 22.2 h | 28.6 h | 9 min | 2.5 h | 6.8 d |
+| Starlight Grotto | 2.5 h | 33.3 h | 10.0 d | 2.2 d | 2.9 d | 15 min | 4.0 h | 8.8 d |
+
+  Pacing effect: `docs/biome_pacing.md`. Crystal price per minute skipped is unchanged (1 per 5 min), so very long builds cost hundreds to skip: review with Phase 8.

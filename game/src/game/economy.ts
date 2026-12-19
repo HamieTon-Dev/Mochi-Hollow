@@ -3,7 +3,7 @@
 // Rewards never depend on animations. All times are seconds.
 import { RARITIES, TIER_COUNT } from '../data/rarity.ts';
 import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
-import { biomeScale } from '../data/biome_scale.ts';
+import { biomeBuildSec, biomeHatchSec, biomeScale } from '../data/biome_scale.ts';
 import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
 import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, REPEAT_CHANCE, START } from '../data/economy.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
@@ -93,8 +93,8 @@ export const capacity = (b: BiomeState) =>
 export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level);
 export const eggPrice = (s: GameState, biome: string) =>
   Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.costGrowth, residents(s, biome).length + incubating(s.biomes[biome])));
-export const incubationTime = (tier: number, hatcheryLevel: number) =>
-  Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1)));
+export const incubationTime = (tier: number, hatcheryLevel: number, biome: string) => biomeHatchSec(biome,
+  Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1))), tier, TIER_COUNT);
 
 export function eggOdds(hatcheryLevel: number): number[] {
   const luck = 1 + EGGS.luckPerLevel * (hatcheryLevel - 1);
@@ -103,7 +103,7 @@ export function eggOdds(hatcheryLevel: number): number[] {
   return w.map(x => x / sum);
 }
 export const hatcheryUpgradeCost = (level: number, biome: string) => Math.round(biomeScale(biome) * HATCHERY.upgrade.costBase * Math.pow(HATCHERY.upgrade.costGrowth, level - 1));
-export const hatcheryUpgradeSec = (level: number) => Math.round(HATCHERY.upgrade.secBase * Math.pow(HATCHERY.upgrade.secGrowth, level - 1));
+export const hatcheryUpgradeSec = (level: number, biome: string) => biomeBuildSec(biome, Math.round(HATCHERY.upgrade.secBase * Math.pow(HATCHERY.upgrade.secGrowth, level - 1)));
 
 // ------------------------------------------------------------------ stations
 export const stationWorkers = (d: WorkstationDef, level: number) => level <= 0 ? 0 : byLevel(d.workersByLevel, level);
@@ -111,7 +111,7 @@ export const jobIncome = (d: WorkstationDef, level: number) => d.baseIncome * Ma
 export const stationUpgradeCost = (d: WorkstationDef, level: number) =>
   level === 0 ? d.build.cost : Math.round(d.upgrade.costBase * Math.pow(d.upgrade.costGrowth, level));
 export const stationUpgradeSec = (d: WorkstationDef, level: number) =>
-  level === 0 ? d.build.sec : Math.round(d.upgrade.secBase * Math.pow(d.upgrade.secGrowth, level));
+  biomeBuildSec(d.biomes[0], level === 0 ? d.build.sec : Math.round(d.upgrade.secBase * Math.pow(d.upgrade.secGrowth, level)));
 export const visualStage = (d: WorkstationDef, level: number) => [...d.stages].reverse().find(st => level >= st.minLevel) ?? d.stages[0];
 /** What finishing a timer costs now. The player's very first egg always costs the minimum, so the starting Crystal covers it. */
 export const skipCost = (s: GameState, timer: Timer, egg = false) =>
@@ -389,7 +389,7 @@ export function incubate(s: GameState, biome: string, slot: number): Result {
   const index = pickIndex(s, biome, tier);
   const now = s.clock.simNow;
   b.hatchery.slots[slot] = { id: id(s, 'inc'), tier, index, speciesId: speciesFor(biome, tier, index).id,
-    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level) };
+    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level, biome) };
   return OK;
 }
 
@@ -456,7 +456,7 @@ export function upgradeHatchery(s: GameState, biome: string): Result {
   if (h.level >= HATCHERY.maxLevel) return fail('Max level');
   if (!debit(s.ledger, 'coins', hatcheryUpgradeCost(h.level, biome))) return fail('Not enough coins');
   s.stats.upgrades++;
-  h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level));
+  h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level, biome));
   return OK;
 }
 

@@ -4,10 +4,12 @@
 // Prices are baked when stations load, so --step is applied BEFORE the rules are imported.
 import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { BIOME_SCALE } from '../src/data/biome_scale.ts';
+import { BIOME_SCALE, BIOME_TIME } from '../src/data/biome_scale.ts';
 const opt = (n: string, d: string) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const step = Number(opt('step', '0')), days = Number(opt('days', '60')), one = opt('one', '');
 if (step) Object.keys(BIOME_SCALE).forEach((k, i) => { BIOME_SCALE[k] = step ** i; });
+// Try other times without editing the game:  TIMES='{"build":[1,3,8,20,40]}' node tools/biomes.ts --dry 1
+if (process.env.TIMES) Object.assign(BIOME_TIME, JSON.parse(process.env.TIMES));
 const { PROFILES, runOnce, pct, fmtN } = await import('./simcore.ts');
 const { BIOMES } = await import('../src/data/biomes.ts');
 type R = { p: string; biomes: ReturnType<typeof runOnce>['biomes']; maxIdle: number };

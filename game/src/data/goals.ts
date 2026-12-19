@@ -70,7 +70,7 @@ export const TUTORIAL = [
   { id: 'coins', text: 'Every finished job pays coins. The first one is on its way!' },
   { id: 'upgrade', text: 'Upgrade the Berry Patch so every job pays more.' },
   { id: 'second', text: 'At biome level 3, build the Flower Bed: your second workstation.' },
-  { id: 'biomes', text: 'Your biome levels up as it grows. Open Biomes to see what comes next.' },
+  { id: 'biomes', text: 'Your biome levels up as it grows. Open the Map to see what comes next.' },
   { id: 'offline', text: 'Mochi keep earning for up to 12 hours while you are away. Come back soon!' },
 ] as const;
 export const TUTORIAL_REWARD = { crystals: 3 } as const;

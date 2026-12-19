@@ -13,6 +13,7 @@ import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/ga
 import { indicesFor } from '../src/data/roster.ts';
 import { BIOMES } from '../src/data/biomes.ts';
 import { RARITIES } from '../src/data/rarity.ts';
+import { workstationDef } from '../src/data/workstations.ts';
 
 const B = BIOMES[0].id, T0 = 20000 * DAY + 100;
 const fresh = () => { const s = newGame(T0, 7); refreshGoals(s); return s; };
@@ -72,20 +73,20 @@ test('awards: unique ids, claim once, and only when reached', () => {
 });
 test('tutorial: follows play in order, opens menus step by step, rewards once', () => {
   const s = fresh(), at = () => tutorialStep(s)?.id;
-  advanceTutorial(s); assert.equal(at(), 'egg'); assert.ok(!featureOpen(s, 'mochi') && !featureOpen(s, 'goals') && !featureOpen(s, 'biomes'));
+  advanceTutorial(s); assert.equal(at(), 'egg'); assert.ok(!featureOpen(s, 'mochi') && !featureOpen(s, 'goals'));
   tutorialSeen(s, 'biomes'); assert.deepEqual(s.goals.tutorial.seen, []);   // too early to count
   incubate(s, B, 0); advanceTutorial(s); assert.equal(at(), 'hatch');
   advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'crew');
   tutorialSeen(s, 'crew'); advanceTutorial(s); assert.equal(at(), 'coins');
   advance(s, s.clock.simNow + 3600); advanceTutorial(s); assert.equal(at(), 'upgrade'); assert.ok(featureOpen(s, 'goals'));
   s.ledger.wallet.coins = 1e6; assert.ok(upgradeStation(s, B, 'p_berry').ok); advanceTutorial(s); assert.equal(at(), 'second');
-  s.biomes[B].bestScore = 1e5; assert.ok(upgradeStation(s, B, 'p_flower').ok); advanceTutorial(s); assert.equal(at(), 'biomes'); assert.ok(featureOpen(s, 'biomes'));
+  s.biomes[B].bestScore = 1e5; assert.ok(upgradeStation(s, B, 'p_flower').ok); advanceTutorial(s); assert.equal(at(), 'biomes');
   tutorialSeen(s, 'biomes'); advanceTutorial(s); tutorialSeen(s, 'offline'); const c = s.ledger.wallet.crystals;
   advanceTutorial(s); assert.equal(at(), undefined); assert.equal(s.ledger.wallet.crystals, c + 3); advanceTutorial(s); assert.equal(s.ledger.wallet.crystals, c + 3);
 });
 test('tutorial: skipping opens everything and pays nothing', () => {
   const s = fresh(); skipTutorial(s); assert.equal(advanceTutorial(s), false); assert.equal(s.ledger.wallet.crystals, 1);
-  assert.ok(featureOpen(s, 'mochi') && featureOpen(s, 'goals') && featureOpen(s, 'biomes'));
+  assert.ok(featureOpen(s, 'mochi') && featureOpen(s, 'goals'));
 });
 test('decorations: bought once per biome, only on owned land, never change income', () => {
   const s = fresh(); hatchOne(s); const [a, b] = decorSlots(B), far = decorSlots(B).find(x => x.land !== 'core')!, id = DECOR[0].id;
@@ -146,4 +147,16 @@ test('repeats: about 10% while a rarity still has an unowned Mochi, and eggs war
     }
   }
   assert.ok(eggs > 1000); assert.ok(Math.abs(repeats / eggs - 0.1) < 0.02, `${repeats}/${eggs}`);
+});
+
+test('times: each later biome builds and hatches slower, Sprout Meadow is unchanged, rarer eggs always take longer', () => {
+  const role = (b: string) => BIOMES.find(x => x.id === b)!.territories.flatMap(t => t.plots).map(p => workstationDef(p.station)).filter(d => !d.housing);
+  const ids = BIOMES.map(b => b.id);
+  assert.equal(eco.incubationTime(0, 1, ids[0]), 60); assert.equal(eco.hatcheryUpgradeSec(1, ids[0]), 30); assert.equal(eco.stationUpgradeSec(workstationDef('flower_bed'), 0), 75);
+  for (let i = 1; i < ids.length; i++) {
+    for (let t = 0; t < 12; t++) assert.ok(eco.incubationTime(t, 5, ids[i]) > eco.incubationTime(t, 5, ids[i - 1]));
+    for (let t = 1; t < 12; t++) assert.ok(eco.incubationTime(t, 5, ids[i]) > eco.incubationTime(t - 1, 5, ids[i]));
+    for (let l = 1; l < 29; l++) assert.ok(eco.hatcheryUpgradeSec(l, ids[i]) >= eco.hatcheryUpgradeSec(l, ids[i - 1]));
+    if (i > 1) role(ids[i]).forEach((d, n) => { for (const l of [0, 1, 5, 10, 20]) assert.ok(eco.stationUpgradeSec(d, l) >= eco.stationUpgradeSec(role(ids[i - 1])[n], l) || role(ids[i - 1])[n].unlock.biomeLevel !== d.unlock.biomeLevel); });
+  }
 });

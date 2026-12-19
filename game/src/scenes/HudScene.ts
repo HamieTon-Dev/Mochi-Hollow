@@ -7,7 +7,7 @@ import {
   adReward, adStatus, buildPlan, housingOf, isQuickHatch, nextEggOdds, pityLeft, type Mochi, type Result, type Timer,
 } from '../game/economy.ts';
 import { credit } from '../game/ledger.ts';
-import { BIOMES, biomeDef } from '../data/biomes.ts';
+import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -23,7 +23,7 @@ import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { CloudScene } from './CloudScene.ts';
 import { drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
-import { claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
+import { pediaFor, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import { queuePortraits } from '../core/pixelMochi.ts';
 import { queueKeys } from '../core/assets.ts';
@@ -145,7 +145,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private buildBottom(): void {
-    const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals'), biomes: featureOpen(s, 'biomes') };
+    const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals') };
     const key = JSON.stringify(open);
     if (key === this.barKey) return;
     this.barKey = key;
@@ -154,8 +154,7 @@ export class HudScene extends Phaser.Scene {
       ['Hatchery', () => this.world.select({ kind: 'hatchery' })],
       ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
       ['Goals', () => this.openSheet({ kind: 'goals' }), open.goals],
-      ['Map', () => this.world.overview()],
-      ['Biomes', () => this.openSheet({ kind: 'biomes' }), open.biomes],
+      ['Map', () => this.openSheet({ kind: 'biomes' })],
       ['Menu', () => this.openSheet({ kind: 'menu' })],
     ];
     const btns = all.filter(b => b[2] !== false);
@@ -221,7 +220,7 @@ export class HudScene extends Phaser.Scene {
     const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
     this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0);
     this.dots.get('Hatchery')?.setVisible(ready(s.biomes[game.biome]));
-    this.dots.get('Biomes')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && ready(b)));
+    this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && ready(b)));
   }
   private onReturned(): void { if (!this.travelling && !this.modal) this.checkOffline(); }
   /** Android Back: close the open window or panel. The test ad and reports close like their own button does. */
@@ -428,9 +427,10 @@ export class HudScene extends Phaser.Scene {
       return d.name;
     }
     if (sel.kind === 'biomes') {
-      this.line(rows, 'Every biome you own keeps earning, even while you visit another.', 20, CSS.shadow);
+      this.line(rows, `Tap a place to travel there. Each has ${pediaFor(s, BIOMES[0].id).length} Mochi that hatch nowhere else. Raise a biome's level to open the next one.`, 20, CSS.shadow);
       for (const d of BIOMES) {
-        const x = s.biomes[d.id], here = d.id === game.biome;
+        const x = s.biomes[d.id], here = d.id === game.biome, mochi = pediaFor(s, d.id);
+        this.line(rows, `${BIOME_BLURB[d.id] ?? ''} ${mochi.filter(e => e.hatched > 0).length}/${mochi.length} Mochi found.`, 20, CSS.mochi);
         if (!x.unlocked) {
           const prev = d.unlock!.biome, open = s.biomes[prev].unlocked;
           this.buttons(rows, [{ label: open ? `🔒 ${d.name} · needs ${biomeDef(prev).name} Lv ${d.unlock!.level} (now ${biomeLevel(s, prev).level})` : `🔒 ${d.name} · after ${biomeDef(prev).name}`, fn: () => {}, enabled: false, primary: false }]);
@@ -440,7 +440,8 @@ export class HudScene extends Phaser.Scene {
         this.buttons(rows, [{ label: `${here ? '● ' : ''}${d.name} · Lv ${biomeLevel(s, d.id).level} · ${residents(s, d.id).length}/${capacity(x)} Mochi · ${withCoin(incomePerHour(s, d.id))}/h${eggs ? ` · ${eggs} ready` : ''}`,
           fn: () => this.travel(d.id), enabled: !here, primary: !here }]);
       }
-      return 'Biomes';
+      this.buttons(rows, [{ label: `See all of ${biomeDef(game.biome).name}`, fn: () => { this.closeSheet(); this.world.overview(); }, primary: false }]);
+      return 'Map';
     }
     if (sel.kind === 'menu') {
       this.buttons(rows, [{ label: 'Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }, { label: 'Decorate', fn: () => this.openSheet({ kind: 'decor' }), primary: true }]);
@@ -506,8 +507,8 @@ export class HudScene extends Phaser.Scene {
       if (h.timer) { this.line(rows, () => `Upgrading to ${h.level + 1}… ${duration(h.timer!.endsAt - now())} left`, 24, CSS.mochi, live); this.line(rows, builderLine(h.timer), 20, CSS.shadow); this.skipRow(rows, 'hatch', h.timer); }
       else if (h.level < HATCHERY.maxLevel) {
         const cost = hatcheryUpgradeCost(h.level, game.biome);
-        this.line(rows, `Next level: better odds, faster eggs (${duration(incubationTime(0, h.level + 1))} for Common)${eggSlots(h.level + 1) > n ? ', +1 slot' : ''}.`, 20, CSS.shadow);
-        this.buttons(rows, [{ label: `Upgrade hatchery · ${withCoin(cost)} · ${timeWith(hatcheryUpgradeSec(h.level))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
+        this.line(rows, `Next level: better odds, faster eggs (${duration(incubationTime(0, h.level + 1, game.biome))} for Common)${eggSlots(h.level + 1) > n ? ', +1 slot' : ''}.`, 20, CSS.shadow);
+        this.buttons(rows, [{ label: `Upgrade hatchery · ${withCoin(cost)} · ${timeWith(hatcheryUpgradeSec(h.level, game.biome))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
       }
       return 'Hatchery';
     }
@@ -605,7 +606,7 @@ export class HudScene extends Phaser.Scene {
     }
   }
   private onUnlocked(id: string): void {
-    this.toast(`New biome unlocked: ${biomeDef(id).name}! Open Biomes to visit.`, '#8a5a14');
+    this.toast(`New biome unlocked: ${biomeDef(id).name}! Open the Map to visit.`, '#8a5a14');
   }
 
   // ---------------------------------------------------------------- modals

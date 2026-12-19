@@ -110,6 +110,15 @@ const expansion = (x: Expansion): BiomeDef => {
   };
 };
 
+/** One line about each place, for the Map. */
+export const BIOME_BLURB: Record<string, string> = {
+  sprout_meadow: 'Berry rows, flower beds and soft grass.',
+  petal_creek: 'Lily ponds, blossom trees and a rainbow fountain.',
+  honey_orchard: 'Sunflowers, beehives and warm jam.',
+  tide_lagoon: 'Palm shores, tide pools and buried treasure.',
+  starlight_grotto: 'Glowing mushrooms, crystals and stargazing.',
+};
+
 export const BIOMES: BiomeDef[] = [
   SPROUT_MEADOW,
   expansion({ id: 'petal_creek', name: 'Petal Creek', prev: 'sprout_meadow', core: 0, home: 'willow_cottage',

@@ -171,9 +171,9 @@ export function advanceTutorial(s: GameState): boolean {
 }
 export const skipTutorial = (s: GameState) => { s.goals.tutorial.step = TUTORIAL.length; };
 /** Menus appear as the tutorial reaches them. */
-export function featureOpen(s: GameState, f: 'mochi' | 'goals' | 'biomes'): boolean {
+export function featureOpen(s: GameState, f: 'mochi' | 'goals'): boolean {
   const step = s.goals.tutorial.step, at = (id: string) => TUTORIAL.findIndex(x => x.id === id);
-  return f === 'mochi' ? s.stats.eggsHatched > 0 || step >= at('crew') : f === 'goals' ? step >= at('upgrade') : step >= at('biomes');
+  return f === 'mochi' ? s.stats.eggsHatched > 0 || step >= at('crew') : step >= at('upgrade');
 }
 
 // ------------------------------------------------------------------ decorations
