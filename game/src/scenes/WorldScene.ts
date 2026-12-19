@@ -6,13 +6,16 @@ import { game } from '../game/service.ts';
 import { biomeLevel, crewCounts, eggSlots, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
+import { MACHINE } from '../data/machine.ts';
+import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
+import { queueMachineArt } from '../ui/machineWindow.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
 import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { LAND_CLOUD_DEPTH, LandClouds } from '../world/landClouds.ts';
-import { HatcheryView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
 import { withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
@@ -22,7 +25,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' };
 
 export class WorldScene extends Phaser.Scene {
   size!: WorldSize;
@@ -57,6 +60,7 @@ export class WorldScene extends Phaser.Scene {
 
   private stationGround = new Map<string, Obstacle[]>();
   private eggRow = 0;
+  private machine!: MachineView;
   private landClouds: LandClouds[] = [];
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
   private lockedLand = new Set<string>();
@@ -72,7 +76,7 @@ export class WorldScene extends Phaser.Scene {
     this.artAsked = new Set(this.artNeeded());
     dropOtherPets(this, [...this.artAsked]);
     queuePixelPets(this, [...this.artAsked]);
-    queuePixelEggs(this);
+    queuePixelEggs(this); queueMachineArt(this);
     if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
   }
 
@@ -96,7 +100,7 @@ export class WorldScene extends Phaser.Scene {
     this.culler = new Culler();
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
-    const clearings = decorSlots(this.biome.id).map(d => this.toWorld(d.u, d.v));
+    const clearings = [...decorSlots(this.biome.id), MACHINE.at].map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
     for (const p of built.placed) if (p.obj.depth > 0 && inClearing(p.obj.x, p.obj.y)) p.obj.destroy(); else this.culler.add(p);
     this.nav = new NavGrid(this.size.w, this.size.h);
@@ -126,6 +130,10 @@ export class WorldScene extends Phaser.Scene {
     this.nav.mark(footprint(hub.x, hub.y, 80));
     this.eggRow = 0;
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
+    const lucky = this.toWorld(MACHINE.at.u, MACHINE.at.v);
+    this.machine = new MachineView(this, lucky.x, lucky.y);
+    this.nav.mark(footprint(lucky.x, lucky.y, 80));
+    this.machine.on('pointerup', () => this.wasTap() && this.select({ kind: 'machine' }));
 
     // locked land: dark clouds + sign, blocked for walking; land bought a moment ago is uncovered
     const wasLocked = this.lockedLand;
@@ -306,6 +314,7 @@ export class WorldScene extends Phaser.Scene {
       v.refresh(st, now, lv >= need ? 'ready' : 'locked', need, this.reduce);
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
+    this.machine.refresh(machineStage(s), Math.min(MACHINE.needMochi, mochiCount(s)), MACHINE.needMochi, 1 - ((s.machine.readyAt ?? now) - now) / MACHINE.buildSec, spinsLeft(s), this.reduce);
     if (full) {
       this.refreshGround();
       this.refreshDecor();
@@ -441,6 +450,7 @@ export class WorldScene extends Phaser.Scene {
     this.sound.play('mh_sfx_ui_tap', { volume: 0.5 });
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
+    if (sel.kind === 'machine') this.focusOn(this.machine.x, this.machine.y - 60);
     if (sel.kind === 'mochi') {
       const a = this.agents.get(sel.uid);
       if (a) { petMochi(game.state); a.view.cheer(); this.fx('mh_fx_heart', a.x, a.y - 90, { scale: 0.8 }); }

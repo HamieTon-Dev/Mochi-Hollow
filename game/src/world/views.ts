@@ -178,3 +178,29 @@ export class HatcheryView extends Phaser.GameObjects.Container {
     this.badge.setText(h.timer ? `Hatchery · upgrading` : `Hatchery · Lv ${h.level}`);
   }
 }
+
+/** The Lucky Mochi Machine: a sign until 20 Mochi, then a building site, then the machine. One machine, shown in every biome. */
+export class MachineView extends Phaser.GameObjects.Container {
+  private art: Phaser.GameObjects.Image;
+  private gfx: Phaser.GameObjects.Graphics;
+  private note: Phaser.GameObjects.Text;
+  private key = '';
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y);
+    scene.add.existing(this);
+    this.art = scene.add.image(0, 0, 'px_machine_world'); this.gfx = scene.add.graphics();
+    this.note = label(scene, 62, '', 22).setColor('#bc7b50');
+    this.add([scene.add.ellipse(0, -4, 170, 40, C.plumDeep, 0.2), this.art, this.gfx, label(scene, 34, 'Lucky Machine', 24), this.note]);
+    this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-110, -230, 220, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+  }
+  refresh(stage: 'locked' | 'open' | 'building' | 'ready', have: number, need: number, frac: number, spins: number, reduceMotion: boolean): void {
+    this.gfx.clear(); if (stage === 'building') bar(this.gfx, -190, 130, frac, C.mint);
+    const key = `${stage}:${have}:${spins}`;
+    if (key === this.key) return;
+    this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
+    if (stage === 'ready') this.art.setTexture('px_machine_world').setOrigin(0.42, 0.95).setScale(0.7);
+    else this.art.setTexture(stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost').setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
+    this.note.setText(stage === 'locked' ? `${have}/${need} Mochi` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : spins ? 'Spin ready!' : '');
+    if ((stage === 'open' || (stage === 'ready' && spins)) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+}

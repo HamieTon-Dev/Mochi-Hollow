@@ -1,7 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newGame, newGoals, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newGame, newGoals, newMachine, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { speciesFor } from '../data/roster.ts';
 import { workstationDef } from '../data/workstations.ts';
@@ -105,6 +105,8 @@ const MIGRATIONS: Record<number, Migration> = {
     if (t.step >= 2) t.step = Math.min(t.step + 1, TUTORIAL.length);
     return old;
   },
+  // v9 -> v10: the Lucky Mochi Machine starts unbuilt. Bag eggs may now hold a known Mochi; old ones stay surprises.
+  9: old => { (old as unknown as GameState).machine ??= newMachine(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -129,6 +131,11 @@ export function validate(s: GameState): string[] {
   if (!count(s.ads?.used)) errs.push('ads.used');
   if (!count(s.ads?.watched)) errs.push('ads.watched');
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
+  const mc = s.machine;
+  if (mc?.readyAt !== null) num(mc?.readyAt, 'machine.readyAt');
+  num(mc?.day, 'machine.day');
+  if (![mc?.used, mc?.bought, mc?.spins].every(count)) errs.push('machine counters');
+  for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`);
   if (!count(s.stats?.upgrades)) errs.push('stats.upgrades');
   if (!count(s.stats?.pets)) errs.push('stats.pets');
   const g = s.goals;

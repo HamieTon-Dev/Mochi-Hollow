@@ -18,6 +18,8 @@ import { fitText, markFrame } from './fit.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
+import { eggKeyForTier } from '../world/views.ts';
+
 export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number } | { kind: 'friend'; biome: string; art: string }
   | { kind: 'decor' } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
 /** What the HUD lends to a panel. */
@@ -75,6 +77,16 @@ function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number, ali
   if (!e.hatched) im.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
   else if (alive && !loadSettings().reduceMotion && k.scene.anims.exists(idleKey(e.art))) im.play(idleKey(e.art));
   k.put(im);
+}
+
+/** Egg cards for the bag: a surprise egg, or a prize egg with the Mochi that is inside. */
+export function drawEggs<T extends { art: string; name: string; sub: string; tier: number }>(k: Kit, rows: Rows, list: T[], tap: (x: T) => void): void {
+  cards(k, rows, list, 4, 176, (x, cx, y, w) => {
+    k.put(k.scene.add.image(x.art ? cx - 36 : cx, y + 112, eggKeyForTier(x.tier)).setOrigin(0.5, 114 / 128).setScale(0.8));
+    if (x.art) k.put(k.scene.add.sprite(cx + 34, y + 112, portraitKey(x.art)).setOrigin(0.5, petOriginY(x.art)).setScale(petFitScale(x.art, 72, 0.66)));
+    k.put(fitText(k.txt(cx, y + 134, x.name, 17).setOrigin(0.5), { w: w - 12, h: 24 }));
+    k.put(fitText(k.txt(cx, y + 157, x.sub, 15, CSS.shadow).setOrigin(0.5), { w: w - 12, h: 20 }));
+  }, tap, x => ({ color: x.art ? rarityHex(x.tier) : C.honey, on: true }));
 }
 
 function goalText(g: Goal): string {

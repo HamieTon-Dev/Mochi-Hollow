@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { game, devSkip } from '../game/service.ts';
 import {
   activityAt, biomeLevel, capacity, claim, crewCounts, eggPrice, eggSlots, hatcheryUpgradeCost,
-  hatcheryUpgradeSec, incomePerHour, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
+  hatcheryUpgradeSec, incomePerHour, bagFor, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
   adReward, adStatus, buildPlan, housingOf, isQuickHatch, nextEggOdds, pityLeft, type Mochi, type Result, type Timer,
 } from '../game/economy.ts';
@@ -22,9 +22,12 @@ import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { CloudScene } from './CloudScene.ts';
-import { drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
+import { drawEggs, drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
+import { MACHINE } from '../data/machine.ts';
+import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
+import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
 import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
@@ -36,7 +39,7 @@ const SHEET_W = 680;
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
-type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' } | PanelSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' } | { kind: 'bag'; slot: number } | PanelSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
 
 export class HudScene extends Phaser.Scene {
   private top!: Phaser.GameObjects.Container;
@@ -44,6 +47,7 @@ export class HudScene extends Phaser.Scene {
   private crystalText!: Phaser.GameObjects.Text;
   private levelText!: Phaser.GameObjects.Text;
   private infoText!: Phaser.GameObjects.Text;
+  private infoPill!: Phaser.GameObjects.Graphics;
   private levelBar!: Phaser.GameObjects.Graphics;
   private bottom!: Phaser.GameObjects.Container;
   private sheet?: Sheet;
@@ -53,6 +57,7 @@ export class HudScene extends Phaser.Scene {
   private lastLive = 0;
   private confirmSkip: string | null = null;
   private rosterPage = 0;
+  private bagPage = 0;
   private travelling = false;
   private tripEnding = false;
   private tripToken = 0;
@@ -123,11 +128,12 @@ export class HudScene extends Phaser.Scene {
     this.crystalText = this.txt(-44, 29, '0', 30).setOrigin(0, 0.5);
     this.levelText = this.txt(106, 21, 'Lv 1', 20).setOrigin(0, 0.5);
     this.levelBar = this.add.graphics();
-    this.infoText = this.txt(0, 92, '', 22, CSS.plum).setOrigin(0.5).setStroke(CSS.cream, 6);
+    this.infoText = this.txt(0, 92, '', 22, CSS.plum).setOrigin(0.5);
+    this.infoPill = this.add.graphics();   // solid, so map labels never show through the line
     const lvIcon = this.txt(80, 29, '★', 22, CSS.plum).setOrigin(0.5);
     const cIcon = this.txt(-310, 29, '¢', 22, CSS.plum).setOrigin(0.5);
     const kIcon = this.txt(-70, 29, '◆', 18, CSS.plum).setOrigin(0.5);
-    this.top.add([g1, g2, g3, cIcon, kIcon, lvIcon, this.coinsText, this.crystalText, this.levelText, this.levelBar, this.infoText]);
+    this.top.add([g1, g2, g3, cIcon, kIcon, lvIcon, this.coinsText, this.crystalText, this.levelText, this.levelBar, this.infoPill, this.infoText]);
     this.fitTop();
     for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
   }
@@ -278,7 +284,9 @@ export class HudScene extends Phaser.Scene {
     setFitted(this.levelText, `${biomeDef(game.biome).name}  Lv ${lv.level}`, BOX.level);
     const f = lv.next > lv.prev ? (lv.score - lv.prev) / (lv.next - lv.prev) : 1;
     this.levelBar.clear().fillStyle(C.plumDeep, 0.25).fillRoundedRect(106, 38, 216, 10, 5).fillStyle(C.honey, 1).fillRoundedRect(106, 38, Math.max(10, 216 * Math.min(1, f)), 10, 5);
-    setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: Math.min(this.scale.width, 720) - 32, h: 32 });
+    setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: Math.min(this.scale.width, 720) - 64, h: 32 });
+    const pw = this.infoText.displayWidth + 32;
+    this.infoPill.clear().fillStyle(C.cream, 1).fillRoundedRect(-pw / 2, 73, pw, 38, 19);
     if (import.meta.env.DEV && this.devText) {
       const st = this.world?.stats;
       this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.name}` : '');
@@ -297,6 +305,7 @@ export class HudScene extends Phaser.Scene {
 
   private openSheet(sel: Sheet['sel']): void {
     if (this.travelling) return;
+    if (sel.kind === 'machine' && machineStage(game.state) === 'ready') { this.closeSheet(); this.openMachine(); return; }
     this.sheet?.root.destroy();
     this.confirmSkip = null;
     const root = this.add.container(this.scale.width / 2, this.sheetY()).setDepth(20);
@@ -343,6 +352,8 @@ export class HudScene extends Phaser.Scene {
       case 'roster': return `${residents(s, game.biome).map(m => m.uid + m.home + m.pinned).join()}:${this.rosterPage}`;
       case 'biomes': return BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
       case 'shop': { const r = adReward(s); return `${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
+      case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
+      case 'machine': return `${machineStage(s)}:${mochiCount(s)}:${coinsBucket}`;
       case 'land': return `${b.territories.join()}:${coinsBucket}`;
       case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${activityAt(m.seed, now).act}` : 'gone'; }
       default: return 'static';
@@ -494,7 +505,8 @@ export class HudScene extends Phaser.Scene {
       for (let i = 0; i < n; i++) {
         const inc = h.slots[i];
         if (!inc) {
-          const bag = s.eggs.some(e => e.biome === game.biome), price = eggPrice(s, game.biome);
+          const eggs = bagFor(s, game.biome), bag = eggs.length > 0, price = eggPrice(s, game.biome);
+          if (eggs.some(e => e.prize) && !full) { this.buttons(rows, [{ label: `Slot ${i + 1}: choose an egg · ${eggs.length} in your bag`, fn: () => { this.bagPage = 0; this.openSheet({ kind: 'bag', slot: i }); } }]); continue; }
           this.buttons(rows, [{ label: full ? `Slot ${i + 1}: biome full` : bag ? `Slot ${i + 1}: incubate egg from bag` : `Slot ${i + 1}: buy egg · ${withCoin(price)}`,
             fn: () => this.act(incubate(s, game.biome, i), 'Egg is warming up…'), enabled: !full && (bag || s.ledger.wallet.coins >= price) }]);
         } else if (inc.readyAt <= now()) {
@@ -511,6 +523,31 @@ export class HudScene extends Phaser.Scene {
         this.buttons(rows, [{ label: `Upgrade hatchery · ${withCoin(cost)} · ${timeWith(hatcheryUpgradeSec(h.level, game.biome))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
       }
       return 'Hatchery';
+    }
+    if (sel.kind === 'bag') {
+      const eggs = bagFor(s, game.biome), plain = eggs.filter(e => !e.prize), price = eggPrice(s, game.biome), other = s.eggs.length - eggs.length;
+      const warm = (id: string) => { if (this.act(incubate(s, game.biome, sel.slot, id), 'Egg is warming up…')) this.openSheet({ kind: 'hatchery' }); };
+      const list = [...(plain.length ? [{ id: plain[0].id, art: '', name: `Surprise egg${plain.length > 1 ? ` ×${plain.length}` : ''}`, sub: 'Could be anyone', tier: 0 }] : []),
+        ...eggs.flatMap(e => e.prize ? [{ e, sp: speciesFor(e.biome, e.prize.tier, e.prize.index) }] : []).sort((x, y) => y.sp.tier - x.sp.tier)
+          .map(({ e, sp }) => ({ id: e.id, art: sp.art, name: sp.name, sub: `${RARITIES[sp.tier].name} · ${duration(incubationTime(sp.tier, b.hatchery.level, game.biome))}`, tier: sp.tier }))];
+      this.line(rows, `Which egg should warm up in slot ${sel.slot + 1}?`, 24);
+      const per = 8, pages = Math.ceil(list.length / per), page = Math.min(this.bagPage, Math.max(0, pages - 1)), here = list.slice(page * per, page * per + per);
+      const turn = (n: number) => { this.bagPage = n; this.renderSheet(true); };
+      if (this.kit.need('portraits', here.filter(x => x.art).map(x => x.art))) drawEggs(this.kit, rows, here, x => warm(x.id)); else this.line(rows, 'Looking in your bag…', 24, CSS.shadow);
+      if (pages > 1) this.buttons(rows, [{ label: '‹ Prev', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
+        { label: 'Next ›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
+      if (other) this.line(rows, `Eggs for other biomes: ${other}. Travel there to warm them.`, 20, CSS.shadow);
+      this.buttons(rows, [{ label: `Buy a new egg · ${withCoin(price)}`, fn: () => warm('buy'), enabled: s.ledger.wallet.coins >= price, primary: false }, { label: 'Back', fn: () => this.openSheet({ kind: 'hatchery' }), primary: false }]);
+      return 'Choose an egg';
+    }
+    if (sel.kind === 'machine') {
+      const stage = machineStage(s);
+      this.line(rows, 'Spin once a day for free. Every spin wins the egg of a Rare or better Mochi.');
+      if (stage === 'locked') this.line(rows, `You can build it when you have ${MACHINE.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
+      else if (stage === 'open') this.buttons(rows, [{ label: `Build · ${withCoin(MACHINE.cost)} · ${duration(MACHINE.buildSec)}`, fn: () => this.act(buildMachine(s), 'The Lucky Machine is on its way!'), enabled: s.ledger.wallet.coins >= MACHINE.cost }]);
+      else if (stage === 'building') this.line(rows, () => `Building… ${duration(Math.max(0, (s.machine.readyAt ?? 0) - now()))} left`, 26, CSS.mochi, live);
+      else this.buttons(rows, [{ label: 'Play', fn: () => this.openSheet({ kind: 'machine' }) }]);
+      return 'Lucky Mochi Machine';
     }
     if (sel.kind === 'land') {
       const t = biomeDef(game.biome).territories.find(x => x.id === sel.id)!;
@@ -611,7 +648,7 @@ export class HudScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- modals
   /** `onClose` runs once, however the window is closed (button or Android Back). */
-  private openModal(h: number, onClose?: () => void): Phaser.GameObjects.Container {
+  private openModal(h: number, onClose?: () => void, bare = false): Phaser.GameObjects.Container {
     this.modal?.destroy();
     this.modalClosed = onClose;
     const { width: W, height: H } = this.scale;
@@ -622,12 +659,19 @@ export class HudScene extends Phaser.Scene {
     g.fillStyle(C.plum, 0.35).fillRoundedRect(-300, -h / 2 + 10, 600, h, 40);
     g.fillStyle(C.cream, 1).fillRoundedRect(-300, -h / 2, 600, h, 40).lineStyle(5, C.plum, 1).strokeRoundedRect(-300, -h / 2, 600, h, 40);
     markFrame(g, -300, -h / 2, 600, h, 8);
-    panel.add(g);
+    if (bare) g.destroy(); else panel.add(g);
     m.add([dim, panel]);
     panel.setScale(0.85).setAlpha(0);
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 220, ease: 'Back.Out' });
     this.modal = m;
     return panel;
+  }
+  private openMachine(): void {
+    if (this.modal) return;
+    const p = this.openModal(MACHINE_WINDOW_H, undefined, true), m = this.modal;
+    new MachineWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('machine'); });
   }
   private modalClosed?: () => void;
   private closeModal(): void {
