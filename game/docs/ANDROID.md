@@ -18,6 +18,7 @@ Push a tag such as `v0.1.0-test.1`. `.github/workflows/test-release.yml` runs th
 - `preview` is a production build: no dev menu, frame counter, console hooks or test ads, and not debuggable. `tools/check_release.ts` stops the release if any are found.
 - It is named "Mochi Hollow" like the real app (owner's choice) but has its own id, `dev.hamieton.mochihollow.test`, so both can be installed.
 - Each build is signed with a throwaway key, so testers must uninstall the old one first and lose their progress. A lasting test key has to be made by the owner and stored as a GitHub secret.
+- Google Play testing tracks need the `.aab` from the same release. It uses the real id `dev.hamieton.mochihollow` and is unsigned. The owner signs it with `tools/sign-for-google-play.cmd`, which makes the upload key on first use in `%USERPROFILE%\MochiHollowKeys` (never in the repository or on GitHub). The version code is the GitHub run number, so it always goes up.
 - The repository is public, so its releases are public too.
 
 ## What ships

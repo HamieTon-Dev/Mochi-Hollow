@@ -1,4 +1,6 @@
 # Push a tag like v0.1.0-test.1 to build the tester app and publish it as a GitHub pre-release.
+# The release also holds the Google Play bundle (.aab, the real app id), UNSIGNED: the owner signs it at home
+# with game/tools/sign-for-google-play.cmd, so no signing key is ever stored here.
 # Changes to the Android project or this file on the development branch are only built, never published.
 name: Test release
 on:
@@ -32,7 +34,7 @@ jobs:
           set -o pipefail
           VERSION=0.1.0-trial; if [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          if ! bash ./gradlew --no-daemon assemblePreview -PtestVersion="$VERSION" -PtestCode="$GITHUB_RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+          if ! bash ./gradlew --no-daemon assemblePreview bundleRelease -PtestVersion="$VERSION" -PtestCode="$GITHUB_RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
             WHY=$(grep -nE "^e: |error:|What went wrong" -A12 "$RUNNER_TEMP/gradle.log" | head -60 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Android build::$WHY"; exit 1
           fi
@@ -46,7 +48,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/apk" && unzip -q "$APK" 'assets/public/*' -d "$RUNNER_TEMP/apk"
           node tools/check_release.ts "$RUNNER_TEMP/apk/assets/public"
           cp "$APK" "$RUNNER_TEMP/MochiHollow-$VERSION.apk"
+      - name: Check the Google Play bundle
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          mkdir -p "$RUNNER_TEMP/aab" && unzip -q "$AAB" -d "$RUNNER_TEMP/aab"
+          MANIFEST="$RUNNER_TEMP/aab/base/manifest/AndroidManifest.xml"
+          grep -qa 'dev.hamieton.mochihollow' "$MANIFEST"
+          if grep -qaE 'mochihollow\.test|debuggable' "$MANIFEST"; then echo "Wrong app id, or debuggable"; exit 1; fi
+          if ls "$RUNNER_TEMP"/aab/META-INF/*.RSA 2>/dev/null; then echo "Already signed"; exit 1; fi
+          node tools/check_release.ts "$RUNNER_TEMP/aab/base/assets/public"
+          cp "$AAB" "$RUNNER_TEMP/MochiHollow-$VERSION-google-play-unsigned.aab"
       - name: Publish
         if: github.ref_type == 'tag'
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MochiHollow-$VERSION.apk" --verify-tag --prerelease --title "Mochi Hollow $VERSION" --notes-file docs/TEST_RELEASE.md
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MochiHollow-$VERSION.apk" "$RUNNER_TEMP/MochiHollow-$VERSION-google-play-unsigned.aab" --verify-tag --prerelease --title "Mochi Hollow $VERSION" --notes-file docs/TEST_RELEASE.md

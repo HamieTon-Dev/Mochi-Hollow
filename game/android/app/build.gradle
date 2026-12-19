@@ -24,7 +24,7 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
+            minifyEnabled false   // same code as the tester app; shrinking saves almost nothing here
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         // For testers: no debugging, installs beside the real game under its own id ("....test").
