@@ -739,6 +739,7 @@ export class HudScene extends Phaser.Scene {
 
   /** Stand-in ad: a plain modal with a short count. Being destroyed for any reason counts as closed. */
   private openTestAd(seconds: number, done: (r: AdResult) => void): void {
+    if (!import.meta.env.DEV) return;
     const p = this.openModal(460), modal = this.modal!;
     let left = seconds, over = false;
     const finish = (r: AdResult) => {

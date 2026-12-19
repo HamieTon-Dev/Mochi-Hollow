@@ -378,6 +378,7 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- dev helpers
   addGhosts(n: number): void {
+    if (!import.meta.env.DEV) return;
     const list = Array.from({ length: n }, () => {
       const seed = (Math.random() * 2 ** 32) >>> 0, tier = Phaser.Math.Between(0, 11), pool = indicesFor(this.biome.id, tier);
       return { uid: `ghost_${seed}`, seed, tier, index: pool[seed % pool.length], ghost: true as const };
@@ -387,6 +388,7 @@ export class WorldScene extends Phaser.Scene {
   }
   clearGhosts(): void { for (const [uid, a] of this.agents) if (a.info.ghost) { a.destroy(); this.agents.delete(uid); } }
   toggleNavDebug(): void {
+    if (!import.meta.env.DEV) return;
     if (this.navDebug) { this.navDebug.destroy(); this.navDebug = undefined; return; }
     const g = this.navDebug = this.add.graphics().setDepth(2e6);
     g.fillStyle(0xff3355, 0.28);

@@ -1,0 +1,41 @@
+# Push a tag like v0.1.0-test.1 to build the tester app and publish it as a GitHub pre-release.
+name: Test release
+on:
+  push:
+    tags: ['v*-test.*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: node tools/check_release.ts
+      - run: npx cap sync android
+      - name: Build the tester app
+        working-directory: game/android
+        run: bash ./gradlew --no-daemon assembleTester -PtestVersion="${GITHUB_REF_NAME#v}" -PtestCode="$GITHUB_RUN_NUMBER"
+      - name: Check the app
+        run: |
+          APK=android/app/build/outputs/apk/tester/app-tester.apk
+          INFO=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump badging "$APK")
+          echo "$INFO" | grep -E "^package|^application-label:|sdkVersion"
+          echo "$INFO" | grep -q "name='dev.hamieton.mochihollow.test'"
+          if echo "$INFO" | grep -q application-debuggable; then echo "The app is debuggable"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/apk" && unzip -q "$APK" 'assets/public/*' -d "$RUNNER_TEMP/apk"
+          node tools/check_release.ts "$RUNNER_TEMP/apk/assets/public"
+          cp "$APK" "$RUNNER_TEMP/MochiHollow-${GITHUB_REF_NAME#v}.apk"
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MochiHollow-${GITHUB_REF_NAME#v}.apk" --verify-tag --prerelease --title "Mochi Hollow ${GITHUB_REF_NAME#v}" --notes-file docs/TEST_RELEASE.md

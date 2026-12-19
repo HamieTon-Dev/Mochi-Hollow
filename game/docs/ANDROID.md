@@ -13,6 +13,13 @@ npm run android:debug
 ```
 The APK lands in `android/app/build/outputs/apk/debug/`. `npm run android:sync` only refreshes the web files, for running from Android Studio.
 
+## Test releases (built by GitHub)
+Push a tag such as `v0.1.0-test.1`. `.github/workflows/test-release.yml` runs the tests, builds the `tester` app, and publishes it as a GitHub pre-release with the notes in `docs/TEST_RELEASE.md`.
+- `tester` is a production build: no dev menu, frame counter, console hooks or test ads, and not debuggable. `tools/check_release.ts` stops the release if any are found.
+- It installs as "Mochi Hollow Test" (`dev.hamieton.mochihollow.test`), beside the real app.
+- Each build is signed with a throwaway key, so testers must uninstall the old one first and lose their progress. A lasting test key has to be made by the owner and stored as a GitHub secret.
+- The repository is public, so its releases are public too.
+
 ## What ships
 `npm run build` copies only the files the game loads (496 files, 17.6 MB; the build is about 20 MB, was 136 MB).
 The list is `src/data/shipped.ts` plus the path rules in `tools/stage.ts`. `tests/stage.test.ts` fails if source code names a pack asset that is not on it.

@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "dev.hamieton.mochihollow"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode((findProperty("testCode") ?: "1") as Integer)
+        versionName((findProperty("testVersion") ?: "0.1.0") as String)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -26,6 +26,16 @@ android {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // For testers: no debugging, installs beside the real game under its own id ("....test").
+        // Signed with the machine's throwaway key, so it can never be a store build.
+        tester {
+            initWith release
+            minifyEnabled false
+            debuggable false
+            applicationIdSuffix ".test"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
         }
     }
 }
