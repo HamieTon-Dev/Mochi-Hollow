@@ -5,7 +5,7 @@ import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPet
 import { game } from '../game/service.ts';
 import { biomeLevel, crewCounts, eggSlots, gatherRate, isAway, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
-import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
+import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/workstations.ts';
 import { music } from '../core/music.ts';
 import { hourAt } from '../game/daytime.ts';
 import { SkyView, type Lamp } from '../world/sky.ts';
@@ -82,7 +82,11 @@ export class WorldScene extends Phaser.Scene {
     this.biome = biomeDef(game.biome);
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    for (const [k, a] of Object.entries(PIXEL_STATION_ART)) if (!this.textures.exists(k)) this.load.image(k, a.url);
+    const art = this.stationArt();
+    for (const k of Object.keys(PIXEL_STATION_ART)) if (!art.has(k) && this.textures.exists(k)) { this.anims.remove(`a_${k}`); this.textures.remove(k); }   // another biome's stations
+    for (const [k, a] of art) if (!this.textures.exists(k)) {
+      if (a.frames && a.size) this.load.spritesheet(k, a.url, { frameWidth: a.size[0], frameHeight: a.size[1] }); else this.load.image(k, a.url);
+    }
     queueKeys(this, [...new Set([...biomeKeys(this.biome), ...ADDON_KEYS, ...FX, ...WORLD_SFX,
       ...Object.values(decorIn(game.state, this.biome.id).placed).map(id => decorDef(id)?.prop ?? '').filter(Boolean)])]);
     this.artAsked = new Set(this.artNeeded());
@@ -92,12 +96,21 @@ export class WorldScene extends Phaser.Scene {
     if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
   }
 
+  /** Drawn station pictures this biome can show, and the building site. */
+  private stationArt(): Map<string, StationArt> {
+    const keys = this.biome.territories.flatMap(t => t.plots.flatMap(p => workstationDef(p.station).stages.map(x => x.texture)));
+    return new Map([...keys, 'px_st_construction'].flatMap(k => PIXEL_STATION_ART[k] ? [[k, PIXEL_STATION_ART[k]] as const] : []));
+  }
+
   create(): void {
     const sizeId = loadSettings().worldSize;
     this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
     this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
     preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this);
-    for (const k of Object.keys(PIXEL_STATION_ART)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    for (const [k, a] of this.stationArt()) {
+      this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      if (a.frames && !this.anims.exists(`a_${k}`)) this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: a.frames - 1 }), frameRate: 5, repeat: -1 });
+    }
     for (const k of FX) if (!this.anims.exists(`a_${k}`) && this.textures.exists(k))
       this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: 7 }), frameRate: 12 });
 
@@ -114,9 +127,15 @@ export class WorldScene extends Phaser.Scene {
     this.decor.clear(); this.marker = undefined;
     const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : [])].map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
-    for (const p of built.placed) if (p.obj.depth > 0 && inClearing(p.obj.x, p.obj.y)) p.obj.destroy(); else this.culler.add(p);
+    // and off the names under stations, carts and the machine
+    const names = [...plots, MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : [])].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
+    const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
+    for (const p of built.placed) {
+      const o = p.obj as Phaser.GameObjects.Image;
+      if (o.depth > 0 && (inClearing(o.x, o.y) || onName(o))) { gone.push({ x: o.x, y: o.y }); o.destroy(); } else this.culler.add(p);
+    }
     this.nav = new NavGrid(this.size.w, this.size.h);
-    built.obstacles.filter(o => !inClearing(o.x, o.y + 12)).forEach(o => this.nav.mark(o));
+    built.obstacles.filter(o => !inClearing(o.x, o.y + 12) && !gone.some(g => Math.abs(g.x - o.x) < 30 && Math.abs(g.y - o.y) < 40)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
     this.sky = new SkyView(this, this.size, this.reduce);
@@ -154,7 +173,7 @@ export class WorldScene extends Phaser.Scene {
     const stall = CART.at[this.biome.id];
     if (stall) {
       const c = this.toWorld(stall.u, stall.v);
-      this.cart = new CartView(this, c.x, c.y);
+      this.cart = new CartView(this, c.x, c.y, this.biome.id);
       this.nav.mark(footprint(c.x, c.y, 110));
       this.cart.on('pointerup', () => this.wasTap() && this.select({ kind: 'cart' }));
     }

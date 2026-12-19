@@ -31,3 +31,7 @@ test('music: every song ships, with no picture inside', () => {
 test('clock text', () => {
   assert.equal(clockText(0, 'en-US'), '12:00 AM'); assert.equal(clockText(23.75, 'en-US'), '11:45 PM'); assert.equal(clockText(13.5, 'de-DE'), '13:30');
 });
+test('New game+ belongs to Starlight Grotto and never plays in the first biome, the menu or the splash', () => {
+  const t = MUSIC.find(x => x.id === 'new_game_plus')!;
+  for (const night of [false, true]) { assert.ok(allowed(t, 'starlight_grotto', night)); for (const b of ['sprout_meadow', null]) assert.equal(allowed(t, b, night), false); }
+});

@@ -28,6 +28,12 @@ export function checksum(text: string): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+/** Empty build spots for plots the map has and the save does not. Only adds; on land already owned. */
+function addPlots(s: GameState): void {
+  for (const d of BIOMES) { const b = s.biomes[d.id]; for (const t of d.territories) if (b?.territories.includes(t.id))
+    for (const p of t.plots) b.stations[p.id] ??= { id: `${d.id}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null }; }
+}
+
 // ------------------------------------------------------------ migrations
 type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
 /** MIGRATIONS[n] upgrades a version-n save to n+1. Never edit a shipped migration. */
@@ -107,12 +113,11 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // v9 -> v10: the Lucky Mochi Machine starts unbuilt. Bag eggs may now hold a known Mochi; old ones stay surprises.
   9: old => { (old as unknown as GameState).machine ??= newMachine(); return old; },
-  // v10 -> v11: pantry, food cart, journeys and hatching fruit start empty. Sprout Meadow gets its new build spots on land already owned.
+  // v10 -> v11: pantry, food cart, journeys and hatching fruit start empty. Every biome gets its new build spots on land already owned.
   10: old => {
-    const s = old as unknown as GameState, b = s.biomes[BIOMES[0].id];
+    const s = old as unknown as GameState;
     s.kitchen ??= newKitchen(); s.journeys ??= {}; s.fruit ??= newFruit();
-    for (const t of BIOMES[0].territories) if (b?.territories.includes(t.id))
-      for (const p of t.plots) b.stations[p.id] ??= { id: `${b.id}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };
+    addPlots(s);
     return old;
   },
 };
@@ -199,7 +204,7 @@ function read(store: Storage, key: string): GameState | null {
     if (checksum(env.data) !== env.sum) return null;
     const state = migrate(JSON.parse(env.data));
     if (validate(state).length) return null;
-    refreshPlaceholderSpecies(state);
+    refreshPlaceholderSpecies(state); addPlots(state);
     return state;
   } catch { return null; }
 }

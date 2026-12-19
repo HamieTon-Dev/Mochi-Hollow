@@ -46,7 +46,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
     k.buttons(rows, [tab('ingredients', 'Ingredients'), tab('food', 'Food'), tab('fruit', 'Hatching fruit')]);
     if (sel.tab === 'ingredients') {
       k.line(rows, 'Mochi that work at patches bring these in. Cook with them at the food cart.', 20, CSS.shadow);
-      iconCards(k, rows, INGREDIENTS.filter(i => s.biomes[i.biome].unlocked).map(i => ({ id: i.id, name: i.name, sub: `×${fmt(stock(s, i.id))}`, on: stock(s, i.id) > 0 })), 5, () => {});
+      iconCards(k, rows, INGREDIENTS.filter(i => i.biome === biome || stock(s, i.id) > 0 && s.biomes[i.biome].unlocked).sort((a, z) => Number(z.biome === biome) - Number(a.biome === biome)).map(i => ({ id: i.id, name: i.name, sub: `×${fmt(stock(s, i.id))}`, on: stock(s, i.id) > 0 })), 5, () => {});
       if (cartStage(s, biome) !== 'none') k.buttons(rows, [{ label: 'Go to the food cart', fn: () => k.go({ kind: 'cart' }) }]);
     } else if (sel.tab === 'food') {
       const have = RECIPES.filter(r => stock(s, r.id) > 0);

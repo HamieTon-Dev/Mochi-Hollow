@@ -8,11 +8,20 @@ export type JobAction = 'harvest' | 'gather' | 'garden' | 'craft' | 'bake' | 'fi
 
 export type VisualStage = { minLevel: number; label: string; texture: string; scale: number };
 
-/** PixelLab station art (Phase 2). Key -> file and ground anchor (fraction of height). */
-export const PIXEL_STATION_ART: Record<string, { url: string; originY: number }> = Object.fromEntries(
-  ([['berry_basic', 0.86], ['berry_improved', 0.78], ['flower_basic', 0.84], ['flower_improved', 0.9], ['mill_basic', 0.93], ['mill_improved', 0.91], ['construction', 0.9],
-    ['wheat_basic', 0.8], ['wheat_improved', 0.8], ['sugar_basic', 0.8], ['sugar_improved', 0.8], ['laundry', 0.8], ['toys', 0.8], ['kites', 0.84]] as const)
-    .map(([k, oy]) => [`px_st_${k}`, { url: `assets/mochi_hollow/world/sprout_meadow/stations/${k}.png`, originY: oy }]));
+/** PixelLab station art. Key -> file and ground anchor (fraction of height). `frames`: a strip that sways, `size` its frame. */
+export type StationArt = { url: string; originY: number; frames?: number; size?: [number, number] };
+export const PIXEL_STATION_ART: Record<string, StationArt> = Object.fromEntries([
+  ...([['berry_basic', 0.86], ['berry_improved', 0.78], ['flower_basic', 0.84], ['flower_improved', 0.9], ['mill_basic', 0.93], ['mill_improved', 0.91], ['construction', 0.9],
+    ['laundry', 0.8], ['toys', 0.8], ['kites', 0.84]] as const)
+    .map(([k, oy]): [string, StationArt] => [`px_st_${k}`, { url: `assets/mochi_hollow/world/sprout_meadow/stations/${k}.png`, originY: oy }]),
+  ...([['boats', 0.79], ['fans', 0.77], ['lanterns', 0.85], ['candles', 0.79], ['barrels', 0.74], ['balloon', 0.88], ['surfboards', 0.8], ['jewelry', 0.78], ['sails', 0.81],
+    ['potions', 0.79], ['gems', 0.8], ['comets', 0.82]] as const).map(([k, oy]): [string, StationArt] => [`px_st_${k}`, { url: `assets/mochi_hollow/world/stations/${k}.png`, originY: oy }]),
+  // crop patches: anchors for the basic, improved and grand look
+  ...([['wheat', 0.78, 0.83, 0.83], ['sugar', 0.77, 0.8, 0.8], ['rice', 0.72, 0.83, 0.86], ['peach', 0.77, 0.83, 0.83], ['corn', 0.76, 0.79, 0.83], ['apple', 0.8, 0.87, 0.83],
+    ['pineapple', 0.72, 0.79, 0.8], ['mango', 0.81, 0.82, 0.82], ['starberry', 0.67, 0.83, 0.84], ['moonmelon', 0.73, 0.85, 0.8]] as const)
+    .flatMap(([c, ...oy]) => (['basic', 'improved', 'grand'] as const).map((look, i): [string, StationArt] =>
+      [`px_st_${c}_${look}`, { url: `assets/mochi_hollow/world/stations/${c}_${look}.png`, originY: oy[i], frames: 7, size: [168, c === 'starberry' && look === 'grand' ? 176 : 168] }])),
+]);
 
 export type WorkstationDef = {
   id: string;
@@ -60,9 +69,12 @@ export const STAGE_MILESTONES = [
 const stagesFrom = (texture: string, scale: number): VisualStage[] =>
   STAGE_MILESTONES.map((m, i) => ({ ...m, texture, scale: scale * (1 + i * 0.04) }));
 
-/** Drawn Basic + Improved looks; higher milestones reuse Improved with add-ons until more art exists. */
-const pixelStages = (basic: string, improved: string): VisualStage[] =>
-  STAGE_MILESTONES.map((m, i) => ({ ...m, texture: i === 0 ? `px_st_${basic}` : `px_st_${improved}`, scale: 1.5 + Math.max(0, i - 1) * 0.06 }));
+/** Drawn Basic + Improved looks, and for crop patches a grand one from Premium on; other milestones reuse the last look, a little bigger. */
+const pixelStages = (basic: string, improved: string, grand?: string): VisualStage[] => {
+  const last = grand ? 3 : 1;
+  return STAGE_MILESTONES.map((m, i) => ({ ...m, texture: `px_st_${i === 0 ? basic : grand && i >= 3 ? grand : improved}`, scale: 1.5 + Math.max(0, i - last) * 0.06 }));
+};
+const patchStages = (crop: string) => pixelStages(`${crop}_basic`, `${crop}_improved`, `${crop}_grand`);
 
 const ring: [number, number][] = [[-70, 30], [70, 30], [-40, 60], [40, 60], [0, 75], [-95, 55], [95, 55], [0, 95]];
 
@@ -134,14 +146,14 @@ export const WORKSTATIONS: WorkstationDef[] = [
     build: { cost: 900, sec: 150 }, maxLevel: 50, jobSec: 45, baseIncome: 18, incomeGrowth: 1.2,
     workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 900, costGrowth: 1.9, secBase: 150, secGrowth: 1.55 },
     specialtyBonus: 0.25, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
-    stages: pixelStages('wheat_basic', 'wheat_improved'),
+    stages: patchStages('wheat'),
   },
   {
     id: 'sugar_patch', yields: 'sugar', name: 'Sugar Patch', action: 'garden', biomes: ['sprout_meadow'], unlock: { biomeLevel: 6 },
     build: { cost: 2500, sec: 500 }, maxLevel: 50, jobSec: 70, baseIncome: 40, incomeGrowth: 1.2,
     workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 2500, costGrowth: 1.9, secBase: 500, secGrowth: 1.55 },
     specialtyBonus: 0.25, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
-    stages: pixelStages('sugar_basic', 'sugar_improved'),
+    stages: patchStages('sugar'),
   },
   {
     id: 'bubble_laundry', name: 'Bubble Laundry', action: 'refine', motion: 'scrub', fx: 'mh_fx_bubble', biomes: ['sprout_meadow'], unlock: { biomeLevel: 9 },
@@ -200,6 +212,18 @@ const biomeStations = (biome: string, rows: Row[], home: [string, string]): Work
     build: { cost: 250 * k, sec: 30 }, upgrade: { costBase: 250 * k, costGrowth: 1.55, secBase: 30, secGrowth: 1.45 } }];
 };
 
+/** Food cart stations of a later biome: Sprout Meadow's two crop patches and three jobs with their own look, name and biome scale. */
+type Job = [id: string, name: string, art: string, action: JobAction, fx?: string];
+const cartStations = (biome: string, patches: [Job, Job], jobs: [Job, Job, Job]): WorkstationDef[] => {
+  const k = biomeScale(biome), like = (model: string, [id, name, art, action, fx]: Job, crop: boolean): WorkstationDef => {
+    const d = workstationDef(model);
+    return { ...d, id, name, action, fx, yields: crop ? art : undefined, biomes: [biome], build: { ...d.build, cost: d.build.cost * k }, baseIncome: d.baseIncome * k,
+      upgrade: { ...d.upgrade, costBase: d.upgrade.costBase * k }, stages: crop ? patchStages(art) : pixelStages(art, art) };
+  };
+  return [like('wheat_field', patches[0], true), like('sugar_patch', patches[1], true),
+    like('bubble_laundry', jobs[0], false), like('toy_workshop', jobs[1], false), like('kite_stand', jobs[2], false)];
+};
+
 export function workstationDef(id: string): WorkstationDef {
   const d = WORKSTATIONS.find(w => w.id === id);
   if (!d) throw new Error(`Unknown workstation type ${id}`);
@@ -239,4 +263,16 @@ WORKSTATIONS.push(
     ['moonbeam_swing', 'Moonbeam Swing', 'grand', 'crowd', 'gather', 'mh_b2_prop_moon_swing', 0.66],
     ['star_observatory', 'Star Observatory', 'star', 'expert', 'stargaze', 'mh_prop_star_telescope', 0.62],
   ], ['grotto_cottage', 'Grotto Cottage']),
+  // food cart update, biomes 2-5
+  ...cartStations('petal_creek', [['rice_paddy', 'Rice Paddy', 'rice', 'harvest'], ['peach_trees', 'Peach Trees', 'peach', 'garden']],
+    [['fan_painters', 'Fan Painters', 'fans', 'craft'], ['paper_boat_dock', 'Paper Boat Dock', 'boats', 'craft'], ['lantern_float', 'Lantern Float', 'lanterns', 'stargaze']]),
+  ...cartStations('honey_orchard', [['corn_field', 'Corn Field', 'corn', 'harvest'], ['apple_trees', 'Apple Trees', 'apple', 'garden']],
+    [['candle_makers', 'Candle Makers', 'candles', 'refine'], ['barrel_makers', 'Barrel Makers', 'barrels', 'craft'], ['balloon_rides', 'Balloon Rides', 'balloon', 'stargaze']]),
+  ...cartStations('tide_lagoon', [['pineapple_patch', 'Pineapple Patch', 'pineapple', 'harvest'], ['mango_trees', 'Mango Trees', 'mango', 'garden']],
+    [['surfboard_shack', 'Surfboard Shack', 'surfboards', 'refine'], ['shell_jewelers', 'Shell Jewelers', 'jewelry', 'craft'], ['sail_loft', 'Sail Loft', 'sails', 'craft']]),
+  ...cartStations('starlight_grotto', [['starberry_bushes', 'Starberry Bushes', 'starberry', 'harvest'], ['moonmelon_vines', 'Moonmelon Vines', 'moonmelon', 'garden']],
+    [['potion_stand', 'Potion Stand', 'potions', 'refine', 'mh_fx_bubble'], ['gem_cutters', 'Gem Cutters', 'gems', 'mine'], ['comet_catchers', 'Comet Catchers', 'comets', 'stargaze']]),
 );
+// what the first stations of the later biomes give the food cart
+for (const [id, item] of Object.entries({ lily_pond: 'lily', reed_weavers: 'reed_sugar', lotus_garden: 'lotus', sunflower_row: 'sunflower_seeds', honeycomb_hives: 'honeycomb', jam_kitchen: 'fruit_syrup',
+  shell_beach: 'sea_salt', tide_pool: 'seaweed', palm_grove: 'coconut', glowcap_tree: 'glowcap', crystal_vein: 'crystal_sugar', mushroom_workshop: 'moon_flour' })) workstationDef(id).yields = item;

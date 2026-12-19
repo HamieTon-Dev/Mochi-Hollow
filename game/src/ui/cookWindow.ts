@@ -8,7 +8,7 @@ import { speciesFor } from '../data/roster.ts';
 import type { Mochi } from '../game/economy.ts';
 import { num as fmt, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
-import { CART_SPOT, heartKey, iconKey, smokePuff, softGlow, starKey } from './kitchenArt.ts';
+import { cartArt, CART_SPOT, heartKey, iconKey, smokePuff, softGlow, starKey } from './kitchenArt.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
 import { idleKey, petFitScale, petOriginY, petReady, portraitKey, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
 
@@ -22,6 +22,11 @@ export interface CookHost {
 // cart pixels -> window units
 const K = 2.25, X0 = -125.5 * K, Y0 = -497, cx = (x: number) => X0 + x * K, cy = (y: number) => Y0 + y * K;
 const POT = { x: cx(220), y: cy(146) }, OVEN = { x: cx(CART_SPOT.oven.x), y: cy(CART_SPOT.oven.y) }, CHIMNEY = { x: cx(CART_SPOT.chimney.x), y: cy(CART_SPOT.chimney.y) }, FEET = cy(165), HOME = cx(140), BY_POT = cx(172), BY_OVEN = cx(108);
+/** Backdrop per biome: sky top, sky bottom, far hill, near hill, ground. */
+const SCENERY: Record<string, [number, number, number, number, number]> = {
+  sprout_meadow: [0xbfe3ee, 0xf3f6df, 0xa8d7c0, 0x9ccf9f, 0xa6d077], petal_creek: [0xc9e6ee, 0xfbe9ee, 0xa9d6cf, 0x93c9c0, 0x9fcfa8],
+  honey_orchard: [0xfbe3b8, 0xfff4d8, 0xeec583, 0xe2b26a, 0xd9b765], tide_lagoon: [0xa9e2f2, 0xeafaf4, 0x8fd8dc, 0x6fc7d2, 0xf1dfae], starlight_grotto: [0x3d3a73, 0x8a74b8, 0x5f5796, 0x544a86, 0x6f62a0],
+};
 const TURNS = 3, BAKE_MS = 5200;
 
 export class CookWindow {
@@ -84,10 +89,11 @@ export class CookWindow {
   // ------------------------------------------------------------ the cart and its cook
   private drawStage(): void {
     const s = this.scene, root = this.stage = s.add.container(0, 0), bg = s.add.graphics();
-    bg.fillGradientStyle(0xbfe3ee, 0xbfe3ee, 0xf3f6df, 0xf3f6df, 1).fillRect(-284, -490, 568, 440);
-    bg.fillStyle(0xa8d7c0, 1).fillEllipse(-150, -60, 268, 200).fillStyle(0x9ccf9f, 1).fillEllipse(140, -50, 288, 180).fillStyle(0xa6d077, 1).fillRect(-284, -60, 568, 140);
+    const [high, low, far, near, ground] = SCENERY[this.biome] ?? SCENERY.sprout_meadow;
+    bg.fillGradientStyle(high, high, low, low, 1).fillRect(-284, -490, 568, 440);
+    bg.fillStyle(far, 1).fillEllipse(-150, -60, 268, 200).fillStyle(near, 1).fillEllipse(140, -50, 288, 180).fillStyle(ground, 1).fillRect(-284, -60, 568, 140);
     bg.fillStyle(C.plumDeep, 0.2).fillEllipse(0, 62, 500, 34).lineStyle(5, C.plum, 1).strokeRect(-284, -490, 568, 570);
-    const at = (key: string) => s.add.image(X0, Y0, iconKey(key)).setOrigin(0).setScale(K);
+    const at = (key: 'cart' | 'cart_open' | 'cart_bare') => s.add.image(X0, Y0, iconKey(cartArt(key, this.biome))).setOrigin(0).setScale(K);
     this.fire = at('cart_open').setCrop(8, 98, 74, 78).setVisible(false);
     this.glow = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     this.flame = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);

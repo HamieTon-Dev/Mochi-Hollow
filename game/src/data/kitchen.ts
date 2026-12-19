@@ -12,12 +12,38 @@ export const INGREDIENTS: Item[] = [
   { id: 'wheat', name: 'Wheat', biome: 'sprout_meadow' },
   { id: 'honey', name: 'Honey', biome: 'sprout_meadow' },
   { id: 'sugar', name: 'Sugar', biome: 'sprout_meadow' },
+  ...([['petal_creek', ['lily', 'Lily petals'], ['reed_sugar', 'Reed sugar'], ['lotus', 'Lotus'], ['rice', 'Rice'], ['peach', 'Peaches']],
+    ['honey_orchard', ['sunflower_seeds', 'Sunflower seeds'], ['honeycomb', 'Honeycomb'], ['fruit_syrup', 'Fruit syrup'], ['corn', 'Corn'], ['apple', 'Apples']],
+    ['tide_lagoon', ['sea_salt', 'Sea salt'], ['seaweed', 'Seaweed'], ['coconut', 'Coconuts'], ['pineapple', 'Pineapples'], ['mango', 'Mangoes']],
+    ['starlight_grotto', ['glowcap', 'Glowcaps'], ['crystal_sugar', 'Crystal sugar'], ['moon_flour', 'Moon flour'], ['starberry', 'Starberries'], ['moonmelon', 'Moonmelons']],
+  ] as [string, ...[string, string][]][]).flatMap(([biome, ...list]) => list.map(([id, name]): Item => ({ id, name, biome }))),
 ];
 /** Seconds of work per ingredient at station level 1 for a Common Mochi; level and rarity bonuses add to the speed. */
 export const GATHER = { sec: 15, perLevel: 0.06, perTier: 0.12 } as const;
 
 export type Recipe = { id: string; name: string; biome: string; level: number; price: number; /** ingredient or food id -> amount */ needs: Record<string, number> };
 const sprout = (id: string, name: string, level: number, price: number, needs: Record<string, number>): Recipe => ({ id, name, biome: 'sprout_meadow', level, price: price * biomeScale('sprout_meadow'), needs });
+/** Later biomes: 14 dishes each, in order. A dish's id is its name in lower case with underscores. */
+const MENUS: Record<string, string[]> = {
+  petal_creek: ['Lily Tea', 'Reed Candy', 'Rice Dumplings', 'Lily Rice Cake', 'Peach Dango', 'Lotus Rice Bowl', 'Lotus Peach Jelly', 'Lily Rice Pudding', 'Candied Peaches', 'Lotus Peach Tart', 'Lily Peach Parfait', 'Peach Cream Roll', 'Lotus Moon Cake', 'Blossom Festival Cake'],
+  honey_orchard: ['Sunflower Brittle', 'Honeycomb Bites', 'Cornbread', 'Sunflower Corn Muffin', 'Apple Honey Cookies', 'Syrup Cornbread', 'Candied Apple', 'Harvest Waffles', 'Honey Baked Apple', 'Apple Syrup Turnover', 'Sunflower Apple Crumble', 'Honey Apple Strudel', 'Amber Syrup Cake', 'Harvest Crown Cake'],
+  tide_lagoon: ['Sea Salt Taffy', 'Seaweed Crisps', 'Grilled Pineapple', 'Salted Pineapple Tart', 'Island Fruit Rolls', 'Coconut Pineapple Boat', 'Coconut Mango Ice', 'Lagoon Smoothie', 'Mango Seaweed Wraps', 'Coconut Mango Pudding', 'Salted Mango Cheesecake', 'Wave Roll Cake', 'Coconut Island Cake', 'Treasure Chest Cake'],
+  starlight_grotto: ['Glowcap Soup', 'Crystal Lollipops', 'Starberry Jam', 'Starberry Stew', 'Crystal Fruit Salad', 'Starberry Moon Bun', 'Moonmelon Bread', 'Comet Pancakes', 'Moonmelon Sorbet', 'Crescent Croissant', 'Glowberry Parfait', 'Nebula Roll Cake', 'Moonlight Cheesecake', 'Galaxy Celebration Cake'],
+};
+/** Level, price before biome scale, and needs: a b c come from the first stations, p q from the two crop patches; first and third are dishes 1 and 3.
+ *  The last price stays under 1000 times the first, so the next biome's first dish always pays more. */
+const LADDER: [number, number, Record<string, number>][] = [
+  [3, 750, { a: 40 }], [4, 1250, { b: 40 }], [5, 2100, { p: 60 }], [6, 4200, { p: 80, first: 1 }], [7, 7000, { b: 80, p: 80, q: 40 }],
+  [8, 11000, { c: 80, third: 1 }], [9, 18000, { c: 100, q: 100 }], [10, 30000, { p: 140, a: 100, c: 80 }], [11, 48000, { b: 140, q: 140 }],
+  [13, 80000, { c: 160, q: 120 }], [15, 130000, { a: 160, p: 160, q: 160 }], [16, 215000, { b: 160, p: 160, q: 160, first: 2 }],
+  [18, 360000, { c: 200, p: 180, q: 160 }], [20, 600000, { a: 200, b: 200, p: 200, q: 200 }],
+];
+const menu = (biome: string): Recipe[] => {
+  const slug = (n: string) => n.toLowerCase().replace(/ /g, '_'), list = MENUS[biome], mine = INGREDIENTS.filter(i => i.biome === biome).map(i => i.id);
+  const real: Record<string, string> = { a: mine[0], b: mine[1], c: mine[2], p: mine[3], q: mine[4], first: slug(list[0]), third: slug(list[2]) };
+  return LADDER.map(([level, price, needs], i) => ({ id: slug(list[i]), name: list[i], biome, level, price: price * biomeScale(biome),
+    needs: Object.fromEntries(Object.entries(needs).map(([x, n]) => [real[x], n])) }));
+};
 /** In order of price. Needs may name a food cooked earlier. */
 export const RECIPES: Recipe[] = [
   sprout('berry_jam', 'Berry Jam', 3, 500, { berry: 40 }),
@@ -34,6 +60,7 @@ export const RECIPES: Recipe[] = [
   sprout('petal_roll', 'Petal Roll Cake', 16, 170000, { petal: 160, wheat: 160, sugar: 160, berry_jam: 2 }),
   sprout('honey_cake', 'Golden Honey Cake', 18, 290000, { honey: 200, wheat: 180, sugar: 160 }),
   sprout('rainbow_cake', 'Rainbow Birthday Cake', 20, 500000, { petal: 200, berry: 200, sugar: 200, wheat: 200 }),
+  ...Object.keys(MENUS).flatMap(menu),
 ];
 export const recipeDef = (id: string): Recipe => { const r = RECIPES.find(x => x.id === id); if (!r) throw new Error(`Unknown recipe ${id}`); return r; };
 export const recipesOf = (biome: string) => RECIPES.filter(r => r.biome === biome);
@@ -43,7 +70,7 @@ export const isFood = (id: string) => RECIPES.some(r => r.id === id);
 export const CART = {
   level: 3, cost: 600, buildSec: 60,
   /** Where it stands, per biome that has a kitchen. */
-  at: { sprout_meadow: { u: 0.32, v: 0.315 } } as Record<string, { u: number; v: number }>,
+  at: { sprout_meadow: { u: 0.32, v: 0.315 }, petal_creek: { u: 0.3, v: 0.335 }, honey_orchard: { u: 0.7, v: 0.35 }, tide_lagoon: { u: 0.3, v: 0.335 }, starlight_grotto: { u: 0.7, v: 0.35 } } as Record<string, { u: number; v: number }>,
   /** Perfect cooking adds this share of the price. Cooking can never fail. */
   skillBonus: 0.5,
   /** The cook adds a little: per rarity tier, and when it loves to bake. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CART_SPOT, smokePuff, softGlow } from '../ui/kitchenArt.ts';
+import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenArt.ts';
 import type { StationState, HatcheryState } from '../game/economy.ts';
 import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
@@ -47,7 +47,7 @@ export const stationObstacles = (x: number, y: number, level: number): Obstacle[
 
 export class StationView extends Phaser.GameObjects.Container {
   readonly def: WorkstationDef;
-  private main?: Phaser.GameObjects.Image;
+  private main?: Phaser.GameObjects.Sprite;
   private bits: Phaser.GameObjects.GameObject[] = [];
   private gfx: Phaser.GameObjects.Graphics;
   private title: Phaser.GameObjects.Text;
@@ -95,9 +95,10 @@ export class StationView extends Phaser.GameObjects.Container {
         if (L >= 20) add('mh_b2_prop_flower_arch', 0, -18, 0.62);
         if (L >= 5) { add('mh_prop_picket_fence', -70, -14, 0.36); add('mh_prop_picket_fence', 70, -14, 0.36, true); }
         const px = PIXEL_STATION_ART[stage.texture];
-        this.main = this.scene.add.image(0, 0, stage.texture).setOrigin(0.5, px?.originY ?? PROP_OY)
+        this.main = this.scene.add.sprite(0, 0, stage.texture, px?.frames ? 0 : undefined).setOrigin(0.5, px?.originY ?? PROP_OY)
           .setScale(px ? stage.scale : stage.scale * WORLD_SCALE * 1.35);
         this.addAt(this.main, this.list.length - 2);
+        if (px?.frames && !reduceMotion) { this.main.play(`a_${stage.texture}`); this.main.anims.setProgress(Math.abs(Math.sin(this.x + this.y))); }   // patches sway, not all in step
         for (const [lv, k, x, y, s] of EXTRAS) if (L >= lv) add(k, x, y, s, false, false);
         if (L >= 40 && !reduceMotion) {
           this.glowTween = this.scene.tweens.add({ targets: this.main, scale: { from: this.main.scale, to: this.main.scale * 1.035 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -214,13 +215,15 @@ export class CartView extends Phaser.GameObjects.Container {
   private warm: Phaser.GameObjects.Graphics;
   private alive?: Phaser.Time.TimerEvent[];
   private key = '';
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  private readonly pic: string;
+  constructor(scene: Phaser.Scene, x: number, y: number, biome: string) {
     super(scene, x, y);
+    this.pic = iconKey(cartArt('cart', biome));
     scene.add.existing(this);
     this.warm = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     softGlow(this.warm, CART_SPOT.oven.x - 125, CART_SPOT.oven.y - 248, 38, 33, 0xff9a3a, 0.16);
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.alive?.forEach(e => e.remove()));
-    this.art = scene.add.image(0, 0, 'px_k_cart'); this.gfx = scene.add.graphics();
+    this.art = scene.add.image(0, 0, this.pic); this.gfx = scene.add.graphics();
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
     this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, this.gfx, label(scene, 34, 'Food Cart', 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
@@ -230,7 +233,7 @@ export class CartView extends Phaser.GameObjects.Container {
     const key = `${stage}:${canCook}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
-    if (stage === 'ready') this.art.setTexture('px_k_cart').setOrigin(0.49, 0.97).setScale(1);
+    if (stage === 'ready') this.art.setTexture(this.pic).setOrigin(0.49, 0.97).setScale(1);
     else this.art.setTexture(stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost').setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
     this.note.setText(stage === 'locked' ? `Unlocks at Lv ${level}` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : canCook ? 'Ready to cook!' : '');
     if (stage === 'ready' && !this.alive && !reduceMotion) this.wake();

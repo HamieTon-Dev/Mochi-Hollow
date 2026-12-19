@@ -430,7 +430,7 @@ test('migration v4 -> v5 gives later biomes their real plots and leaves Sprout M
   old.biomes.petal_creek.stations = { p_berry: { id: 'petal_creek:p_berry', plot: 'p_berry', type: 'berry_patch', level: 1, timer: null } };
   const m = migrate(old);
   assert.equal(m.version, SAVE_VERSION); assert.equal(m.biomes.petal_creek.unlocked, true);
-  assert.deepEqual(Object.keys(m.biomes.petal_creek.stations), ['p_1', 'p_2', 'p_home1', 'p_home2']);
+  assert.deepEqual(Object.keys(m.biomes.petal_creek.stations), ['p_1', 'p_2', 'p_home1', 'p_home2', 'p_crop1', 'p_crop2']);
   assert.deepEqual(m.biomes[B], s.biomes[B]); assert.deepEqual(m.mochi, s.mochi); assert.deepEqual(validate(m), []);
 });
 

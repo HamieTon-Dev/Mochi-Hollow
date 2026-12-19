@@ -5,7 +5,7 @@ export type Track = { id: string; biome?: string; when?: 'day' | 'night' };
 export const MUSIC: readonly Track[] = [
   { id: 'mochi_morning', when: 'day' },
   { id: 'link_cable', when: 'day' },
-  { id: 'new_game_plus', when: 'day' },
+  { id: 'new_game_plus', biome: 'starlight_grotto' },   // owner, 2026-12-19: not in the first biome, the menu or the splash
   { id: 'mochi_night_1', when: 'night' },
   { id: 'mochi_night_2', when: 'night' },
   { id: 'sprout_meadow', biome: 'sprout_meadow' },

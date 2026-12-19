@@ -1,13 +1,14 @@
 // Food cart update: gathering, cooking, journeys with treasure chests, hatching fruit, save migration.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { advance, assignHomes, claim, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
 import { buildCart, cartStage, dishPrice, finishCook, sellFood, startCook, stock } from '../src/game/kitchen.ts';
 import { beginShortcut, chestChance, feedEgg, grantShortcut, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
 import { bakeScore, dishSkill, GOLD, stirScore } from '../src/data/cooking.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES, recipeDef } from '../src/data/kitchen.ts';
 import { BIOMES } from '../src/data/biomes.ts';
-import { workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
+import { PIXEL_STATION_ART, workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
 import { PITY } from '../src/data/economy.ts';
 import { indicesFor, speciesFor } from '../src/data/roster.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
@@ -127,4 +128,28 @@ test('migration v10 -> v11 adds kitchen, journeys, fruit and new plots, and keep
   const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.equal(m.ledger.wallet.coins, coins); assert.equal(Object.keys(m.mochi).length, 4);
   for (const p of fresh) assert.equal(m.biomes[B].stations[p].level, 0);
   assert.deepEqual(m.fruit, { common: 0, gold: 0, glitched: 0 }); assert.equal(BIOMES[0].id, B);
+});
+
+test('every biome has a full kitchen: cart, 5 ingredients, 14 recipes, and its first dish beats the last of the biome before', () => {
+  let last = 0; assert.equal(new Set(RECIPES.map(r => r.id)).size, RECIPES.length); assert.equal(new Set(INGREDIENTS.map(i => i.id)).size, INGREDIENTS.length);
+  for (const b of BIOMES) {
+    const menu = RECIPES.filter(r => r.biome === b.id), mine = INGREDIENTS.filter(i => i.biome === b.id).map(i => i.id), types = b.territories.flatMap(t => t.plots.map(p => workstationDef(p.station)));
+    assert.ok(CART.at[b.id], b.id); assert.equal(menu.length, 14); assert.equal(mine.length, 5);
+    assert.ok(menu[0].price > last, `${b.id} starts above ${last}`); last = menu[13].price;
+    for (const id of mine) { assert.ok(types.some(t => t.yields === id), `${id} grows in ${b.id}`); assert.ok(menu.some(r => r.needs[id]), `${id} is used`); }
+    for (const t of types) assert.ok(t.biomes === '*' || t.biomes.includes(b.id), t.id);
+  }
+});
+test('every kitchen and station picture exists', () => {
+  const at = (f: string) => existsSync(`public/${f}`), dir = 'assets/mochi_hollow/world/kitchen/';
+  for (const x of [...INGREDIENTS, ...RECIPES]) assert.ok(at(`${dir}${x.id}.png`), x.id);
+  for (const b of BIOMES.slice(1)) for (const p of ['cart', 'cart_bare', 'cart_open']) assert.ok(at(`${dir}${p}_${b.id}.png`), `${p} ${b.id}`);
+  for (const a of Object.values(PIXEL_STATION_ART)) assert.ok(at(a.url), a.url);
+  for (const w of WORKSTATIONS) for (const s of w.stages) if (s.texture.startsWith('px_')) assert.ok(PIXEL_STATION_ART[s.texture], s.texture);
+});
+test('save: a save from before the later kitchens gets their build spots, on owned land only, and keeps the rest', () => {
+  const s = withMochi(1), b = s.biomes.petal_creek; b.unlocked = true; b.stations.p_1.level = 7;
+  for (const k of ['p_crop1', 'p_crop2']) delete b.stations[k];
+  const store = memoryStorage(); writeSave(store, s, T0); const r = readSave(store, T0).state.biomes.petal_creek;
+  assert.equal(r.stations.p_crop1.level, 0); assert.equal(r.stations.p_crop2.type, 'peach_trees'); assert.equal(r.stations.p_1.level, 7); assert.equal(r.stations.p_extra1, undefined);
 });

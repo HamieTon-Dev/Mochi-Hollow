@@ -1,9 +1,13 @@
 import Phaser from 'phaser';
+import { BIOMES } from '../data/biomes.ts';
 import { INGREDIENTS, RECIPES } from '../data/kitchen.ts';
 
 // Pictures and small sounds of the food cart update, loaded with the map.
 const DIR = 'assets/mochi_hollow/world/kitchen/';
-const EXTRA = ['cart', 'cart_open', 'cart_bare', 'pot', 'lid', 'spoon', 'bowl', 'backpack', 'fruit_common', 'fruit_gold', 'fruit_glitched'];
+/** Every biome has its own food cart, drawn on the same shape. Sprout Meadow's has no suffix. */
+export const cartArt = (part: 'cart' | 'cart_open' | 'cart_bare', biome: string) => biome === 'sprout_meadow' ? part : `${part}_${biome}`;
+const CARTS = BIOMES.flatMap(b => (['cart', 'cart_open', 'cart_bare'] as const).map(p => cartArt(p, b.id)));
+const EXTRA = [...CARTS, 'pot', 'lid', 'spoon', 'bowl', 'backpack', 'fruit_common', 'fruit_gold', 'fruit_glitched'];
 const SOUNDS = ['ding', 'plop', 'coin', 'gather'];
 const KEYS = [...INGREDIENTS.map(i => i.id), ...RECIPES.map(r => r.id), ...EXTRA];
 export const iconKey = (id: string) => `px_k_${id}`;
