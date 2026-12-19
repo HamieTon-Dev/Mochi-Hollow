@@ -217,3 +217,5 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 | Starlight Grotto | 2.5 h | 33.3 h | 10.0 d | 2.2 d | 2.9 d | 15 min | 4.0 h | 8.8 d |
 
   Pacing effect: `docs/biome_pacing.md`. Crystal price per minute skipped is unchanged (1 per 5 min), so very long builds cost hundreds to skip: review with Phase 8.
+- **Tutorial:** after the first hatch, a tip explains pinch to zoom and drag to move; OK moves on. Save v9 keeps existing players on their own step.
+- Tests: 89/89.

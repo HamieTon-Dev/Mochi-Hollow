@@ -98,6 +98,13 @@ const MIGRATIONS: Record<number, Migration> = {
     if (!s.goals) { s.goals = newGoals(); if (s.stats.eggsHatched > 0) s.goals.tutorial.step = TUTORIAL.length; }
     return old;
   },
+  // v8 -> v9: the tutorial gained a zoom-and-drag tip as step 2. Anyone at or past that point moves along by one,
+  // so they stay on the step they were on.
+  8: old => {
+    const t = (old as unknown as GameState).goals.tutorial;
+    if (t.step >= 2) t.step = Math.min(t.step + 1, TUTORIAL.length);
+    return old;
+  },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;

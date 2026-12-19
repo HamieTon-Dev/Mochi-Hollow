@@ -201,15 +201,15 @@ export class HudScene extends Phaser.Scene {
     g.fillStyle(C.plum, 0.3).fillRoundedRect(-340, -46, 680, 100, 26).fillStyle(0xfffbef, 0.97).fillRoundedRect(-340, -50, 680, 100, 26).lineStyle(4, C.honey, 1).strokeRoundedRect(-340, -50, 680, 100, 26);
     g.setInteractive(new Phaser.Geom.Rectangle(-340, -50, 680, 100), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -340, -50, 680, 100, 6);
-    const last = step.id === 'offline';
+    const label = step.id === 'move' ? 'OK' : step.id === 'offline' ? 'Got it' : 'Show me';
     const text = fitText(this.txt(-316, 0, step.text, 22).setOrigin(0, 0.5), { w: 390, h: 84, wrap: true });
-    const main = makeButton(this, 170, 0, 150, 60, last ? 'Got it' : 'Show me', () => { if (this.travelling) return; this.tap(); this.showStep(step.id); }, true, 22);
+    const main = makeButton(this, 170, 0, 150, 60, label, () => { if (this.travelling) return; this.tap(); this.showStep(step.id); }, true, 22);
     const skip = makeButton(this, 292, 0, 76, 52, 'Skip', () => { this.tap(); skipTutorial(game.state); game.commit(); }, false, 18);
     c.add([g, text, main, skip]);
     if (import.meta.env.DEV) this.time.delayedCall(0, () => { if (this.coach === c) this.devAudit(`tutorial ${step.id}`); });
   }
   private showStep(id: typeof TUTORIAL[number]['id']): void {
-    if (id === 'offline') { tutorialSeen(game.state, 'offline'); game.commit(); return; }
+    if (id === 'offline' || id === 'move') { tutorialSeen(game.state, id); game.commit(); return; }
     if (id === 'biomes') { this.openSheet({ kind: 'biomes' }); return; }
     if (game.biome !== BIOMES[0].id) { this.toast(`Visit ${BIOMES[0].name} for this step.`); return; }
     this.world.select(id === 'egg' || id === 'hatch' ? { kind: 'hatchery' } : { kind: 'station', plot: id === 'second' ? 'p_flower' : 'p_berry' });

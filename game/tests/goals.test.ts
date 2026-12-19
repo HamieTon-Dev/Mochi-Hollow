@@ -76,7 +76,8 @@ test('tutorial: follows play in order, opens menus step by step, rewards once', 
   advanceTutorial(s); assert.equal(at(), 'egg'); assert.ok(!featureOpen(s, 'mochi') && !featureOpen(s, 'goals'));
   tutorialSeen(s, 'biomes'); assert.deepEqual(s.goals.tutorial.seen, []);   // too early to count
   incubate(s, B, 0); advanceTutorial(s); assert.equal(at(), 'hatch');
-  advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'crew');
+  advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'move');
+  tutorialSeen(s, 'move'); advanceTutorial(s); assert.equal(at(), 'crew');
   tutorialSeen(s, 'crew'); advanceTutorial(s); assert.equal(at(), 'coins');
   advance(s, s.clock.simNow + 3600); advanceTutorial(s); assert.equal(at(), 'upgrade'); assert.ok(featureOpen(s, 'goals'));
   s.ledger.wallet.coins = 1e6; assert.ok(upgradeStation(s, B, 'p_berry').ok); advanceTutorial(s); assert.equal(at(), 'second');
@@ -159,4 +160,12 @@ test('times: each later biome builds and hatches slower, Sprout Meadow is unchan
     for (let l = 1; l < 29; l++) assert.ok(eco.hatcheryUpgradeSec(l, ids[i]) >= eco.hatcheryUpgradeSec(l, ids[i - 1]));
     if (i > 1) role(ids[i]).forEach((d, n) => { for (const l of [0, 1, 5, 10, 20]) assert.ok(eco.stationUpgradeSec(d, l) >= eco.stationUpgradeSec(role(ids[i - 1])[n], l) || role(ids[i - 1])[n].unlock.biomeLevel !== d.unlock.biomeLevel); });
   }
+});
+
+test('migration v8 -> v9: players keep their tutorial step when the zoom tip is added', () => {
+  const old = ['egg', 'hatch', 'crew', 'coins', 'upgrade', 'second', 'biomes', 'offline', undefined];
+  old.forEach((id, step) => {
+    const s = fresh(); s.version = 8; s.goals.tutorial.step = step;
+    assert.equal(tutorialStep(migrate(JSON.parse(JSON.stringify(s))))?.id, id);
+  });
 });

@@ -150,6 +150,7 @@ export const tutorialStep = (s: GameState) => TUTORIAL[s.goals.tutorial.step] ??
 const stepDone: Record<typeof TUTORIAL[number]['id'], (s: GameState) => boolean> = {
   egg: s => s.stats.eggsHatched > 0 || incubating(s.biomes[BIOMES[0].id]) > 0,
   hatch: s => s.stats.eggsHatched > 0,
+  move: s => s.goals.tutorial.seen.includes('move'),
   crew: s => s.goals.tutorial.seen.includes('crew'),
   coins: s => s.stats.jobs > 0,
   upgrade: s => s.stats.upgrades > 0,

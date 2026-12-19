@@ -16,7 +16,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 | 7 Android | Project, asset staging, phone behaviour and desktop measurements done. **No APK built and no phone test yet** (`game/docs/ANDROID.md`) |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 8.
+Saves are version 9.
 
 ## 2. Next tasks
 
@@ -84,7 +84,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 88/88 tests, build reports "staged 496 assets, 17.6 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 89/89 tests, build reports "staged 497 assets, 17.6 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 
