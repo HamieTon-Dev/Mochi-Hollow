@@ -138,6 +138,8 @@ def main(argv=None):
                 counts["complete"] += 1
                 counts["reviewed"] += int(type(opts.get("blink")) is int and 1 <= opts["blink"] <= 7)
                 complete.append((concept, name, files, opts))
+            elif any((GAME / f"public/assets/mochi_hollow/pets/{biome}/{sid}" / f).exists() for f in ("front_128px.png", "idle_4x2_128px.png")):
+                broken.append(f"{concept}: runtime art already exists; restore the completed Phase 5 overlay, do not regenerate")
             elif job:
                 recover.append(concept)
                 valid = [n for n in range(9) if inspect_image(base / f"idle/{concept}_{n}.png") is None]
