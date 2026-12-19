@@ -49,13 +49,13 @@ Frame rate at 25/50/100/200 Mochi, memory, start time, pinch zoom, sound after s
 ## Before any store release (owner)
 - App id `dev.hamieton.mochihollow` is permanent once published. Confirm or change it first.
 - Signing key: create and keep it outside the repository (`*.jks`, `*.keystore` and `keystore.properties` are ignored).
-- Privacy policy: https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/ (source: the public repository `HamieTon-Dev/Mochi-Hollow-Privacy-Policy`, branch `gh-pages`; keep it public. The older copy on this repository's own `gh-pages` branch can go once Play Console uses the new link). It says the game collects nothing and has no ads or purchases: update it BEFORE releasing ads, purchases, analytics or online features.
+- Privacy policy: https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/ (source: the public repository `HamieTon-Dev/Mochi-Hollow-Privacy-Policy`, branch `gh-pages`; keep it public. The older copy on this repository's own `gh-pages` branch can go once Play Console uses the new link). Since 2026-12-19 it covers optional purchases and says there are no ads or analytics: update it BEFORE releasing ads, analytics or online features.
 - A real ad provider (Phase 8), store listing.
 
 ## Turning on real purchases (owner, in Play Console)
 Until these steps are done the shop says that nothing is for sale.
 1. Set up a payments profile (Play Console asks for it under Monetize).
-2. Upload a build that contains the shop to a test track. Test build 4 does not.
+2. Upload a build that contains the shop to a test track. Test build 5 is the first one.
 3. Under Monetize with Play > Products > One-time products, create each product with **exactly** this id. An id can never be changed or used again.
 
 | Product id | Name | Suggested price | Contents |
@@ -74,4 +74,4 @@ Until these steps are done the shop says that nothing is for sale.
    Leave "multi-quantity" off. `remove_ads` waits until the game has real ads.
 4. Add your own account under Settings > License testing, then install from the test track. Testers pay nothing.
 5. Try: buy a pack, buy it again, cancel, the slow test card, close the game during payment, reinstall and Restore purchases.
-6. Before selling: update the privacy policy (it says there are no purchases), the Data safety form and the content rating answers.
+6. Before selling: update the Data safety form and the content rating answers (the privacy policy already covers purchases).

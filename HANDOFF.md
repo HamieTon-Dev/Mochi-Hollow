@@ -37,7 +37,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 - Never run on a phone: pinch zoom, frame rate, audio, Back, screen edges.
 - Days for gifts and goals change at midnight UTC on the saved game clock.
 - The test ad works only in development builds; release builds have no ad provider.
-- Music rights must be settled before a public launch.
+- Music: made and owned by the owner (confirmed 2026-12-19). No rights question is open.
 - New Mochi have a front view and an idle only; other motion is engine-driven, by design.
 
 ## 4. Approved decisions (do not change without the owner)
