@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { PixelMochi } from '../core/pixelMochi.ts';
-import { activityAt, type Activity } from '../game/economy.ts';
+import type { Activity } from '../game/economy.ts';
+import { seenActivityAt } from '../game/daytime.ts';
 import type { JobAction } from '../data/workstations.ts';
 import type { NavGrid, Pt } from './nav.ts';
 
 // The VISUAL side of a Mochi. The economy decides what a Mochi is doing
-// (activityAt over its seeded rhythm) and pays for work by time; this agent only
+// (its seeded rhythm; naps last longer at night, see game/daytime.ts) and pays for work by time; this agent only
 // walks there and acts it out. Rewards never wait on animations.
 
 export type Seat = { x: number; y: number; depth?: number; action?: JobAction; stationId?: string; /** On or in a prop (pool, bed): walk up to it, then hop in. */ inside?: boolean };
@@ -60,7 +61,7 @@ export class MochiAgent {
   update(now: number): void {
     if (now < this.nextThink) return;
     this.nextThink = now + 1000 + this.rand.between(0, 400);
-    const act = activityAt(this.info.seed, this.world.simNow()).act;
+    const act = seenActivityAt(this.info.seed, this.world.simNow()).act;
     if (act !== this.target) this.go(act);
   }
 

@@ -7,6 +7,7 @@ import { HudScene } from './scenes/HudScene.ts';
 import { CloudScene } from './scenes/CloudScene.ts';
 import { DESIGN_H, DESIGN_W } from './ui/theme';
 import { game as mochi, devSkip } from './game/service.ts';
+import { setDevHour } from './game/daytime.ts';
 import * as eco from './game/economy.ts';
 import { applyFrameRate, goBack, setupNative } from './core/native.ts';
 import { loadSettings } from './core/settings.ts';
@@ -33,4 +34,4 @@ setupNative(game);
 game.events.once(Phaser.Core.Events.READY, () => applyFrameRate(game, loadSettings().saver));
 
 // Handy for debugging in the browser console during development only.
-if (import.meta.env.DEV) Object.assign(window as object, { game, mh: mochi, devSkip, eco, goBack: () => goBack(game) });
+if (import.meta.env.DEV) Object.assign(window as object, { game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { game, devSkip } from '../game/service.ts';
 import {
-  activityAt, biomeLevel, capacity, claim, crewCounts, eggPrice, eggSlots, hatcheryUpgradeCost,
+  biomeLevel, capacity, claim, crewCounts, eggPrice, eggSlots, hatcheryUpgradeCost,
   hatcheryUpgradeSec, incomePerHour, bagFor, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
   adReward, adStatus, buildPlan, housingOf, isQuickHatch, nextEggOdds, pityLeft, type Mochi, type Result, type Timer,
@@ -25,6 +25,7 @@ import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
+import { seenActivityAt } from '../game/daytime.ts';
 import { MACHINE } from '../data/machine.ts';
 import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
 import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
@@ -355,7 +356,7 @@ export class HudScene extends Phaser.Scene {
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
       case 'machine': return `${machineStage(s)}:${mochiCount(s)}:${coinsBucket}`;
       case 'land': return `${b.territories.join()}:${coinsBucket}`;
-      case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${activityAt(m.seed, now).act}` : 'gone'; }
+      case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${seenActivityAt(m.seed, now).act}` : 'gone'; }
       default: return 'static';
     }
   }
@@ -562,7 +563,7 @@ export class HudScene extends Phaser.Scene {
       if (!m) return 'Mochi';
       const r = RARITIES[m.tier], rh = rhythmOf(m.seed);
       this.line(rows, `${r.name} · ${biomeDef(m.biome).name} · ${fmt(r.production)}× coins`, 24, r.color);
-      this.line(rows, () => { const a = activityAt(m.seed, now()); const st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type).name : null;
+      this.line(rows, () => { const a = seenActivityAt(m.seed, now()); const st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type).name : null;
         const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
         return `${a.act === 'work' ? (st ? `Working at ${st}` : building ? 'Helping build' : 'No free seat: waiting to help build') : ACT_LABEL[a.act]} · ${duration(a.end - now())} more`; }, 22, CSS.mochi, live);
       this.line(rows, `Traits: productivity ${m.attrs.productivity.toFixed(2)} · building ${m.attrs.construction.toFixed(2)} · speed ${m.attrs.speed.toFixed(2)} · luck ${m.attrs.luck.toFixed(2)} · loves ${m.specialty}`, 18, CSS.shadow);

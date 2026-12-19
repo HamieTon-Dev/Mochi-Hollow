@@ -219,3 +219,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   Pacing effect: `docs/biome_pacing.md`. Crystal price per minute skipped is unchanged (1 per 5 min), so very long builds cost hundreds to skip: review with Phase 8.
 - **Tutorial:** after the first hatch, a tip explains pinch to zoom and drag to move; OK moves on. Save v9 keeps existing players on their own step.
 - Tests: 89/89.
+
+## 12. Owner requests, 2026-12-18 (second round)
+- **Sprout Meadow has 240 Mochi**, 20 per rarity: 36 original, 60 new drawings, 144 special versions recoloured and animated by our own tools (`tools/mochi_fx.py`, `tools/make_sprout_extra.py`). 270 PixelLab generations used, 3,185 left. Other biomes still have 36 each (384 in total).
+- **Lucky Mochi Machine** (`src/data/machine.ts`, `src/game/machine.ts`, `src/ui/machineWindow.ts`): built once the player has 20 Mochi, one free spin a day, more for Crystals, every spin puts a prize egg in the bag. Cost, build time, 10 Crystals a spin and all odds are **provisional**. Save v10.
+- **Choose an egg:** a free slot opens the bag when it holds a prize egg; pick a surprise egg, a prize egg, or buy one. Prize eggs do not touch pity.
+- Pacing with the free daily spin (16 days, 12 seeds): Petal Creek opens on day 6.5 active / 10.2 casual, against 7.1 / 13.2 without the machine.
+- The line under the top bar has a solid backing, so map labels never show through it.
+- **Day and night** (`src/game/daytime.ts`, `src/world/sky.ts`): follows the saved game clock in the player's time zone. Sunrise about 5-9, day, sunset about 17-20, moonlit night 21-5. Lamps light the incubator, built stations, hot springs, the machine, lanterns and glowing props. Reduced motion keeps the lights still. The HUD is not tinted. Hours are the same all year.
+- **Night sleep:** a nap that starts between 20:00 and 6:00 lasts 1.3x as long. Only what is shown changes: income uses the plain rhythm, and a test checks it.
+- In development, `devHour(23)` in the console previews an hour and `devHour(null)` returns to the real time.
+- Tests: 101/101.

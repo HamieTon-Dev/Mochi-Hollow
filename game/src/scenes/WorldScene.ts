@@ -6,6 +6,8 @@ import { game } from '../game/service.ts';
 import { biomeLevel, crewCounts, eggSlots, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
+import { hourAt } from '../game/daytime.ts';
+import { SkyView, type Lamp } from '../world/sky.ts';
 import { MACHINE } from '../data/machine.ts';
 import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
 import { queueMachineArt } from '../ui/machineWindow.ts';
@@ -26,6 +28,9 @@ const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
 export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' };
+
+/** Props that give light at night. */
+const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
 
 export class WorldScene extends Phaser.Scene {
   size!: WorldSize;
@@ -61,6 +66,8 @@ export class WorldScene extends Phaser.Scene {
   private stationGround = new Map<string, Obstacle[]>();
   private eggRow = 0;
   private machine!: MachineView;
+  private sky!: SkyView;
+  private sceneLamps: Lamp[] = [];
   private landClouds: LandClouds[] = [];
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
   private lockedLand = new Set<string>();
@@ -106,6 +113,9 @@ export class WorldScene extends Phaser.Scene {
     this.nav = new NavGrid(this.size.w, this.size.h);
     built.obstacles.filter(o => !inClearing(o.x, o.y + 12)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
+
+    this.sky = new SkyView(this, this.size, this.reduce);
+    this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? [{ x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }] : []; });
 
     // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
     for (const sp of spots) {
@@ -304,6 +314,16 @@ export class WorldScene extends Phaser.Scene {
       for (const side of this.eggRow ? [-1, 1] : [0]) this.nav.mark({ x: this.hatchery.x + side * this.eggRow * 29, y: this.hatchery.y + 48, rx: 42, ry: 18 });
   }
 
+  /** Everything that shines at night: the incubator, built stations, the pool, the machine and lanterns on open land. */
+  private lampList(): Lamp[] {
+    const s = game.state, b = s.biomes[this.biome.id], out: Lamp[] = [{ x: this.hatchery.x, y: this.hatchery.y - 90, r: 300 }];
+    for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: 250 });
+    for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 });
+    if (machineStage(s) === 'ready') out.push({ x: this.machine.x, y: this.machine.y - 90, r: 240, color: 0xffa0c8 });
+    for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push({ x: d.im.x, y: d.im.y - 70, r: 200 });
+    return [...out, ...this.sceneLamps].filter(l => this.landOpen(l.x, l.y));
+  }
+
   refreshViews(full = false): void {
     const s = game.state, b = s.biomes[this.biome.id], now = s.clock.simNow, lv = biomeLevel(s, this.biome.id).level;
     for (const [plot, v] of this.stations) {
@@ -315,9 +335,11 @@ export class WorldScene extends Phaser.Scene {
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
     this.machine.refresh(machineStage(s), Math.min(MACHINE.needMochi, mochiCount(s)), MACHINE.needMochi, 1 - ((s.machine.readyAt ?? now) - now) / MACHINE.buildSec, spinsLeft(s), this.reduce);
+    this.sky.setHour(hourAt(now));
     if (full) {
       this.refreshGround();
       this.refreshDecor();
+      this.sky.setLamps(this.lampList());
       // homes may have changed: replan workers; add any Mochi missing a view
       this.loadArt(this.artNeeded(), () => this.refreshViews(true));
       for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid) && this.artReady(m)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
@@ -473,6 +495,7 @@ export class WorldScene extends Phaser.Scene {
       if (a.view.visible !== on) a.view.setVisible(on);
     }
     this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
+    this.sky.update(time, cam.worldView);
     const c = this.culler.update(cam, cam.zoom < 0.42);
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }

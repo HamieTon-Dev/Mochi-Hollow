@@ -16,11 +16,11 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 | 7 Android | Project, asset staging, phone behaviour and desktop measurements done. **No APK built and no phone test yet** (`game/docs/ANDROID.md`) |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 9.
+Saves are version 10. Since then: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
-1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
+1. Owner: approve or change the slot machine price and odds (`game/src/data/machine.ts`), the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Install the Android SDK, build a debug APK, test on a phone (checklist in `game/docs/ANDROID.md`).
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. Soften the hard edges of the pale wash behind the Title logo (`makeWash` in `TitleScene.ts`).
@@ -44,7 +44,8 @@ No PixelLab drawing is outstanding. Do not redraw finished art or spend generati
 - Expanded map (2160×3840) with pinch zoom.
 
 **Gameplay and economy**
-- 12 rarity tiers in every biome, 2× income per tier. 180 species: 3 per tier per biome (`game/docs/roster_proposal.json`, order is fixed).
+- 12 rarity tiers in every biome, 2× income per tier. The first 180 species are 3 per tier per biome (`game/docs/roster_proposal.json`, order is fixed); Sprout Meadow has 20 per tier.
+- Day and night follow the real clock. Mochi nap 1.3× longer at night; this never changes income.
 - Balance proposal E: egg price +20% per Mochi, upgrades +90% per level (`game/docs/BALANCE_PROPOSAL.md`).
 - Pity: Rare or better by egg 8, Legendary or better by egg 30; a quick hatch counts double.
 - Prices and pay ×1,000 per biome. The next biome opens at level 20 of the one before.
@@ -67,7 +68,7 @@ No PixelLab drawing is outstanding. Do not redraw finished art or spend generati
 
 ## 5. PixelLab allowance
 
-- Balance on 2026-12-18: **3,455 generations**. The approved plan for the 142 Mochi is finished.
+- Balance on 2026-12-18: **3,185 generations**. The approved plans are finished.
 - Any further spending needs the owner's approval. Keep at least **2,000** in reserve.
 - Log every spend in `game/public/assets/mochi_hollow/manifests/pixellab_jobs.jsonl`.
 - The owner signs in to PixelLab; no token is stored in this project.
@@ -84,7 +85,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 89/89 tests, build reports "staged 497 assets, 17.6 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 101/101 tests, build reports "staged 909 assets, 26.2 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 
