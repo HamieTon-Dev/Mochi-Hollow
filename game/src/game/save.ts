@@ -122,6 +122,21 @@ export function validate(s: GameState): string[] {
 }
 
 // ------------------------------------------------------------ read / write
+/** A roster can ship independently of a save schema. Only replace unresolved IDs;
+ * keep the saved egg index, rarity, traits, assignments and simulation unchanged. */
+function refreshPlaceholderSpecies(state: GameState): void {
+  for (const m of Object.values(state.mochi)) {
+    if (!m.speciesId.endsWith('.placeholder')) continue;
+    const sp = speciesFor(m.biome, m.tier, m.index);
+    if (!sp.placeholder) { m.speciesId = sp.id; m.name = sp.name; }
+  }
+  for (const [biome, b] of Object.entries(state.biomes)) for (const inc of b.hatchery.slots) {
+    if (!inc?.speciesId.endsWith('.placeholder')) continue;
+    const sp = speciesFor(biome, inc.tier, inc.index);
+    if (!sp.placeholder) inc.speciesId = sp.id;
+  }
+}
+
 function read(store: Storage, key: string): GameState | null {
   const text = store.get(key);
   if (!text) return null;
@@ -129,7 +144,9 @@ function read(store: Storage, key: string): GameState | null {
     const env = JSON.parse(text) as Envelope;
     if (checksum(env.data) !== env.sum) return null;
     const state = migrate(JSON.parse(env.data));
-    return validate(state).length ? null : state;
+    if (validate(state).length) return null;
+    refreshPlaceholderSpecies(state);
+    return state;
   } catch { return null; }
 }
 

@@ -479,3 +479,42 @@ test('migration v5 -> v6 turns stand-ins into drawn species without touching any
   old.biomes[B].hatchery.slots[0].speciesId = 'sprout_meadow.t00.placeholder';
   assert.deepEqual(migrate(old), s);
 });
+
+test('v7 saves: installed roster replaces only unresolved species, on every load', () => {
+  const s = fresh();
+  hatchOne(s); s.ledger.wallet.coins = 1e6;
+  hatchOne(s);
+  assert.ok(incubate(s, B, 0).ok);
+  const old = structuredClone(s);
+  const first = Object.values(old.mochi)[0];
+  first.speciesId = 'sprout_meadow.t00.placeholder';
+  first.name = 'Bubblefin';
+  old.biomes[B].hatchery.slots[0]!.speciesId = 'sprout_meadow.t00.placeholder';
+  for (const source of ['main', 'temp', 'backup'] as const) {
+    const store = memoryStorage();
+    writeSave(store, old, 10);
+    const data = store.get('mh_save_main')!;
+    store.remove('mh_save_main');
+    store.set('mh_save_' + source, data);
+    const loaded = readSave(store, 10);
+    assert.equal(loaded.source, source);
+    assert.deepEqual(loaded.state, s);
+    writeSave(store, loaded.state, 10);
+    assert.deepEqual(readSave(store, 10).state, s);
+  }
+});
+
+test('v7 saves: unreleased biomes remain placeholders without changing their progress', () => {
+  const biome = BIOMES.find(d => !SPECIES[d.id])?.id;
+  if (!biome) return; // all rosters are installed
+  const s = fresh(); s.ledger.wallet.coins = 1e12;
+  s.biomes[biome].unlocked = true;
+  assert.ok(incubate(s, biome, 0).ok);
+  advance(s, s.biomes[biome].hatchery.slots[0]!.readyAt);
+  const m = claim(s, biome, 0)!;
+  assert.ok(m.speciesId.endsWith('.placeholder'));
+  assert.ok(incubate(s, biome, 0).ok);
+  const store = memoryStorage();
+  writeSave(store, s, 10);
+  assert.deepEqual(readSave(store, 10).state, s);
+});

@@ -15,10 +15,13 @@ export class TitleScene extends Phaser.Scene {
   private root!: Phaser.GameObjects.Container;
   private petals: Petal[] = [];
   private modal?: Phaser.GameObjects.Container;
+  private starting = false;
 
   constructor() { super('Title'); }
 
   create(): void {
+    this.starting = false;
+    this.modal = undefined;
     this.settings = loadSettings();
     this.sound.mute = !this.settings.sound;
     this.petals = [];
@@ -92,13 +95,15 @@ export class TitleScene extends Phaser.Scene {
   private layout(): void { const o = safeOrigin(this); this.root.setPosition(o.x, o.y); }
 
   private makeWash(): string {
-    const t = this.textures.createCanvas('mh_title_wash', 8, 256)!;
+    const t = this.textures.createCanvas('mh_title_wash', 256, 256)!;
     const ctx = t.getContext();
-    const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, 'rgba(255,245,223,0.85)');
-    g.addColorStop(0.6, 'rgba(255,245,223,0.45)');
+    // Fade on all sides, including the top on extra-tall phones.
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,245,223,0.58)');
+    g.addColorStop(0.50, 'rgba(255,245,223,0.39)');
+    g.addColorStop(0.79, 'rgba(255,245,223,0.12)');
     g.addColorStop(1, 'rgba(255,245,223,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 256); t.refresh();
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256); t.refresh();
     return 'mh_title_wash';
   }
 
@@ -133,7 +138,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private startGame(): void {
-    if (this.modal) return;
+    if (this.modal || this.starting) return;
+    this.starting = true;
     this.tap();
     this.cameras.main.fadeOut(350, 0xff, 0xf5, 0xdf);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('World'));

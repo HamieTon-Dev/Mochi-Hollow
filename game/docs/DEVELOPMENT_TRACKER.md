@@ -144,3 +144,33 @@ Production 2.0^tier (top tier 2,048×) · egg price 25 × 1.1^(residents + incub
 - Earlier: 34/34 (Phase 3 adds homes capacity, builder speed-up, no-builder base time, migration v2→v3).
 - Earlier list (30): currency, invalid inputs, large numbers and formatting, rarity multipliers, index mapping, odds, incubation commit, save/reload no-re-roll, hatch exactly once, simultaneous incubation, population cap, production math, desynchronised rhythms, pinning, construction/upgrade completion, territories, Crystal skip confirmation, permanent biome level, biome unlock, offline cap, clock rewind, save round-trip, corrupt-main → backup, interrupted write → temp, migration, negative-balance rejection.
 - `tsc --noEmit` pass · `vite build` pass · browser: new save created, reload loads from main, backup rotated, no console errors.
+
+## 8. Phase 5 continuation — 2026-12-18 (Codex)
+
+**Status: Phase 5 in progress.** No changes to approved economy, egg index mapping, rarity tiers, species order, map size, progression or save schema. No PixelLab generations spent.
+
+- Fixed current-version saves: validated main, temp and backup saves now resolve stand-in species IDs/names when the corresponding roster is installed, preserving all other state. Previous migrations remain unchanged. Added regression tests for all three recovery sources and an unreleased biome.
+- Connected the cloud transition to biome travel: validates the destination, covers before swapping, waits for World-ready, reveals, then releases the input lock and displays feedback. A 30-second timeout and shutdown cleanup prevent the transition from remaining stuck; stale travel promises cannot switch biomes after a scene shutdown.
+- Softened the title logo wash on every edge and prevented repeated Play taps from queuing multiple scene starts.
+- Disabled the test-only reward ad in production builds; the development build keeps the test ad. Actual reward values, provider integration and monetization still need owner approval.
+- Reviewed the existing 69 idle clips (original front plus frames 1–7): recorded blink/calm frame, left-facing flag where applicable, and skipped conspicuous odd frames in the four roster specs. These are visual QA choices, not newly generated art. The two pilot entries remain unchanged. No unreviewed or incomplete biome has been enabled.
+- Added `tools/roster_progress.py` for local PNG validation, resume inventory and numbered review contact sheets. It makes no API calls. `species_gif.py` now uses the bundled Nunito font and works on Linux as well as Windows.
+- Fresh checkout verification: 61/61 unit tests pass, typecheck passes, Vite production build passes. Three existing font URL build warnings are retained; the files exist under public/assets/startup/fonts and load at runtime. A 375×740 headless Chromium test visited all five maps (and returned to Sprout Meadow), rejected locked and concurrent trips, tested reduced motion, interrupted a trip by shutting down the HUD/World, returned to play, and reloaded the destination. No page/console errors; biome and empty roster panels returned zero `devAudit` hits. Actual Android touch/performance is still untested.
+
+### Roster resume inventory
+
+| Biome | Fronts | Visual-reviewed idles | New idles needed |
+|---|---:|---:|---:|
+| Petal Creek | 36 | 1 | 35 |
+| Honey Orchard | 35 | 6 | 29 |
+| Tide Lagoon | 35 | 33 | 2 |
+| Starlight Grotto | 36 | 29 | 7 |
+| Total | 142 | 69 | 73 |
+
+(The other two slots reuse Honeybop and Bubblefin, so they require no new drawings or idle jobs.)
+
+From `game/`, run `python tools/roster_progress.py --sheets <review-directory>` (Pillow required). It lists missing jobs in the approved order and distinguishes existing jobs needing downloads from unsubmitted jobs. **Generate Tide Lagoon's two missing clips first:** T02-05 and T05-02; this permits the earliest complete biome installation with only 4 of the approved 146 remaining estimated generation credits. Then Starlight Grotto (7), Honey Orchard (29) and Petal Creek (35), or follow the owner's preferred order. Use the existing original front as both the first and last frame, the approved 8-frame subtle idle prompt, max 20 concurrent generation jobs, and log every actual spend. Do not redo the existing 69 or change the species order. Review new frames, then run `install_species.py --check` and install only once it passes for that biome. Enable the matching import and entry in `src/data/species.ts`, test the real roster, and produce the owner GIF.
+
+PixelLab MCP is not available in this continuation's cloud workspace. Resume generation in the owner's connected local Codex/Claude environment; do not add tokens to Git. No release, Phase 6–8 development or actual purchases started.
+
+Additional portrait smoke test: using the real hatchery button callbacks with dev-only funding/time acceleration, incubated and claimed one egg in every biome, completed each hatch reveal and opened each populated roster. All hatchery and roster audits returned zero hits, and a reload retained five residents and the last visited biome. No page errors or console errors/warnings. Four uninstalled biomes correctly hatch pilot stand-ins until their actual rosters pass installation. The 30-second load watchdog was not deliberately forced, and hardware touch gestures remain untested.

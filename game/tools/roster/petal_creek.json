@@ -7,7 +7,7 @@
 ["T01-03","hedgelamb","Hedgelamb",{}],
 ["T02-07","hippobloom","Hippobloom",{}],
 ["T02-01","rosegill","Rosegill",{}],
-["T02-09","creekcurl","Creekcurl",{}],
+["T02-09","creekcurl","Creekcurl",{"blink":4}],
 ["T03-03","lotuslump","Lotuslump",{}],
 ["T03-05","blossomdeer","Blossomdeer",{}],
 ["T03-04","frillikit","Frillikit",{}],

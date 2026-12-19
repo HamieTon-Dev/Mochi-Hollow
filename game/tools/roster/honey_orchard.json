@@ -1,9 +1,9 @@
 {"biome": "honey_orchard", "species": [
-["T00-02","acornip","Acornip",{}],
-["T00-10","seednibble","Seednibble",{}],
-["T00-06","wishpuff","Wishpuff",{}],
+["T00-02","acornip","Acornip",{"blink":3}],
+["T00-10","seednibble","Seednibble",{"blink":3}],
+["T00-06","wishpuff","Wishpuff",{"blink":3}],
 ["T01-12","charmkit","Charmkit",{}],
-["T01-04","pinequill","Pinequill",{}],
+["T01-04","pinequill","Pinequill",{"blink":3}],
 ["T01-14","badgernut","Badgernut",{}],
 ["T02-10","burrfin","Burrfin",{}],
 ["T02-15","peachsip","Peachsip",{}],
@@ -32,7 +32,7 @@
 ["T10-09","patchcub","Patchcub",{}],
 ["T10-12","snugjams","Snugjams",{}],
 ["T10-15","cozyruff","Cozyruff",{}],
-["T11-03","cinderplume","Cinderplume",{}],
+["T11-03","cinderplume","Cinderplume",{"blink":4}],
 ["T11-15","kindlecrown","Kindlecrown",{}],
-["T11-04","pearlgriff","Pearlgriff",{}]
+["T11-04","pearlgriff","Pearlgriff",{"blink":3,"left":true}]
 ]}

@@ -21,6 +21,7 @@ import { coins as fmt, duration } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
+import { CloudScene } from './CloudScene.ts';
 
 const ACT_LABEL = { work: 'Working', play: 'Playing', rest: 'Soaking in the hot spring', sleep: 'Napping' } as const;
 const SHEET_W = 680;
@@ -45,25 +46,41 @@ export class HudScene extends Phaser.Scene {
   private confirmSkip: string | null = null;
   private rosterPage = 0;
   private travelling = false;
+  private tripEnding = false;
+  private tripToken = 0;
+  private tripTimer?: number;
 
   constructor() { super('Hud'); }
 
   get world(): WorldScene { return this.scene.get('World') as WorldScene; }
 
   /** World asks this before starting a drag/zoom: is the pointer over HUD UI? */
-  hitsUI(p: Phaser.Input.Pointer): boolean { return !!this.modal || this.input.hitTestPointer(p).length > 0; }
+  hitsUI(p: Phaser.Input.Pointer): boolean { return this.travelling || !!this.modal || this.input.hitTestPointer(p).length > 0; }
 
   create(): void {
-    this.travelling = false;
+    this.travelling = this.tripEnding = false;
+    this.sheet = this.modal = undefined;
+    this.toasts = [];
     this.buildTop();
     this.buildBottom();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
-    this.events.on('select', (sel: Selection) => this.openSheet(sel));
-    this.events.on('deselect', () => this.closeSheet());
-    this.events.on('world-ready', () => { this.travelling = false; this.closeSheet(); this.checkOffline(); });
+    this.events.on('select', this.openSheet, this);
+    this.events.on('deselect', this.closeSheet, this);
+    this.events.on('world-ready', this.onWorldReady, this);
     game.on('changed', this.onChanged, this);
     game.on('unlocked', this.onUnlocked, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this);
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.events.off('select', this.openSheet, this);
+      this.events.off('deselect', this.closeSheet, this);
+      this.events.off('world-ready', this.onWorldReady, this);
+      this.clearTripTimer();
+      ++this.tripToken;
+      this.travelling = this.tripEnding = false;
+      const clouds = CloudScene.of(this);
+      if (clouds.busy || clouds.sys.isActive()) this.game.scene.stop('Clouds');
+    });
     this.layout();
     this.checkOffline();
   }
@@ -124,7 +141,7 @@ export class HudScene extends Phaser.Scene {
     const probe = this.txt(0, 0, '', 22); let size = 22;
     for (; size > 12; size--) { probe.setFontSize(size); if (btns.every(([l]) => probe.setText(l).width <= w - 20)) break; }
     probe.destroy();
-    btns.forEach(([label, fn], i) => this.bottom.add(makeButton(this, (i - (btns.length - 1) / 2) * (w + 8), 0, w, 66, label, () => { this.tap(); fn(); }, i === 0, size)));
+    btns.forEach(([label, fn], i) => this.bottom.add(makeButton(this, (i - (btns.length - 1) / 2) * (w + 8), 0, w, 66, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size)));
     this.devText = this.txt(0, -60, '', 16, CSS.plum, FONT.mono).setOrigin(0.5).setStroke(CSS.cream, 4);
     this.bottom.add(this.devText);
   }
@@ -179,6 +196,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private openSheet(sel: Sheet['sel']): void {
+    if (this.travelling) return;
     this.sheet?.root.destroy();
     this.confirmSkip = null;
     const root = this.add.container(this.scale.width / 2, this.scale.height - 100).setDepth(20);
@@ -242,7 +260,7 @@ export class HudScene extends Phaser.Scene {
     rows.push({ h: 92, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
       defs.forEach((d, i) => {
-        const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 38, w, 70, d.label, () => { this.tap(); d.fn(); }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
+        const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 38, w, 70, d.label, () => { if (!this.travelling) { this.tap(); d.fn(); } }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
         b.setEnabled(d.enabled ?? true);
         this.sheet!.root.add(b);
       });
@@ -324,6 +342,10 @@ export class HudScene extends Phaser.Scene {
       return 'Menu';
     }
     if (sel.kind === 'shop') {
+      if (!import.meta.env.DEV) {
+        this.line(rows, 'Reward ads are not available in this build.', 24, CSS.shadow);
+        return 'Shop';
+      }
       const r = adReward(s), left = adStatus(s).left;
       this.line(rows, 'Watch an ad', 28);
       this.line(rows, `You get ${fmt(r.coins)} coins and ${fmt(r.crystals)} Crystal${r.crystals === 1 ? '' : 's'}.`, 24, CSS.mochi);
@@ -423,13 +445,55 @@ export class HudScene extends Phaser.Scene {
     return '';
   }
 
-  /** Show another biome: close panels, then rebuild the world for it. */
-  private travel(id: string): void {
-    if (!this.world.sys.isActive() || this.travelling || !game.visit(id)) return;   // one trip at a time
+  /** Cover the old map, then switch. World-ready (or a timeout) reveals it. */
+  private async travel(id: string): Promise<void> {
+    if (!this.world.sys.isActive() || this.travelling || this.modal ||
+        id === game.biome || !game.state.biomes[id]?.unlocked) return;
     this.travelling = true;
+    const token = ++this.tripToken;
     this.closeSheet();
-    this.world.scene.restart();
-    this.toast(`Welcome to ${biomeDef(id).name}`, '#4d7a45');
+    try {
+      await CloudScene.of(this).cover(biomeDef(id).name);
+      // A scene shutdown during the animation must not switch maps afterwards.
+      if (token !== this.tripToken || !this.sys.isActive()) return;
+      if (!game.visit(id)) throw new Error('Destination is no longer unlocked');
+      this.tripTimer = window.setTimeout(() => void this.endTrip(token, false), 30_000);
+      this.world.scene.restart();
+    } catch (err) {
+      console.error('Biome travel failed', err);
+      await this.endTrip(token, false);
+    }
+  }
+
+  private clearTripTimer(): void {
+    if (this.tripTimer !== undefined) window.clearTimeout(this.tripTimer);
+    this.tripTimer = undefined;
+  }
+
+  private onWorldReady(): void {
+    this.closeSheet();
+    if (this.travelling) void this.endTrip(this.tripToken, true);
+    else this.checkOffline();
+  }
+
+  private async endTrip(token: number, arrived: boolean): Promise<void> {
+    if (token !== this.tripToken || !this.travelling || this.tripEnding) return;
+    this.tripEnding = true;
+    this.clearTripTimer();
+    try {
+      await CloudScene.of(this).reveal();
+    } catch (err) {
+      console.error('Biome reveal failed', err);
+      this.game.scene.stop('Clouds');
+    } finally {
+      if (token === this.tripToken && this.sys.isActive()) {
+        this.travelling = this.tripEnding = false;
+        if (this.world.sys.isActive()) {
+          if (arrived) this.toast(`Welcome to ${biomeDef(game.biome).name}`, '#4d7a45');
+          this.checkOffline();
+        }
+      }
+    }
   }
   private onUnlocked(id: string): void {
     this.toast(`New biome unlocked: ${biomeDef(id).name}! Open Biomes to visit.`, '#8a5a14');
@@ -475,6 +539,7 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- reward ads
   /** The service decides and pays the reward; this only plays the ad and shows what happened. */
   private async watchAd(): Promise<void> {
+    if (!import.meta.env.DEV) return;
     const out = await game.watchAd(new TestAdProvider((sec, done) => this.openTestAd(sec, done)));
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (this.sheet) this.renderSheet(true);
