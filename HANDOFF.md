@@ -26,7 +26,7 @@ Saves are version 12. Cooking, ingredients, journeys, hatching fruit and the bag
 4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
 
 5. Egg merchant: the owner approves or changes the provisional odds and prices (`game/src/data/eggShop.ts`, tracker section 17).
-6. One bigger test build, `v0.1.0-test.4`: cooking in all biomes, egg merchant, new home screen icon. Ask before publishing.
+6. Test build `v0.1.0-test.4` was tagged 2026-12-19 (cooking in all biomes, egg merchant, new home screen icon): collect feedback from a real phone.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 
