@@ -1,6 +1,6 @@
 Test build for Android 8 or newer. It is not the finished game.
 
-**Install:** download the `.apk` file below on your phone and open it. Android will ask you to allow installs from your browser. The app is called "Mochi Hollow Test".
+**Install:** download the `.apk` file below on your phone and open it. Android will ask you to allow installs from your browser.
 
 **Good to know**
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.

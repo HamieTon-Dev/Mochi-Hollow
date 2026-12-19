@@ -29,7 +29,7 @@ android {
         }
         // For testers: no debugging, installs beside the real game under its own id ("....test").
         // Signed with the machine's throwaway key, so it can never be a store build.
-        tester {
+        preview {
             initWith release
             minifyEnabled false
             debuggable false

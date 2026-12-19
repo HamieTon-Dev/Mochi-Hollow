@@ -14,9 +14,9 @@ npm run android:debug
 The APK lands in `android/app/build/outputs/apk/debug/`. `npm run android:sync` only refreshes the web files, for running from Android Studio.
 
 ## Test releases (built by GitHub)
-Push a tag such as `v0.1.0-test.1`. `.github/workflows/test-release.yml` runs the tests, builds the `tester` app, and publishes it as a GitHub pre-release with the notes in `docs/TEST_RELEASE.md`.
-- `tester` is a production build: no dev menu, frame counter, console hooks or test ads, and not debuggable. `tools/check_release.ts` stops the release if any are found.
-- It installs as "Mochi Hollow Test" (`dev.hamieton.mochihollow.test`), beside the real app.
+Push a tag such as `v0.1.0-test.1`. `.github/workflows/test-release.yml` runs the tests, builds the `preview` app, and publishes it as a GitHub pre-release with the notes in `docs/TEST_RELEASE.md`.
+- `preview` is a production build: no dev menu, frame counter, console hooks or test ads, and not debuggable. `tools/check_release.ts` stops the release if any are found.
+- It is named "Mochi Hollow" like the real app (owner's choice) but has its own id, `dev.hamieton.mochihollow.test`, so both can be installed.
 - Each build is signed with a throwaway key, so testers must uninstall the old one first and lose their progress. A lasting test key has to be made by the owner and stored as a GitHub secret.
 - The repository is public, so its releases are public too.
 

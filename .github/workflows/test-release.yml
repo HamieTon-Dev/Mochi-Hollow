@@ -32,13 +32,13 @@ jobs:
           set -o pipefail
           VERSION=0.1.0-trial; if [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          if ! bash ./gradlew --no-daemon assembleTester -PtestVersion="$VERSION" -PtestCode="$GITHUB_RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+          if ! bash ./gradlew --no-daemon assemblePreview -PtestVersion="$VERSION" -PtestCode="$GITHUB_RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
             WHY=$(grep -nE "^e: |error:|What went wrong" -A12 "$RUNNER_TEMP/gradle.log" | head -60 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Android build::$WHY"; exit 1
           fi
       - name: Check the app
         run: |
-          APK=android/app/build/outputs/apk/tester/app-tester.apk
+          APK=android/app/build/outputs/apk/preview/app-preview.apk
           INFO=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump badging "$APK")
           echo "$INFO" | grep -E "^package|^application-label:|sdkVersion"
           echo "$INFO" | grep -q "name='dev.hamieton.mochihollow.test'"
