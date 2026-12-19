@@ -1,0 +1,37 @@
+{
+ "artist": 18,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T11-12",
+   "hint": "half purple moon half yellow sun bunny",
+   "ref": "upload:bd16cc44-29fd-4ff0-a7fc-ecab351f72f8"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T11-14",
+   "hint": "pastel cloud dragon",
+   "ref": "upload:ec903757-ceb3-4cea-9e46-ba63efec6302"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T11-01",
+   "hint": "rainbow pastel dragon",
+   "ref": "upload:7aec6dfb-1c19-4d52-a10f-3e7cdfb308ec"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T11-03"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T11-04"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T11-15"
+  }
+ ]
+}

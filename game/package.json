@@ -1,0 +1,22 @@
+{
+  "name": "mochi-hollow",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "sim": "node tools/sim.ts",
+    "test": "node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  }
+}

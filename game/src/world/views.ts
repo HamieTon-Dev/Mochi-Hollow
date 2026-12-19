@@ -1,0 +1,171 @@
+import Phaser from 'phaser';
+import type { StationState, HatcheryState } from '../game/economy.ts';
+import { eggSlots, visualStage } from '../game/economy.ts';
+import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
+import { RARITIES } from '../data/rarity.ts';
+import { C, CSS, FONT } from '../ui/theme.ts';
+import { PIXEL_EGGS } from '../core/pixelMochi.ts';
+
+// World-space views for workstations and the hatchery. Pure presentation:
+// they are redrawn from economy state and never change it.
+
+const PROP_OY = 232 / 256;
+/** Stand-in add-ons that make a station look better between milestones (0 generations). */
+export const ADDON_KEYS = ['mh_prop_daisy_cluster', 'mh_prop_garden_lantern', 'mh_prop_picket_fence', 'mh_b2_prop_firefly_lantern',
+  'mh_b2_prop_supply_crate', 'mh_b2_prop_flower_arch', 'mh_prop_blank_signpost', 'mh_prop_tulip_cluster'];
+export const WORLD_SCALE = 1.25;
+
+export function eggKeyForTier(tier: number): string {
+  return tier >= 4 ? PIXEL_EGGS.honey.key : tier >= 2 ? PIXEL_EGGS.tide.key : PIXEL_EGGS.sprout.key;
+}
+export const tierColor = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
+
+function label(scene: Phaser.Scene, y: number, text: string, size = 22) {
+  return scene.add.text(0, y, text, { fontFamily: FONT.body, fontSize: `${size}px`, fontStyle: 'bold', color: CSS.plum, stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5);
+}
+
+function bar(g: Phaser.GameObjects.Graphics, y: number, w: number, frac: number, col: number) {
+  g.fillStyle(C.plumDeep, 0.55).fillRoundedRect(-w / 2 - 3, y - 3, w + 6, 18, 9);
+  g.fillStyle(C.cream, 1).fillRoundedRect(-w / 2, y, w, 12, 6);
+  if (frac > 0) g.fillStyle(col, 1).fillRoundedRect(-w / 2, y, Math.max(12, w * Math.min(1, frac)), 12, 6);
+}
+
+export type BuildState = 'ready' | 'locked';
+
+export class StationView extends Phaser.GameObjects.Container {
+  readonly def: WorkstationDef;
+  private main?: Phaser.GameObjects.Image;
+  private bits: Phaser.GameObjects.GameObject[] = [];
+  private gfx: Phaser.GameObjects.Graphics;
+  private title: Phaser.GameObjects.Text;
+  private badge: Phaser.GameObjects.Text;
+  private key = '';
+  private glowTween?: Phaser.Tweens.Tween;
+
+  readonly plot: string;
+  constructor(scene: Phaser.Scene, x: number, y: number, plot: string, type: string) {
+    super(scene, x, y);
+    this.plot = plot;
+    this.def = workstationDef(type);
+    this.gfx = scene.add.graphics();
+    this.title = label(scene, 40, this.def.name, 22);
+    this.badge = label(scene, -10, '', 20);
+    this.add([this.gfx, this.title, this.badge]);
+    this.setSize(this.def.footprint.w * WORLD_SCALE + 40, 200 * WORLD_SCALE).setDepth(y);
+    this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-this.def.footprint.w * 0.75, -190 * WORLD_SCALE, this.def.footprint.w * 1.5, 230 * WORLD_SCALE), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    scene.add.existing(this);
+  }
+
+  /** Worker seat in world space (seat index wraps over the anchors). */
+  seat(i: number): { x: number; y: number } {
+    const a = this.def.workerAnchors[i % this.def.workerAnchors.length];
+    return { x: this.x + a[0] * WORLD_SCALE, y: this.y + a[1] * WORLD_SCALE };
+  }
+
+  refresh(st: StationState, now: number, buildable: BuildState, unlockLevel: number, reduceMotion: boolean): void {
+    const g = this.gfx; g.clear();
+    const stage = visualStage(this.def, Math.max(1, st.level));
+    const key = `${st.level > 0 ? stage.texture : 'site'}:${st.level}:${!!st.timer}:${buildable}`;
+    if (key !== this.key) {
+      this.key = key;
+      this.bits.forEach(b => b.destroy()); this.bits = [];
+      this.main?.destroy(); this.main = undefined;
+      this.glowTween?.stop(); this.glowTween = undefined;
+      const add = (k: string, x: number, y: number, s: number, flip = false, behind = true) => {
+        const im = this.scene.add.image(x * WORLD_SCALE, y * WORLD_SCALE, k).setOrigin(0.5, PROP_OY).setScale(s * WORLD_SCALE).setFlipX(flip);
+        if (behind) this.addAt(im, 1); else this.add(im);
+        this.bits.push(im); return im;
+      };
+      if (st.level > 0) {
+        const L = st.level;
+        if (L >= 20) add('mh_b2_prop_flower_arch', 0, -18, 0.62);
+        if (L >= 5) { add('mh_prop_picket_fence', -70, -14, 0.36); add('mh_prop_picket_fence', 70, -14, 0.36, true); }
+        const px = PIXEL_STATION_ART[stage.texture];
+        this.main = this.scene.add.image(0, 0, stage.texture).setOrigin(0.5, px?.originY ?? PROP_OY)
+          .setScale(px ? stage.scale : stage.scale * WORLD_SCALE * 1.35);
+        this.addAt(this.main, this.list.length - 2);
+        if (L >= 2) add('mh_prop_daisy_cluster', -78, 18, 0.3, false, false);
+        if (L >= 3) add('mh_prop_garden_lantern', 82, 10, 0.34, false, false);
+        if (L >= 10) add('mh_b2_prop_supply_crate', -96, 30, 0.3, false, false);
+        if (L >= 15) add('mh_b2_prop_firefly_lantern', 104, 34, 0.32, false, false);
+        if (L >= 30) add('mh_prop_tulip_cluster', 60, 40, 0.3, false, false);
+        if (L >= 40 && !reduceMotion) {
+          this.glowTween = this.scene.tweens.add({ targets: this.main, scale: { from: this.main.scale, to: this.main.scale * 1.035 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        }
+        if (L >= 50) this.main.setTint(0xfff1c4);
+      } else {
+        // empty plot or construction site
+        if (st.timer) {
+          const site = this.scene.add.image(0, 8, 'px_st_construction').setScale(1.5).setOrigin(0.5, PIXEL_STATION_ART.px_st_construction.originY);
+          this.addAt(site, 1); this.bits.push(site);
+        } else add('mh_prop_blank_signpost', 64, 0, 0.36);
+      }
+    }
+    // dashed plot outline when not built
+    if (st.level === 0) {
+      const w = this.def.footprint.w * WORLD_SCALE, h = this.def.footprint.h * WORLD_SCALE;
+      g.lineStyle(4, buildable === 'ready' ? C.honey : C.plum, buildable === 'ready' ? 0.9 : 0.4);
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) {   // dashed ring
+        g.beginPath();
+        for (let k = 0; k <= 4; k++) { const t = a + (k / 4) * (Math.PI / 20); const px = Math.cos(t) * w / 2, py = -6 + Math.sin(t) * h / 2; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+        g.strokePath();
+      }
+      g.fillStyle(buildable === 'ready' ? C.honey : C.plum, 0.14).fillEllipse(0, -6, w, h);
+    }
+    this.title.setText(this.def.name).setY(48 * WORLD_SCALE);
+    if (st.timer) {
+      const f = (now - st.timer.startedAt) / Math.max(1, st.timer.endsAt - st.timer.startedAt);
+      bar(g, -170 * WORLD_SCALE, 120, f, C.mint);
+      this.badge.setText(st.level === 0 ? 'Building…' : `Upgrading → ${st.level + 1}`).setY(-188 * WORLD_SCALE);
+    } else if (st.level === 0) {
+      this.badge.setText(buildable === 'ready' ? `Build · ${this.def.build.cost ? '' : 'free'}`.replace(' · ', this.def.build.cost ? '' : ' · ') : `Unlocks at Lv ${unlockLevel}`).setY(-70);
+      if (buildable === 'ready' && this.def.build.cost) this.badge.setText('Tap to build');
+    } else {
+      this.badge.setText(`Lv ${st.level} · ${stage.label}`).setY(-(this.main?.displayHeight ?? 200) * 0.72 - 8);
+    }
+  }
+}
+
+export class HatcheryView extends Phaser.GameObjects.Container {
+  private eggs: Phaser.GameObjects.Image[] = [];
+  private gfx: Phaser.GameObjects.Graphics;
+  private badge: Phaser.GameObjects.Text;
+  private key = '';
+  private ready: Phaser.GameObjects.Text;
+
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y);
+    scene.add.existing(this);
+    const shadow = scene.add.ellipse(0, -4, 200, 50, C.plumDeep, 0.2);
+    const inc = scene.add.image(0, 0, 'px_incubator').setOrigin(0.5, 114 / 128).setScale(1.7);
+    this.gfx = scene.add.graphics();
+    this.badge = label(scene, -230, 'Hatchery', 24);
+    this.ready = label(scene, -270, '', 26).setColor('#bc7b50');
+    this.add([shadow, inc, this.gfx, this.badge, this.ready]);
+    this.setDepth(y);
+    this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-150, -240, 300, 300), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+  }
+
+  refresh(h: HatcheryState, now: number, reduceMotion: boolean): void {
+    const n = eggSlots(h.level);
+    const key = `${n}:${h.slots.map(s => s ? `${s.tier}:${s.readyAt <= now}` : '-').join(',')}`;
+    if (key !== this.key) {
+      this.key = key;
+      this.eggs.forEach(e => e.destroy()); this.eggs = [];
+      for (let i = 0; i < n; i++) {
+        const x = (i - (n - 1) / 2) * 58, y = 46 + (i % 2) * 10, inc = h.slots[i];
+        const base = this.scene.add.ellipse(x, y, 50, 16, inc ? C.honey : C.cream, inc ? 0.5 : 0.7).setStrokeStyle(2, C.plum, 0.5);
+        this.add(base); this.eggs.push(base as unknown as Phaser.GameObjects.Image);
+        if (!inc) continue;
+        const egg = this.scene.add.image(x, y + 4, eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(0.6);
+        this.add(egg); this.eggs.push(egg);
+        if (inc.readyAt <= now && !reduceMotion) this.scene.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, repeatDelay: 0, loop: -1, loopDelay: 1400 });
+      }
+    }
+    const ready = h.slots.filter(s => s && s.readyAt <= now).length;
+    this.ready.setText(ready ? `${ready} ready to hatch!` : '');
+    const g = this.gfx; g.clear();
+    if (h.timer) bar(g, -205, 130, (now - h.timer.startedAt) / Math.max(1, h.timer.endsAt - h.timer.startedAt), C.mint);
+    this.badge.setText(h.timer ? `Hatchery · upgrading` : `Hatchery · Lv ${h.level}`);
+  }
+}

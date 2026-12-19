@@ -1,0 +1,47 @@
+{
+ "artist": 10,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T00-09",
+   "hint": "mossy green stone with fern",
+   "ref": "upload:85914710-3ae0-4635-87f5-7917ce7b8c37"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T00-15",
+   "hint": "bush hedgehog with red berries",
+   "ref": "upload:9320f266-eb77-42da-baab-0067d567f51f"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T01-13",
+   "hint": "green bat with leaf wings",
+   "ref": "upload:4be44548-69ed-431f-b11a-bd93079fcc6c"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T01-08",
+   "hint": "brown log bear with mushroom",
+   "ref": "upload:286559e8-3b2c-44a3-9d94-38fff3c6059e"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T00-02"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T00-06"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T00-10"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T01-04"
+  }
+ ]
+}

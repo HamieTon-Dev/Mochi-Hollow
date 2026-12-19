@@ -1,0 +1,47 @@
+{
+ "artist": 2,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T01-01",
+   "hint": "capybara with a leaf",
+   "ref": "upload:d46e0953-2e69-423d-bd60-0489f786c808"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T01-10",
+   "hint": "brown raccoon with berries",
+   "ref": "upload:fa398607-a7d0-4388-9600-0db78aa72014"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T02-08",
+   "hint": "red hermit crab",
+   "ref": "upload:0b23c8b8-6d85-4c35-a723-2c520f83cfc7"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T02-05",
+   "hint": "blue whale with spout",
+   "ref": "upload:396b4ef5-8d63-435a-b0d3-d07b76b694e5"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T01-05"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T01-06"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T02-01"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T02-07"
+  }
+ ]
+}

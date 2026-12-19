@@ -1,0 +1,490 @@
+// Mochi Hollow idle economy: pure, deterministic, engine-free.
+// The game, offline catch-up, tests and the simulator all run these exact rules.
+// Rewards never depend on animations. All times are seconds.
+import { RARITIES, TIER_COUNT } from '../data/rarity.ts';
+import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
+import { biomeScale } from '../data/biome_scale.ts';
+import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
+import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, START } from '../data/economy.ts';
+import { indicesFor, speciesFor } from '../data/roster.ts';
+import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
+import { newClock, observe, type ClockState } from './clock.ts';
+
+export const SAVE_VERSION = 7;
+export type Activity = 'work' | 'play' | 'rest' | 'sleep';
+
+/** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
+export type Timer = { startedAt: number; endsAt: number; builders?: string[]; speed?: number };
+export type Attrs = { productivity: number; construction: number; speed: number; luck: number };
+export type Mochi = {
+  uid: string; index: number; speciesId: string; name: string; biome: string; tier: number; seed: number;
+  attrs: Attrs; specialty: JobAction; home: string | null; pinned: boolean; bornAt: number; jobs: number;
+};
+export type Incubation = { id: string; tier: number; index: number; speciesId: string; seed: number; startedAt: number; readyAt: number };
+export type StationState = { id: string; plot: string; type: string; level: number; timer: Timer | null };
+export type Pity = { rare: number; high: number };
+export type HatcheryState = { id: string; level: number; timer: Timer | null; slots: (Incubation | null)[];
+  /** Eggs since the last Rare+ / Legendary+ (pity progress). */
+  pity: Pity };
+export type BiomeState = {
+  id: string; unlocked: boolean; unlockedAt: number | null;
+  /** Permanent progression (high-water mark): never decreases. */
+  bestScore: number;
+  lifetimeIncome: number; territories: string[];
+  stations: Record<string, StationState>; hatchery: HatcheryState;
+};
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift'; at: number };
+export type OfflineReport = { id: string; away: number; credited: number; coins: number; jobs: number; eggsReady: number; finished: string[] };
+/** used: ads rewarded this round. readyAt: game time the next round opens (null = round open). watched: all-time count. */
+export type AdState = { used: number; readyAt: number | null; watched: number };
+export const newAds = (): AdState => ({ used: 0, readyAt: null, watched: 0 });
+export type GameState = {
+  version: number; createdAt: number; clock: ClockState; ledger: LedgerState; rng: number; nextId: number;
+  biomes: Record<string, BiomeState>; mochi: Record<string, Mochi>; eggs: EggItem[];
+  pedia: Record<string, { first: number; count: number }>;
+  drops: { day: number; count: number };
+  stats: { jobs: number; eggsHatched: number };
+  pendingOffline: OfflineReport | null;
+  ads: AdState;
+};
+export type Result = { ok: true } | { ok: false; why: string };
+const fail = (why: string): Result => ({ ok: false, why });
+const OK: Result = { ok: true };
+
+// ------------------------------------------------------------------ random
+const mulberry = (a: number) => {
+  let t = (a + 0x6d2b79f5) >>> 0;
+  const out = () => { t = (t + 0x6d2b79f5) >>> 0; let x = t; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  return out;
+};
+/** Draw from the saved RNG stream (so results never re-roll on reload). */
+function rand(s: GameState): number { const r = mulberry(s.rng)(); s.rng = (s.rng + 0x9e3779b9) >>> 0; return r; }
+const id = (s: GameState, prefix: string) => `${prefix}_${(s.nextId++).toString(36).padStart(6, '0')}`;
+const byLevel = (arr: readonly number[], level: number) => arr[Math.min(arr.length, Math.max(1, level)) - 1];
+const lerp = (r: readonly number[], t: number) => r[0] + (r[1] - r[0]) * t;
+
+// ------------------------------------------------------------------ definitions helpers
+export const plotsOf = (b: BiomeState): Plot[] =>
+  biomeDef(b.id).territories.filter(t => b.territories.includes(t.id)).flatMap(t => t.plots);
+export const residents = (s: GameState, biome: string) => Object.values(s.mochi).filter(m => m.biome === biome);
+export const incubating = (b: BiomeState) => b.hatchery.slots.filter(Boolean).length;
+export const housingOf = (type: string, level: number) => {
+  const h = workstationDef(type).housing;
+  return h && level > 0 ? h.base + h.perLevel * (level - 1) : 0;
+};
+export const capacity = (b: BiomeState) =>
+  biomeDef(b.id).population + biomeDef(b.id).territories.filter(t => b.territories.includes(t.id)).reduce((a, t) => a + t.population, 0)
+  + Object.values(b.stations).reduce((a, st) => a + housingOf(st.type, st.level), 0);
+
+// ------------------------------------------------------------------ eggs & hatchery
+export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level);
+export const eggPrice = (s: GameState, biome: string) =>
+  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.costGrowth, residents(s, biome).length + incubating(s.biomes[biome])));
+export const incubationTime = (tier: number, hatcheryLevel: number) =>
+  Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1)));
+
+export function eggOdds(hatcheryLevel: number): number[] {
+  const luck = 1 + EGGS.luckPerLevel * (hatcheryLevel - 1);
+  const w = RARITIES.map((r, t) => hatcheryLevel >= r.unlockHatcheryLevel ? r.weight * Math.pow(luck, t) : 0);
+  const sum = w.reduce((a, b) => a + b, 0);
+  return w.map(x => x / sum);
+}
+export const hatcheryUpgradeCost = (level: number, biome: string) => Math.round(biomeScale(biome) * HATCHERY.upgrade.costBase * Math.pow(HATCHERY.upgrade.costGrowth, level - 1));
+export const hatcheryUpgradeSec = (level: number) => Math.round(HATCHERY.upgrade.secBase * Math.pow(HATCHERY.upgrade.secGrowth, level - 1));
+
+// ------------------------------------------------------------------ stations
+export const stationWorkers = (d: WorkstationDef, level: number) => level <= 0 ? 0 : byLevel(d.workersByLevel, level);
+export const jobIncome = (d: WorkstationDef, level: number) => d.baseIncome * Math.pow(d.incomeGrowth, level - 1);
+export const stationUpgradeCost = (d: WorkstationDef, level: number) =>
+  level === 0 ? d.build.cost : Math.round(d.upgrade.costBase * Math.pow(d.upgrade.costGrowth, level));
+export const stationUpgradeSec = (d: WorkstationDef, level: number) =>
+  level === 0 ? d.build.sec : Math.round(d.upgrade.secBase * Math.pow(d.upgrade.secGrowth, level));
+export const visualStage = (d: WorkstationDef, level: number) => [...d.stages].reverse().find(st => level >= st.minLevel) ?? d.stages[0];
+export const crystalSkipCost = (secondsLeft: number) => Math.max(CRYSTAL.minCost, Math.ceil(Math.max(0, secondsLeft) / CRYSTAL.secondsPerCrystal));
+
+// ------------------------------------------------------------------ biome progression
+export function liveScore(s: GameState, biome: string): number {
+  const b = s.biomes[biome], k = BIOME_LEVEL.score;
+  let score = residents(s, biome).reduce((a, m) => a + k.mochiBase * Math.pow(k.mochiGrowth, m.tier), 0);
+  for (const st of Object.values(b.stations)) score += st.level * (workstationDef(st.type).housing ? k.perHomeLevel : k.perStationLevel);
+  score += b.hatchery.level * k.perHatcheryLevel + (b.territories.length - 1) * k.perTerritory;
+  const species = new Set(residents(s, biome).map(m => m.speciesId + ':' + m.index));
+  score += species.size * k.perSpeciesDiscovered;
+  return score + k.incomeLog10 * Math.log10(1 + b.lifetimeIncome / biomeScale(biome));
+}
+export const scoreForLevel = (n: number) => n <= 1 ? 0 : BIOME_LEVEL.base * Math.pow(n - 1, BIOME_LEVEL.pow);
+/** Level from the permanent high-water score: reassigning Mochi never drops it. */
+export function biomeLevel(s: GameState, biome: string) {
+  const score = s.biomes[biome].bestScore;
+  let level = 1;
+  while (level < BIOME_LEVEL.maxLevel && score >= scoreForLevel(level + 1)) level++;
+  return { level, score, prev: scoreForLevel(level), next: scoreForLevel(level + 1) };
+}
+function refreshProgress(s: GameState): string[] {
+  for (const b of Object.values(s.biomes)) if (b.unlocked) b.bestScore = Math.max(b.bestScore, liveScore(s, b.id));
+  const opened: string[] = [];
+  for (const d of BIOMES) {
+    const b = s.biomes[d.id];
+    if (b.unlocked || !d.unlock) continue;
+    if (s.biomes[d.unlock.biome]?.unlocked && biomeLevel(s, d.unlock.biome).level >= d.unlock.level) {
+      b.unlocked = true; b.unlockedAt = s.clock.simNow; opened.push(d.id);
+    }
+  }
+  return opened;
+}
+
+// ------------------------------------------------------------------ Mochi rhythm
+export type Segment = { act: Activity; len: number };
+export type Rhythm = { segments: Segment[]; cycle: number; offset: number; workPerCycle: number };
+const rhythmCache = new Map<number, Rhythm>();
+/** Personal repeating day: shuffled segments, jittered lengths, random phase. */
+export function rhythmOf(seed: number): Rhythm {
+  const hit = rhythmCache.get(seed);
+  if (hit) return hit;
+  const r = mulberry(seed ^ 0x51ed270b);
+  const segs: Segment[] = [];
+  for (const [act, cfg] of Object.entries(ACTIVITY) as [Activity, { count: number; sec: readonly number[] }][])
+    for (let i = 0; i < cfg.count; i++) segs.push({ act, len: Math.round(lerp(cfg.sec, r())) });
+  for (let i = segs.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [segs[i], segs[j]] = [segs[j], segs[i]]; }
+  const cycle = segs.reduce((a, x) => a + x.len, 0);
+  const out = { segments: segs, cycle, offset: Math.floor(r() * cycle), workPerCycle: segs.filter(x => x.act === 'work').reduce((a, x) => a + x.len, 0) };
+  rhythmCache.set(seed, out);
+  return out;
+}
+export function activityAt(seed: number, t: number): { act: Activity; start: number; end: number } {
+  const rh = rhythmOf(seed);
+  const local = (((t + rh.offset) % rh.cycle) + rh.cycle) % rh.cycle;
+  let acc = 0;
+  for (const x of rh.segments) {
+    if (local < acc + x.len) { const start = t - (local - acc); return { act: x.act, start, end: start + x.len }; }
+    acc += x.len;
+  }
+  return { act: 'play', start: t, end: t + 1 };
+}
+/** Exact seconds of "work" in [t0, t1). */
+export function workSeconds(seed: number, t0: number, t1: number): number {
+  if (t1 <= t0) return 0;
+  const rh = rhythmOf(seed);
+  const before = (t: number) => {
+    const sh = t + rh.offset, cycles = Math.floor(sh / rh.cycle);
+    let rem = sh - cycles * rh.cycle, acc = cycles * rh.workPerCycle;
+    for (const x of rh.segments) { const d = Math.min(rem, x.len); if (x.act === 'work') acc += d; rem -= d; if (rem <= 0) break; }
+    return acc;
+  };
+  return before(t1) - before(t0);
+}
+
+// ------------------------------------------------------------------ attributes & employment
+export function attrsFromSeed(seed: number): { attrs: Attrs; specialty: JobAction } {
+  const r = mulberry(seed ^ 0x2545f491);
+  const a = MOCHI_ATTRS;
+  return {
+    attrs: { productivity: lerp(a.productivity, r()), construction: lerp(a.construction, r()), speed: lerp(a.speed, r()), luck: lerp(a.luck, r()) },
+    specialty: a.specialties[Math.floor(r() * a.specialties.length)],
+  };
+}
+
+/** Auto-employment (D2): pinned Mochi keep their seat; everyone else best-tier-to-best-pay. */
+export function assignHomes(s: GameState, biome: string): void {
+  const b = s.biomes[biome];
+  const seats = new Map<string, number>();
+  const open = Object.values(b.stations).filter(st => st.level > 0);
+  for (const st of open) seats.set(st.id, stationWorkers(workstationDef(st.type), st.level));
+  const crew = residents(s, biome);
+  for (const m of crew) {
+    if (m.pinned && m.home && (seats.get(m.home) ?? 0) > 0) seats.set(m.home, seats.get(m.home)! - 1);
+    else { m.pinned = m.pinned && !!m.home && seats.has(m.home); if (!m.pinned) m.home = null; }
+  }
+  const ranked = open.sort((x, y) => {
+    const dx = workstationDef(x.type), dy = workstationDef(y.type);
+    return jobIncome(dy, y.level) / dy.jobSec - jobIncome(dx, x.level) / dx.jobSec;
+  });
+  const free = crew.filter(m => !m.pinned).sort((a, c) => c.tier - a.tier || a.uid.localeCompare(c.uid));
+  for (const m of free) {
+    const st = ranked.find(x => (seats.get(x.id) ?? 0) > 0);
+    m.home = st ? st.id : null;
+    if (st) seats.set(st.id, seats.get(st.id)! - 1);
+  }
+}
+
+/** Optional manual override: pin a Mochi to a station (or unpin with null). */
+export function pinMochi(s: GameState, uid: string, stationId: string | null): Result {
+  const m = s.mochi[uid];
+  if (!m) return fail('Unknown Mochi');
+  if (stationId === null) { m.pinned = false; assignHomes(s, m.biome); return OK; }
+  const st = s.biomes[m.biome].stations[stationId.split(':')[1]];
+  if (!st || st.level <= 0) return fail('Station not built');
+  const taken = residents(s, m.biome).filter(x => x.pinned && x.home === st.id && x.uid !== uid).length;
+  if (taken >= stationWorkers(workstationDef(st.type), st.level)) return fail('Station full');
+  m.home = st.id; m.pinned = true; assignHomes(s, m.biome);
+  return OK;
+}
+
+/** Workers per station id, for teamwork bonuses. Pass it in when rating many Mochi. */
+export function crewCounts(s: GameState): Map<string, number> {
+  const c = new Map<string, number>();
+  for (const m of Object.values(s.mochi)) if (m.home) c.set(m.home, (c.get(m.home) ?? 0) + 1);
+  return c;
+}
+
+/** Coins per second while this Mochi is in a work segment. */
+export function workRate(s: GameState, m: Mochi, crews: Map<string, number> = crewCounts(s)): number {
+  if (!m.home) return 0;
+  const st = s.biomes[m.biome].stations[m.home.split(':')[1]];
+  if (!st || st.level <= 0) return 0;
+  const d = workstationDef(st.type);
+  const coworkers = (crews.get(m.home) ?? 1) - 1;
+  const team = 1 + Math.min(MOCHI_ATTRS.teamworkCap, coworkers * MOCHI_ATTRS.teamworkPerCoworker);
+  const spec = m.specialty === d.action ? 1 + d.specialtyBonus : 1;
+  return jobIncome(d, st.level) * RARITIES[m.tier].production * m.attrs.productivity * spec * team / d.jobSec;
+}
+/** All biomes together, or just one. */
+export const incomePerHour = (s: GameState, biome?: string) => {
+  const crews = crewCounts(s);
+  return (biome ? residents(s, biome) : Object.values(s.mochi)).reduce((a, m) => { const rh = rhythmOf(m.seed); return a + workRate(s, m, crews) * 3600 * rh.workPerCycle / rh.cycle; }, 0);
+};
+
+// ------------------------------------------------------------------ new game
+export function freshBiome(def: typeof BIOMES[number]): BiomeState {
+  const stations: Record<string, StationState> = {};
+  for (const p of def.territories[0].plots)
+    stations[p.id] = { id: `${def.id}:${p.id}`, plot: p.id, type: p.station, level: workstationDef(p.station).build.cost === 0 ? 1 : 0, timer: null };
+  return { id: def.id, unlocked: false, unlockedAt: null, bestScore: 0, lifetimeIncome: 0, territories: [def.territories[0].id],
+    stations, hatchery: { id: `${def.id}:hatchery`, level: 1, timer: null, slots: [null], pity: { rare: 0, high: 0 } } };
+}
+
+export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): GameState {
+  const biomes: Record<string, BiomeState> = {};
+  for (const d of BIOMES) biomes[d.id] = freshBiome(d);
+  const first = BIOMES[0].id;
+  biomes[first].unlocked = true; biomes[first].unlockedAt = now;
+  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins), rng: seed >>> 0,
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0 }, pendingOffline: null, ads: newAds() };
+  for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
+  refreshProgress(s);
+  return s;
+}
+
+// ------------------------------------------------------------------ time
+export type AdvanceReport = { coins: number; jobs: number; finished: string[]; unlocked: string[]; drops: number };
+
+/** Move to time t: income integrates exactly, timers finish in order. `incomeUntil` caps earning (offline cap). */
+export function advance(s: GameState, t: number, incomeUntil = Infinity): AdvanceReport {
+  const rep: AdvanceReport = { coins: 0, jobs: 0, finished: [], unlocked: [], drops: 0 };
+  let guard = 0;
+  while (s.clock.simNow < t && guard++ < 10000) {
+    let next = t, done: (() => void) | null = null;
+    for (const b of Object.values(s.biomes)) {
+      const h = b.hatchery;
+      if (h.timer && h.timer.endsAt <= next) {
+        next = Math.max(s.clock.simNow, h.timer.endsAt);
+        done = () => { h.level++; h.timer = null; while (h.slots.length < eggSlots(h.level)) h.slots.push(null); rep.finished.push(h.id); };
+      }
+      for (const st of Object.values(b.stations)) if (st.timer && st.timer.endsAt <= next) {
+        next = Math.max(s.clock.simNow, st.timer.endsAt);
+        done = () => { st.level++; st.timer = null; assignHomes(s, b.id); rep.finished.push(st.id); };
+      }
+    }
+    const t0 = s.clock.simNow, t1 = Math.min(next, Math.max(t0, incomeUntil));
+    const crews = crewCounts(s);
+    for (const m of Object.values(s.mochi)) {
+      const rate = workRate(s, m, crews); if (rate <= 0) continue;
+      const sec = workSeconds(m.seed, t0, t1); if (sec <= 0) continue;
+      const d = workstationDef(s.biomes[m.biome].stations[m.home!.split(':')[1]].type);
+      const before = Math.floor(m.jobs); m.jobs += sec / d.jobSec;
+      const jobs = Math.floor(m.jobs) - before;
+      const coins = sec * rate;
+      credit(s.ledger, 'coins', coins);
+      s.biomes[m.biome].lifetimeIncome += coins; rep.coins += coins; rep.jobs += jobs; s.stats.jobs += jobs;
+      for (let j = 0; j < jobs; j++) rep.drops += rollDrop(s, m, t0 + (t1 - t0) * (j + 1) / (jobs + 1)) ? 1 : 0;
+    }
+    s.clock.simNow = next;
+    if (done) done();
+    rep.unlocked.push(...refreshProgress(s));
+  }
+  return rep;
+}
+
+function rollDrop(s: GameState, m: Mochi, at: number): boolean {
+  const day = Math.floor(at / 86400);
+  if (s.drops.day !== day) s.drops = { day, count: 0 };
+  if (s.drops.count >= EGGS.dropCapPerDay) return false;
+  if (rand(s) >= EGGS.dropChancePerJob * (1 + m.attrs.luck)) return false;
+  s.drops.count++;
+  s.eggs.push({ id: id(s, 'egg'), biome: m.biome, source: 'drop', at });
+  return true;
+}
+
+/** Bring the world up to wall time; long absences earn at most OFFLINE.capHours of income. */
+export function syncToWall(s: GameState, wall: number, offline = false): AdvanceReport & { away: number } {
+  const { target } = observe(s.clock, wall);
+  const away = Math.max(0, target - s.clock.simNow);
+  const rep = advance(s, target, s.clock.simNow + OFFLINE.capHours * 3600);
+  if (offline && away > 60) {
+    const eggsReady = Object.values(s.biomes).reduce((a, b) => a + b.hatchery.slots.filter(x => x && x.readyAt <= target).length, 0);
+    s.pendingOffline = { id: id(s, 'off'), away, credited: rep.coins, coins: rep.coins, jobs: rep.jobs, eggsReady, finished: rep.finished };
+  }
+  return { ...rep, away };
+}
+
+// ------------------------------------------------------------------ actions
+// ------------------------------------------------------------------ pity
+const tierOpen = (b: BiomeState, tier: number) => b.hatchery.level >= RARITIES[tier].unlockHatcheryLevel;
+/** Eggs until each guarantee, counting the next egg as 1 (null = off or tier not unlocked yet). */
+export function pityLeft(b: BiomeState): { rare: number | null; high: number | null } {
+  const left = (at: number, n: number, tier: number) => at > 0 && tierOpen(b, tier) ? Math.max(1, at - n) : null;
+  return { rare: left(PITY.rareAt, b.hatchery.pity.rare, PITY.rareTier), high: left(PITY.highAt, b.hatchery.pity.high, PITY.highTier) };
+}
+/** Real odds of the next egg, guarantees included. */
+export function nextEggOdds(b: BiomeState): number[] {
+  const odds = eggOdds(b.hatchery.level), left = pityLeft(b);
+  const min = left.high === 1 ? PITY.highTier : left.rare === 1 ? PITY.rareTier : 0;
+  if (!min) return odds;
+  const sum = odds.slice(min).reduce((a, x) => a + x, 0);
+  return odds.map((x, t) => t < min ? 0 : x / sum);
+}
+export const isQuickHatch = (s: GameState, inc: Incubation) => PITY.quickBonus > 0 && s.clock.simNow - inc.readyAt <= PITY.quickSec;
+
+/** Start incubating: uses an inventory egg for this biome if present, else buys one. Commits the outcome. */
+export function incubate(s: GameState, biome: string, slot: number): Result {
+  const b = s.biomes[biome];
+  if (!b?.unlocked) return fail('Biome locked');
+  if (slot < 0 || slot >= eggSlots(b.hatchery.level) || b.hatchery.slots[slot]) return fail('Slot unavailable');
+  if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Biome is full');
+  const invIdx = s.eggs.findIndex(e => e.biome === biome);
+  if (invIdx >= 0) s.eggs.splice(invIdx, 1);
+  else if (!debit(s.ledger, 'coins', eggPrice(s, biome))) return fail('Not enough coins');
+  const odds = nextEggOdds(b);
+  let roll = rand(s), tier = 0;
+  while (tier < TIER_COUNT - 1 && roll >= odds[tier]) { roll -= odds[tier]; tier++; }
+  const pity = b.hatchery.pity;
+  pity.rare = tier >= PITY.rareTier ? 0 : pity.rare + 1;
+  pity.high = tier >= PITY.highTier ? 0 : pity.high + 1;
+  const pool = indicesFor(biome, tier);
+  const unseen = pool.filter(i => !s.pedia[i]);
+  const from = unseen.length ? unseen : pool;
+  const index = from[Math.floor(rand(s) * from.length)];
+  const now = s.clock.simNow;
+  b.hatchery.slots[slot] = { id: id(s, 'inc'), tier, index, speciesId: speciesFor(biome, tier, index).id,
+    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level) };
+  return OK;
+}
+
+/** Hatch a ready egg exactly once; returns the new Mochi. */
+export function claim(s: GameState, biome: string, slot: number): Mochi | null {
+  const b = s.biomes[biome], inc = b?.hatchery.slots[slot];
+  if (!inc || s.clock.simNow < inc.readyAt) return null;
+  if (isQuickHatch(s, inc)) { b.hatchery.pity.rare += PITY.quickBonus; b.hatchery.pity.high += PITY.quickBonus; }
+  b.hatchery.slots[slot] = null;
+  const sp = speciesFor(biome, inc.tier, inc.index);
+  const { attrs, specialty } = attrsFromSeed(inc.seed);
+  const m: Mochi = { uid: inc.id.replace('inc_', 'm_'), index: inc.index, speciesId: sp.id, name: sp.name, biome, tier: inc.tier,
+    seed: inc.seed, attrs, specialty, home: null, pinned: false, bornAt: s.clock.simNow, jobs: 0 };
+  s.mochi[m.uid] = m;
+  const p = s.pedia[inc.index]; s.pedia[inc.index] = { first: p?.first ?? s.clock.simNow, count: (p?.count ?? 0) + 1 };
+  s.stats.eggsHatched++;
+  assignHomes(s, biome);
+  refreshProgress(s);
+  return m;
+}
+
+// ------------------------------------------------------------------ builders (Phase 3)
+/** How much a Mochi speeds construction: trait x rarity construction power. */
+export const builderPower = (m: Mochi) => m.attrs.construction * RARITIES[m.tier].construction;
+
+/** Mochi with no job seat who are not already building something in this biome, best first. */
+export function freeBuilders(s: GameState, biome: string): Mochi[] {
+  const b = s.biomes[biome], busy = new Set<string>();
+  for (const t of [b.hatchery.timer, ...Object.values(b.stations).map(st => st.timer)]) for (const u of t?.builders ?? []) busy.add(u);
+  return residents(s, biome).filter(m => !m.home && !busy.has(m.uid)).sort((x, y) => builderPower(y) - builderPower(x) || x.uid.localeCompare(y.uid));
+}
+
+/** Who would build and how long it would take if construction started now. */
+export function buildPlan(s: GameState, biome: string, baseSec: number) {
+  const crew = freeBuilders(s, biome).slice(0, BUILD.maxBuilders);
+  const speed = Math.min(BUILD.maxSpeed, 1 + BUILD.perPower * crew.reduce((a, m) => a + builderPower(m), 0));
+  return { crew, speed, sec: Math.max(1, Math.round(baseSec / speed)) };
+}
+
+function startTimer(s: GameState, biome: string, baseSec: number): Timer {
+  const p = buildPlan(s, biome, baseSec);
+  return { startedAt: s.clock.simNow, endsAt: s.clock.simNow + p.sec, builders: p.crew.map(m => m.uid), speed: p.speed };
+}
+
+export function upgradeStation(s: GameState, biome: string, plot: string): Result {
+  const b = s.biomes[biome], st = b?.stations[plot];
+  if (!st || !b.unlocked) return fail('No such plot');
+  const d = workstationDef(st.type);
+  if (st.timer) return fail('Already in progress');
+  if (st.level >= d.maxLevel) return fail('Max level');
+  if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(`Needs biome level ${d.unlock.biomeLevel}`);
+  if (!debit(s.ledger, 'coins', stationUpgradeCost(d, st.level))) return fail('Not enough coins');
+  const sec = stationUpgradeSec(d, st.level);
+  if (sec <= 0) { st.level++; assignHomes(s, biome); refreshProgress(s); }
+  else st.timer = startTimer(s, biome, sec);
+  return OK;
+}
+
+export function upgradeHatchery(s: GameState, biome: string): Result {
+  const h = s.biomes[biome]?.hatchery;
+  if (!h || !s.biomes[biome].unlocked) return fail('No hatchery');
+  if (h.timer) return fail('Already upgrading');
+  if (h.level >= HATCHERY.maxLevel) return fail('Max level');
+  if (!debit(s.ledger, 'coins', hatcheryUpgradeCost(h.level, biome))) return fail('Not enough coins');
+  h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level));
+  return OK;
+}
+
+export function unlockTerritory(s: GameState, biome: string, territory: string): Result {
+  const b = s.biomes[biome], t = biomeDef(biome).territories.find(x => x.id === territory);
+  if (!b?.unlocked || !t) return fail('Unknown land');
+  if (b.territories.includes(t.id)) return fail('Already unlocked');
+  if (biomeLevel(s, biome).level < t.biomeLevel) return fail(`Needs biome level ${t.biomeLevel}`);
+  if (!debit(s.ledger, 'coins', t.cost)) return fail('Not enough coins');
+  b.territories.push(t.id);
+  for (const p of t.plots) b.stations[p.id] ??= { id: `${biome}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };
+  refreshProgress(s);
+  return OK;
+}
+
+// ------------------------------------------------------------------ reward ads
+/** Ads left now, and seconds until the next round when there are none. */
+export function adStatus(s: GameState): { left: number; wait: number } {
+  const a = s.ads;
+  if (a.readyAt !== null) {
+    const wait = a.readyAt - s.clock.simNow;
+    return wait > 0 ? { left: 0, wait } : { left: ADS.perRound, wait: 0 };
+  }
+  return { left: Math.max(1, ADS.perRound - a.used), wait: 0 };   // an open round always has an ad left
+}
+/** What one ad pays right now: a few minutes of total income, with a floor for new players. */
+export const adReward = (s: GameState) =>
+  ({ coins: Math.max(ADS.minCoins, Math.round(incomePerHour(s) * ADS.incomeMinutes / 60)), crystals: ADS.crystals });
+
+export type AdOffer = { txn: string; coins: number; crystals: number };
+const adTxn = (s: GameState) => `ad_${s.createdAt}_${s.ads.watched + 1}`;
+/** Fix the reward when the ad starts, so the player gets the amount shown. Changes nothing; null if no ad is left. */
+export const beginAd = (s: GameState): AdOffer | null => adStatus(s).left > 0 ? { txn: adTxn(s), ...adReward(s) } : null;
+
+/** Pay a finished ad exactly once and use it up. Availability is checked again here. */
+export function grantAd(s: GameState, offer: AdOffer): Result {
+  if (offer.txn !== adTxn(s)) return fail('Already rewarded');
+  if (adStatus(s).left <= 0) return fail('No ads left right now');
+  if (!credit(s.ledger, 'coins', offer.coins, `${offer.txn}:coins`)) return fail('Already rewarded');
+  credit(s.ledger, 'crystals', offer.crystals, `${offer.txn}:crystals`);
+  const a = s.ads;
+  if (a.readyAt !== null) { a.used = 0; a.readyAt = null; }   // the wait is over: new round
+  a.used++; a.watched++;
+  if (a.used >= ADS.perRound) a.readyAt = s.clock.simNow + ADS.waitSec;
+  return OK;
+}
+
+/** Spend Crystals to finish a timer. Only called from an explicit, confirmed player action. */
+export function skipWithCrystals(s: GameState, timer: Timer | null, expectedCost: number): Result {
+  if (!timer) return fail('Nothing to skip');
+  const cost = crystalSkipCost(timer.endsAt - s.clock.simNow);
+  if (cost !== expectedCost) return fail('Price changed, please confirm again');
+  if (!debit(s.ledger, 'crystals', cost)) return fail('Not enough Crystals');
+  timer.endsAt = s.clock.simNow;
+  return OK;
+}

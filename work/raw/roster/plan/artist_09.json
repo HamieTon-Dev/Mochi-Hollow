@@ -1,0 +1,47 @@
+{
+ "artist": 9,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T11-07",
+   "hint": "turtle with crystal gem shell",
+   "ref": "upload:c9568b8e-5616-424a-8bbe-07bb1c717bf7"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T11-09",
+   "hint": "iridescent jellyfish dome",
+   "ref": "upload:0f7c43a2-9121-4955-831c-75a9c11742ce"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T11-06",
+   "hint": "pink/lilac pastel dragon axolotl",
+   "ref": "upload:df2374da-7430-4878-843a-2d5d1528489e"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T00-05",
+   "hint": "cream bear with red mushroom cap",
+   "ref": "upload:cdd558a9-7e2a-45f7-96d1-0ea8396b2df0"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T10-04"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T11-02"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T11-10"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T11-13"
+  }
+ ]
+}

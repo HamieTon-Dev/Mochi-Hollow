@@ -1,0 +1,141 @@
+{
+  "fps": 30,
+  "duration_seconds": 3.2,
+  "frame_count": 96,
+  "cell": [
+    256,
+    256
+  ],
+  "columns": 12,
+  "rows": 8,
+  "order": "row-major",
+  "burst_frame": 51,
+  "burst_seconds": 1.7,
+  "egg_anchor": [
+    64,
+    114
+  ],
+  "pet_anchor": [
+    64,
+    114
+  ],
+  "stage_center": [
+    128,
+    140
+  ],
+  "source_legacy_raw_frame_size": [
+    768,
+    768
+  ],
+  "note": "Sheets use one representative egg per profile and prototype pet. For arbitrary eggs/pets recreate timed crack/shake/particle overlays in engine; never substitute a different-looking egg with the representative sheet on reveal. 768 frames intentionally not duplicated. Previews are 15fps, intended for review not runtime.",
+  "profiles": [
+    {
+      "legacy_tier": "COMMON",
+      "display_tier": "Sprout",
+      "directory": "00_COMMON",
+      "representative_egg_id": 3,
+      "example_pet_id": "pet_00_sproutbun",
+      "egg_only_sheet": "hatch/00_COMMON/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/00_COMMON/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "UNCOMMON",
+      "display_tier": "Clover",
+      "directory": "01_UNCOMMON",
+      "representative_egg_id": 1,
+      "example_pet_id": "pet_01_cloverpuff",
+      "egg_only_sheet": "hatch/01_UNCOMMON/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/01_UNCOMMON/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "RARE",
+      "display_tier": "Tide",
+      "directory": "02_RARE",
+      "representative_egg_id": 6,
+      "example_pet_id": "pet_02_bubblefin",
+      "egg_only_sheet": "hatch/02_RARE/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/02_RARE/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "EPIC",
+      "display_tier": "Petal",
+      "directory": "03_EPIC",
+      "representative_egg_id": 2,
+      "example_pet_id": "pet_03_petalpeek",
+      "egg_only_sheet": "hatch/03_EPIC/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/03_EPIC/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "LEGENDARY",
+      "display_tier": "Honey",
+      "directory": "04_LEGENDARY",
+      "representative_egg_id": 10,
+      "example_pet_id": "pet_04_honeybop",
+      "egg_only_sheet": "hatch/04_LEGENDARY/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/04_LEGENDARY/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "GLITCHED",
+      "display_tier": "Enchanted",
+      "directory": "05_GLITCHED",
+      "representative_egg_id": 1024,
+      "example_pet_id": "pet_05_glintsprig",
+      "egg_only_sheet": "hatch/05_GLITCHED/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/05_GLITCHED/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "FORGED",
+      "display_tier": "Ember",
+      "directory": "06_FORGED",
+      "representative_egg_id": 23,
+      "example_pet_id": "pet_06_emberkip",
+      "egg_only_sheet": "hatch/06_FORGED/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/06_FORGED/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "VOLTAIC",
+      "display_tier": "Sunburst",
+      "directory": "07_VOLTAIC",
+      "representative_egg_id": 39,
+      "example_pet_id": "pet_07_sunpip",
+      "egg_only_sheet": "hatch/07_VOLTAIC/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/07_VOLTAIC/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "CELESTIAL",
+      "display_tier": "Starlight",
+      "directory": "08_CELESTIAL",
+      "representative_egg_id": 13,
+      "example_pet_id": "pet_08_starwhisp",
+      "egg_only_sheet": "hatch/08_CELESTIAL/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/08_CELESTIAL/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "ABYSSAL",
+      "display_tier": "Moonshade",
+      "directory": "09_ABYSSAL",
+      "representative_egg_id": 0,
+      "example_pet_id": "pet_09_moonmuff",
+      "egg_only_sheet": "hatch/09_ABYSSAL/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/09_ABYSSAL/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "ENCRYPTED",
+      "display_tier": "Dreambound",
+      "directory": "10_ENCRYPTED",
+      "representative_egg_id": 1454,
+      "example_pet_id": "pet_10_cloudlet",
+      "egg_only_sheet": "hatch/10_ENCRYPTED/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/10_ENCRYPTED/with_pet/spritesheet_12x8_256px.png"
+    },
+    {
+      "legacy_tier": "GLITCHED_ENCRYPTED",
+      "display_tier": "Mythic",
+      "directory": "11_GLITCHED_ENCRYPTED",
+      "representative_egg_id": 2024,
+      "example_pet_id": "pet_11_prismuff",
+      "egg_only_sheet": "hatch/11_GLITCHED_ENCRYPTED/egg_only/spritesheet_12x8_256px.png",
+      "with_pet_sheet": "hatch/11_GLITCHED_ENCRYPTED/with_pet/spritesheet_12x8_256px.png"
+    }
+  ]
+}

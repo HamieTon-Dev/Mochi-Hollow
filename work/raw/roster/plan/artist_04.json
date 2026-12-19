@@ -1,0 +1,47 @@
+{
+ "artist": 4,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T04-07",
+   "hint": "caramel pudding",
+   "ref": "upload:0c7226e3-0109-4382-999e-6eb7f5763e00"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T04-03",
+   "hint": "pancake stack with butter and syrup",
+   "ref": "upload:d729ab76-1a48-4e55-910b-124f922e62a7"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T05-13",
+   "hint": "cream sheep with bubbles",
+   "ref": "upload:45aad809-b6cc-4da0-b9c5-e00a90111c05"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T05-02",
+   "hint": "pink potion bottle",
+   "ref": "upload:b846f081-50ac-4161-accd-459ebd43f19f"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T04-08"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T04-09"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T04-14"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T05-00"
+  }
+ ]
+}

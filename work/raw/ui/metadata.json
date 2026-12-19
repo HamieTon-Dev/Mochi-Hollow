@@ -1,0 +1,116 @@
+{
+  "ui_assets": [
+    {
+      "id": "5add3bde-5013-4466-a11a-a654a475cddf",
+      "name": "mh_ui_kit_pilot",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "template",
+      "file": "mh_ui_kit_pilot/mh_ui_kit_pilot.png",
+      "size": {
+        "width": 256,
+        "height": 256
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf"
+    },
+    {
+      "id": "5a6feeed-1f67-45ac-86c2-732fc787dcde",
+      "name": "panel",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "element",
+      "file": "mh_ui_kit_pilot/elements/panel.png",
+      "size": {
+        "width": 169,
+        "height": 169
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf"
+    },
+    {
+      "id": "97410393-c2a7-48a2-83e7-8b8946cc8657",
+      "name": "button",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "element",
+      "file": "mh_ui_kit_pilot/elements/button/button.png",
+      "size": {
+        "width": 84,
+        "height": 38
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf"
+    },
+    {
+      "id": "211b20c0-696c-4a84-9786-7a5569266849",
+      "name": "pressed",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "state",
+      "file": "mh_ui_kit_pilot/elements/button/pressed.png",
+      "size": {
+        "width": 79,
+        "height": 33
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf",
+      "parent_id": "97410393-c2a7-48a2-83e7-8b8946cc8657"
+    },
+    {
+      "id": "5626017f-8c12-4ef3-95c2-aaff69818b06",
+      "name": "disabled",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "state",
+      "file": "mh_ui_kit_pilot/elements/button/disabled.png",
+      "size": {
+        "width": 79,
+        "height": 33
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf",
+      "parent_id": "97410393-c2a7-48a2-83e7-8b8946cc8657"
+    },
+    {
+      "id": "e649dca1-ea88-4103-91d6-8f024ec46e93",
+      "name": "icon_button",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "element",
+      "file": "mh_ui_kit_pilot/elements/icon_button/icon_button.png",
+      "size": {
+        "width": 58,
+        "height": 58
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf"
+    },
+    {
+      "id": "0a642a68-4c9f-46bf-9100-ce90ef4a78aa",
+      "name": "pressed",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "state",
+      "file": "mh_ui_kit_pilot/elements/icon_button/pressed.png",
+      "size": {
+        "width": 51,
+        "height": 51
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf",
+      "parent_id": "e649dca1-ea88-4103-91d6-8f024ec46e93"
+    },
+    {
+      "id": "728d1047-7096-4b86-8a2c-ca3c47c67ec6",
+      "name": "disabled",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "state",
+      "file": "mh_ui_kit_pilot/elements/icon_button/disabled.png",
+      "size": {
+        "width": 51,
+        "height": 51
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf",
+      "parent_id": "e649dca1-ea88-4103-91d6-8f024ec46e93"
+    },
+    {
+      "id": "cda25dfe-0c7e-47d3-9ec0-ab6ebba6205a",
+      "name": "slot",
+      "prompt": "cozy storybook garden game UI kit: soft cream rounded panel with a warm plum-brown outline, thin sage leaf-vine trim on the corners, gentle inner bevel; a chunky rounded mint-green button; a round honey-yellow icon button. Soft pastel pixel art, no text, no letters",
+      "kind": "element",
+      "file": "mh_ui_kit_pilot/elements/slot.png",
+      "size": {
+        "width": 64,
+        "height": 64
+      },
+      "group_id": "5add3bde-5013-4466-a11a-a654a475cddf"
+    }
+  ]
+}

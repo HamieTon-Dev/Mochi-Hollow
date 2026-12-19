@@ -1,0 +1,47 @@
+{
+ "artist": 12,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T03-11",
+   "hint": "cream moth with pink/purple wings",
+   "ref": "upload:256c50a7-b336-4eb6-b9e6-541458d04b17"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T03-12",
+   "hint": "purple woolly braided yak/sheep",
+   "ref": "upload:0169d024-8f46-44fa-93d2-00df6ded3879"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T03-00",
+   "hint": "lilac cat with a flower on its head",
+   "ref": "upload:94406d10-ee7a-4103-9534-ea3bcc31896a"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T04-05",
+   "hint": "candle bunny",
+   "ref": "upload:2135b118-02f3-410d-b865-850f5b926059"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T02-15"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T03-07"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T03-08"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T03-10"
+  }
+ ]
+}

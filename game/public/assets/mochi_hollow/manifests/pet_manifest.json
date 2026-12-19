@@ -1,0 +1,156 @@
+[
+ {
+  "species_id": "pet_00_sproutbun",
+  "display_name": "Sproutbun",
+  "display_rarity": "Sprout",
+  "legacy_rarity_key": "COMMON",
+  "description": "Leaf-eared bunny-like dumpling",
+  "base_sprite": "pets/pet_00_sproutbun/south/rotation_128px.png",
+  "directions": {
+   "south": "pets/pet_00_sproutbun/south/rotation_128px.png",
+   "east": "pets/pet_00_sproutbun/east/rotation_128px.png",
+   "north": "pets/pet_00_sproutbun/north/rotation_128px.png",
+   "west": "pets/pet_00_sproutbun/west/rotation_128px.png"
+  },
+  "portrait": "pets/pet_00_sproutbun/portrait_256.png",
+  "icon": "pets/pet_00_sproutbun/icon_128.png",
+  "animations": [
+   "pets/pet_00_sproutbun/south/idle_4x2_128px.png",
+   "pets/pet_00_sproutbun/south/walk_4x2_128px.png",
+   "pets/pet_00_sproutbun/east/walk_4x2_128px.png"
+  ],
+  "pivot": [
+   64,
+   114
+  ],
+  "frame_size": [
+   128,
+   128
+  ],
+  "bounds_south": [
+   26,
+   20,
+   96,
+   114
+  ],
+  "accessory_anchors": {
+   "head": [
+    64,
+    38
+   ],
+   "torso": [
+    64,
+    74
+   ],
+   "feet": [
+    64,
+    114
+   ]
+  },
+  "palette_id": "mochi_hollow_v0",
+  "version": "pilot-0.1",
+  "generation_method": "PixelLab create_image_pro_flash (front master) + create_character v3 reference rotation (4 dir)",
+  "provenance": "Generated in this session; see manifests/pixellab_jobs.jsonl",
+  "status": "PILOT \u2014 awaiting approval"
+ },
+ {
+  "species_id": "pet_02_bubblefin",
+  "display_name": "Bubblefin",
+  "display_rarity": "Tide",
+  "legacy_rarity_key": "RARE",
+  "description": "Fin-frilled aquatic dumpling with curled crest",
+  "base_sprite": "pets/pet_02_bubblefin/south/rotation_128px.png",
+  "directions": {
+   "south": "pets/pet_02_bubblefin/south/rotation_128px.png",
+   "east": "pets/pet_02_bubblefin/east/rotation_128px.png",
+   "north": "pets/pet_02_bubblefin/north/rotation_128px.png",
+   "west": "pets/pet_02_bubblefin/west/rotation_128px.png"
+  },
+  "portrait": "pets/pet_02_bubblefin/portrait_256.png",
+  "icon": "pets/pet_02_bubblefin/icon_128.png",
+  "animations": [],
+  "pivot": [
+   64,
+   114
+  ],
+  "frame_size": [
+   128,
+   128
+  ],
+  "bounds_south": [
+   20,
+   29,
+   107,
+   114
+  ],
+  "accessory_anchors": {
+   "head": [
+    64,
+    38
+   ],
+   "torso": [
+    64,
+    74
+   ],
+   "feet": [
+    64,
+    114
+   ]
+  },
+  "palette_id": "mochi_hollow_v0",
+  "version": "pilot-0.1",
+  "generation_method": "PixelLab create_image_pro_flash (front master) + create_character v3 reference rotation (4 dir)",
+  "provenance": "Generated in this session; see manifests/pixellab_jobs.jsonl",
+  "status": "PILOT \u2014 awaiting approval"
+ },
+ {
+  "species_id": "pet_04_honeybop",
+  "display_name": "Honeybop",
+  "display_rarity": "Honey",
+  "legacy_rarity_key": "LEGENDARY",
+  "description": "Bear-like honey puff with drip cap",
+  "base_sprite": "pets/pet_04_honeybop/south/rotation_128px.png",
+  "directions": {
+   "south": "pets/pet_04_honeybop/south/rotation_128px.png",
+   "east": "pets/pet_04_honeybop/east/rotation_128px.png",
+   "north": "pets/pet_04_honeybop/north/rotation_128px.png",
+   "west": "pets/pet_04_honeybop/west/rotation_128px.png"
+  },
+  "portrait": "pets/pet_04_honeybop/portrait_256.png",
+  "icon": "pets/pet_04_honeybop/icon_128.png",
+  "animations": [],
+  "pivot": [
+   64,
+   114
+  ],
+  "frame_size": [
+   128,
+   128
+  ],
+  "bounds_south": [
+   23,
+   39,
+   96,
+   114
+  ],
+  "accessory_anchors": {
+   "head": [
+    64,
+    38
+   ],
+   "torso": [
+    64,
+    74
+   ],
+   "feet": [
+    64,
+    114
+   ]
+  },
+  "palette_id": "mochi_hollow_v0",
+  "version": "pilot-0.1",
+  "generation_method": "PixelLab create_image_pro_flash (front master) + create_character v3 reference rotation (4 dir)",
+  "provenance": "Generated in this session; see manifests/pixellab_jobs.jsonl",
+  "status": "PILOT \u2014 awaiting approval"
+ }
+]

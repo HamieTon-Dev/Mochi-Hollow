@@ -1,0 +1,33 @@
+PASS: 86 asset ids unique
+PASS: all manifest files exist, RGBA, hash/dims match, non-empty, transparent corners (0 issues: [])
+INFO: 6 byte-identical file groups (expected: pilot egg masters duplicated as family templates)
+PASS: pets/pet_00_sproutbun/south/idle_4x2_128px.png sheet (512, 256) = cols×w, rows×h
+PASS: idle south: all 8 cells non-empty
+PASS: idle south: feet y 113–113 (stable ±1, baseline≈114)
+PASS: idle south: no frame cropped at cell edge
+PASS: idle south: 8/8 unique frames
+PASS: pets/pet_00_sproutbun/south/walk_4x2_128px.png sheet (512, 256) = cols×w, rows×h
+PASS: walk south: all 8 cells non-empty
+PASS: walk south: feet y 113–114 (stable ±1, baseline≈114)
+PASS: walk south: no frame cropped at cell edge
+PASS: walk south: 8/8 unique frames
+PASS: pets/pet_00_sproutbun/east/walk_4x2_128px.png sheet (512, 256) = cols×w, rows×h
+PASS: walk east: all 8 cells non-empty
+PASS: walk east: feet y 114–114 (stable ±1, baseline≈114)
+PASS: walk east: no frame cropped at cell edge
+PASS: walk east: 8/8 unique frames
+PASS: hatch sheet (3072, 2048) = 12×256, 8×256
+PASS: 96 frames @30fps = 3.2s
+PASS: burst at frame 51 = 1.7s
+PASS: all 96 hatch cells non-empty
+PASS: frames 0/51/95 not cropped
+PASS: starter hatch cue 3.200s @ 48000 Hz matches 3.2s timeline
+PASS: egg 3: immutable source fields match (COMMON, Shadow Prism Egg)
+WARN: egg 3 silhouette 58×85 (target ~76×100)
+PASS: egg 6: immutable source fields match (RARE, Azure Shell Egg)
+WARN: egg 6 silhouette 57×74 (target ~76×100)
+PASS: egg 10: immutable source fields match (LEGENDARY, Amber Vault Egg)
+WARN: egg 10 silhouette 57×80 (target ~76×100)
+PASS: tileset covers all 16 Wang corner combinations
+
+SUMMARY Counter({'PASS': 27, 'WARN': 3, 'INFO': 1})

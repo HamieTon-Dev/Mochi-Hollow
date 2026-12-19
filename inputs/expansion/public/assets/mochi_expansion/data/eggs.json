@@ -1,0 +1,146 @@
+[
+  {
+    "key": "mh_egg_sprout",
+    "family": "sprout",
+    "outcomes": [
+      "sp_01",
+      "sp_02"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_clover",
+    "family": "clover",
+    "outcomes": [
+      "sp_03",
+      "sp_04"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_tide",
+    "family": "tide",
+    "outcomes": [
+      "sp_05",
+      "sp_06"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_petal",
+    "family": "petal",
+    "outcomes": [
+      "sp_07",
+      "sp_08"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_honey",
+    "family": "honey",
+    "outcomes": [
+      "sp_09",
+      "sp_10"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_enchanted",
+    "family": "enchanted",
+    "outcomes": [
+      "sp_11",
+      "sp_12"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_ember",
+    "family": "ember",
+    "outcomes": [
+      "sp_13",
+      "sp_14"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_sunburst",
+    "family": "sunburst",
+    "outcomes": [
+      "sp_15",
+      "sp_16"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_starlight",
+    "family": "starlight",
+    "outcomes": [
+      "sp_17",
+      "sp_18"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_moonshade",
+    "family": "moonshade",
+    "outcomes": [
+      "sp_19",
+      "sp_20"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_dreambound",
+    "family": "dreambound",
+    "outcomes": [
+      "sp_21",
+      "sp_22"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  },
+  {
+    "key": "mh_egg_mythic",
+    "family": "mythic",
+    "outcomes": [
+      "sp_23",
+      "sp_24"
+    ],
+    "origin": [
+      0.5,
+      0.890625
+    ]
+  }
+]

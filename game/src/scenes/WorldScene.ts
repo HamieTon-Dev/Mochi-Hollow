@@ -1,0 +1,397 @@
+import Phaser from 'phaser';
+import { queueKeys } from '../core/assets.ts';
+import { loadSettings } from '../core/settings.ts';
+import { dropOtherPets, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
+import { game } from '../game/service.ts';
+import { biomeLevel, crewCounts, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
+import { biomeDef, type BiomeDef } from '../data/biomes.ts';
+import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
+import { artFor, speciesFor } from '../data/roster.ts';
+import { buildWorld, Culler, dropOtherGround, mapPropKeys, tileKeys, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
+import { NavGrid, type Pt } from '../world/nav.ts';
+import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
+import { ADDON_KEYS, HatcheryView, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { coins as fmt } from '../ui/format.ts';
+import { fitText } from '../ui/fit.ts';
+import { C, CSS, FONT } from '../ui/theme.ts';
+
+const FX = ['mh_fx_sparkle', 'mh_fx_heart', 'mh_fx_bubble', 'mh_fx_petal', 'mh_fx_nectar', 'mh_fx_leaf', 'mh_fx_sleep', 'mh_fx_glow', 'mh_fx_hatch_ring'];
+const MOCHI_SCALE = 0.72;
+const MAX_ZOOM = 2.2;
+
+type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string };
+
+export class WorldScene extends Phaser.Scene {
+  size!: WorldSize;
+  biome!: BiomeDef;
+  nav!: NavGrid;
+  private culler!: Culler;
+  stations = new Map<string, StationView>();
+  hatchery!: HatcheryView;
+  agents = new Map<string, MochiAgent>();
+  private spots: Spot[] = [];
+  private reduce = false;
+  private lastTick = 0;
+  private lastRefresh = 0;
+  private lastCoinPop = new Map<string, number>();
+  private navDebug?: Phaser.GameObjects.Graphics;
+  // camera gesture state
+  private drag = { down: false, moved: 0, vx: 0, vy: 0, startT: 0, pinch: 0, uiCapture: false };
+  stats = { visible: 0, total: 0, agents: 0, fps: 0 };
+
+  constructor() { super('World'); }
+
+  // ---------------------------------------------------------------- coordinates
+  private inner() { const { w, h } = this.size; return { x0: 330, y0: 470, x1: w - 330, y1: h - 330 }; }
+  toWorld(u: number, v: number): Pt { const r = this.inner(); return { x: r.x0 + u * (r.x1 - r.x0), y: r.y0 + v * (r.y1 - r.y0) }; }
+  /** Territory rectangle in world space; edges on the content border extend to the map edge. */
+  regionRect(reg: [number, number, number, number]) {
+    const a = this.toWorld(reg[0], reg[1]), b = this.toWorld(reg[2], reg[3]);
+    return { x0: reg[0] <= 0 ? 0 : a.x, y0: reg[1] <= 0 ? 0 : a.y, x1: reg[2] >= 1 ? this.size.w : b.x, y1: reg[3] >= 1 ? this.size.h : b.y };
+  }
+
+  preload(): void {
+    this.reduce = loadSettings().reduceMotion;
+    this.biome = biomeDef(game.biome);
+    dropOtherGround(this, this.biome.tiles);
+    for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
+    const spotProps = this.biome.territories.flatMap(t => t.spots.map(s => s.prop));
+    const stationProps = [...new Set(this.biome.territories.flatMap(t => t.plots.map(p => p.station)))].map(workstationDef).flatMap(w => w.stages.map(s => s.texture)).filter(k => !PIXEL_STATION_ART[k]);
+    for (const [k, a] of Object.entries(PIXEL_STATION_ART)) if (!this.textures.exists(k)) this.load.image(k, a.url);
+    queueKeys(this, [...new Set([...mapPropKeys(this.biome), ...spotProps, ...stationProps, ...ADDON_KEYS, ...FX,
+      'mh_sfx_ui_tap', 'mh_sfx_pet_affection', 'mh_sfx_ui_close'])]);
+    dropOtherPets(this, artFor(this.biome.id));
+    queuePixelPets(this, artFor(this.biome.id));
+    queuePixelEggs(this);
+    if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
+  }
+
+  create(): void {
+    const sizeId = loadSettings().worldSize;
+    this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
+    this.stations.clear(); this.agents.clear(); this.spots = []; this.lastCoinPop.clear();
+    preparePixelArt(this, artFor(this.biome.id));
+    for (const k of Object.keys(PIXEL_STATION_ART)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    for (const k of FX) if (!this.anims.exists(`a_${k}`) && this.textures.exists(k))
+      this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: 7 }), frameRate: 12 });
+
+    const s = game.state, b = s.biomes[this.biome.id];
+    const hub = this.toWorld(this.biome.hatchery.u, this.biome.hatchery.v);
+    const plots = this.biome.territories.flatMap(t => t.plots.map(p => ({ ...p, t })));
+    const spots = this.biome.territories.flatMap(t => t.spots.map((sp, i) => ({ ...sp, i, t })));
+    const anchors = [...plots.map(p => this.toWorld(p.u, p.v)), ...spots.map(sp => this.toWorld(sp.u, sp.v))];
+
+    // ground, paths, scenery
+    const built = buildWorld(this, this.biome, this.size, anchors, hub);
+    this.culler = new Culler();
+    built.placed.forEach(p => this.culler.add(p));
+    this.nav = new NavGrid(this.size.w, this.size.h, 40);
+    built.obstacles.forEach(o => this.nav.mark(o));
+    this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
+
+    // rest/play/sleep spots (props) in every territory; locked ones show under fog
+    for (const sp of spots) {
+      const p = this.toWorld(sp.u, sp.v);
+      const im = this.add.image(p.x, p.y, sp.prop).setOrigin(0.5, 232 / 256).setDepth(p.y);
+      const big = sp.prop.includes('hot_spring') ? 0.85 : 0.5;
+      im.setScale(big * WORLD_SCALE);
+      this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
+      if (sp.prop.includes('hot_spring')) this.nav.mark({ x: p.x, y: p.y - 40, rx: 60, ry: 28 }, 0);
+      this.spots.push({ id: `${sp.t.id}:${sp.i}`, kind: sp.kind as Activity, x: p.x, y: p.y, taken: new Set() });
+    }
+
+    // stations on plots
+    for (const p of plots) {
+      const at = this.toWorld(p.u, p.v);
+      const v = new StationView(this, at.x, at.y, p.id, p.station);
+      this.stations.set(p.id, v);
+      this.nav.mark({ x: at.x, y: at.y - 18, rx: 60 * WORLD_SCALE, ry: 24 * WORLD_SCALE });
+      v.on('pointerup', () => this.wasTap() && this.select({ kind: 'station', plot: p.id }));
+    }
+    this.hatchery = new HatcheryView(this, hub.x, hub.y);
+    this.nav.mark({ x: hub.x, y: hub.y - 30, rx: 90, ry: 40 });
+    this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
+
+    // locked land: fog + sign, blocked for walking
+    for (const t of this.biome.territories) {
+      if (b.territories.includes(t.id)) continue;
+      const r = this.regionRect(t.region);
+      this.nav.setRect(r.x0, r.y0, r.x1, r.y1, 1);
+      const fog = this.add.graphics().setDepth(1e6);
+      fog.fillStyle(0xf6efe2, 0.72).fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      fog.lineStyle(6, C.plum, 0.25).strokeRect(r.x0 + 6, r.y0 + 6, r.x1 - r.x0 - 12, r.y1 - r.y0 - 12);
+      const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+      const sign = this.add.container(cx, cy).setDepth(1e6 + 1);
+      const board = this.add.graphics();
+      board.fillStyle(C.cream, 1).fillRoundedRect(-190, -70, 380, 140, 28).lineStyle(5, C.plum, 1).strokeRoundedRect(-190, -70, 380, 140, 28);
+      const t1 = this.add.text(0, -28, `🔒 ${t.name}`, { fontFamily: FONT.display, fontSize: '36px', color: CSS.plum, fontStyle: 'bold' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 26, `Biome Lv ${t.biomeLevel} · ${fmt(t.cost)} coins`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
+      fitText(t1, { w: 340, h: 50 }); fitText(t2, { w: 340, h: 40 });
+      sign.add([board, t1, t2]).setSize(380, 140).setInteractive({ useHandCursor: true });
+      sign.on('pointerup', () => this.wasTap() && this.select({ kind: 'land', id: t.id }));
+    }
+
+    // Mochi
+    for (const m of residents(s, this.biome.id)) this.spawnAgent(m, this.wanderPoint(hub));
+
+    this.setupCamera(hub);
+    this.refreshViews(true);
+    game.on('changed', this.onChanged, this);
+    game.on('hatched', this.onHatched, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('hatched', this.onHatched, this); });
+    if (!this.scene.isActive('Hud')) this.scene.launch('Hud'); else this.scene.get('Hud').events.emit('world-ready');
+    this.cameras.main.fadeIn(300, 0xff, 0xf5, 0xdf);
+  }
+
+  // ---------------------------------------------------------------- agents
+  agentWorld: AgentWorld = {
+    nav: undefined as unknown as NavGrid,
+    simNow: () => game.state.clock.simNow,
+    seatFor: (a, act) => this.seatFor(a, act),
+    wanderPoint: p => this.wanderPoint(p),
+    fx: (k, x, y, o) => this.fx(k, x, y, o),
+    coinPop: (x, y, l) => this.coinPop(x, y, l),
+    reduceMotion: false,
+  };
+
+  spawnAgent(m: Mochi | { uid: string; seed: number; tier: number; index: number; ghost: true }, at: Pt): MochiAgent {
+    this.agentWorld.nav = this.nav; this.agentWorld.reduceMotion = this.reduce;
+    const art = speciesFor(this.biome.id, m.tier, m.index).art;
+    const a = new MochiAgent(this, this.agentWorld, { uid: m.uid, seed: m.seed, art, tier: m.tier, ghost: 'ghost' in m }, this.nav.nearestOpen(at), MOCHI_SCALE, tierColor(m.tier));
+    a.view.on('pointerup', () => this.wasTap() && !a.info.ghost && this.select({ kind: 'mochi', uid: m.uid }));
+    this.agents.set(m.uid, a);
+    return a;
+  }
+
+  private seatFor(a: MochiAgent, act: Activity): Seat | null {
+    for (const sp of this.spots) sp.taken.delete(a.info.uid);
+    const s = game.state, rnd = Phaser.Math.RND;
+    if (act === 'work') {
+      let home = s.mochi[a.info.uid]?.home ?? null;
+      if (a.info.ghost) {
+        const built = [...this.stations.entries()].filter(([p]) => (s.biomes[this.biome.id].stations[p]?.level ?? 0) > 0);
+        home = built.length ? `${this.biome.id}:${built[a.info.seed % built.length][0]}` : null;
+      }
+      if (!home) {
+        // jobless Mochi help build: go to the site they were recorded on
+        const b = s.biomes[this.biome.id];
+        if (b.hatchery.timer?.builders?.includes(a.info.uid)) {
+          const i = b.hatchery.timer.builders.indexOf(a.info.uid);
+          return { x: this.hatchery.x + (i - 1) * 70, y: this.hatchery.y + 70, action: 'craft' };
+        }
+        for (const [plot, v] of this.stations) {
+          const t = b.stations[plot]?.timer;
+          if (t?.builders?.includes(a.info.uid)) return { ...v.seat(t.builders.indexOf(a.info.uid) + 2), action: 'craft', stationId: plot };
+        }
+        return null;
+      }
+      const plot = home.split(':')[1], v = this.stations.get(plot);
+      if (!v) return null;
+      const crew = [...this.agents.values()].filter(x => (x.info.ghost ? null : s.mochi[x.info.uid]?.home) === home || (x === a)).map(x => x.info.uid).sort();
+      const seat = v.seat(Math.max(0, crew.indexOf(a.info.uid)) + (a.info.ghost ? a.info.seed % 7 : 0));
+      return { ...seat, action: v.def.action, stationId: plot };
+    }
+    const open = this.spots.filter(sp => sp.kind === act && this.landOpen(sp.x, sp.y));
+    if (!open.length) return null;
+    const sp = open.sort((x, y) => x.taken.size - y.taken.size || rnd.frac() - 0.5)[0];
+    const n = sp.taken.size; sp.taken.add(a.info.uid);
+    if (act === 'rest' && n < 4) {
+      // inside the pool, behind its front rim
+      return { x: sp.x + [-34, 34, -10, 14][n] * WORLD_SCALE, y: sp.y - [44, 44, 62, 30][n] * WORLD_SCALE, depth: sp.y - 1 };
+    }
+    const ang = (a.info.seed % 360) * Math.PI / 180 + n * 0.9, rad = (act === 'sleep' && n === 0 ? 0 : 70 + (n % 3) * 26) * WORLD_SCALE;
+    return { x: sp.x + Math.cos(ang) * rad, y: sp.y + 20 + Math.sin(ang) * rad * 0.5, depth: act === 'sleep' && n === 0 ? sp.y + 1 : undefined };
+  }
+
+  private landOpen(x: number, y: number): boolean {
+    const b = game.state.biomes[this.biome.id];
+    return this.biome.territories.some(t => b.territories.includes(t.id) && (() => { const r = this.regionRect(t.region); return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; })());
+  }
+
+  wanderPoint(near: Pt): Pt {
+    for (let i = 0; i < 40; i++) {
+      const p = { x: near.x + Phaser.Math.Between(-320, 320), y: near.y + Phaser.Math.Between(-220, 260) };
+      if (this.nav.isOpen(p.x, p.y)) return p;
+    }
+    return this.nav.nearestOpen(near);
+  }
+
+  fx(key: string, x: number, y: number, o: { scale?: number; rise?: number; depth?: number; tint?: number } = {}): void {
+    if (!this.cameras.main.worldView.contains(x, y)) return;
+    const sp = this.add.sprite(x, y, key, 0).setScale(o.scale ?? 1).setDepth(o.depth ?? 9e5);
+    if (o.tint) sp.setTint(o.tint);
+    if (this.anims.exists(`a_${key}`)) sp.play(`a_${key}`);
+    this.tweens.add({ targets: sp, y: y - (o.rise ?? 40), alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.Out', onComplete: () => sp.destroy() });
+  }
+
+  coinPop(x: number, y: number, label: string): void {
+    if (!this.cameras.main.worldView.contains(x, y)) return;
+    const t = this.add.text(x, y, label, { fontFamily: FONT.body, fontSize: '26px', fontStyle: 'bold', color: '#8a5a14', stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5).setDepth(9e5);
+    this.tweens.add({ targets: t, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1300, ease: 'Quad.Out', onComplete: () => t.destroy() });
+  }
+
+  // ---------------------------------------------------------------- state sync
+  private onChanged(): void { this.refreshViews(true); }
+
+  private onHatched(m: Mochi): void {
+    if (m.biome !== this.biome.id || this.agents.has(m.uid)) return;
+    const a = this.spawnAgent(m, { x: this.hatchery.x, y: this.hatchery.y + 90 });
+    a.view.cheer();
+    this.fx('mh_fx_hatch_ring', a.x, a.y - 50, { scale: 2, rise: 0 });
+  }
+
+  refreshViews(full = false): void {
+    const s = game.state, b = s.biomes[this.biome.id], now = s.clock.simNow, lv = biomeLevel(s, this.biome.id).level;
+    for (const [plot, v] of this.stations) {
+      const st = b.stations[plot];
+      if (!st) { v.setVisible(false); continue; }
+      v.setVisible(true);
+      const need = workstationDef(st.type).unlock.biomeLevel;
+      v.refresh(st, now, lv >= need ? 'ready' : 'locked', need, this.reduce);
+    }
+    this.hatchery.refresh(b.hatchery, now, this.reduce);
+    if (full) {
+      // homes may have changed: replan workers; add any Mochi missing a view
+      for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
+      for (const [uid, a] of this.agents) if (!a.info.ghost && !s.mochi[uid]) { a.destroy(); this.agents.delete(uid); }
+      for (const a of this.agents.values()) if (a.activity === 'work' || a.activity === 'wander') a.replan();
+    }
+  }
+
+  // ---------------------------------------------------------------- dev helpers
+  addGhosts(n: number): void {
+    for (let i = 0; i < n; i++) {
+      const seed = (Math.random() * 2 ** 32) >>> 0;
+      this.spawnAgent({ uid: `ghost_${seed}`, seed, tier: Phaser.Math.Between(0, 11), index: seed % 2222, ghost: true }, this.wanderPoint(this.hatchery));
+    }
+  }
+  clearGhosts(): void { for (const [uid, a] of this.agents) if (a.info.ghost) { a.destroy(); this.agents.delete(uid); } }
+  toggleNavDebug(): void {
+    if (this.navDebug) { this.navDebug.destroy(); this.navDebug = undefined; return; }
+    const g = this.navDebug = this.add.graphics().setDepth(2e6);
+    g.fillStyle(0xff3355, 0.28);
+    for (const c of this.nav.blockedCells()) g.fillRect(c.x, c.y, this.nav.cell, this.nav.cell);
+  }
+
+  // ---------------------------------------------------------------- camera
+  private minZoom(): number {
+    const cam = this.cameras.main;
+    return Math.max(cam.width / this.size.w, cam.height / this.size.h);
+  }
+
+  private setupCamera(hub: Pt): void {
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, this.size.w, this.size.h).setBackgroundColor(this.biome.theme.sky);
+    cam.setZoom(Phaser.Math.Clamp(1, this.minZoom(), MAX_ZOOM));
+    cam.centerOn(hub.x, hub.y + 120);
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this));
+    const inp = this.input;
+    inp.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const hud = this.scene.get('Hud') as Phaser.Scene & { hitsUI?(p: Phaser.Input.Pointer): boolean };
+      this.drag.uiCapture = !!hud?.hitsUI?.(p);
+      if (this.drag.uiCapture) return;
+      this.drag.down = true; this.drag.moved = 0; this.drag.vx = this.drag.vy = 0; this.drag.startT = this.time.now;
+      if (inp.pointer1.isDown && inp.pointer2.isDown) this.drag.pinch = Phaser.Math.Distance.BetweenPoints(inp.pointer1.position, inp.pointer2.position);
+    });
+    inp.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.drag.uiCapture || !p.isDown) return;
+      const p1 = inp.pointer1, p2 = inp.pointer2;
+      if (p1.isDown && p2.isDown) {
+        const d = Phaser.Math.Distance.BetweenPoints(p1.position, p2.position);
+        if (this.drag.pinch > 0) this.zoomAt(cam.zoom * d / this.drag.pinch, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+        this.drag.pinch = d; this.drag.moved += 99;
+        return;
+      }
+      const dx = p.position.x - p.prevPosition.x, dy = p.position.y - p.prevPosition.y;
+      this.drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (this.drag.moved < 10) return;
+      cam.stopFollow();
+      cam.scrollX -= dx / cam.zoom; cam.scrollY -= dy / cam.zoom;
+      this.drag.vx = dx / cam.zoom; this.drag.vy = dy / cam.zoom;
+    });
+    inp.on('pointerup', (_p: Phaser.Input.Pointer, over: unknown[]) => {
+      if (!over.length && this.wasTap()) this.scene.get('Hud').events.emit('deselect');
+      if (!inp.pointer1.isDown && !inp.pointer2.isDown) { this.drag.down = false; this.drag.pinch = 0; }
+    });
+    inp.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+      const hud = this.scene.get('Hud') as Phaser.Scene & { hitsUI?(p: Phaser.Input.Pointer): boolean };
+      if (hud?.hitsUI?.(p)) return;
+      this.zoomAt(cam.zoom * Math.pow(0.9985, dy), p.x, p.y);
+    });
+  }
+
+  private onResize(): void { const cam = this.cameras.main; cam.setZoom(Phaser.Math.Clamp(cam.zoom, this.minZoom(), MAX_ZOOM)); }
+
+  /** Zoom keeping the world point under (sx, sy) fixed on screen. */
+  zoomAt(z: number, sx: number, sy: number): void {
+    const cam = this.cameras.main;
+    z = Phaser.Math.Clamp(z, this.minZoom(), MAX_ZOOM);
+    const before = cam.getWorldPoint(sx, sy);
+    cam.setZoom(z);
+    cam.preRender();
+    const after = cam.getWorldPoint(sx, sy);
+    cam.scrollX += before.x - after.x; cam.scrollY += before.y - after.y;
+  }
+
+  /** A tap is a short press that barely moved (so drags never open panels). */
+  wasTap(): boolean { return !this.drag.uiCapture && this.drag.moved < 12 && this.time.now - this.drag.startT < 600; }
+
+  focusOn(x: number, y: number, zoom = 1.15): void {
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(x, y, 450, 'Sine.easeInOut');
+    cam.zoomTo(Phaser.Math.Clamp(zoom, this.minZoom(), MAX_ZOOM), 450, 'Sine.easeInOut');
+  }
+  follow(uid: string): void {
+    const a = this.agents.get(uid);
+    if (!a) return;
+    this.cameras.main.startFollow(a.view, false, 0.08, 0.08, 0, 60);
+  }
+  overview(): void { this.focusOn(this.size.w / 2, this.size.h / 2, this.minZoom()); }
+
+  select(sel: Selection): void {
+    this.sound.play('mh_sfx_ui_tap', { volume: 0.5 });
+    if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
+    if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
+    if (sel.kind === 'mochi') { this.follow(sel.uid); this.cameras.main.zoomTo(Phaser.Math.Clamp(1.4, this.minZoom(), MAX_ZOOM), 400); }
+    this.scene.get('Hud').events.emit('select', sel);
+  }
+
+  // ---------------------------------------------------------------- loop
+  update(time: number, delta: number): void {
+    const cam = this.cameras.main;
+    if (!this.drag.down && (Math.abs(this.drag.vx) > 0.05 || Math.abs(this.drag.vy) > 0.05)) {
+      cam.scrollX -= this.drag.vx; cam.scrollY -= this.drag.vy;
+      this.drag.vx *= 0.9; this.drag.vy *= 0.9;
+    }
+    if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); }
+    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.coinPops(); }
+    for (const a of this.agents.values()) {
+      a.update(time);
+      const v = cam.worldView, on = a.x > v.x - 120 && a.x < v.right + 120 && a.y > v.y - 160 && a.y < v.bottom + 80;
+      if (a.view.visible !== on) a.view.setVisible(on);
+    }
+    const c = this.culler.update(cam, cam.zoom < 0.42);
+    this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
+  }
+
+  /** Purely cosmetic "+coins" pings at stations with a seated worker, roughly once per job. */
+  private coinPops(): void {
+    const s = game.state, now = this.time.now;
+    for (const [plot, v] of this.stations) {
+      const st = s.biomes[this.biome.id].stations[plot];
+      if (!st || st.level <= 0) continue;
+      const working = [...this.agents.values()].some(a => a.activity === 'work' && a.seatInfo?.stationId === plot);
+      if (!working) continue;
+      const last = this.lastCoinPop.get(plot) ?? 0, every = Math.max(4000, v.def.jobSec * 1000);
+      if (now - last < every) continue;
+      this.lastCoinPop.set(plot, now);
+      const crews = crewCounts(s);
+      const w = [...this.agents.values()].filter(a => a.activity === 'work' && a.seatInfo?.stationId === plot && !a.info.ghost);
+      const earn = w.reduce((acc, a) => acc + workRate(s, s.mochi[a.info.uid], crews) * Math.max(4, v.def.jobSec), 0);
+      if (earn > 0) this.coinPop(v.x, v.y - 130, `+${fmt(earn)}`);
+    }
+  }
+}

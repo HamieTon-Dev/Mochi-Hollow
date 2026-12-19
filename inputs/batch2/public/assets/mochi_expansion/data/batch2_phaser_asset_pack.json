@@ -1,0 +1,878 @@
+{
+  "b2_direction_01": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_baby_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/baby_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_baby_east",
+        "url": "assets/mochi_expansion/batch2/pets/01/baby_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_baby_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/baby_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_baby_north",
+        "url": "assets/mochi_expansion/batch2/pets/01/baby_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_baby_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/baby_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_baby_west",
+        "url": "assets/mochi_expansion/batch2/pets/01/baby_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_adult_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/adult_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_adult_east",
+        "url": "assets/mochi_expansion/batch2/pets/01/adult_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_adult_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/adult_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_adult_north",
+        "url": "assets/mochi_expansion/batch2/pets/01/adult_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_adult_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/adult_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_adult_west",
+        "url": "assets/mochi_expansion/batch2/pets/01/adult_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_direction_05": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_baby_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/baby_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_baby_east",
+        "url": "assets/mochi_expansion/batch2/pets/05/baby_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_baby_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/baby_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_baby_north",
+        "url": "assets/mochi_expansion/batch2/pets/05/baby_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_baby_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/baby_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_baby_west",
+        "url": "assets/mochi_expansion/batch2/pets/05/baby_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_adult_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/adult_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_adult_east",
+        "url": "assets/mochi_expansion/batch2/pets/05/adult_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_adult_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/adult_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_adult_north",
+        "url": "assets/mochi_expansion/batch2/pets/05/adult_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_adult_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/adult_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_adult_west",
+        "url": "assets/mochi_expansion/batch2/pets/05/adult_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_direction_07": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_07_baby_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/07/baby_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_07_baby_east",
+        "url": "assets/mochi_expansion/batch2/pets/07/baby_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_07_baby_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/07/baby_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_07_baby_north",
+        "url": "assets/mochi_expansion/batch2/pets/07/baby_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_07_baby_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/07/baby_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_07_baby_west",
+        "url": "assets/mochi_expansion/batch2/pets/07/baby_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_07_adult_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/07/adult_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_07_adult_east",
+        "url": "assets/mochi_expansion/batch2/pets/07/adult_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_07_adult_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/07/adult_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_07_adult_north",
+        "url": "assets/mochi_expansion/batch2/pets/07/adult_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_07_adult_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/07/adult_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_07_adult_west",
+        "url": "assets/mochi_expansion/batch2/pets/07/adult_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_direction_09": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_baby_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/baby_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_baby_east",
+        "url": "assets/mochi_expansion/batch2/pets/09/baby_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_baby_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/baby_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_baby_north",
+        "url": "assets/mochi_expansion/batch2/pets/09/baby_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_baby_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/baby_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_baby_west",
+        "url": "assets/mochi_expansion/batch2/pets/09/baby_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_adult_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/adult_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_adult_east",
+        "url": "assets/mochi_expansion/batch2/pets/09/adult_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_adult_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/adult_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_adult_north",
+        "url": "assets/mochi_expansion/batch2/pets/09/adult_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_adult_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/adult_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_adult_west",
+        "url": "assets/mochi_expansion/batch2/pets/09/adult_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_direction_17": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_17_baby_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/17/baby_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_17_baby_east",
+        "url": "assets/mochi_expansion/batch2/pets/17/baby_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_17_baby_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/17/baby_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_17_baby_north",
+        "url": "assets/mochi_expansion/batch2/pets/17/baby_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_17_baby_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/17/baby_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_17_baby_west",
+        "url": "assets/mochi_expansion/batch2/pets/17/baby_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_17_adult_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/17/adult_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_17_adult_east",
+        "url": "assets/mochi_expansion/batch2/pets/17/adult_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_17_adult_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/17/adult_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_17_adult_north",
+        "url": "assets/mochi_expansion/batch2/pets/17/adult_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_17_adult_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/17/adult_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_17_adult_west",
+        "url": "assets/mochi_expansion/batch2/pets/17/adult_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_direction_19": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_baby_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/baby_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_baby_east",
+        "url": "assets/mochi_expansion/batch2/pets/19/baby_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_baby_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/baby_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_baby_north",
+        "url": "assets/mochi_expansion/batch2/pets/19/baby_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_baby_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/baby_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_baby_west",
+        "url": "assets/mochi_expansion/batch2/pets/19/baby_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_adult_east_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/adult_east_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_adult_east",
+        "url": "assets/mochi_expansion/batch2/pets/19/adult_east_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_adult_north_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/adult_north_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_adult_north",
+        "url": "assets/mochi_expansion/batch2/pets/19/adult_north_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_adult_west_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/adult_west_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_adult_west",
+        "url": "assets/mochi_expansion/batch2/pets/19/adult_west_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_walk_01": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_juvenile_east_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/juvenile_east_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_juvenile_east_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/01/juvenile_east_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_01_juvenile_west_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/01/juvenile_west_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_01_juvenile_west_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/01/juvenile_west_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_walk_05": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_juvenile_east_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/juvenile_east_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_juvenile_east_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/05/juvenile_east_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_05_juvenile_west_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/05/juvenile_west_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_05_juvenile_west_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/05/juvenile_west_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_walk_09": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_juvenile_east_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/juvenile_east_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_juvenile_east_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/09/juvenile_east_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_09_juvenile_west_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/09/juvenile_west_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_09_juvenile_west_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/09/juvenile_west_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_walk_19": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_juvenile_east_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/juvenile_east_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_juvenile_east_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/19/juvenile_east_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_sp_19_juvenile_west_illustrated_base",
+        "url": "assets/mochi_expansion/batch2/pets/19/juvenile_west_illustrated_base.png"
+      },
+      {
+        "type": "spritesheet",
+        "key": "mh_b2_sp_19_juvenile_west_illustrated",
+        "url": "assets/mochi_expansion/batch2/pets/19/juvenile_west_illustrated_animations.png",
+        "frameConfig": {
+          "frameWidth": 128,
+          "frameHeight": 128
+        }
+      }
+    ]
+  },
+  "b2_props": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_prop_mint_succulents",
+        "url": "assets/mochi_expansion/batch2/props/mint_succulents.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_wisteria_tree",
+        "url": "assets/mochi_expansion/batch2/props/wisteria_tree.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_pink_fern",
+        "url": "assets/mochi_expansion/batch2/props/pink_fern.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_lotus_basin",
+        "url": "assets/mochi_expansion/batch2/props/lotus_basin.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_ginkgo_tree",
+        "url": "assets/mochi_expansion/batch2/props/ginkgo_tree.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_red_maple_tree",
+        "url": "assets/mochi_expansion/batch2/props/red_maple_tree.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_mushroom_cottage",
+        "url": "assets/mochi_expansion/batch2/props/mushroom_cottage.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_moon_swing",
+        "url": "assets/mochi_expansion/batch2/props/moon_swing.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_flower_arch",
+        "url": "assets/mochi_expansion/batch2/props/flower_arch.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_wishing_well",
+        "url": "assets/mochi_expansion/batch2/props/wishing_well.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_wicker_pet_bed",
+        "url": "assets/mochi_expansion/batch2/props/wicker_pet_bed.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_cat_fountain",
+        "url": "assets/mochi_expansion/batch2/props/cat_fountain.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_wooden_toy_ball",
+        "url": "assets/mochi_expansion/batch2/props/wooden_toy_ball.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_pet_cushions",
+        "url": "assets/mochi_expansion/batch2/props/pet_cushions.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_plush_star",
+        "url": "assets/mochi_expansion/batch2/props/plush_star.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_stepping_stones",
+        "url": "assets/mochi_expansion/batch2/props/stepping_stones.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_braided_rope_hoop",
+        "url": "assets/mochi_expansion/batch2/props/braided_rope_hoop.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_pastel_windmill",
+        "url": "assets/mochi_expansion/batch2/props/pastel_windmill.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_sunflower_picnic",
+        "url": "assets/mochi_expansion/batch2/props/sunflower_picnic.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_berry_treat_jar",
+        "url": "assets/mochi_expansion/batch2/props/berry_treat_jar.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_fruit_trough",
+        "url": "assets/mochi_expansion/batch2/props/fruit_trough.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_water_bowl",
+        "url": "assets/mochi_expansion/batch2/props/water_bowl.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_ribbon_hay_bale",
+        "url": "assets/mochi_expansion/batch2/props/ribbon_hay_bale.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_garden_towels",
+        "url": "assets/mochi_expansion/batch2/props/garden_towels.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_firefly_lantern",
+        "url": "assets/mochi_expansion/batch2/props/firefly_lantern.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_hot_spring_pool",
+        "url": "assets/mochi_expansion/batch2/props/hot_spring_pool.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_moonstone_pillar",
+        "url": "assets/mochi_expansion/batch2/props/moonstone_pillar.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_snowdrop_cluster",
+        "url": "assets/mochi_expansion/batch2/props/snowdrop_cluster.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_mushroom_stool",
+        "url": "assets/mochi_expansion/batch2/props/mushroom_stool.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_autumn_leaf_pile",
+        "url": "assets/mochi_expansion/batch2/props/autumn_leaf_pile.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_three_egg_basket_empty",
+        "url": "assets/mochi_expansion/batch2/props/three_egg_basket_empty.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_golden_incubator_empty",
+        "url": "assets/mochi_expansion/batch2/props/golden_incubator_empty.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_crystal_incubator_empty",
+        "url": "assets/mochi_expansion/batch2/props/crystal_incubator_empty.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_stump_nest_empty",
+        "url": "assets/mochi_expansion/batch2/props/stump_nest_empty.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_supply_crate",
+        "url": "assets/mochi_expansion/batch2/props/supply_crate.png"
+      },
+      {
+        "type": "image",
+        "key": "mh_b2_prop_leaf_mailbox",
+        "url": "assets/mochi_expansion/batch2/props/leaf_mailbox.png"
+      }
+    ]
+  },
+  "b2_biome_maple_glade": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_bg_maple_glade",
+        "url": "assets/mochi_expansion/batch2/biomes/maple_glade.png"
+      }
+    ]
+  },
+  "b2_biome_frostbell_hollow": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_bg_frostbell_hollow",
+        "url": "assets/mochi_expansion/batch2/biomes/frostbell_hollow.png"
+      }
+    ]
+  },
+  "b2_biome_cloudberry_heights": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_bg_cloudberry_heights",
+        "url": "assets/mochi_expansion/batch2/biomes/cloudberry_heights.png"
+      }
+    ]
+  },
+  "b2_biome_moonlit_springs": {
+    "files": [
+      {
+        "type": "image",
+        "key": "mh_b2_bg_moonlit_springs",
+        "url": "assets/mochi_expansion/batch2/biomes/moonlit_springs.png"
+      }
+    ]
+  }
+}

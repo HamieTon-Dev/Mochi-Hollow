@@ -1,0 +1,47 @@
+{
+ "artist": 6,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T07-09",
+   "hint": "green turtle in a straw hat",
+   "ref": "upload:2a68bc6b-368d-4cbc-b9d6-b2d251d86fa4"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T07-13",
+   "hint": "iridescent bubble blob",
+   "ref": "upload:056721da-f1ee-40b7-b071-e90d192a4d06"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T07-11",
+   "hint": "mango/peach with leaf",
+   "ref": "upload:d54a7e00-9b57-4546-8abb-8f5d0bf0a7a8"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T08-07",
+   "hint": "purple starry whale",
+   "ref": "upload:01f5a4b3-8e41-4bd3-a334-c5f465e5bfc9"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T06-14"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T07-05"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T07-06"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T07-15"
+  }
+ ]
+}

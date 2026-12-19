@@ -1,0 +1,47 @@
+{
+ "artist": 15,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T07-10",
+   "hint": "yellow cat with sun mark",
+   "ref": "upload:b9b82dbd-a994-4184-b3db-b3f620c6fc06"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T07-12",
+   "hint": "orange/yellow fox",
+   "ref": "upload:5c3f7704-6e97-4e22-80f1-1d4474efe015"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T07-07",
+   "hint": "golden woolly sheep",
+   "ref": "upload:02760b28-a3c8-43ca-b764-f1b83a98a56a"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T08-01",
+   "hint": "dark starry cat",
+   "ref": "upload:e8ff885e-2210-4486-a438-4d4564559710"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T07-01"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T07-03"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T07-04"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T08-02"
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "name": "upgrades_1.9",
+ "why": "Station upgrades cost +90% per level.",
+ "knobs": {
+  "prodBase": 2,
+  "upgradeGrowth": 1.9,
+  "hatchGrowth": 1.6,
+  "homeGrowth": 1.55,
+  "eggGrowth": 1.1,
+  "luck": 0.03,
+  "levelBase": 40,
+  "levelPow": 2,
+  "incomeGrowth": 1.2
+ },
+ "active": {
+  "L10": 21600,
+  "L20": 463200,
+  "next": 463200,
+  "nextUnlucky": 954600,
+  "day1Mochi": 90,
+  "weekMochi": 256,
+  "monthMochi": 346,
+  "maxWait": 135000,
+  "monthIncomeH": 169120653.2633916,
+  "monthWallet": 11846552222.543205,
+  "spendRatio": 0.856714818171254,
+  "bestTier": 10,
+  "weekBestTier": 7
+ },
+ "casual": {
+  "L10": 109500,
+  "L20": 381600,
+  "next": 381600,
+  "nextUnlucky": 720000,
+  "day1Mochi": 10,
+  "weekMochi": 214,
+  "monthMochi": 362,
+  "maxWait": 129600,
+  "monthIncomeH": 249341695.68097323,
+  "monthWallet": 27963157179.1655,
+  "spendRatio": 0.6928806071216396,
+  "bestTier": 10,
+  "weekBestTier": 9
+ },
+ "offline": {
+  "L10": 261900,
+  "L20": 885600,
+  "next": 885600,
+  "nextUnlucky": 950400,
+  "day1Mochi": 3,
+  "weekMochi": 73,
+  "monthMochi": 346,
+  "maxWait": 86400,
+  "monthIncomeH": 203710626.56557038,
+  "monthWallet": 11009247909.177914,
+  "spendRatio": 0.8148185715222586,
+  "bestTier": 10,
+  "weekBestTier": 6
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "artist": 14,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T05-09",
+   "hint": "dark firefly with glowing tail",
+   "ref": "upload:b9ceedb5-2c30-42a4-8afe-1a5039f2a63d"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T06-08",
+   "hint": "brown mole with goggles",
+   "ref": "upload:28081220-f2f5-4394-88fa-d7c018d7c590"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T06-13",
+   "hint": "black coal ball with embers",
+   "ref": "upload:d5b3ec24-75c4-4e3b-959b-a1747c1549b7"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T06-01",
+   "hint": "red dragon",
+   "ref": "upload:7999e73b-0c6a-4e7f-bc73-efcf117da873"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T05-12"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T06-03"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T06-10"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T06-11"
+  }
+ ]
+}

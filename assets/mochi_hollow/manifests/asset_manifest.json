@@ -1,0 +1,1703 @@
+[
+ {
+  "id": "pets__pet_00_sproutbun__south__rotation_128px",
+  "usage": "Sproutbun south rotation",
+  "relative_path": "pets/pet_00_sproutbun/south/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "3da2d7584f8e5880b0ca1f1955f8199d82680565608a5848e31db9d09ef30498",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__east__rotation_128px",
+  "usage": "Sproutbun east rotation",
+  "relative_path": "pets/pet_00_sproutbun/east/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "c94eac9d97727b70fa91422b38698a36e52d395b750735e6aaef39e0d3374a54",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__north__rotation_128px",
+  "usage": "Sproutbun north rotation",
+  "relative_path": "pets/pet_00_sproutbun/north/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "059fd1304f4dc3db2eb48aac4f09c1da12d424b5c30f60689dfd5ae6bb96adf2",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__west__rotation_128px",
+  "usage": "Sproutbun west rotation",
+  "relative_path": "pets/pet_00_sproutbun/west/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "5af40dde3105a5939a0b947025c50607a8c93599f436dbeb65968e01f3de7c14",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__icon_128",
+  "usage": "Sproutbun 128 icon (front master)",
+  "relative_path": "pets/pet_00_sproutbun/icon_128.png",
+  "type": "pet_icon",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "3da2d7584f8e5880b0ca1f1955f8199d82680565608a5848e31db9d09ef30498",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__portrait_256",
+  "usage": "Sproutbun collection portrait (2x nearest of master)",
+  "relative_path": "pets/pet_00_sproutbun/portrait_256.png",
+  "type": "pet_portrait",
+  "dimensions": [
+   256,
+   256
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "5df4475f406b2abb923fd93c20f75722bd258ca5baed022018e7ca28a012c777",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash + 2x nearest",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_02_bubblefin__south__rotation_128px",
+  "usage": "Bubblefin south rotation",
+  "relative_path": "pets/pet_02_bubblefin/south/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "01a0f1c87112be3d81bfa62a435bca74fe772d0418adf62b2a317080881b5dea",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_02_bubblefin__east__rotation_128px",
+  "usage": "Bubblefin east rotation",
+  "relative_path": "pets/pet_02_bubblefin/east/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "df8a65d835065258e3723c059c89fa9a6617164742c12920c3eb8435f820c977",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_02_bubblefin__north__rotation_128px",
+  "usage": "Bubblefin north rotation",
+  "relative_path": "pets/pet_02_bubblefin/north/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "4ea704d5aaeb994515a41f75caee9ca2d3a24c78a20a3d07f0d58f89b5544037",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_02_bubblefin__west__rotation_128px",
+  "usage": "Bubblefin west rotation",
+  "relative_path": "pets/pet_02_bubblefin/west/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "65102361628f441dea3564d7c733e064ab542de8b05f0ffb72e707125606ca9e",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_02_bubblefin__icon_128",
+  "usage": "Bubblefin 128 icon (front master)",
+  "relative_path": "pets/pet_02_bubblefin/icon_128.png",
+  "type": "pet_icon",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "01a0f1c87112be3d81bfa62a435bca74fe772d0418adf62b2a317080881b5dea",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_02_bubblefin__portrait_256",
+  "usage": "Bubblefin collection portrait (2x nearest of master)",
+  "relative_path": "pets/pet_02_bubblefin/portrait_256.png",
+  "type": "pet_portrait",
+  "dimensions": [
+   256,
+   256
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "ff1ed7f0da4a8a132890ca5c0f3ce4f87568eeff2c49aa631046844a12fe13b2",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash + 2x nearest",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_04_honeybop__south__rotation_128px",
+  "usage": "Honeybop south rotation",
+  "relative_path": "pets/pet_04_honeybop/south/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "e754fdf4944ba1dbf1626bf0d3f6e53ee84eb7cbe0a85f86b1597019ce33ed8f",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_04_honeybop__east__rotation_128px",
+  "usage": "Honeybop east rotation",
+  "relative_path": "pets/pet_04_honeybop/east/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "1947a5cdbf124709aa900c25476760bb56edb925613f81a2a17fffa855c47a0c",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_04_honeybop__north__rotation_128px",
+  "usage": "Honeybop north rotation",
+  "relative_path": "pets/pet_04_honeybop/north/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "604dd32868a47a09d635b2326d7ad14264a0bd3ca84e33fc11f56ce8f7e98563",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_04_honeybop__west__rotation_128px",
+  "usage": "Honeybop west rotation",
+  "relative_path": "pets/pet_04_honeybop/west/rotation_128px.png",
+  "type": "pet_sprite",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "9046d25b9b21a41925c38973a1cc89cd668100dfc6fe0419e2aff62eac1388e1",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_character v3",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_04_honeybop__icon_128",
+  "usage": "Honeybop 128 icon (front master)",
+  "relative_path": "pets/pet_04_honeybop/icon_128.png",
+  "type": "pet_icon",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "e754fdf4944ba1dbf1626bf0d3f6e53ee84eb7cbe0a85f86b1597019ce33ed8f",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_04_honeybop__portrait_256",
+  "usage": "Honeybop collection portrait (2x nearest of master)",
+  "relative_path": "pets/pet_04_honeybop/portrait_256.png",
+  "type": "pet_portrait",
+  "dimensions": [
+   256,
+   256
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "47c01945891a2f4629cedcb772bb0e62ee08156d32c572c4033f989504391877",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash + 2x nearest",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets___shared__ground_shadow_64x32",
+  "usage": "Neutral pet ground shadow",
+  "relative_path": "pets/_shared/ground_shadow_64x32.png",
+  "type": "shadow",
+  "dimensions": [
+   64,
+   32
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   16
+  ],
+  "sha256": "72b25f81659ad4927e370a839a92499be0f2ad17cb79aec9a444ed8e4dc5178a",
+  "version": "pilot-0.1",
+  "source": "script",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__south__idle_4x2_128px",
+  "usage": "Sproutbun idle south",
+  "relative_path": "pets/pet_00_sproutbun/south/idle_4x2_128px.png",
+  "type": "animation_sheet",
+  "dimensions": [
+   512,
+   256
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "88b286aba0a0490acbd772e85d64f96cd9cd0f2bbc3cad52f9b7e7292f4980e5",
+  "version": "pilot-0.1",
+  "source": "pixellab:animate_character v3 + centre crop",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__south__walk_4x2_128px",
+  "usage": "Sproutbun walk south",
+  "relative_path": "pets/pet_00_sproutbun/south/walk_4x2_128px.png",
+  "type": "animation_sheet",
+  "dimensions": [
+   512,
+   256
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "1fb36f275b77455626b241c1be36061b92506ad5d3f41228ffb81044bb38fb8f",
+  "version": "pilot-0.1",
+  "source": "pixellab:animate_character v3 + centre crop",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "pets__pet_00_sproutbun__east__walk_4x2_128px",
+  "usage": "Sproutbun walk east",
+  "relative_path": "pets/pet_00_sproutbun/east/walk_4x2_128px.png",
+  "type": "animation_sheet",
+  "dimensions": [
+   512,
+   256
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "681fa0d30254f235690d25f653ebcc696763c14a2da6ff200ba43ba7a6e94474",
+  "version": "pilot-0.1",
+  "source": "pixellab:animate_character v3 + centre crop",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__templates__egg_template_sprout_128",
+  "usage": "Sprout egg family template master",
+  "relative_path": "eggs/templates/egg_template_sprout_128.png",
+  "type": "egg_template",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "d6286568c4e778079393650471b67aaad233d456c9d174d029a504ded9ca6424",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash + integer anchor shift",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__128px__00_COMMON__egg_0003",
+  "usage": "Pilot egg for legacy index 3",
+  "relative_path": "eggs/128px/00_COMMON/egg_0003.png",
+  "type": "egg_master",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "d6286568c4e778079393650471b67aaad233d456c9d174d029a504ded9ca6424",
+  "version": "pilot-0.1",
+  "source": "pixellab template",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__64px__00_COMMON__egg_0003",
+  "usage": "UI egg (palette-snapped reduction + redrawn outline)",
+  "relative_path": "eggs/64px/00_COMMON/egg_0003.png",
+  "type": "egg_ui",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   57
+  ],
+  "sha256": "abeb55945d1d83522ad1725820c3ab5b31436e0308ff6328ae8bec04eef5c21a",
+  "version": "pilot-0.1",
+  "source": "script pixel_reduce",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__48px__00_COMMON__egg_0003",
+  "usage": "Legacy 48 icon (palette-snapped reduction + redrawn outline)",
+  "relative_path": "eggs/48px/00_COMMON/egg_0003.png",
+  "type": "egg_legacy",
+  "dimensions": [
+   48,
+   48
+  ],
+  "alpha": true,
+  "pivot": [
+   24,
+   43
+  ],
+  "sha256": "115f883c2e209fa1ca1bc7b506218142ec768cc0dc3f8f1fcb495bacb11e65c1",
+  "version": "pilot-0.1",
+  "source": "script pixel_reduce",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__templates__egg_template_tide_128",
+  "usage": "Tide egg family template master",
+  "relative_path": "eggs/templates/egg_template_tide_128.png",
+  "type": "egg_template",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "005d3a99c3b519b92c66e0fa105a32c50b94b159f9d9f03835a6857388952deb",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash + integer anchor shift",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__128px__02_RARE__egg_0006",
+  "usage": "Pilot egg for legacy index 6",
+  "relative_path": "eggs/128px/02_RARE/egg_0006.png",
+  "type": "egg_master",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "005d3a99c3b519b92c66e0fa105a32c50b94b159f9d9f03835a6857388952deb",
+  "version": "pilot-0.1",
+  "source": "pixellab template",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__64px__02_RARE__egg_0006",
+  "usage": "UI egg (palette-snapped reduction + redrawn outline)",
+  "relative_path": "eggs/64px/02_RARE/egg_0006.png",
+  "type": "egg_ui",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   57
+  ],
+  "sha256": "c551449e978f974042569dc524de2df9f2923ee6f3abef7036c61e9c72ac0dc4",
+  "version": "pilot-0.1",
+  "source": "script pixel_reduce",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__48px__02_RARE__egg_0006",
+  "usage": "Legacy 48 icon (palette-snapped reduction + redrawn outline)",
+  "relative_path": "eggs/48px/02_RARE/egg_0006.png",
+  "type": "egg_legacy",
+  "dimensions": [
+   48,
+   48
+  ],
+  "alpha": true,
+  "pivot": [
+   24,
+   43
+  ],
+  "sha256": "67677a05dbc922e96224f6a7a24b0955d5710fd310896ab6c91bfdafec2e174d",
+  "version": "pilot-0.1",
+  "source": "script pixel_reduce",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__templates__egg_template_honey_128",
+  "usage": "Honey egg family template master",
+  "relative_path": "eggs/templates/egg_template_honey_128.png",
+  "type": "egg_template",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "3767f0acd3c98eeb5d36a73434dd2d6fab4016162ef3a3c7424d8c8413858364",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_image_pro_flash + integer anchor shift",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__128px__04_LEGENDARY__egg_0010",
+  "usage": "Pilot egg for legacy index 10",
+  "relative_path": "eggs/128px/04_LEGENDARY/egg_0010.png",
+  "type": "egg_master",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   114
+  ],
+  "sha256": "3767f0acd3c98eeb5d36a73434dd2d6fab4016162ef3a3c7424d8c8413858364",
+  "version": "pilot-0.1",
+  "source": "pixellab template",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__64px__04_LEGENDARY__egg_0010",
+  "usage": "UI egg (palette-snapped reduction + redrawn outline)",
+  "relative_path": "eggs/64px/04_LEGENDARY/egg_0010.png",
+  "type": "egg_ui",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   57
+  ],
+  "sha256": "f6bc5b02263953550466f70626dcbb27e065d597c1134018690ff4228e75a11a",
+  "version": "pilot-0.1",
+  "source": "script pixel_reduce",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "eggs__48px__04_LEGENDARY__egg_0010",
+  "usage": "Legacy 48 icon (palette-snapped reduction + redrawn outline)",
+  "relative_path": "eggs/48px/04_LEGENDARY/egg_0010.png",
+  "type": "egg_legacy",
+  "dimensions": [
+   48,
+   48
+  ],
+  "alpha": true,
+  "pivot": [
+   24,
+   43
+  ],
+  "sha256": "e69958beb0526be08cfe0d01ee85662f92bf9fdcb783a4ad42f7af30e23ea22c",
+  "version": "pilot-0.1",
+  "source": "script pixel_reduce",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__tiles__meadow_grass_path_wang_32",
+  "usage": "Wang 16-tile grass/path set",
+  "relative_path": "world/sprout_meadow/tiles/meadow_grass_path_wang_32.png",
+  "type": "tileset",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "c79b52a5b6a5979b41e0c3ba3beebcc9d109316a3baa645e26dbc611bdf0527c",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_topdown_tileset pro",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__bench_curved",
+  "usage": "Meadow prop bench_curved",
+  "relative_path": "world/sprout_meadow/props/bench_curved.png",
+  "type": "prop",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   66,
+   114
+  ],
+  "sha256": "a02438d42b5f980ebad38d8a81624e75f1f66e85eae11284e1e5d2886d3a4812",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__bush_blossom",
+  "usage": "Meadow prop bush_blossom",
+  "relative_path": "world/sprout_meadow/props/bush_blossom.png",
+  "type": "prop",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   64,
+   107
+  ],
+  "sha256": "5ab225728ed1ad19f1fa8233da03f914ae56dcca6304391c18552e98053b57d9",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__egg_incubator",
+  "usage": "Meadow prop egg_incubator",
+  "relative_path": "world/sprout_meadow/props/egg_incubator.png",
+  "type": "prop",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   65,
+   116
+  ],
+  "sha256": "ba9bbce71f5221cbb7989659089ee8628033df950d9d3ededbe8c8f46a4e6982",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__tree_round_blossom",
+  "usage": "Meadow prop tree_round_blossom",
+  "relative_path": "world/sprout_meadow/props/tree_round_blossom.png",
+  "type": "prop",
+  "dimensions": [
+   128,
+   128
+  ],
+  "alpha": true,
+  "pivot": [
+   65,
+   122
+  ],
+  "sha256": "373d9dd8c63bbd1bf13fb6fe56d0d14b1707c67c599e5f78e8489e5c8d771a17",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_basket_straw",
+  "usage": "Meadow decor basket_straw",
+  "relative_path": "world/sprout_meadow/props/decor_basket_straw.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   54
+  ],
+  "sha256": "044517616a6595b5e9299ef772f4b194b76a8d43d539f033649507705849865b",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_bush_sage_round",
+  "usage": "Meadow decor bush_sage_round",
+  "relative_path": "world/sprout_meadow/props/decor_bush_sage_round.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   55
+  ],
+  "sha256": "c973d07fa9d0974e17f38c4ffd6270897794811f694dc4128581f88249b8c75f",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_fence_picket",
+  "usage": "Meadow decor fence_picket",
+  "relative_path": "world/sprout_meadow/props/decor_fence_picket.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   53
+  ],
+  "sha256": "8e923a930582e7337c68ba37a771db302be9ef7db31cef5240e2c8fa2c188b3d",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_flower_coral_patch",
+  "usage": "Meadow decor flower_coral_patch",
+  "relative_path": "world/sprout_meadow/props/decor_flower_coral_patch.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   54
+  ],
+  "sha256": "b64ab88a66d24d1cfb70237d04c7bc9121a476ae3c45136b321fa3c74c7fabd1",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_flower_daisy_cluster",
+  "usage": "Meadow decor flower_daisy_cluster",
+  "relative_path": "world/sprout_meadow/props/decor_flower_daisy_cluster.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   31,
+   61
+  ],
+  "sha256": "6df1bacbff1f791fbd67130ed43cb7ea7c74793795371b885edddf634f1e63b3",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_flower_forgetmenot",
+  "usage": "Meadow decor flower_forgetmenot",
+  "relative_path": "world/sprout_meadow/props/decor_flower_forgetmenot.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   50
+  ],
+  "sha256": "028d9030b011092d397c22ad44e4766384f9301b7c5829b4100e839b14bb080b",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_flower_lavender_bells",
+  "usage": "Meadow decor flower_lavender_bells",
+  "relative_path": "world/sprout_meadow/props/decor_flower_lavender_bells.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   57
+  ],
+  "sha256": "a6383fb409b9f6680ad38fb6f4069a2b461aae0ac3fd269af398f65a6754b2d7",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_flower_tulip_pair",
+  "usage": "Meadow decor flower_tulip_pair",
+  "relative_path": "world/sprout_meadow/props/decor_flower_tulip_pair.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   51
+  ],
+  "sha256": "bc072e54a4fe73ae74bd32dd44a6c700e905b3f6f3eeba5cc0b2bea267602584",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_grass_tuft_clover",
+  "usage": "Meadow decor grass_tuft_clover",
+  "relative_path": "world/sprout_meadow/props/decor_grass_tuft_clover.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   56
+  ],
+  "sha256": "de25d662a3e850eb6f664820d76e0d63c124ba441e7cb45e51575e8d8a166318",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_lantern_lily",
+  "usage": "Meadow decor lantern_lily",
+  "relative_path": "world/sprout_meadow/props/decor_lantern_lily.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   53
+  ],
+  "sha256": "0fd099841cbe6c268694c73be422ca4d6b1047acd796ed2f310972a1cafab504",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_leaf_pile",
+  "usage": "Meadow decor leaf_pile",
+  "relative_path": "world/sprout_meadow/props/decor_leaf_pile.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   54
+  ],
+  "sha256": "96665afc661df77cd9bcfaa8d41e11f9abbe5e8f104ef5069ae0bce7f11098d0",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_mushroom_red",
+  "usage": "Meadow decor mushroom_red",
+  "relative_path": "world/sprout_meadow/props/decor_mushroom_red.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   50
+  ],
+  "sha256": "d52757b62d3a34e6b76669fc573f3cf6230e5381769c58dd22dd18b4228fc330",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_pebble_cluster",
+  "usage": "Meadow decor pebble_cluster",
+  "relative_path": "world/sprout_meadow/props/decor_pebble_cluster.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   47
+  ],
+  "sha256": "5704d035fcbaaca337d1d5c73992eca837c3475ee970c2d06713f97c0d2748f2",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_pumpkin_honey",
+  "usage": "Meadow decor pumpkin_honey",
+  "relative_path": "world/sprout_meadow/props/decor_pumpkin_honey.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   53
+  ],
+  "sha256": "df3e46c41ba56a36a708ede92997fde3549b35f83e6bbe4ab09348aca029f3ba",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_signpost_blank",
+  "usage": "Meadow decor signpost_blank",
+  "relative_path": "world/sprout_meadow/props/decor_signpost_blank.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   33,
+   53
+  ],
+  "sha256": "cae426743cea05731071c8d6370915b48dcd77cd54ef6a1b01eea516004d2970",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__props__decor_stepping_stone_mossy",
+  "usage": "Meadow decor stepping_stone_mossy",
+  "relative_path": "world/sprout_meadow/props/decor_stepping_stone_mossy.png",
+  "type": "prop",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": [
+   32,
+   53
+  ],
+  "sha256": "26e637e625692ca9dad874103ec40f8a496b2ecf9aecea0a3c81372813b1dc78",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_back",
+  "usage": "UI icon back",
+  "relative_path": "ui/icons/icon_back.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "b5ddf5c374911508f4b67c7dc7c2a2ecf3b9aed95dc476fc59dbabc20ff78f86",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_check",
+  "usage": "UI icon check",
+  "relative_path": "ui/icons/icon_check.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "03c01ccf1a59c64b732cf461dbe9f348a81e7f9619ab2f6f1a4fdb3066fdd108",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_codex",
+  "usage": "UI icon codex",
+  "relative_path": "ui/icons/icon_codex.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "5b67bbb55017cf4c6b0034e63db33df58d0087b898b775dad42e07854a59171d",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_coin_nectar",
+  "usage": "UI icon coin_nectar",
+  "relative_path": "ui/icons/icon_coin_nectar.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "a2b7f26974d373d39f8cf7a9c3b3848ed2206dc4dd34babbaa0ec065d7d82206",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_egg",
+  "usage": "UI icon egg",
+  "relative_path": "ui/icons/icon_egg.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "a38dfeca6cbd414b4b7874507ff048a26377ab7d33067ae2066b3fa61c5a05f4",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_food_bowl",
+  "usage": "UI icon food_bowl",
+  "relative_path": "ui/icons/icon_food_bowl.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "cce8800178f17a8f54e3846786621cbeaaf6b735e1c8edf3f34a8ab90131ca4f",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_gift",
+  "usage": "UI icon gift",
+  "relative_path": "ui/icons/icon_gift.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "688de4060e7fd732ac8d90f0950c098d07b457b4939cdac70a9874e3d7983a0c",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_heart_mood",
+  "usage": "UI icon heart_mood",
+  "relative_path": "ui/icons/icon_heart_mood.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "2e75b2196cff4bef11366e6a31dd53c6056c7a9cc0fbeeb8ac21c68355295b47",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_home",
+  "usage": "UI icon home",
+  "relative_path": "ui/icons/icon_home.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "62992d53f9c34841a1debbb9ea1a1a86ff09800fac3b1743037863bf39be975e",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_honey_drop",
+  "usage": "UI icon honey_drop",
+  "relative_path": "ui/icons/icon_honey_drop.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "39007555bb134bf39f7eb82f24a6e328b3efcce6449f6a21d90829b7b1e7ea10",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_lock",
+  "usage": "UI icon lock",
+  "relative_path": "ui/icons/icon_lock.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "4224a22adce7d8ccba8370cc2cf360d843b10f056319e1cdfd3bbb684f92e655",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_map",
+  "usage": "UI icon map",
+  "relative_path": "ui/icons/icon_map.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "99d3bc812655c02d279ffc558b192f35137a77f00aa4775d700b4e303952d7b1",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_settings",
+  "usage": "UI icon settings",
+  "relative_path": "ui/icons/icon_settings.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "ef494a2ab045ba4ed583e12cdffdc90abacc3f92fd5895027af38094fa48aa6c",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_sleep",
+  "usage": "UI icon sleep",
+  "relative_path": "ui/icons/icon_sleep.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "c15f033c7cc4b623a1b2f6313377e3935958e2a5837de69e013bdc42093cc86d",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_sparkle",
+  "usage": "UI icon sparkle",
+  "relative_path": "ui/icons/icon_sparkle.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "5a72265119cbc9e716e54de99e266f0015f45db39b866653a28a413f29af32aa",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__icons__icon_timer",
+  "usage": "UI icon timer",
+  "relative_path": "ui/icons/icon_timer.png",
+  "type": "ui_icon",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "27d0e2cdb67f040f9c5c8f3f139dc7dcd1ab3fd082b4393a4529cf63e42eefb5",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_1_direction_object",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__panels__panel",
+  "usage": "UI panel",
+  "relative_path": "ui/panels/panel.png",
+  "type": "ui_piece",
+  "dimensions": [
+   169,
+   169
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "0dd57377ae3ce830aafacb52e1103141f92a231e2d2a88aeaeb4bac9bc71aa27",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__panels__slot",
+  "usage": "UI slot",
+  "relative_path": "ui/panels/slot.png",
+  "type": "ui_piece",
+  "dimensions": [
+   64,
+   64
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "e5329e1f8b577e246947c2ceb4aacfc3e7e7f72e96b52ebfc4c3a5ffdc68bf78",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__buttons__button",
+  "usage": "UI button",
+  "relative_path": "ui/buttons/button.png",
+  "type": "ui_piece",
+  "dimensions": [
+   84,
+   38
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "03bb76af1b6a5dfa2c360632b7cc147087cfbd83c2a8ab1fd1d69647ed10f631",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__buttons__icon_button",
+  "usage": "UI icon_button",
+  "relative_path": "ui/buttons/icon_button.png",
+  "type": "ui_piece",
+  "dimensions": [
+   58,
+   58
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "ecf3c36864a83aa8ed0b8e1c9660a7dc20d06c35e518992104354c0bca954f98",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__buttons__button_pressed",
+  "usage": "UI button_pressed",
+  "relative_path": "ui/buttons/button_pressed.png",
+  "type": "ui_piece",
+  "dimensions": [
+   84,
+   38
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "3f826abfe6120d37e2c8831b82fa3e62eb61c8e1d4afdb3536de32071c2993c5",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__buttons__button_disabled",
+  "usage": "UI button_disabled",
+  "relative_path": "ui/buttons/button_disabled.png",
+  "type": "ui_piece",
+  "dimensions": [
+   84,
+   38
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "0ba4f5477e8f005320f077dfe4b0edf00b9c853d0c049ab095ba24ae796a0dbe",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__buttons__icon_button_pressed",
+  "usage": "UI icon_button_pressed",
+  "relative_path": "ui/buttons/icon_button_pressed.png",
+  "type": "ui_piece",
+  "dimensions": [
+   58,
+   58
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "a7d18c8c7babf2614e4115e72f9a984b15502535a2baa9cf39561f4b82220a95",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "ui__buttons__icon_button_disabled",
+  "usage": "UI icon_button_disabled",
+  "relative_path": "ui/buttons/icon_button_disabled.png",
+  "type": "ui_piece",
+  "dimensions": [
+   58,
+   58
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "69e3e37f54bb289b44d4f323b2e8eda135b27977c7757243adfdc6de09370357",
+  "version": "pilot-0.1",
+  "source": "pixellab:create_ui_asset/create_ui_states (+ centring of trimmed state)",
+  "license": "Generated with PixelLab under the user's subscription (see PixelLab ToS); deterministic edits original",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "hatch__00_COMMON__with_pet__spritesheet_12x8_256px_pilot",
+  "usage": "Hatch test Sprout egg + Sproutbun (representative only)",
+  "relative_path": "hatch/00_COMMON/with_pet/spritesheet_12x8_256px_pilot.png",
+  "type": "hatch_sheet",
+  "dimensions": [
+   3072,
+   2048
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "5aed5308d385cae2b13afc124e21879e38b50b40ab27d8835639979e04151fb6",
+  "version": "pilot-0.1",
+  "source": "script composite of PixelLab egg + pet",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__scenes__meadow_scene_world_720x1280",
+  "usage": "Composed world layer (no HUD)",
+  "relative_path": "world/sprout_meadow/scenes/meadow_scene_world_720x1280.png",
+  "type": "scene_preview",
+  "dimensions": [
+   720,
+   1280
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "198d82299950b797966ed7c4944fdb639c68da4ab71e1bd038b336db9fac9b0c",
+  "version": "pilot-0.1",
+  "source": "script composition of PixelLab tiles/props/pets",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "world__sprout_meadow__scenes__meadow_scene_navmask_32px",
+  "usage": "Nav mask (white walkable, black blocked) per 32px cell",
+  "relative_path": "world/sprout_meadow/scenes/meadow_scene_navmask_32px.png",
+  "type": "nav_mask",
+  "dimensions": [
+   23,
+   41
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "e8528eac00cbb51ec1f685cd3a1d46f660760852fde8e854197e07a8b2ec1164",
+  "version": "pilot-0.1",
+  "source": "script",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "previews__mock_garden_hud_720x1280",
+  "usage": "Mock: garden + HUD (font = Segoe UI placeholder)",
+  "relative_path": "previews/mock_garden_hud_720x1280.png",
+  "type": "mockup",
+  "dimensions": [
+   720,
+   1280
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "f367d3c16173e59cab6430d181e1e4ab14a03ee11b817b7fffbf414a088e4ce9",
+  "version": "pilot-0.1",
+  "source": "script",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "previews__mock_egg_reveal_720x1280",
+  "usage": "Mock: egg reveal screen (2x nearest hero zoom)",
+  "relative_path": "previews/mock_egg_reveal_720x1280.png",
+  "type": "mockup",
+  "dimensions": [
+   720,
+   1280
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "993c7f4da1643da0007ca592ad56899caf585d6c88e027a32c57d5c7be118478",
+  "version": "pilot-0.1",
+  "source": "script",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "previews__scale_and_transparency_test",
+  "usage": "Scale + light/dark transparency test",
+  "relative_path": "previews/scale_and_transparency_test.png",
+  "type": "preview",
+  "dimensions": [
+   1560,
+   680
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "4fb2bf91ef3e14d4c54deb8a34c4945ed5a1d582719abbd41deb21324956e03c",
+  "version": "pilot-0.1",
+  "source": "script",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ },
+ {
+  "id": "previews__pilot_contact_sheet",
+  "usage": "Pilot contact sheet",
+  "relative_path": "previews/pilot_contact_sheet.png",
+  "type": "preview",
+  "dimensions": [
+   1800,
+   3030
+  ],
+  "alpha": true,
+  "pivot": null,
+  "sha256": "e400151dbb8c3b3baf30331a77817df7261a481eb2ff87928f795275f6e36259",
+  "version": "pilot-0.1",
+  "source": "script",
+  "license": "Original deterministic script output",
+  "source_job": null,
+  "approval_status": "pilot_pending"
+ }
+]

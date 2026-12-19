@@ -1,0 +1,47 @@
+{
+ "artist": 1,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T00-08",
+   "hint": "green snail, brown spiral shell",
+   "ref": "upload:0b381102-e123-4139-9525-cd007be7d969"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T00-04",
+   "hint": "pink/white radish with leaves",
+   "ref": "upload:52fa0a6f-b0dd-4029-afcd-d4cc35e7b5cf"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T00-12",
+   "hint": "caterpillar of three green balls",
+   "ref": "upload:fd27c487-a95b-4d36-90ad-d0190485d18d"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T01-11",
+   "hint": "mossy green turtle",
+   "ref": "upload:e5ac50a3-d125-41e4-9361-a381a8ebfa85"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T00-01"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T00-07"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T00-11"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T01-03"
+  }
+ ]
+}

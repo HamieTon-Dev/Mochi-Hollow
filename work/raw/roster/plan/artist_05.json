@@ -1,0 +1,47 @@
+{
+ "artist": 5,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T05-15",
+   "hint": "pink/blue cotton-candy cloud",
+   "ref": "upload:03959d99-e86a-4675-89c9-d87f821c291a"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T06-04",
+   "hint": "orange lava blob lizard",
+   "ref": "upload:80a2cb11-72c9-48d2-b9ae-600290d788f7"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T06-15",
+   "hint": "teakettle turtle",
+   "ref": "upload:29365f09-b6f2-4266-a5a7-ef76a72975ed"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T06-07",
+   "hint": "brown boar holding golden bread",
+   "ref": "upload:ba82c980-d51d-4269-a4b6-9841fcceac1b"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T05-06"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T05-08"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T06-06"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T06-09"
+  }
+ ]
+}

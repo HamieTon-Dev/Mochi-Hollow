@@ -1,0 +1,574 @@
+import Phaser from 'phaser';
+import { game, devSkip } from '../game/service.ts';
+import {
+  activityAt, biomeLevel, capacity, claim, crewCounts, crystalSkipCost, eggPrice, eggSlots, hatcheryUpgradeCost,
+  hatcheryUpgradeSec, incomePerHour, incubate, incubationTime, pinMochi, residents, rhythmOf, skipWithCrystals,
+  stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
+  adReward, adStatus, buildPlan, housingOf, isQuickHatch, nextEggOdds, pityLeft, type Mochi, type Result, type Timer,
+} from '../game/economy.ts';
+import { credit } from '../game/ledger.ts';
+import { BIOMES, biomeDef } from '../data/biomes.ts';
+import { RARITIES } from '../data/rarity.ts';
+import { workstationDef } from '../data/workstations.ts';
+import { speciesFor } from '../data/roster.ts';
+import { ADS, HATCHERY, PITY } from '../data/economy.ts';
+import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
+import { loadSettings, saveSettings, type WorldSizeId } from '../core/settings.ts';
+import { WORLD_SIZES } from '../world/mapgen.ts';
+import { petFitScale, petOriginY } from '../core/pixelMochi.ts';
+import { eggKeyForTier } from '../world/views.ts';
+import { coins as fmt, duration } from '../ui/format.ts';
+import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
+import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
+import type { Selection, WorldScene } from './WorldScene.ts';
+
+const ACT_LABEL = { work: 'Working', play: 'Playing', rest: 'Soaking in the hot spring', sleep: 'Napping' } as const;
+const SHEET_W = 680;
+/** Text boxes inside the top pills (pill width minus icon and padding). */
+const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
+
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' }; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
+
+export class HudScene extends Phaser.Scene {
+  private top!: Phaser.GameObjects.Container;
+  private coinsText!: Phaser.GameObjects.Text;
+  private crystalText!: Phaser.GameObjects.Text;
+  private levelText!: Phaser.GameObjects.Text;
+  private infoText!: Phaser.GameObjects.Text;
+  private levelBar!: Phaser.GameObjects.Graphics;
+  private bottom!: Phaser.GameObjects.Container;
+  private sheet?: Sheet;
+  private modal?: Phaser.GameObjects.Container;
+  private toasts: Phaser.GameObjects.Text[] = [];
+  private devText?: Phaser.GameObjects.Text;
+  private lastLive = 0;
+  private confirmSkip: string | null = null;
+  private rosterPage = 0;
+  private travelling = false;
+
+  constructor() { super('Hud'); }
+
+  get world(): WorldScene { return this.scene.get('World') as WorldScene; }
+
+  /** World asks this before starting a drag/zoom: is the pointer over HUD UI? */
+  hitsUI(p: Phaser.Input.Pointer): boolean { return !!this.modal || this.input.hitTestPointer(p).length > 0; }
+
+  create(): void {
+    this.travelling = false;
+    this.buildTop();
+    this.buildBottom();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    this.events.on('select', (sel: Selection) => this.openSheet(sel));
+    this.events.on('deselect', () => this.closeSheet());
+    this.events.on('world-ready', () => { this.travelling = false; this.closeSheet(); this.checkOffline(); });
+    game.on('changed', this.onChanged, this);
+    game.on('unlocked', this.onUnlocked, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this); });
+    this.layout();
+    this.checkOffline();
+  }
+
+  // ---------------------------------------------------------------- top / bottom bars
+  private pill(x: number, w: number, color: number): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics();
+    g.fillStyle(C.plum, 0.3).fillRoundedRect(x, 6, w, 58, 29);
+    g.fillStyle(C.cream, 0.97).fillRoundedRect(x, 0, w, 58, 29).lineStyle(4, C.plum, 1).strokeRoundedRect(x, 0, w, 58, 29);
+    g.fillStyle(color, 1).fillCircle(x + 30, 29, 17).lineStyle(3, C.plum, 1).strokeCircle(x + 30, 29, 17);
+    markFrame(g, x + 4, 0, w - 8, 58);
+    return g;
+  }
+  private txt(x: number, y: number, s: string, size = 28, color: string = CSS.plum, font: string = FONT.body) {
+    return this.add.text(x, y, s, { fontFamily: font, fontSize: `${size}px`, color, fontStyle: 'bold' });
+  }
+
+  private buildTop(): void {
+    this.top = this.add.container(0, 0).setDepth(10);
+    const g1 = this.pill(-340, 230, C.honey), g2 = this.pill(-100, 140, 0x9fd8ff), g3 = this.pill(50, 290, C.leaf);
+    this.coinsText = this.txt(-284, 29, '0', 30).setOrigin(0, 0.5);
+    this.crystalText = this.txt(-44, 29, '0', 30).setOrigin(0, 0.5);
+    this.levelText = this.txt(106, 21, 'Lv 1', 20).setOrigin(0, 0.5);
+    this.levelBar = this.add.graphics();
+    this.infoText = this.txt(0, 92, '', 22, CSS.plum).setOrigin(0.5).setStroke(CSS.cream, 6);
+    const lvIcon = this.txt(80, 29, '★', 22, CSS.plum).setOrigin(0.5);
+    const cIcon = this.txt(-310, 29, '¢', 22, CSS.plum).setOrigin(0.5);
+    const kIcon = this.txt(-70, 29, '◆', 18, CSS.plum).setOrigin(0.5);
+    this.top.add([g1, g2, g3, cIcon, kIcon, lvIcon, this.coinsText, this.crystalText, this.levelText, this.levelBar, this.infoText]);
+    this.fitTop();
+    for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
+  }
+
+  private fitTop(): void {
+    fitText(this.coinsText, BOX.coins); fitText(this.crystalText, BOX.crystals); fitText(this.levelText, BOX.level);
+  }
+
+  /** DEV: warn about any text touching another UI element (runs after each sheet/modal build). */
+  devAudit(where: string): { a: string; b: string }[] {
+    if (!import.meta.env.DEV) return [];
+    const hits = auditOverlaps(this);
+    if (hits.length) console.warn(`[ui-overlap] ${where}:`, hits.map(h => `${h.a} × ${h.b}`).join(' | '));
+    return hits;
+  }
+
+  private buildBottom(): void {
+    this.bottom = this.add.container(0, 0).setDepth(10);
+    const btns: [string, () => void][] = [
+      ['Hatchery', () => this.world.select({ kind: 'hatchery' })],
+      ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }],
+      ['Overview', () => this.world.overview()],
+      ['Biomes', () => this.openSheet({ kind: 'biomes' })],
+      ['Menu', () => this.openSheet({ kind: 'menu' })],
+    ];
+    if (import.meta.env.DEV) btns.splice(4, 0, ['Dev', () => this.openSheet({ kind: 'dev' })]);
+    const w = Math.min(160, 680 / btns.length - 8);
+    // one shared label size for the whole bar: the largest that fits every label on one line
+    const probe = this.txt(0, 0, '', 22); let size = 22;
+    for (; size > 12; size--) { probe.setFontSize(size); if (btns.every(([l]) => probe.setText(l).width <= w - 20)) break; }
+    probe.destroy();
+    btns.forEach(([label, fn], i) => this.bottom.add(makeButton(this, (i - (btns.length - 1) / 2) * (w + 8), 0, w, 66, label, () => { this.tap(); fn(); }, i === 0, size)));
+    this.devText = this.txt(0, -60, '', 16, CSS.plum, FONT.mono).setOrigin(0.5).setStroke(CSS.cream, 4);
+    this.bottom.add(this.devText);
+  }
+
+  private layout(): void {
+    const { width: w, height: h } = this.scale;
+    this.top.setPosition(w / 2, 18);
+    this.bottom.setPosition(w / 2, h - 52);
+    if (this.sheet) this.sheet.root.setPosition(w / 2, h - 100);
+    this.modal?.setPosition(0, 0);
+  }
+
+  private tap(): void { if (this.cache.audio.exists('mh_sfx_ui_tap')) this.sound.play('mh_sfx_ui_tap', { volume: 0.5 }); }
+
+  toast(msg: string, color: string = CSS.plum): void {
+    const t = this.txt(this.scale.width / 2, 150, msg, 26, color).setOrigin(0.5, 0).setAlign('center').setStroke(CSS.cream, 8).setDepth(50);
+    fitText(t, { w: Math.min(this.scale.width, 720) - 60, h: 70, wrap: true });
+    this.toasts.push(t);
+    let ty = 128;   // below the info line; newest on top, stacked by real height
+    for (let i = this.toasts.length - 1; i >= 0; i--) { this.toasts[i].setY(ty); ty += this.toasts[i].height + 6; }
+    this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 500, onComplete: () => { t.destroy(); this.toasts = this.toasts.filter(x => x !== t); } });
+  }
+
+  private act(r: Result, okMsg?: string): boolean {
+    if (r.ok) { game.commit(); if (okMsg) this.toast(okMsg, '#4d7a45'); return true; }
+    this.toast(r.why, '#a8434f'); return false;
+  }
+
+  private onChanged(): void { if (this.sheet) this.renderSheet(true); }
+
+  // ---------------------------------------------------------------- per-frame
+  update(time: number): void {
+    const s = game.state, lv = biomeLevel(s, game.biome), b = s.biomes[game.biome];
+    setFitted(this.coinsText, fmt(s.ledger.wallet.coins), BOX.coins);
+    setFitted(this.crystalText, fmt(s.ledger.wallet.crystals), BOX.crystals);
+    setFitted(this.levelText, `${biomeDef(game.biome).name}  Lv ${lv.level}`, BOX.level);
+    const f = lv.next > lv.prev ? (lv.score - lv.prev) / (lv.next - lv.prev) : 1;
+    this.levelBar.clear().fillStyle(C.plumDeep, 0.25).fillRoundedRect(106, 38, 216, 10, 5).fillStyle(C.honey, 1).fillRoundedRect(106, 38, Math.max(10, 216 * Math.min(1, f)), 10, 5);
+    setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: Math.min(this.scale.width, 720) - 32, h: 32 });
+    if (import.meta.env.DEV && this.devText) {
+      const st = this.world?.stats;
+      this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · props ${st.visible}/${st.total} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.name}` : '');
+    }
+    if (time - this.lastLive > 250) { this.lastLive = time; this.sheet?.live.forEach(fn => fn()); if (this.sheet) this.renderSheet(false); }
+  }
+
+  // ---------------------------------------------------------------- sheets (bottom panels)
+  private closeSheet(): void {
+    if (!this.sheet) return;
+    const r = this.sheet.root; this.sheet = undefined; this.confirmSkip = null;
+    this.tweens.add({ targets: r, y: r.y + 60, alpha: 0, duration: 140, onComplete: () => r.destroy() });
+  }
+
+  private openSheet(sel: Sheet['sel']): void {
+    this.sheet?.root.destroy();
+    this.confirmSkip = null;
+    const root = this.add.container(this.scale.width / 2, this.scale.height - 100).setDepth(20);
+    this.sheet = { sel, root, sig: '', live: [] };
+    this.renderSheet(true);
+    root.setAlpha(0).setY(root.y + 40);
+    this.tweens.add({ targets: root, y: root.y - 40, alpha: 1, duration: 180, ease: 'Back.Out' });
+  }
+
+  /** Rebuild sheet content when its signature changes (so buttons are not recreated mid-press). */
+  private renderSheet(force: boolean): void {
+    const sh = this.sheet!;
+    const sig = this.sheetSig(sh.sel);
+    if (!force && sig === sh.sig) return;
+    sh.sig = sig; sh.live = [];
+    sh.root.removeAll(true);
+    const rows: { h: number; draw: (y: number) => void }[] = [];
+    const title = this.sheetContent(sh.sel, rows, sh.live);
+    const H = 110 + rows.reduce((a, r) => a + r.h, 0);
+    const g = this.add.graphics();
+    g.fillStyle(C.plum, 0.3).fillRoundedRect(-SHEET_W / 2, -H + 8, SHEET_W, H, 34);
+    g.fillStyle(C.cream, 0.98).fillRoundedRect(-SHEET_W / 2, -H, SHEET_W, H, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-SHEET_W / 2, -H, SHEET_W, H, 34);
+    g.setInteractive(new Phaser.Geom.Rectangle(-SHEET_W / 2, -H, SHEET_W, H), Phaser.Geom.Rectangle.Contains);
+    markFrame(g, -SHEET_W / 2, -H, SHEET_W, H, 8);
+    sh.root.add(g);
+    sh.root.add(fitText(this.txt(-SHEET_W / 2 + 34, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - 34 - 82 - 16, h: 50 }));
+    const x = makeButton(this, SHEET_W / 2 - 50, -H + 46, 64, 56, '✕', () => { this.tap(); this.closeSheet(); }, false, 26);
+    sh.root.add(x);
+    let y = -H + 92;
+    for (const r of rows) { r.draw(y); y += r.h; }
+    if (import.meta.env.DEV) this.time.delayedCall(0, () => { if (this.sheet?.root === sh.root) this.devAudit(`sheet ${sh.sel.kind}`); });
+  }
+
+  private sheetSig(sel: Sheet['sel']): string {
+    const s = game.state, b = s.biomes[game.biome], now = s.clock.simNow;
+    const coinsBucket = Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20);
+    switch (sel.kind) {
+      case 'station': { const st = b.stations[sel.plot]; return `${st.level}:${!!st.timer}:${coinsBucket}:${this.confirmSkip}:${s.ledger.wallet.crystals}`; }
+      case 'hatchery': return `${b.hatchery.level}:${!!b.hatchery.timer}:${b.hatchery.slots.map(x => x ? `${x.id}${x.readyAt <= now}` : '-').join()}:${s.eggs.length}:${coinsBucket}:${residents(s, game.biome).length}:${this.confirmSkip}`;
+      case 'roster': return `${residents(s, game.biome).map(m => m.uid + m.home + m.pinned).join()}:${this.rosterPage}`;
+      case 'biomes': return BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
+      case 'shop': { const r = adReward(s); return `${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
+      case 'land': return `${b.territories.join()}:${coinsBucket}`;
+      case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${activityAt(m.seed, now).act}` : 'gone'; }
+      default: return 'static';
+    }
+  }
+
+  // row helpers
+  private line(rows: { h: number; draw: (y: number) => void }[], text: string | (() => string), size = 24, color: string = CSS.plum, live?: (() => void)[]) {
+    // create now so wrapped text is measured before layout
+    const t = this.txt(-SHEET_W / 2 + 36, 0, typeof text === 'string' ? text : text(), size, color).setWordWrapWidth(SHEET_W - 72);
+    const box = { w: SHEET_W - 72, h: Math.max(size + 8, t.height), wrap: true };
+    rows.push({ h: box.h + 8, draw: y => {
+      t.setY(y);
+      this.sheet!.root.add(t);
+      if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
+    } });
+  }
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean }[]) {
+    rows.push({ h: 92, draw: y => {
+      const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
+      defs.forEach((d, i) => {
+        const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 38, w, 70, d.label, () => { this.tap(); d.fn(); }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
+        b.setEnabled(d.enabled ?? true);
+        this.sheet!.root.add(b);
+      });
+    } });
+  }
+
+  private skipRow(rows: { h: number; draw: (y: number) => void }[], key: string, timer: Timer | null) {
+    if (!timer) return;
+    const s = game.state, left = timer.endsAt - s.clock.simNow, cost = crystalSkipCost(left);
+    if (this.confirmSkip === key) {
+      this.line(rows, `Spend ${fmt(cost)} Crystals to finish now? You have ${fmt(s.ledger.wallet.crystals)}.`, 22, CSS.shadow);
+      this.buttons(rows, [
+        { label: `Yes, spend ${fmt(cost)} ◆`, fn: () => { this.confirmSkip = null; this.act(skipWithCrystals(s, timer, cost), 'Finished!'); }, enabled: s.ledger.wallet.crystals >= cost },
+        { label: 'Cancel', fn: () => { this.confirmSkip = null; this.renderSheet(true); }, primary: false },
+      ]);
+    } else {
+      this.buttons(rows, [{ label: `Finish now · ${cost} ◆`, fn: () => { this.confirmSkip = key; this.renderSheet(true); }, primary: false }]);
+    }
+  }
+
+  private sheetContent(sel: Sheet['sel'], rows: { h: number; draw: (y: number) => void }[], live: (() => void)[]): string {
+    const s = game.state, b = s.biomes[game.biome], lv = biomeLevel(s, game.biome).level;
+    const now = () => game.state.clock.simNow;
+    const builderLine = (t: Timer) => {
+      const names = (t.builders ?? []).map(u => s.mochi[u]?.name).filter(Boolean);
+      return names.length ? `Builders: ${names.join(', ')} (${(t.speed ?? 1).toFixed(1)}× faster)` : 'No free builders: Mochi without a job seat help build faster.';
+    };
+    const timeWith = (base: number) => {
+      const p = buildPlan(s, game.biome, base);
+      return p.crew.length ? `${duration(p.sec)} with ${p.crew.length} builder${p.crew.length > 1 ? 's' : ''}` : duration(p.sec);
+    };
+    if (sel.kind === 'station') {
+      const st = b.stations[sel.plot], d = workstationDef(st.type), crews = crewCounts(s), home = !!d.housing;
+      const crew = residents(s, game.biome).filter(m => m.home === st.id);
+      const perHour = crew.reduce((a, m) => { const rh = rhythmOf(m.seed); return a + workRate(s, m, crews) * 3600 * rh.workPerCycle / rh.cycle; }, 0);
+      if (st.level === 0) {
+        this.line(rows, home ? `${d.name}: a home for ${housingOf(st.type, 1)} more Mochi (+${d.housing!.perLevel} per upgrade).`
+          : `${d.name}: Mochi ${d.action} here for coins. ${stationWorkers(d, 1)} worker seat(s), one job every ${d.jobSec}s.`);
+        if (st.timer) { this.line(rows, () => `Building… ${duration(st.timer!.endsAt - now())} left`, 26, CSS.mochi, live); this.line(rows, builderLine(st.timer), 20, CSS.shadow); this.skipRow(rows, sel.plot, st.timer); }
+        else if (lv < d.unlock.biomeLevel) this.line(rows, `Unlocks at biome level ${d.unlock.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
+        else this.buttons(rows, [{ label: `Build · ${fmt(stationUpgradeCost(d, 0))} · ${timeWith(stationUpgradeSec(d, 0))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), `${d.name} construction started`), enabled: s.ledger.wallet.coins >= stationUpgradeCost(d, 0) }]);
+        return d.name;
+      }
+      if (home) {
+        this.line(rows, `Level ${st.level} of ${d.maxLevel}  ·  houses ${housingOf(st.type, st.level)} Mochi  ·  biome homes ${residents(s, game.biome).length}/${capacity(b)}`);
+      } else {
+        const seats = stationWorkers(d, st.level);
+        this.line(rows, `Level ${st.level} of ${d.maxLevel}  ·  ${seats} seat(s)  ·  job every ${d.jobSec}s`);
+        this.line(rows, crew.length ? `Crew: ${crew.map(m => `${m.name} (${RARITIES[m.tier].name})${m.pinned ? ' 📌' : ''}`).join(', ')}` : 'No workers yet: hatch more Mochi.', 22, CSS.shadow);
+        this.line(rows, `Earns about ${fmt(perHour)} coins/hour (Mochi also play, bathe and nap).`, 22, CSS.mochi);
+      }
+      if (st.timer) { this.line(rows, () => `Upgrading to ${st.level + 1}… ${duration(st.timer!.endsAt - now())} left`, 24, CSS.mochi, live); this.line(rows, builderLine(st.timer), 20, CSS.shadow); this.skipRow(rows, sel.plot, st.timer); }
+      else if (st.level < d.maxLevel) {
+        const cost = stationUpgradeCost(d, st.level);
+        const gain = home ? `+${d.housing!.perLevel} homes` : `+${Math.round((d.incomeGrowth - 1) * 100)}% pay${stationWorkers(d, st.level + 1) > stationWorkers(d, st.level) ? ', +1 seat' : ''}`;
+        this.line(rows, `Next: ${gain}. Looks improve at 5, 10, 20, 40 and 50.`, 20, CSS.shadow);
+        this.buttons(rows, [{ label: `Upgrade · ${fmt(cost)} · ${timeWith(stationUpgradeSec(d, st.level))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), 'Upgrade started'), enabled: s.ledger.wallet.coins >= cost }]);
+      }
+      return d.name;
+    }
+    if (sel.kind === 'biomes') {
+      this.line(rows, 'Every biome you own keeps earning, even while you visit another.', 20, CSS.shadow);
+      for (const d of BIOMES) {
+        const x = s.biomes[d.id], here = d.id === game.biome;
+        if (!x.unlocked) {
+          const prev = d.unlock!.biome, open = s.biomes[prev].unlocked;
+          this.buttons(rows, [{ label: open ? `🔒 ${d.name} · needs ${biomeDef(prev).name} Lv ${d.unlock!.level} (now ${biomeLevel(s, prev).level})` : `🔒 ${d.name} · after ${biomeDef(prev).name}`, fn: () => {}, enabled: false, primary: false }]);
+          continue;
+        }
+        const eggs = x.hatchery.slots.filter(i => i && i.readyAt <= now()).length;
+        this.buttons(rows, [{ label: `${here ? '● ' : ''}${d.name} · Lv ${biomeLevel(s, d.id).level} · ${residents(s, d.id).length}/${capacity(x)} Mochi · ${fmt(incomePerHour(s, d.id))}/h${eggs ? ` · ${eggs} ready` : ''}`,
+          fn: () => this.travel(d.id), enabled: !here, primary: !here }]);
+      }
+      return 'Biomes';
+    }
+    if (sel.kind === 'menu') {
+      this.buttons(rows, [{ label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }) }]);
+      this.buttons(rows, [{ label: 'Back to title', fn: () => { this.scene.stop(); this.scene.stop('World'); this.scene.start('Title'); }, primary: false }]);
+      return 'Menu';
+    }
+    if (sel.kind === 'shop') {
+      const r = adReward(s), left = adStatus(s).left;
+      this.line(rows, 'Watch an ad', 28);
+      this.line(rows, `You get ${fmt(r.coins)} coins and ${fmt(r.crystals)} Crystal${r.crystals === 1 ? '' : 's'}.`, 24, CSS.mochi);
+      if (left) this.line(rows, `Ads left: ${left} of ${ADS.perRound}`, 22, CSS.shadow);
+      else this.line(rows, () => `More ads in ${countdown(adStatus(game.state).wait)}`, 22, CSS.shadow, live);
+      this.buttons(rows, [{ label: 'Watch', fn: () => void this.watchAd(), enabled: left > 0 && !game.adPlaying }]);
+      return 'Shop';
+    }
+    if (sel.kind === 'roster') {
+      const all = residents(s, game.biome).sort((x, y) => y.tier - x.tier || x.uid.localeCompare(y.uid));
+      const per = 7, pages = Math.max(1, Math.ceil(all.length / per)), page = Math.min(this.rosterPage, pages - 1);
+      const jobless = all.filter(m => !m.home).length;
+      this.line(rows, `${all.length}/${capacity(b)} Mochi · ${all.length - jobless} working · ${jobless} without a seat (they build)`, 22, CSS.shadow);
+      const crews2 = crewCounts(s);
+      for (const m of all.slice(page * per, page * per + per)) {
+        const job = m.home ? workstationDef(b.stations[m.home.split(':')[1]].type).name : 'Builder / free';
+        const rh = rhythmOf(m.seed), ph = workRate(s, m, crews2) * 3600 * rh.workPerCycle / rh.cycle;
+        this.buttons(rows, [{ label: `${m.name} · ${RARITIES[m.tier].name} · ${job}${m.pinned ? ' 📌' : ''} · ${fmt(ph)}/h`, fn: () => this.world.select({ kind: 'mochi', uid: m.uid }), primary: false }]);
+      }
+      if (!all.length) this.line(rows, 'No Mochi yet: warm an egg at the hatchery!');
+      if (pages > 1) this.buttons(rows, [
+        { label: '‹ Prev', fn: () => { this.rosterPage = Math.max(0, page - 1); this.renderSheet(true); }, enabled: page > 0, primary: false },
+        { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
+        { label: 'Next ›', fn: () => { this.rosterPage = Math.min(pages - 1, page + 1); this.renderSheet(true); }, enabled: page < pages - 1, primary: false },
+      ]);
+      return 'Your Mochi';
+    }
+    if (sel.kind === 'hatchery') {
+      const h = b.hatchery, n = eggSlots(h.level), full = residents(s, game.biome).length + h.slots.filter(Boolean).length >= capacity(b);
+      const odds = nextEggOdds(b), left = pityLeft(b);
+      this.line(rows, `Level ${h.level}  ·  ${n} egg slot(s)  ·  homes ${residents(s, game.biome).length}/${capacity(b)}`);
+      this.line(rows, 'Next egg: ' + odds.map((p, i) => [p, i] as const).filter(([p]) => p > 0.0005).map(([p, i]) => `${RARITIES[i].name} ${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`).join(' · '), 18, CSS.shadow);
+      const within = (name: string, k: number | null) => k === null ? '' : k === 1 ? `${name} or better: guaranteed next egg!` : `${name} or better within ${k} eggs`;
+      this.line(rows, [within(RARITIES[PITY.rareTier].name, left.rare), within(RARITIES[PITY.highTier].name, left.high)].filter(Boolean).join('  ·  '), 20, CSS.mochi);
+      this.line(rows, `Hatch within ${PITY.quickSec / 60} min of an egg being ready and it counts double.`, 18, CSS.shadow);
+      for (let i = 0; i < n; i++) {
+        const inc = h.slots[i];
+        if (!inc) {
+          const bag = s.eggs.some(e => e.biome === game.biome), price = eggPrice(s, game.biome);
+          this.buttons(rows, [{ label: full ? `Slot ${i + 1}: biome full` : bag ? `Slot ${i + 1}: incubate egg from bag` : `Slot ${i + 1}: buy egg · ${fmt(price)}`,
+            fn: () => this.act(incubate(s, game.biome, i), 'Egg is warming up…'), enabled: !full && (bag || s.ledger.wallet.coins >= price) }]);
+        } else if (inc.readyAt <= now()) {
+          this.buttons(rows, [{ label: `Slot ${i + 1}: Hatch!`, fn: () => this.hatch(i) }]);
+        } else {
+          this.line(rows, () => `Slot ${i + 1}: egg warming · ${duration(inc.readyAt - now())} left`, 24, CSS.mochi, live);
+          this.skipRow(rows, `slot${i}`, { startedAt: inc.startedAt, get endsAt() { return inc.readyAt; }, set endsAt(v: number) { inc.readyAt = v; } });
+        }
+      }
+      if (h.timer) { this.line(rows, () => `Upgrading to ${h.level + 1}… ${duration(h.timer!.endsAt - now())} left`, 24, CSS.mochi, live); this.line(rows, builderLine(h.timer), 20, CSS.shadow); this.skipRow(rows, 'hatch', h.timer); }
+      else if (h.level < HATCHERY.maxLevel) {
+        const cost = hatcheryUpgradeCost(h.level, game.biome);
+        this.line(rows, `Next level: better odds, faster eggs (${duration(incubationTime(0, h.level + 1))} for Common)${eggSlots(h.level + 1) > n ? ', +1 slot' : ''}.`, 20, CSS.shadow);
+        this.buttons(rows, [{ label: `Upgrade hatchery · ${fmt(cost)} · ${timeWith(hatcheryUpgradeSec(h.level))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
+      }
+      return 'Hatchery';
+    }
+    if (sel.kind === 'land') {
+      const t = biomeDef(game.biome).territories.find(x => x.id === sel.id)!;
+      if (b.territories.includes(t.id)) { this.line(rows, 'Already yours!'); return t.name; }
+      this.line(rows, `New land: +${t.population} Mochi homes, ${t.plots.length} build plot(s) (${t.plots.map(p => workstationDef(p.station).name).join(', ')}), and ${t.spots.length} play/rest spot(s).`);
+      if (lv < t.biomeLevel) this.line(rows, `Needs biome level ${t.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
+      this.buttons(rows, [{ label: `Unlock · ${fmt(t.cost)} coins`, fn: () => { if (this.act(unlockTerritory(s, game.biome, t.id), `${t.name} unlocked!`)) { this.closeSheet(); this.world.scene.restart(); } }, enabled: lv >= t.biomeLevel && s.ledger.wallet.coins >= t.cost }]);
+      return t.name;
+    }
+    if (sel.kind === 'mochi') {
+      const m = s.mochi[sel.uid];
+      if (!m) return 'Mochi';
+      const r = RARITIES[m.tier], rh = rhythmOf(m.seed);
+      this.line(rows, `${r.name} · egg #${String(m.index).padStart(4, '0')} ${speciesFor(m.biome, m.tier, m.index).placeholder ? '· placeholder art' : ''}`, 24, r.color);
+      this.line(rows, () => { const a = activityAt(m.seed, now()); const st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type).name : null;
+        const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
+        return `${a.act === 'work' ? (st ? `Working at ${st}` : building ? 'Helping build' : 'No free seat: waiting to help build') : ACT_LABEL[a.act]} · ${duration(a.end - now())} more`; }, 22, CSS.mochi, live);
+      this.line(rows, `Traits: productivity ${m.attrs.productivity.toFixed(2)} · building ${m.attrs.construction.toFixed(2)} · speed ${m.attrs.speed.toFixed(2)} · luck ${m.attrs.luck.toFixed(2)} · loves ${m.specialty}`, 18, CSS.shadow);
+      this.line(rows, `Earns about ${fmt(workRate(s, m) * 3600 * rh.workPerCycle / rh.cycle)} coins/hour · works ${Math.round(rh.workPerCycle / rh.cycle * 100)}% of the day`, 20, CSS.plum);
+      const built = Object.values(b.stations).filter(st => st.level > 0);
+      const cur = m.pinned ? built.findIndex(st => st.id === m.home) : -1;
+      const next = built[(cur + 1) % Math.max(1, built.length)];
+      this.buttons(rows, [
+        { label: next ? `Pin to ${workstationDef(next.type).name}` : 'No stations', fn: () => { if (this.act(pinMochi(s, m.uid, next.id), 'Pinned')) this.world.agents.get(m.uid)?.replan(); }, enabled: !!next },
+        { label: m.pinned ? 'Auto job' : 'Auto job ✓', fn: () => { this.act(pinMochi(s, m.uid, null)); this.world.agents.get(m.uid)?.replan(); }, enabled: m.pinned, primary: false },
+      ]);
+      return m.name;
+    }
+    if (sel.kind === 'dev') {
+      this.line(rows, 'Development tools (hidden in release builds).', 20, CSS.shadow);
+      const grant = (cur: 'coins' | 'crystals', n: number) => { credit(s.ledger, cur, n, `dev_${Date.now()}_${Math.random()}`); game.commit(); };
+      this.buttons(rows, [{ label: '+1K coins', fn: () => grant('coins', 1e3) }, { label: '+1M coins', fn: () => grant('coins', 1e6) }, { label: '+50 ◆', fn: () => grant('crystals', 50), primary: false }]);
+      this.buttons(rows, [{ label: 'Skip 10 min', fn: () => { devSkip(600); game.tick(); } }, { label: 'Skip 1 h', fn: () => { devSkip(3600); game.tick(); } }, { label: 'Skip 8 h', fn: () => { devSkip(8 * 3600); game.tick(); }, primary: false }]);
+      this.buttons(rows, [{ label: '+10 test Mochi', fn: () => this.world.addGhosts(10) }, { label: '+50 test Mochi', fn: () => this.world.addGhosts(50) }, { label: 'Clear test', fn: () => this.world.clearGhosts(), primary: false }]);
+      this.buttons(rows, [{ label: 'Map size', fn: () => this.openSizePicker(), primary: false }, { label: 'Walk grid', fn: () => this.world.toggleNavDebug(), primary: false }, { label: 'Reset save', fn: () => { game.reset(); this.closeSheet(); this.world.scene.restart(); }, primary: false }]);
+      this.buttons(rows, [{ label: 'Unlock next biome', fn: () => {
+        const d = BIOMES.find(x => !s.biomes[x.id].unlocked);
+        if (d) { s.biomes[d.id].unlocked = true; s.biomes[d.id].unlockedAt = now(); game.commit(); this.toast(`${d.name} unlocked (dev)`); }
+      }, primary: false }]);
+      return 'Dev panel';
+    }
+    return '';
+  }
+
+  /** Show another biome: close panels, then rebuild the world for it. */
+  private travel(id: string): void {
+    if (!this.world.sys.isActive() || this.travelling || !game.visit(id)) return;   // one trip at a time
+    this.travelling = true;
+    this.closeSheet();
+    this.world.scene.restart();
+    this.toast(`Welcome to ${biomeDef(id).name}`, '#4d7a45');
+  }
+  private onUnlocked(id: string): void {
+    this.toast(`New biome unlocked: ${biomeDef(id).name}! Open Biomes to visit.`, '#8a5a14');
+  }
+
+  // ---------------------------------------------------------------- modals
+  private openModal(h: number): Phaser.GameObjects.Container {
+    this.modal?.destroy();
+    const { width: W, height: H } = this.scale;
+    const m = this.add.container(0, 0).setDepth(100);
+    const dim = this.add.rectangle(0, 0, W, H, C.plumDeep, 0.6).setOrigin(0).setInteractive();
+    const panel = this.add.container(W / 2, H / 2);
+    const g = this.add.graphics();
+    g.fillStyle(C.plum, 0.35).fillRoundedRect(-300, -h / 2 + 10, 600, h, 40);
+    g.fillStyle(C.cream, 1).fillRoundedRect(-300, -h / 2, 600, h, 40).lineStyle(5, C.plum, 1).strokeRoundedRect(-300, -h / 2, 600, h, 40);
+    markFrame(g, -300, -h / 2, 600, h, 8);
+    panel.add(g);
+    m.add([dim, panel]);
+    panel.setScale(0.85).setAlpha(0);
+    this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 220, ease: 'Back.Out' });
+    this.modal = m;
+    return panel;
+  }
+  private closeModal(): void { const m = this.modal; this.modal = undefined; if (m) this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => m.destroy() }); }
+
+  private checkOffline(): void {
+    const s = game.state, rep = s.pendingOffline;
+    if (!rep) return;
+    if (rep.coins < 1 && !rep.eggsReady && !rep.finished.length) { s.pendingOffline = null; game.commit(); return; }   // nothing to report
+    const p = this.openModal(560);
+    const t = (y: number, str: string, size: number, color: string = CSS.plum, font: string = FONT.body, h = size + 14) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center'), { w: 520, h, wrap: true }));
+    t(-210, 'Welcome back!', 50, CSS.hollow, FONT.display, 70);
+    t(-130, `You were away ${duration(rep.away)}.`, 28, CSS.plum, FONT.body, 50);
+    t(-50, `+${fmt(rep.coins)} coins`, 56, '#8a5a14', FONT.display, 70);
+    t(20, `from ${fmt(rep.jobs)} jobs${rep.away > 12 * 3600 ? ' (earnings are capped at 12 h away)' : ''}`, 24, CSS.shadow, FONT.body, 56);
+    t(80, rep.eggsReady ? `${rep.eggsReady} egg(s) ready to hatch!` : rep.finished.length ? `${rep.finished.length} upgrade(s) finished` : 'Your Mochi kept the meadow cozy.', 26, CSS.mochi, FONT.body, 56);
+    p.add(makeButton(this, 0, 200, 300, 84, 'Lovely!', () => {
+      this.tap(); this.closeModal();
+      if (game.state.pendingOffline?.id === rep.id) { game.state.pendingOffline = null; game.commit(); }
+    }, true, 34));
+  }
+
+  // ---------------------------------------------------------------- reward ads
+  /** The service decides and pays the reward; this only plays the ad and shows what happened. */
+  private async watchAd(): Promise<void> {
+    const out = await game.watchAd(new TestAdProvider((sec, done) => this.openTestAd(sec, done)));
+    if (out.result === 'busy' || !this.scene.isActive()) return;
+    if (this.sheet) this.renderSheet(true);
+    if (out.result === 'granted') this.toast(`Thank you! +${fmt(out.offer.coins)} coins, +${fmt(out.offer.crystals)} ◆`, '#4d7a45');
+    else if (out.result === 'closed') this.toast('Ad closed early, so no reward this time.', '#a8434f');
+    else if (out.result === 'failed') this.toast('That ad did not play. Please try again.', '#a8434f');
+    else this.toast('No ads left right now.', '#a8434f');
+  }
+
+  /** Stand-in ad: a plain modal with a short count. Being destroyed for any reason counts as closed. */
+  private openTestAd(seconds: number, done: (r: AdResult) => void): void {
+    const p = this.openModal(460), modal = this.modal!;
+    let left = seconds, over = false;
+    const finish = (r: AdResult) => {
+      if (over) return;
+      over = true; timer.remove();
+      if (this.modal === modal) this.closeModal();
+      done(r);
+    };
+    const t = (y: number, str: string, size: number, color: string, font: string, h: number) => {
+      const o = fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center'), { w: 520, h, wrap: true });
+      p.add(o); return o;
+    };
+    t(-160, 'Test ad', 50, CSS.hollow, FONT.display, 70);
+    t(-85, 'A real ad will play here later.', 24, CSS.shadow, FONT.body, 40);
+    const n = t(10, String(left), 80, CSS.plum, FONT.display, 110);
+    p.add(makeButton(this, 0, 150, 420, 76, 'Close (no reward)', () => { this.tap(); finish('closed'); }, false, 26));
+    const timer = this.time.addEvent({ delay: 1000, loop: true, callback: () => {
+      left--;
+      if (left <= 0) finish('finished'); else setFitted(n, String(left), { w: 520, h: 110 });
+    } });
+    modal.once(Phaser.GameObjects.Events.DESTROY, () => finish('closed'));
+    if (import.meta.env.DEV) this.time.delayedCall(260, () => { if (this.modal === modal) this.devAudit('test ad'); });
+  }
+
+  private openSizePicker(): void {
+    const p = this.openModal(780);
+    p.add(fitText(this.txt(0, -330, 'Map size demo', 46, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 60 }));
+    p.add(fitText(this.txt(0, -268, 'Same meadow, same stations. Pick what feels best;\nyour Mochi and progress stay the same.', 22, CSS.shadow).setOrigin(0.5).setAlign('center'), { w: 520, h: 58, wrap: true }));
+    const cur = loadSettings().worldSize;
+    const info: Record<WorldSizeId, string> = {
+      compact: 'Cozy: everything close, little walking.',
+      expanded: 'Roomy: paths and groves, room to grow.',
+      massive: 'Huge: long walks, big empty land for later.',
+    };
+    WORLD_SIZES.forEach((z, i) => {
+      const y = -150 + i * 150;
+      const b = makeButton(this, 0, y, 520, 120, '', () => {
+        this.tap(); this.closeModal();
+        const st = loadSettings(); st.worldSize = z.id; saveSettings(st);
+        this.closeSheet(); this.world.scene.restart();
+      }, z.id === cur, 26);
+      b.add(fitText(this.txt(0, -22, `${z.name} · ${z.w}×${z.h}${z.id === cur ? '  (current)' : ''}`, 28).setOrigin(0.5), { w: 470, h: 36 }));
+      b.add(fitText(this.txt(0, 20, info[z.id], 20, CSS.shadow).setOrigin(0.5), { w: 470, h: 30 }));
+      p.add(b);
+    });
+    p.add(makeButton(this, 0, 315, 240, 76, 'Close', () => { this.tap(); this.closeModal(); }, false, 28));
+  }
+
+  /** Hatch reveal: the reward is granted first (claim), the animation only shows it. */
+  private hatch(slot: number): void {
+    const s = game.state, inc = s.biomes[game.biome].hatchery.slots[slot];
+    if (!inc) return;
+    const quick = isQuickHatch(s, inc), m = claim(s, game.biome, slot);
+    if (!m) return;
+    if (quick) this.toast('Quick hatch! Guarantees fill faster', '#4d7a45');
+    game.commit();
+    const reduce = loadSettings().reduceMotion;
+    const r = RARITIES[m.tier], first = s.pedia[m.index]?.count === 1;
+    const p = this.openModal(820);
+    const glow = this.add.circle(0, -90, 170, Phaser.Display.Color.HexStringToColor(r.color).color, 0.35);
+    const egg = this.add.image(0, -40, eggKeyForTier(m.tier)).setOrigin(0.5, 114 / 128).setScale(1.6);
+    egg.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    p.add([glow, egg]);
+    const reveal = () => {
+      if (!egg.active) return;
+      this.cameras.main.flash(250, 255, 250, 235);
+      if (this.cache.audio.exists('mh_sfx_pet_affection')) this.sound.play('mh_sfx_pet_affection', { volume: 0.7 });
+      egg.destroy();
+      const art = speciesFor(game.biome, m.tier, m.index).art;
+      const z = petFitScale(art, 226, 2.4);
+      const pet = this.add.image(0, -10, `px_${art}_south`).setOrigin(0.5, petOriginY(art)).setScale(z);
+      p.add(pet);
+      if (!reduce) this.tweens.chain({ targets: pet, tweens: [{ scaleX: z * 1.17, scaleY: z * 0.83, duration: 90 }, { scaleX: z * 0.92, scaleY: z * 1.1, y: -50, duration: 200, ease: 'Quad.Out' }, { scaleX: z, scaleY: z, y: -10, duration: 260, ease: 'Bounce.Out' }] });
+      const t = (y: number, str: string, size: number, color: string, font: string, h: number) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center').setStroke(CSS.cream, 6), { w: 540, h, wrap: true }));
+      t(-350, first ? 'New Mochi discovered!' : 'Your egg hatched!', 40, CSS.hollow, FONT.display, 60);
+      t(60, m.name, 50, CSS.plum, FONT.display, 56);
+      t(118, `${r.name} · egg #${String(m.index).padStart(4, '0')} · ${fmt(r.production)}× coins`, 26, r.color, FONT.body, 38);
+      t(165, first ? 'Added to your Mochipedia' : 'Another friend joins the meadow', 22, CSS.shadow, FONT.body, 34);
+      p.add(makeButton(this, 0, 300, 300, 84, 'Welcome!', () => { this.tap(); this.closeModal(); game.emit('hatched', m); }, true, 34));
+    };
+    if (reduce) reveal();
+    else this.tweens.add({ targets: egg, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 5, ease: 'Sine.InOut', onComplete: () => this.time.delayedCall(150, reveal) });
+  }
+}
+
+export type { Mochi };

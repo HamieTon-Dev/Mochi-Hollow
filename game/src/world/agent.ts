@@ -1,0 +1,146 @@
+import Phaser from 'phaser';
+import { PixelMochi } from '../core/pixelMochi.ts';
+import { activityAt, type Activity } from '../game/economy.ts';
+import type { JobAction } from '../data/workstations.ts';
+import type { NavGrid, Pt } from './nav.ts';
+
+// The VISUAL side of a Mochi. The economy decides what a Mochi is doing
+// (activityAt over its seeded rhythm) and pays for work by time; this agent only
+// walks there and acts it out. Rewards never wait on animations.
+
+export type Seat = { x: number; y: number; depth?: number; action?: JobAction; stationId?: string };
+export type AgentWorld = {
+  nav: NavGrid;
+  simNow(): number;
+  /** Where this Mochi should be for the activity, or null to wander near home. */
+  seatFor(agent: MochiAgent, act: Activity): Seat | null;
+  wanderPoint(near: Pt): Pt;
+  fx(key: string, x: number, y: number, opts?: { scale?: number; rise?: number; depth?: number; tint?: number }): void;
+  coinPop(x: number, y: number, label: string): void;
+  reduceMotion: boolean;
+};
+
+export type AgentInfo = { uid: string; seed: number; art: string; tier: number; ghost?: boolean };
+
+const FX_FOR: Record<JobAction, string> = {
+  harvest: 'mh_fx_leaf', gather: 'mh_fx_nectar', garden: 'mh_fx_petal', craft: 'mh_fx_sparkle', bake: 'mh_fx_sparkle',
+  fish: 'mh_fx_bubble', mine: 'mh_fx_sparkle', refine: 'mh_fx_glow', stargaze: 'mh_fx_sparkle',
+};
+
+export class MochiAgent {
+  readonly view: PixelMochi;
+  activity: Activity | 'travel' | 'wander' = 'wander';
+  private target: Activity | null = null;
+  private seat: Seat | null = null;
+  private nextThink = 0;
+  private poseTimer?: Phaser.Time.TimerEvent;
+  private rand: Phaser.Math.RandomDataGenerator;
+  ring?: Phaser.GameObjects.Ellipse;
+
+  readonly scene: Phaser.Scene;
+  readonly world: AgentWorld;
+  info: AgentInfo;
+  constructor(scene: Phaser.Scene, world: AgentWorld, info: AgentInfo, at: Pt, scale: number, tierColor: number) {
+    this.scene = scene; this.world = world; this.info = info;
+    this.rand = new Phaser.Math.RandomDataGenerator([info.uid]);
+    this.view = new PixelMochi(scene, at.x, at.y, info.art, scale, !world.reduceMotion);
+    // rarity ring under the feet: readable at a distance even with placeholder art
+    this.ring = scene.add.ellipse(0, -2, 70 * scale, 20 * scale).setStrokeStyle(3, tierColor, 0.9);
+    this.view.addAt(this.ring, 0);
+    this.view.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-40 * scale, -110 * scale, 80 * scale, 115 * scale), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    // stagger first decisions so a crowd never moves in unison
+    this.nextThink = scene.time.now + this.rand.between(200, 4000);
+  }
+
+  get x() { return this.view.x; }
+  get y() { return this.view.y; }
+
+  /** Called every frame by the world; decisions happen at most once a second. */
+  update(now: number): void {
+    if (now < this.nextThink) return;
+    this.nextThink = now + 1000 + this.rand.between(0, 400);
+    const act = activityAt(this.info.seed, this.world.simNow()).act;
+    if (act !== this.target) this.go(act);
+  }
+
+  /** Force a re-plan (e.g. home station changed). */
+  replan(): void { this.target = null; this.nextThink = 0; }
+
+  private async go(act: Activity): Promise<void> {
+    this.target = act;
+    this.endPose();
+    this.view.stop();
+    const seat = this.world.seatFor(this, act);
+    this.seat = seat;
+    // small hesitation: each Mochi "decides" at its own moment
+    await new Promise(r => this.scene.time.delayedCall(this.rand.between(0, 2500), r));
+    if (this.target !== act || !this.view.active) return;
+    this.activity = 'travel';
+    const dest = seat ?? this.world.wanderPoint({ x: this.view.x, y: this.view.y });
+    const path = this.world.nav.find({ x: this.view.x, y: this.view.y }, dest);
+    const speed = 62 + this.rand.between(-10, 14);
+    const ok = await this.view.walkPath(path, this.world.reduceMotion ? speed * 0.7 : speed);
+    if (!ok || this.target !== act) return;
+    this.activity = seat ? act : 'wander';
+    if (seat) this.pose(act, seat); else this.idleWander(act);
+  }
+
+  private idleWander(act: Activity): void {
+    this.poseTimer = this.scene.time.delayedCall(this.rand.between(2500, 6000), async () => {
+      if (this.target !== act) return;
+      const p = this.world.wanderPoint({ x: this.view.x, y: this.view.y });
+      await this.view.walkPath(this.world.nav.find({ x: this.view.x, y: this.view.y }, p), 50);
+      if (this.target === act) this.idleWander(act);
+    });
+  }
+
+  private endPose(): void { this.poseTimer?.remove(); this.poseTimer = undefined; this.view.depthOverride = null; }
+
+  /** Engine-driven action poses (stand-ins until featured Mochi get drawn job/sleep/bath animations). */
+  private pose(act: Activity, seat: Seat): void {
+    const v = this.view, s = v.baseScale, sp = v.sprite, tw = this.scene.tweens, calm = this.world.reduceMotion;
+    v.clearPose();
+    if (seat.depth !== undefined) v.depthOverride = seat.depth;
+    const loop = (min: number, max: number, fn: () => void) => {
+      const step = () => { if (this.target !== act) return; fn(); this.poseTimer = this.scene.time.delayedCall(this.rand.between(min, max), step); };
+      this.poseTimer = this.scene.time.delayedCall(this.rand.between(200, min), step);
+    };
+    if (act === 'work') {
+      v.face(seat.action === 'stargaze' ? 'north' : 'south');
+      v.clearPose();
+      const drawn = seat.action !== 'stargaze' && v.playAction('work');
+      const fx = FX_FOR[seat.action ?? 'harvest'];
+      loop(900, 1600, () => {
+        if (!calm && !drawn) tw.chain({ targets: sp, tweens: [
+          { scaleY: s * 0.86, scaleX: s * 1.08, y: 4, angle: this.rand.pick([-6, 6]), duration: 180, ease: 'Quad.Out' },
+          { scaleY: s, scaleX: s, y: 0, angle: 0, duration: 260, ease: 'Back.Out' },
+        ] });
+        if (this.rand.frac() < 0.45) this.world.fx(fx, v.x + this.rand.between(-30, 30), v.y - 60 * s, { scale: 0.7, rise: 50 });
+      });
+    } else if (act === 'sleep') {
+      v.face('south'); v.clearPose();
+      const drawnNap = v.playAction('nap');
+      if (!drawnNap) sp.setScale(s * 1.1, s * 0.82);
+      if (!calm && !drawnNap) tw.add({ targets: sp, scaleY: s * 0.78, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      loop(2200, 3600, () => this.world.fx('mh_fx_sleep', v.x + 22 * s, v.y - 80 * s, { scale: 0.7, rise: 40 }));
+    } else if (act === 'rest') {
+      v.face('south'); v.clearPose();
+      sp.y = 18 * s;   // sits lower: the pool's front rim draws over its body
+      const bath = v.playAction('bath');
+      if (!calm && !bath) tw.add({ targets: sp, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      loop(1500, 2800, () => this.world.fx('mh_fx_bubble', v.x + this.rand.between(-26, 26), v.y - 30 * s, { scale: 0.55, rise: 45 }));
+    } else {
+      // play: hop, spin to a new facing, chase the toy a little
+      loop(1400, 2600, () => {
+        if (this.rand.frac() < 0.5) v.cheer();
+        else v.face(this.rand.pick(['south', 'east', 'west', 'north'] as const));
+        if (this.rand.frac() < 0.3) this.world.fx('mh_fx_heart', v.x, v.y - 110 * s, { scale: 0.6, rise: 40 });
+      });
+    }
+  }
+
+  /** Visual reward ping, independent of real crediting. */
+  get seatInfo(): Seat | null { return this.seat; }
+
+  destroy(): void { this.endPose(); this.view.destroy(); }
+}

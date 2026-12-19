@@ -1,0 +1,156 @@
+// Versioned, validated, recoverable saves.
+// Write order: temp -> main, and the previous good main rotates into backup.
+// Load order: main -> temp (interrupted write) -> backup -> new game.
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newGame, type GameState } from './economy.ts';
+import { BIOMES, biomeDef } from '../data/biomes.ts';
+import { speciesFor } from '../data/roster.ts';
+
+export type Storage = { get(k: string): string | null; set(k: string, v: string): void; remove(k: string): void };
+export const browserStorage: Storage = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* quota: keep previous */ } },
+  remove: k => { try { localStorage.removeItem(k); } catch { /* ignore */ } },
+};
+export const memoryStorage = (): Storage & { data: Map<string, string> } => {
+  const data = new Map<string, string>();
+  return { data, get: k => data.get(k) ?? null, set: (k, v) => void data.set(k, v), remove: k => void data.delete(k) };
+};
+
+const KEYS = { main: 'mh_save_main', temp: 'mh_save_temp', backup: 'mh_save_backup' } as const;
+type Envelope = { v: number; savedAt: number; sum: string; data: string };
+
+/** FNV-1a 32-bit checksum: detects truncated or hand-edited saves. */
+export function checksum(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+// ------------------------------------------------------------ migrations
+type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
+/** MIGRATIONS[n] upgrades a version-n save to n+1. Never edit a shipped migration. */
+const MIGRATIONS: Record<number, Migration> = {
+  // v1 was the pre-Phase-1 draft (never shipped): its shape is not compatible, start fresh but keep coins.
+  1: old => {
+    const fresh = newGame(Number(old.now) || 0) as unknown as Record<string, unknown>;
+    const coins = Number(old.coins);
+    if (Number.isFinite(coins) && coins > 0) (fresh.ledger as { wallet: { coins: number } }).wallet.coins = coins;
+    return fresh;
+  },
+  // v2 -> v3 (Phase 3): new build plots (homes, Honey Hive, Orange Orchard) in land already owned.
+  // Additive only: existing station ids, levels and timers are untouched.
+  2: old => {
+    const s = old as unknown as GameState;
+    for (const b of Object.values(s.biomes ?? {})) {
+      if (b.id !== BIOMES[0].id) continue;   // later biomes were empty shells, rebuilt in v4 -> v5
+      for (const t of biomeDef(b.id).territories) if (b.territories.includes(t.id))
+        for (const p of t.plots) b.stations[p.id] ??= { id: `${b.id}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };
+    }
+    return old;
+  },
+  // v3 -> v4: pity counters start at zero. Additive only.
+  3: old => {
+    for (const b of Object.values((old as unknown as GameState).biomes ?? {})) b.hatchery.pity ??= { rare: 0, high: 0 };
+    return old;
+  },
+  // v4 -> v5 (Phase 5): biomes 2-5 were unplayable shells holding Sprout Meadow's plots.
+  // Swap in their real plots; keep unlocks, scores, hatchery and any Mochi. Sprout Meadow is untouched.
+  4: old => {
+    const s = old as unknown as GameState;
+    for (const d of BIOMES.slice(1)) {
+      const b = s.biomes[d.id], fresh = freshBiome(d);
+      if (!b) { s.biomes[d.id] = fresh; continue; }
+      b.stations = fresh.stations; b.territories = fresh.territories;
+      for (const m of Object.values(s.mochi)) if (m.biome === d.id) { m.home = null; m.pinned = false; }
+      assignHomes(s, d.id);
+    }
+    return old;
+  },
+  // v5 -> v6 (Phase 5 roster): Sprout Meadow's stand-ins become the drawn species of their egg index.
+  // Rarity, traits, jobs and egg index never change.
+  5: old => {
+    const s = old as unknown as GameState, isOld = (id: string) => id.endsWith('.placeholder');
+    for (const m of Object.values(s.mochi)) if (isOld(m.speciesId)) {
+      const sp = speciesFor(m.biome, m.tier, m.index); m.speciesId = sp.id; m.name = sp.name;
+    }
+    for (const [id, b] of Object.entries(s.biomes)) for (const i of b.hatchery.slots) if (i && isOld(i.speciesId)) i.speciesId = speciesFor(id, i.tier, i.index).id;
+    return old;
+  },
+  // v6 -> v7: reward ads start unused, and biomes 2-5 get their drawn species (same rule as v5 -> v6).
+  6: old => {
+    const s = old as unknown as GameState, isOld = (id: string) => id.endsWith('.placeholder');
+    s.ads ??= newAds();
+    for (const m of Object.values(s.mochi)) if (isOld(m.speciesId)) {
+      const sp = speciesFor(m.biome, m.tier, m.index); m.speciesId = sp.id; m.name = sp.name;
+    }
+    for (const [id, b] of Object.entries(s.biomes)) for (const i of b.hatchery.slots) if (i && isOld(i.speciesId)) i.speciesId = speciesFor(id, i.tier, i.index).id;
+    return old;
+  },
+};
+export function migrate(raw: Record<string, unknown>): GameState {
+  let cur = raw, v = Number(raw.version) || 1;
+  while (v < SAVE_VERSION) {
+    const step = MIGRATIONS[v];
+    if (!step) throw new Error(`No migration from v${v}`);
+    cur = step(cur); v++; cur.version = v;
+  }
+  if (v > SAVE_VERSION) throw new Error(`Save is from a newer game version (v${v})`);
+  return cur as unknown as GameState;
+}
+
+// ------------------------------------------------------------ validation
+export function validate(s: GameState): string[] {
+  const errs: string[] = [];
+  const num = (x: unknown, name: string) => { if (typeof x !== 'number' || !Number.isFinite(x)) errs.push(`${name} not a number`); };
+  if (s.version !== SAVE_VERSION) errs.push('version');
+  num(s.clock?.simNow, 'clock.simNow');
+  num(s.ledger?.wallet?.coins, 'coins'); num(s.ledger?.wallet?.crystals, 'crystals');
+  if ((s.ledger?.wallet?.coins ?? 0) < 0 || (s.ledger?.wallet?.crystals ?? 0) < 0) errs.push('negative balance');
+  const count = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
+  if (!count(s.ads?.used)) errs.push('ads.used');
+  if (!count(s.ads?.watched)) errs.push('ads.watched');
+  if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
+  if (!s.biomes || typeof s.biomes !== 'object') errs.push('biomes');
+  for (const b of Object.values(s.biomes ?? {})) { num(b.hatchery?.pity?.rare, `${b.id} pity.rare`); num(b.hatchery?.pity?.high, `${b.id} pity.high`); }
+  if (!s.mochi || typeof s.mochi !== 'object') errs.push('mochi');
+  for (const [k, m] of Object.entries(s.mochi ?? {})) if (m.uid !== k) errs.push(`mochi key ${k}`);
+  for (const b of Object.values(s.biomes ?? {})) for (const inc of b.hatchery?.slots ?? []) {
+    if (inc && (inc.readyAt < inc.startedAt)) errs.push(`incubation ${inc.id} times`);
+    if (inc && s.mochi[inc.id.replace('inc_', 'm_')]) errs.push(`incubation ${inc.id} already hatched`);
+  }
+  return errs;
+}
+
+// ------------------------------------------------------------ read / write
+function read(store: Storage, key: string): GameState | null {
+  const text = store.get(key);
+  if (!text) return null;
+  try {
+    const env = JSON.parse(text) as Envelope;
+    if (checksum(env.data) !== env.sum) return null;
+    const state = migrate(JSON.parse(env.data));
+    return validate(state).length ? null : state;
+  } catch { return null; }
+}
+
+export function writeSave(store: Storage, s: GameState, wall: number): void {
+  const data = JSON.stringify(s);
+  const env: Envelope = { v: SAVE_VERSION, savedAt: wall, sum: checksum(data), data };
+  const text = JSON.stringify(env);
+  store.set(KEYS.temp, text);              // 1. if we crash now, temp is recoverable
+  const prev = store.get(KEYS.main);
+  if (prev && read(store, KEYS.main)) store.set(KEYS.backup, prev);   // 2. keep the last good main
+  store.set(KEYS.main, text);              // 3. commit
+  store.remove(KEYS.temp);
+}
+
+export type LoadResult = { state: GameState; source: 'main' | 'temp' | 'backup' | 'new' };
+export function readSave(store: Storage, wall: number): LoadResult {
+  for (const source of ['main', 'temp', 'backup'] as const) {
+    const s = read(store, KEYS[source]);
+    if (s) return { state: s, source };
+  }
+  return { state: newGame(wall), source: 'new' };
+}
+
+export function wipeSave(store: Storage): void { for (const k of Object.values(KEYS)) store.remove(k); }

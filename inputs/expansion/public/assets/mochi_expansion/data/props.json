@@ -1,0 +1,542 @@
+[
+  {
+    "key": "mh_prop_sage_blossom_tree",
+    "name": "sage_blossom_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "tree"
+  },
+  {
+    "key": "mh_prop_cherry_blossom_tree",
+    "name": "cherry_blossom_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "tree"
+  },
+  {
+    "key": "mh_prop_orange_tree",
+    "name": "orange_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "tree"
+  },
+  {
+    "key": "mh_prop_glow_mushroom_tree",
+    "name": "glow_mushroom_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "tree"
+  },
+  {
+    "key": "mh_prop_coastal_palm",
+    "name": "coastal_palm",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "tree"
+  },
+  {
+    "key": "mh_prop_willow_tree",
+    "name": "willow_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "tree"
+  },
+  {
+    "key": "mh_prop_daisy_cluster",
+    "name": "daisy_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "plant"
+  },
+  {
+    "key": "mh_prop_tulip_cluster",
+    "name": "tulip_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "plant"
+  },
+  {
+    "key": "mh_prop_lavender_cluster",
+    "name": "lavender_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "plant"
+  },
+  {
+    "key": "mh_prop_lily_pad_cluster",
+    "name": "lily_pad_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "plant"
+  },
+  {
+    "key": "mh_prop_sunflower_cluster",
+    "name": "sunflower_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "plant"
+  },
+  {
+    "key": "mh_prop_glow_mushroom_cluster",
+    "name": "glow_mushroom_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "plant"
+  },
+  {
+    "key": "mh_prop_pebble_cluster",
+    "name": "pebble_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_mossy_log",
+    "name": "mossy_log",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_coral_shell_cluster",
+    "name": "coral_shell_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_amethyst_crystals",
+    "name": "amethyst_crystals",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_cattail_reeds",
+    "name": "cattail_reeds",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_pumpkin_patch",
+    "name": "pumpkin_patch",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_wooden_bench",
+    "name": "wooden_bench",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_picket_fence",
+    "name": "picket_fence",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_blank_signpost",
+    "name": "blank_signpost",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_picnic_basket",
+    "name": "picnic_basket",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_flower_planter",
+    "name": "flower_planter",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_garden_lantern",
+    "name": "garden_lantern",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "decoration"
+  },
+  {
+    "key": "mh_prop_leaf_cottage",
+    "name": "leaf_cottage",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "station"
+  },
+  {
+    "key": "mh_prop_petal_gazebo",
+    "name": "petal_gazebo",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "station"
+  },
+  {
+    "key": "mh_prop_honey_beehive",
+    "name": "honey_beehive",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "station"
+  },
+  {
+    "key": "mh_prop_water_fountain",
+    "name": "water_fountain",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "station"
+  },
+  {
+    "key": "mh_prop_star_telescope",
+    "name": "star_telescope",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "station"
+  },
+  {
+    "key": "mh_prop_wooden_bridge",
+    "name": "wooden_bridge",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.77,
+    "blocksMovement": true,
+    "footprint": [
+      131,
+      49
+    ],
+    "category": "station"
+  },
+  {
+    "key": "mh_prop_straw_nest_empty",
+    "name": "straw_nest_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.48,
+    "blocksMovement": true,
+    "footprint": [
+      82,
+      31
+    ],
+    "category": "nest"
+  },
+  {
+    "key": "mh_prop_lavender_pod_empty",
+    "name": "lavender_pod_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.48,
+    "blocksMovement": true,
+    "footprint": [
+      82,
+      31
+    ],
+    "category": "nest"
+  },
+  {
+    "key": "mh_prop_tide_cradle_empty",
+    "name": "tide_cradle_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.48,
+    "blocksMovement": true,
+    "footprint": [
+      82,
+      31
+    ],
+    "category": "nest"
+  },
+  {
+    "key": "mh_prop_berry_food_bowl",
+    "name": "berry_food_bowl",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "utility"
+  },
+  {
+    "key": "mh_prop_watering_can",
+    "name": "watering_can",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "utility"
+  },
+  {
+    "key": "mh_prop_treasure_chest",
+    "name": "treasure_chest",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      68,
+      26
+    ],
+    "category": "utility"
+  }
+]

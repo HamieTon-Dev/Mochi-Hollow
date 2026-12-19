@@ -1,0 +1,15 @@
+import json,os
+H={'tide_lagoon':'''T00-08 green snail, brown spiral shell|T00-04 pink/white radish with leaves|T00-12 caterpillar of three green balls|T01-11 mossy green turtle|T01-01 capybara with a leaf|T01-10 brown raccoon with berries|T02-08 red hermit crab|T02-05 blue whale with spout|T03-02 coral curly sheep|T03-09 blue/lilac hydrangea poodle|T03-13 panda with red flower|T04-11 green turtle with golden melon shell|T04-07 caramel pudding|T04-03 pancake stack with butter and syrup|T05-13 cream sheep with bubbles|T05-02 pink potion bottle|T05-15 pink/blue cotton-candy cloud|T06-04 orange lava blob lizard|T06-15 teakettle turtle|T06-07 brown boar holding golden bread|T07-09 green turtle in a straw hat|T07-13 iridescent bubble blob|T07-11 mango/peach with leaf|T08-07 purple starry whale|T08-08 hamster in a space helmet|T08-04 galaxy jelly dome|T09-07 purple anglerfish with lantern|T09-10 pink squid|T09-15 dark purple octopus|T10-08 blue whale with rainbow and cloud|T10-05 fish in a glass bubble|T10-10 blue seal sleeping on a crescent moon|T11-07 turtle with crystal gem shell|T11-09 iridescent jellyfish dome|T11-06 pink/lilac pastel dragon axolotl''',
+'starlight_grotto':'''T00-05 cream bear with red mushroom cap|T00-09 mossy green stone with fern|T00-15 bush hedgehog with red berries|T01-13 green bat with leaf wings|T01-08 brown log bear with mushroom|T01-07 green owl|T02-03 blue/lilac jellyfish|T02-13 blue narwhal|T02-02 white seal with blue spots|T03-11 cream moth with pink/purple wings|T03-12 purple woolly braided yak/sheep|T03-00 lilac cat with a flower on its head|T04-05 candle bunny|T04-06 golden crowned orb with sash|T04-04 honeycomb-mane lion|T05-03 black cat in a witch hat|T05-05 pink mushroom|T05-09 dark firefly with glowing tail|T06-08 brown mole with goggles|T06-13 black coal ball with embers|T06-01 red dragon|T07-10 yellow cat with sun mark|T07-12 orange/yellow fox|T07-07 golden woolly sheep|T08-01 dark starry cat|T08-05 ringed blue/purple planet|T08-14 dark mole with meteor streak|T09-00 lilac big-eared bat/fox|T09-11 black mole with green mushroom sprout|T09-14 indigo jellyfish|T10-06 blue cat in striped nightcap, sleeping|T10-07 brown owl with dreamcatcher|T10-13 blue blob in a snow globe with a cloud|T11-12 half purple moon half yellow sun bunny|T11-14 pastel cloud dragon|T11-01 rainbow pastel dragon'''}
+F=[]
+for b,t in H.items():
+    up=dict(l.split() for l in open(f'{b}/uploads.txt') if l.strip())
+    if os.path.exists(f'{b}/uploads_fix.txt'): up.update(l.split() for l in open(f'{b}/uploads_fix.txt') if l.strip())
+    for x in t.split('|'):
+        i,d=x.split(' ',1); F.append(dict(biome=b,id=i,hint=d,ref=up[i]))
+I=[dict(biome=b,id=f[:-4]) for b in ('petal_creek','honey_orchard') for f in sorted(os.listdir(f'{b}/front')) if f.startswith('T')]
+print(len(F),len(I)); assert len(F)==71 and len(I)==71
+plan=[dict(artist=n+1,fronts_then_idles=F[n*4:n*4+4],idles_only=I[n*4:n*4+4]) for n in range(18)]
+assert sum(len(p['fronts_then_idles']) for p in plan)==71
+os.makedirs('plan',exist_ok=True)
+for p in plan: json.dump(p,open(f"plan/artist_{p['artist']:02}.json",'w'),indent=1)

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://lkyfa1w1byld"
+
+[deps]
+
+files=["res://assets/mochi_hollow/manifests/egg_manifest_pilot.page.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.cell.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.rarity.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.name.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.new.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.display.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.master.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.legacy.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.motif.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.palette.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.anchor.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.anchor.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.silhouette.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.hatch.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.version.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.provenance.translation"]
+
+source_file="res://assets/mochi_hollow/manifests/egg_manifest_pilot.csv"
+dest_files=["res://assets/mochi_hollow/manifests/egg_manifest_pilot.page.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.cell.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.rarity.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.name.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.new.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.display.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.master.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.legacy.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.motif.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.palette.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.anchor.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.anchor.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.silhouette.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.hatch.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.version.translation", "res://assets/mochi_hollow/manifests/egg_manifest_pilot.provenance.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

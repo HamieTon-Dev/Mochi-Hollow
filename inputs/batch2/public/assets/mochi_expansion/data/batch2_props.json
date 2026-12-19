@@ -1,0 +1,578 @@
+[
+  {
+    "key": "mh_b2_prop_mint_succulents",
+    "name": "mint_succulents",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "plant",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_wisteria_tree",
+    "name": "wisteria_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": true,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "tree",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_pink_fern",
+    "name": "pink_fern",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "plant",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_lotus_basin",
+    "name": "lotus_basin",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_ginkgo_tree",
+    "name": "ginkgo_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": true,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "tree",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_red_maple_tree",
+    "name": "red_maple_tree",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": true,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "tree",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_mushroom_cottage",
+    "name": "mushroom_cottage",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": true,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_moon_swing",
+    "name": "moon_swing",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": false,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_flower_arch",
+    "name": "flower_arch",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": false,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_wishing_well",
+    "name": "wishing_well",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_wicker_pet_bed",
+    "name": "wicker_pet_bed",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_cat_fountain",
+    "name": "cat_fountain",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": true,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_wooden_toy_ball",
+    "name": "wooden_toy_ball",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "toy",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_pet_cushions",
+    "name": "pet_cushions",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "toy",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_plush_star",
+    "name": "plush_star",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "toy",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_stepping_stones",
+    "name": "stepping_stones",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_braided_rope_hoop",
+    "name": "braided_rope_hoop",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "toy",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_pastel_windmill",
+    "name": "pastel_windmill",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": true,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_sunflower_picnic",
+    "name": "sunflower_picnic",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_berry_treat_jar",
+    "name": "berry_treat_jar",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_fruit_trough",
+    "name": "fruit_trough",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_water_bowl",
+    "name": "water_bowl",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_ribbon_hay_bale",
+    "name": "ribbon_hay_bale",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_garden_towels",
+    "name": "garden_towels",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_firefly_lantern",
+    "name": "firefly_lantern",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_hot_spring_pool",
+    "name": "hot_spring_pool",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.7,
+    "blocksMovement": true,
+    "footprint": [
+      108,
+      42
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_moonstone_pillar",
+    "name": "moonstone_pillar",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_snowdrop_cluster",
+    "name": "snowdrop_cluster",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "plant",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_mushroom_stool",
+    "name": "mushroom_stool",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_autumn_leaf_pile",
+    "name": "autumn_leaf_pile",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "plant",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_three_egg_basket_empty",
+    "name": "three_egg_basket_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.5,
+    "blocksMovement": true,
+    "footprint": [
+      78,
+      30
+    ],
+    "category": "nest",
+    "note": "Three-egg basket is one visual prop; define separate slot anchors if using in hatchery."
+  },
+  {
+    "key": "mh_b2_prop_golden_incubator_empty",
+    "name": "golden_incubator_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.5,
+    "blocksMovement": true,
+    "footprint": [
+      78,
+      30
+    ],
+    "category": "nest",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_crystal_incubator_empty",
+    "name": "crystal_incubator_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.5,
+    "blocksMovement": true,
+    "footprint": [
+      78,
+      30
+    ],
+    "category": "nest",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_stump_nest_empty",
+    "name": "stump_nest_empty",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.5,
+    "blocksMovement": true,
+    "footprint": [
+      78,
+      30
+    ],
+    "category": "nest",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_supply_crate",
+    "name": "supply_crate",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  },
+  {
+    "key": "mh_b2_prop_leaf_mailbox",
+    "name": "leaf_mailbox",
+    "origin": [
+      0.5,
+      0.90625
+    ],
+    "displayScale": 0.4,
+    "blocksMovement": false,
+    "footprint": [
+      62,
+      24
+    ],
+    "category": "decoration",
+    "note": ""
+  }
+]

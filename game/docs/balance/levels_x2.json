@@ -1,0 +1,60 @@
+{
+ "name": "levels_x2",
+ "why": "Biome levels need 2× the score.",
+ "knobs": {
+  "prodBase": 2,
+  "upgradeGrowth": 1.6,
+  "hatchGrowth": 1.6,
+  "homeGrowth": 1.55,
+  "eggGrowth": 1.1,
+  "luck": 0.03,
+  "levelBase": 80,
+  "levelPow": 2,
+  "incomeGrowth": 1.2
+ },
+ "active": {
+  "L10": 39900,
+  "L20": null,
+  "next": null,
+  "nextUnlucky": null,
+  "day1Mochi": 95,
+  "weekMochi": 161,
+  "monthMochi": 327,
+  "maxWait": 187200,
+  "monthIncomeH": 178946581.9121481,
+  "monthWallet": 36363479669.24857,
+  "spendRatio": 0.18592912671212034,
+  "bestTier": 10,
+  "weekBestTier": 7
+ },
+ "casual": {
+  "L10": 215100,
+  "L20": 2073600,
+  "next": 2073600,
+  "nextUnlucky": 2440800,
+  "day1Mochi": 10,
+  "weekMochi": 160,
+  "monthMochi": 348,
+  "maxWait": 158400,
+  "monthIncomeH": 247949985.20655683,
+  "monthWallet": 38775130657.7905,
+  "spendRatio": 0.20683974588770793,
+  "bestTier": 10,
+  "weekBestTier": 9
+ },
+ "offline": {
+  "L10": 475200,
+  "L20": 2268000,
+  "next": 2268000,
+  "nextUnlucky": null,
+  "day1Mochi": 3,
+  "weekMochi": 73,
+  "monthMochi": 262,
+  "maxWait": 129600,
+  "monthIncomeH": 167465997.72778526,
+  "monthWallet": 30180206349.20937,
+  "spendRatio": 0.35894103828921237,
+  "bestTier": 10,
+  "weekBestTier": 6
+ }
+}

@@ -1,0 +1,1062 @@
+{
+  "growthDirections": [
+    {
+      "key": "mh_b2_sp_01_baby_east",
+      "texture": "mh_b2_sp_01_baby_east",
+      "path": "batch2/pets/01/baby_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_01_baby_east:idle",
+        "walk": "mh_b2_sp_01_baby_east:walk",
+        "hop": "mh_b2_sp_01_baby_east:hop",
+        "happy": "mh_b2_sp_01_baby_east:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "baby",
+      "base": "mh_b2_sp_01_baby_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_01_baby_north",
+      "texture": "mh_b2_sp_01_baby_north",
+      "path": "batch2/pets/01/baby_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_01_baby_north:idle",
+        "walk": "mh_b2_sp_01_baby_north:walk",
+        "hop": "mh_b2_sp_01_baby_north:hop",
+        "happy": "mh_b2_sp_01_baby_north:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "baby",
+      "base": "mh_b2_sp_01_baby_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_01_baby_west",
+      "texture": "mh_b2_sp_01_baby_west",
+      "path": "batch2/pets/01/baby_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_01_baby_west:idle",
+        "walk": "mh_b2_sp_01_baby_west:walk",
+        "hop": "mh_b2_sp_01_baby_west:hop",
+        "happy": "mh_b2_sp_01_baby_west:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "baby",
+      "base": "mh_b2_sp_01_baby_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_01_adult_east",
+      "texture": "mh_b2_sp_01_adult_east",
+      "path": "batch2/pets/01/adult_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_01_adult_east:idle",
+        "walk": "mh_b2_sp_01_adult_east:walk",
+        "hop": "mh_b2_sp_01_adult_east:hop",
+        "happy": "mh_b2_sp_01_adult_east:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "adult",
+      "base": "mh_b2_sp_01_adult_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_01_adult_north",
+      "texture": "mh_b2_sp_01_adult_north",
+      "path": "batch2/pets/01/adult_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_01_adult_north:idle",
+        "walk": "mh_b2_sp_01_adult_north:walk",
+        "hop": "mh_b2_sp_01_adult_north:hop",
+        "happy": "mh_b2_sp_01_adult_north:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "adult",
+      "base": "mh_b2_sp_01_adult_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_01_adult_west",
+      "texture": "mh_b2_sp_01_adult_west",
+      "path": "batch2/pets/01/adult_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_01_adult_west:idle",
+        "walk": "mh_b2_sp_01_adult_west:walk",
+        "hop": "mh_b2_sp_01_adult_west:hop",
+        "happy": "mh_b2_sp_01_adult_west:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "adult",
+      "base": "mh_b2_sp_01_adult_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_05_baby_east",
+      "texture": "mh_b2_sp_05_baby_east",
+      "path": "batch2/pets/05/baby_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_05_baby_east:idle",
+        "walk": "mh_b2_sp_05_baby_east:walk",
+        "hop": "mh_b2_sp_05_baby_east:hop",
+        "happy": "mh_b2_sp_05_baby_east:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "baby",
+      "base": "mh_b2_sp_05_baby_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_05_baby_north",
+      "texture": "mh_b2_sp_05_baby_north",
+      "path": "batch2/pets/05/baby_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_05_baby_north:idle",
+        "walk": "mh_b2_sp_05_baby_north:walk",
+        "hop": "mh_b2_sp_05_baby_north:hop",
+        "happy": "mh_b2_sp_05_baby_north:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "baby",
+      "base": "mh_b2_sp_05_baby_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_05_baby_west",
+      "texture": "mh_b2_sp_05_baby_west",
+      "path": "batch2/pets/05/baby_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_05_baby_west:idle",
+        "walk": "mh_b2_sp_05_baby_west:walk",
+        "hop": "mh_b2_sp_05_baby_west:hop",
+        "happy": "mh_b2_sp_05_baby_west:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "baby",
+      "base": "mh_b2_sp_05_baby_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_05_adult_east",
+      "texture": "mh_b2_sp_05_adult_east",
+      "path": "batch2/pets/05/adult_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_05_adult_east:idle",
+        "walk": "mh_b2_sp_05_adult_east:walk",
+        "hop": "mh_b2_sp_05_adult_east:hop",
+        "happy": "mh_b2_sp_05_adult_east:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "adult",
+      "base": "mh_b2_sp_05_adult_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_05_adult_north",
+      "texture": "mh_b2_sp_05_adult_north",
+      "path": "batch2/pets/05/adult_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_05_adult_north:idle",
+        "walk": "mh_b2_sp_05_adult_north:walk",
+        "hop": "mh_b2_sp_05_adult_north:hop",
+        "happy": "mh_b2_sp_05_adult_north:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "adult",
+      "base": "mh_b2_sp_05_adult_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_05_adult_west",
+      "texture": "mh_b2_sp_05_adult_west",
+      "path": "batch2/pets/05/adult_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_05_adult_west:idle",
+        "walk": "mh_b2_sp_05_adult_west:walk",
+        "hop": "mh_b2_sp_05_adult_west:hop",
+        "happy": "mh_b2_sp_05_adult_west:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "adult",
+      "base": "mh_b2_sp_05_adult_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_07_baby_east",
+      "texture": "mh_b2_sp_07_baby_east",
+      "path": "batch2/pets/07/baby_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_07_baby_east:idle",
+        "walk": "mh_b2_sp_07_baby_east:walk",
+        "hop": "mh_b2_sp_07_baby_east:hop",
+        "happy": "mh_b2_sp_07_baby_east:happy"
+      },
+      "speciesId": "sp_07",
+      "name": "Petalpeek",
+      "family": "petal",
+      "stage": "baby",
+      "base": "mh_b2_sp_07_baby_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_07_baby_north",
+      "texture": "mh_b2_sp_07_baby_north",
+      "path": "batch2/pets/07/baby_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_07_baby_north:idle",
+        "walk": "mh_b2_sp_07_baby_north:walk",
+        "hop": "mh_b2_sp_07_baby_north:hop",
+        "happy": "mh_b2_sp_07_baby_north:happy"
+      },
+      "speciesId": "sp_07",
+      "name": "Petalpeek",
+      "family": "petal",
+      "stage": "baby",
+      "base": "mh_b2_sp_07_baby_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_07_baby_west",
+      "texture": "mh_b2_sp_07_baby_west",
+      "path": "batch2/pets/07/baby_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_07_baby_west:idle",
+        "walk": "mh_b2_sp_07_baby_west:walk",
+        "hop": "mh_b2_sp_07_baby_west:hop",
+        "happy": "mh_b2_sp_07_baby_west:happy"
+      },
+      "speciesId": "sp_07",
+      "name": "Petalpeek",
+      "family": "petal",
+      "stage": "baby",
+      "base": "mh_b2_sp_07_baby_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_07_adult_east",
+      "texture": "mh_b2_sp_07_adult_east",
+      "path": "batch2/pets/07/adult_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_07_adult_east:idle",
+        "walk": "mh_b2_sp_07_adult_east:walk",
+        "hop": "mh_b2_sp_07_adult_east:hop",
+        "happy": "mh_b2_sp_07_adult_east:happy"
+      },
+      "speciesId": "sp_07",
+      "name": "Petalpeek",
+      "family": "petal",
+      "stage": "adult",
+      "base": "mh_b2_sp_07_adult_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_07_adult_north",
+      "texture": "mh_b2_sp_07_adult_north",
+      "path": "batch2/pets/07/adult_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_07_adult_north:idle",
+        "walk": "mh_b2_sp_07_adult_north:walk",
+        "hop": "mh_b2_sp_07_adult_north:hop",
+        "happy": "mh_b2_sp_07_adult_north:happy"
+      },
+      "speciesId": "sp_07",
+      "name": "Petalpeek",
+      "family": "petal",
+      "stage": "adult",
+      "base": "mh_b2_sp_07_adult_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_07_adult_west",
+      "texture": "mh_b2_sp_07_adult_west",
+      "path": "batch2/pets/07/adult_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_07_adult_west:idle",
+        "walk": "mh_b2_sp_07_adult_west:walk",
+        "hop": "mh_b2_sp_07_adult_west:hop",
+        "happy": "mh_b2_sp_07_adult_west:happy"
+      },
+      "speciesId": "sp_07",
+      "name": "Petalpeek",
+      "family": "petal",
+      "stage": "adult",
+      "base": "mh_b2_sp_07_adult_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_09_baby_east",
+      "texture": "mh_b2_sp_09_baby_east",
+      "path": "batch2/pets/09/baby_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_09_baby_east:idle",
+        "walk": "mh_b2_sp_09_baby_east:walk",
+        "hop": "mh_b2_sp_09_baby_east:hop",
+        "happy": "mh_b2_sp_09_baby_east:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "baby",
+      "base": "mh_b2_sp_09_baby_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_09_baby_north",
+      "texture": "mh_b2_sp_09_baby_north",
+      "path": "batch2/pets/09/baby_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_09_baby_north:idle",
+        "walk": "mh_b2_sp_09_baby_north:walk",
+        "hop": "mh_b2_sp_09_baby_north:hop",
+        "happy": "mh_b2_sp_09_baby_north:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "baby",
+      "base": "mh_b2_sp_09_baby_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_09_baby_west",
+      "texture": "mh_b2_sp_09_baby_west",
+      "path": "batch2/pets/09/baby_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_09_baby_west:idle",
+        "walk": "mh_b2_sp_09_baby_west:walk",
+        "hop": "mh_b2_sp_09_baby_west:hop",
+        "happy": "mh_b2_sp_09_baby_west:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "baby",
+      "base": "mh_b2_sp_09_baby_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_09_adult_east",
+      "texture": "mh_b2_sp_09_adult_east",
+      "path": "batch2/pets/09/adult_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_09_adult_east:idle",
+        "walk": "mh_b2_sp_09_adult_east:walk",
+        "hop": "mh_b2_sp_09_adult_east:hop",
+        "happy": "mh_b2_sp_09_adult_east:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "adult",
+      "base": "mh_b2_sp_09_adult_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_09_adult_north",
+      "texture": "mh_b2_sp_09_adult_north",
+      "path": "batch2/pets/09/adult_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_09_adult_north:idle",
+        "walk": "mh_b2_sp_09_adult_north:walk",
+        "hop": "mh_b2_sp_09_adult_north:hop",
+        "happy": "mh_b2_sp_09_adult_north:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "adult",
+      "base": "mh_b2_sp_09_adult_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_09_adult_west",
+      "texture": "mh_b2_sp_09_adult_west",
+      "path": "batch2/pets/09/adult_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_09_adult_west:idle",
+        "walk": "mh_b2_sp_09_adult_west:walk",
+        "hop": "mh_b2_sp_09_adult_west:hop",
+        "happy": "mh_b2_sp_09_adult_west:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "adult",
+      "base": "mh_b2_sp_09_adult_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_17_baby_east",
+      "texture": "mh_b2_sp_17_baby_east",
+      "path": "batch2/pets/17/baby_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_17_baby_east:idle",
+        "walk": "mh_b2_sp_17_baby_east:walk",
+        "hop": "mh_b2_sp_17_baby_east:hop",
+        "happy": "mh_b2_sp_17_baby_east:happy"
+      },
+      "speciesId": "sp_17",
+      "name": "Starwhisp",
+      "family": "starlight",
+      "stage": "baby",
+      "base": "mh_b2_sp_17_baby_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_17_baby_north",
+      "texture": "mh_b2_sp_17_baby_north",
+      "path": "batch2/pets/17/baby_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_17_baby_north:idle",
+        "walk": "mh_b2_sp_17_baby_north:walk",
+        "hop": "mh_b2_sp_17_baby_north:hop",
+        "happy": "mh_b2_sp_17_baby_north:happy"
+      },
+      "speciesId": "sp_17",
+      "name": "Starwhisp",
+      "family": "starlight",
+      "stage": "baby",
+      "base": "mh_b2_sp_17_baby_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_17_baby_west",
+      "texture": "mh_b2_sp_17_baby_west",
+      "path": "batch2/pets/17/baby_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_17_baby_west:idle",
+        "walk": "mh_b2_sp_17_baby_west:walk",
+        "hop": "mh_b2_sp_17_baby_west:hop",
+        "happy": "mh_b2_sp_17_baby_west:happy"
+      },
+      "speciesId": "sp_17",
+      "name": "Starwhisp",
+      "family": "starlight",
+      "stage": "baby",
+      "base": "mh_b2_sp_17_baby_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_17_adult_east",
+      "texture": "mh_b2_sp_17_adult_east",
+      "path": "batch2/pets/17/adult_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_17_adult_east:idle",
+        "walk": "mh_b2_sp_17_adult_east:walk",
+        "hop": "mh_b2_sp_17_adult_east:hop",
+        "happy": "mh_b2_sp_17_adult_east:happy"
+      },
+      "speciesId": "sp_17",
+      "name": "Starwhisp",
+      "family": "starlight",
+      "stage": "adult",
+      "base": "mh_b2_sp_17_adult_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_17_adult_north",
+      "texture": "mh_b2_sp_17_adult_north",
+      "path": "batch2/pets/17/adult_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_17_adult_north:idle",
+        "walk": "mh_b2_sp_17_adult_north:walk",
+        "hop": "mh_b2_sp_17_adult_north:hop",
+        "happy": "mh_b2_sp_17_adult_north:happy"
+      },
+      "speciesId": "sp_17",
+      "name": "Starwhisp",
+      "family": "starlight",
+      "stage": "adult",
+      "base": "mh_b2_sp_17_adult_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_17_adult_west",
+      "texture": "mh_b2_sp_17_adult_west",
+      "path": "batch2/pets/17/adult_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_17_adult_west:idle",
+        "walk": "mh_b2_sp_17_adult_west:walk",
+        "hop": "mh_b2_sp_17_adult_west:hop",
+        "happy": "mh_b2_sp_17_adult_west:happy"
+      },
+      "speciesId": "sp_17",
+      "name": "Starwhisp",
+      "family": "starlight",
+      "stage": "adult",
+      "base": "mh_b2_sp_17_adult_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_19_baby_east",
+      "texture": "mh_b2_sp_19_baby_east",
+      "path": "batch2/pets/19/baby_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_19_baby_east:idle",
+        "walk": "mh_b2_sp_19_baby_east:walk",
+        "hop": "mh_b2_sp_19_baby_east:hop",
+        "happy": "mh_b2_sp_19_baby_east:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "baby",
+      "base": "mh_b2_sp_19_baby_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_19_baby_north",
+      "texture": "mh_b2_sp_19_baby_north",
+      "path": "batch2/pets/19/baby_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_19_baby_north:idle",
+        "walk": "mh_b2_sp_19_baby_north:walk",
+        "hop": "mh_b2_sp_19_baby_north:hop",
+        "happy": "mh_b2_sp_19_baby_north:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "baby",
+      "base": "mh_b2_sp_19_baby_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_19_baby_west",
+      "texture": "mh_b2_sp_19_baby_west",
+      "path": "batch2/pets/19/baby_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_19_baby_west:idle",
+        "walk": "mh_b2_sp_19_baby_west:walk",
+        "hop": "mh_b2_sp_19_baby_west:hop",
+        "happy": "mh_b2_sp_19_baby_west:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "baby",
+      "base": "mh_b2_sp_19_baby_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_19_adult_east",
+      "texture": "mh_b2_sp_19_adult_east",
+      "path": "batch2/pets/19/adult_east_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_19_adult_east:idle",
+        "walk": "mh_b2_sp_19_adult_east:walk",
+        "hop": "mh_b2_sp_19_adult_east:hop",
+        "happy": "mh_b2_sp_19_adult_east:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "adult",
+      "base": "mh_b2_sp_19_adult_east_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_19_adult_north",
+      "texture": "mh_b2_sp_19_adult_north",
+      "path": "batch2/pets/19/adult_north_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "north",
+      "clips": {
+        "idle": "mh_b2_sp_19_adult_north:idle",
+        "walk": "mh_b2_sp_19_adult_north:walk",
+        "hop": "mh_b2_sp_19_adult_north:hop",
+        "happy": "mh_b2_sp_19_adult_north:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "adult",
+      "base": "mh_b2_sp_19_adult_north_base",
+      "status": "direction_candidate_pending_art_approval"
+    },
+    {
+      "key": "mh_b2_sp_19_adult_west",
+      "texture": "mh_b2_sp_19_adult_west",
+      "path": "batch2/pets/19/adult_west_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_19_adult_west:idle",
+        "walk": "mh_b2_sp_19_adult_west:walk",
+        "hop": "mh_b2_sp_19_adult_west:hop",
+        "happy": "mh_b2_sp_19_adult_west:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "adult",
+      "base": "mh_b2_sp_19_adult_west_base",
+      "status": "direction_candidate_pending_art_approval"
+    }
+  ],
+  "illustratedWalkOverrides": [
+    {
+      "key": "mh_b2_sp_01_juvenile_east_illustrated",
+      "texture": "mh_b2_sp_01_juvenile_east_illustrated",
+      "path": "batch2/pets/01/juvenile_east_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_01_juvenile_east_illustrated:idle",
+        "walk": "mh_b2_sp_01_juvenile_east_illustrated:walk",
+        "hop": "mh_b2_sp_01_juvenile_east_illustrated:hop",
+        "happy": "mh_b2_sp_01_juvenile_east_illustrated:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_01_juvenile_east_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_01_juvenile_west_illustrated",
+      "texture": "mh_b2_sp_01_juvenile_west_illustrated",
+      "path": "batch2/pets/01/juvenile_west_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_01_juvenile_west_illustrated:idle",
+        "walk": "mh_b2_sp_01_juvenile_west_illustrated:walk",
+        "hop": "mh_b2_sp_01_juvenile_west_illustrated:hop",
+        "happy": "mh_b2_sp_01_juvenile_west_illustrated:happy"
+      },
+      "speciesId": "sp_01",
+      "name": "Sproutbun",
+      "family": "sprout",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_01_juvenile_west_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_05_juvenile_east_illustrated",
+      "texture": "mh_b2_sp_05_juvenile_east_illustrated",
+      "path": "batch2/pets/05/juvenile_east_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_05_juvenile_east_illustrated:idle",
+        "walk": "mh_b2_sp_05_juvenile_east_illustrated:walk",
+        "hop": "mh_b2_sp_05_juvenile_east_illustrated:hop",
+        "happy": "mh_b2_sp_05_juvenile_east_illustrated:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_05_juvenile_east_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_05_juvenile_west_illustrated",
+      "texture": "mh_b2_sp_05_juvenile_west_illustrated",
+      "path": "batch2/pets/05/juvenile_west_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_05_juvenile_west_illustrated:idle",
+        "walk": "mh_b2_sp_05_juvenile_west_illustrated:walk",
+        "hop": "mh_b2_sp_05_juvenile_west_illustrated:hop",
+        "happy": "mh_b2_sp_05_juvenile_west_illustrated:happy"
+      },
+      "speciesId": "sp_05",
+      "name": "Bubblefin",
+      "family": "tide",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_05_juvenile_west_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_09_juvenile_east_illustrated",
+      "texture": "mh_b2_sp_09_juvenile_east_illustrated",
+      "path": "batch2/pets/09/juvenile_east_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_09_juvenile_east_illustrated:idle",
+        "walk": "mh_b2_sp_09_juvenile_east_illustrated:walk",
+        "hop": "mh_b2_sp_09_juvenile_east_illustrated:hop",
+        "happy": "mh_b2_sp_09_juvenile_east_illustrated:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_09_juvenile_east_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_09_juvenile_west_illustrated",
+      "texture": "mh_b2_sp_09_juvenile_west_illustrated",
+      "path": "batch2/pets/09/juvenile_west_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_09_juvenile_west_illustrated:idle",
+        "walk": "mh_b2_sp_09_juvenile_west_illustrated:walk",
+        "hop": "mh_b2_sp_09_juvenile_west_illustrated:hop",
+        "happy": "mh_b2_sp_09_juvenile_west_illustrated:happy"
+      },
+      "speciesId": "sp_09",
+      "name": "Honeybop",
+      "family": "honey",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_09_juvenile_west_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_19_juvenile_east_illustrated",
+      "texture": "mh_b2_sp_19_juvenile_east_illustrated",
+      "path": "batch2/pets/19/juvenile_east_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "east",
+      "clips": {
+        "idle": "mh_b2_sp_19_juvenile_east_illustrated:idle",
+        "walk": "mh_b2_sp_19_juvenile_east_illustrated:walk",
+        "hop": "mh_b2_sp_19_juvenile_east_illustrated:hop",
+        "happy": "mh_b2_sp_19_juvenile_east_illustrated:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_19_juvenile_east_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    },
+    {
+      "key": "mh_b2_sp_19_juvenile_west_illustrated",
+      "texture": "mh_b2_sp_19_juvenile_west_illustrated",
+      "path": "batch2/pets/19/juvenile_west_illustrated_animations.png",
+      "pivot": [
+        0.5,
+        0.890625
+      ],
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "facing": "west",
+      "clips": {
+        "idle": "mh_b2_sp_19_juvenile_west_illustrated:idle",
+        "walk": "mh_b2_sp_19_juvenile_west_illustrated:walk",
+        "hop": "mh_b2_sp_19_juvenile_west_illustrated:hop",
+        "happy": "mh_b2_sp_19_juvenile_west_illustrated:happy"
+      },
+      "speciesId": "sp_19",
+      "name": "Moonmuff",
+      "family": "moonshade",
+      "stage": "juvenile",
+      "base": "mh_b2_sp_19_juvenile_west_illustrated_base",
+      "status": "illustrated_walk_candidate_not_overwrite_existing"
+    }
+  ]
+}

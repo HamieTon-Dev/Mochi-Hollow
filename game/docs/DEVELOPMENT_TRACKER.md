@@ -1,0 +1,146 @@
+# Mochi Hollow™ Development Tracker
+HamieTon.dev · last updated 2026-12-18 · **Current phase: 4 (Economy Simulation): proposal E + 2× rarity approved and applied 2026-12-18 (`docs/BALANCE_PROPOSAL.md`) · pity rule approved. Phase 5 (Biomes): four new biomes playable; price step, roster and ~330 generations for Sprout Meadow approved 2026-12-18 and done: 36 Mochi in the game for 294 generations; the other four biomes' 142 approved 2026-12-18 (~1,170 generations), in progress**
+
+Phase 0 approved 2026-12-18 with recommendations D1–D9.
+
+## 1. Completed so far
+| Area | State | Files |
+|---|---|---|
+| Phaser 4.3 + TypeScript 7 + Vite 8 project, relative asset paths (Capacitor-ready) | Working, builds | `package.json`, `vite.config.ts` |
+| HamieTon.dev splash, Mochi Hollow™ splash with melt reveal, reduced-motion fade, tap to skip | Working, browser-tested | `src/scenes/SplashScene.ts` |
+| Title screen: painted meadow, pixel hero Mochi, eggs, Play/Settings/Credits | Working, browser-tested | `src/scenes/TitleScene.ts` |
+| Settings (sound, reduce motion) in localStorage | Working | `src/core/settings.ts` |
+| Pixel Mochi actor: crisp filtering, facing, procedural idle/waddle/cheer | Working | `src/core/pixelMochi.ts` |
+| Hollow preview: Sprout Meadow, 3 wandering Mochi | Preview only | `src/scenes/HollowScene.ts` |
+| **Phase 1** rarity definitions (all spec fields: ID, name, color, weight, production, construction, incubation, unlock, fx, egg art) | Done | `src/data/rarity.ts` |
+| **Phase 1** workstation definitions (type, biomes, unlock, build cost/time, max level, workers, job time, income, upgrade formulas, specialty, footprint, entrance/worker/interaction/delivery anchors, visual milestones) | Done (5 Sprout Meadow types) | `src/data/workstations.ts` |
+| **Phase 1** biome definitions: unlock rule, population, territories (land expansion) with build plots and play/rest/sleep spots | Done (Sprout Meadow full; 4 later biomes as shells) | `src/data/biomes.ts` |
+| **Phase 1** economy tunables (eggs, drops, hatchery, Mochi traits, teamwork, biome score, rhythm, offline cap, Crystal skip) | Done | `src/data/economy.ts` |
+| **Phase 1** stable egg index → biome slot (9 fixed slots, never reshuffles) + placeholder roster | Done | `src/data/roster.ts` |
+| **Phase 1** currency ledger: no negatives/NaN, idempotent one-time grants, lifetime/spent totals | Done | `src/game/ledger.ts` |
+| **Phase 1** game clock: never runs backwards (rewind-proof), trusted-time hook | Done | `src/game/clock.ts` |
+| **Phase 1** rules engine: Mochi identity (uid, species, index, traits, specialty), auto-employment + pinning, teamwork, autonomous rhythm, egg inventory + drops, commit-at-start incubation, hatch-once claim, population cap, territories, station/hatchery timers, permanent biome level, biome unlocks, offline catch-up + report, Crystal skip hook | Done (not yet in UI) | `src/game/economy.ts` |
+| **Phase 1** versioned save: checksum, temp→main write, rotating backup, recovery, migration v1→v2, validation | Done, browser-verified | `src/game/save.ts`, `src/game/service.ts` |
+| **Phase 1** simulator: 5 player types × 15 luck seeds, 15 min → 1 month checkpoints, rarity mix, waits, deadlock/inflation flags, markdown report | Done | `tools/sim.ts` → `docs/sim_report.md` |
+| **Phase 1** automated tests (30) | Pass | `tests/core.test.ts` (`npm test`) |
+| **Phase 2** modular world builder: GPU-repeated ground tile, soft painted patches, winding paths, two-row tree border, groves and flowers from the existing pack (0 generations); three sizes | Done | `src/world/mapgen.ts` |
+| **Phase 2** off-screen culling (props and Mochi), low-detail mode when zoomed far out | Done | `src/world/mapgen.ts`, `WorldScene` |
+| **Phase 2** camera: drag, momentum, pinch zoom, mouse-wheel zoom at cursor, bounds, focus on station/hatchery, follow a Mochi, overview | Done (pinch untested on a real phone) | `src/scenes/WorldScene.ts` |
+| **Phase 2** walk grid + A* with path smoothing; locked land and props are blocked | Done | `src/world/nav.ts` |
+| **Phase 2** autonomous Mochi: follow their own rhythm (work / play / hot spring / nap), staggered decisions, seat assignment at stations and spots, engine-drawn poses + effects; rewards never depend on animation | Done (stand-in poses) | `src/world/agent.ts` |
+| **Phase 2** stations on build plots: empty plot, construction site with progress, built station with add-ons at Lv 2/3/5/10/15/20/30/40/50 | Done (stand-in art) | `src/world/views.ts` |
+| **Phase 2** hatchery: pixel incubator, eggs per slot, ready wobble, progress | Done | `src/world/views.ts` |
+| **Phase 2** HUD (coins, Crystals, biome level bar, coins/min, homes, eggs) + bottom sheets: station, hatchery (incubate/buy/hatch/upgrade, odds), land unlock, Mochi card (traits, activity, pin/auto); Crystal skip with explicit confirm | Done | `src/scenes/HudScene.ts` |
+| **Phase 2 art** (PixelLab, 36 generations): Berry Patch, Flower Bed, Seed Mill in Basic + Improved looks, construction site; work / nap / bath clips for Sproutbun, Bubblefin, Honeybop (front view, 8 frames, feet-aligned) | Done | `public/assets/mochi_hollow/world/sprout_meadow/stations/`, `pets/*/south/{work,nap,bath}_4x2_128px.png`, `docs/mochi_actions_preview.png` |
+| **Phase 4** balance lab: scenario runner on the real rules (`tools/balance.ts`, shared bot core `tools/simcore.ts`), 22 scenarios, pacing targets, report `docs/balance_report.md` | Done | `tools/` |
+| **Phase 4** proposal E (eggs +20%/Mochi, upgrades +90%/level): 6/7 targets in the lab; live check with 15 seeds: next biome 12.2 / 16.1 / 20.0 d, no flags | Approved, applied | `docs/BALANCE_PROPOSAL.md` |
+| **Phase 4** pity rule: Rare+ by 8 eggs, Legendary+ by 30, quick hatch (15 min) counts double; save v4; Hatchery shows true next-egg odds | Approved 2026-12-18 | `src/data/economy.ts` (`PITY`), `src/game/economy.ts` |
+| **Phase 5** four biomes playable (Petal Creek, Honey Orchard, Tide Lagoon, Starlight Grotto): own layout, scenery, 3 lands, 6 stations + cottage each (24 new stations, 3 crew styles); pack art only, 0 generations | Done | `src/data/biomes.ts`, `src/data/workstations.ts` |
+| **Phase 5** prices and pay x1,000 per biome; opens at previous biome level 20. Active median day 7 / 22 / 40 / 59; longest wait 21 h | Approved 2026-12-18 | `src/data/biome_scale.ts`, `docs/biome_pacing.md`, `tools/biomes.ts` |
+| **Phase 5** travel: Biomes screen, unlock message, last biome remembered, ground textures of other biomes freed; map size picker moved to Dev | Done | `src/scenes/HudScene.ts`, `src/game/service.ts` |
+| **Phase 5** save v5: later biomes' placeholder plots replaced; Sprout Meadow untouched | Done, tested | `src/game/save.ts` |
+| **Phase 5** roster proposal: 180 of 192 concepts, 3 per biome and rarity | Approved 2026-12-18 | `docs/roster_proposal.png`, `docs/roster_proposal.json` |
+| **Phase 5** Sprout Meadow's 36 Mochi: 35 new (front + 8-frame idle), Sproutbun kept; all hatchable, 3 per rarity; names are Claude's and editable | Done, 294 generations | `src/data/species_sprout_meadow.json`, `tools/install_species.py`, `docs/sprout_meadow_mochi.gif` |
+| **Phase 5** save v6: stand-in Mochi take the species of their egg index; rarity, traits and jobs unchanged | Done, tested | `src/game/save.ts` |
+| **UI rule** one number format: plain to 999, K/M/B/T to 999T (rounded down, never "1000K"), then scientific 1.00e15 | Done, tested | `src/ui/format.ts` |
+| **UI rule** text never overlaps: every label fits a box (wrap between words, then shrink, then ellipsis); buttons, pills, sheets, modals, toasts, Title panels, land signs. DEV audit warns `[ui-overlap]` on any text crossing text, buttons, panel or screen edges after each sheet build | Done; all screens 0 hits at 375×740 with 999T / 4.56e27 values | `src/ui/fit.ts` |
+| **Phase 3** homes (Cozy Cottage): 5 build plots across the 4 land areas; +4 Mochi capacity when built, +2 per level (D9); coin sink | Done (pack props as stand-in art) | `src/data/workstations.ts`, `src/data/biomes.ts` |
+| **Phase 3** new stations: Honey Hive (biome Lv 5, East Glade), Orange Orchard (Lv 10, West Woods) | Done (pack props) | `src/data/workstations.ts` |
+| **Phase 3** builders: Mochi without a job seat help construction; up to 3, speed from trait × rarity construction power (max 2.5×), fixed and saved when work starts; they walk to the site in their work time | Done | `src/game/economy.ts` (`buildPlan`), `WorldScene.seatFor` |
+| **Phase 3** Mochi roster (bottom bar "Mochi"): everyone sorted by rarity with job, builder status, coins/h; opens the Mochi card | Done | `src/scenes/HudScene.ts` |
+| **Phase 3** save v3 + migration v2→v3 (adds new plots in owned land; existing ids/levels untouched) | Done, tested | `src/game/save.ts` |
+| **Phase 2** hatch reveal (reward granted before the animation), welcome-back offline summary, map-size picker, dev panel (coins, Crystals, time skip, test Mochi, walk grid, reset) | Done | `src/scenes/HudScene.ts` |
+| Legacy 2,222 egg indices exported by tier (IDs preserved) | Done | `src/data/egg_index.json` |
+| Asset library: Expansion + Batch2 merged (1,848 records), Phase A pilot, startup art and fonts | Staged in dev | `public/assets/` |
+
+## 2. Asset audit (reuse before generating)
+| Asset group | Count | Reuse plan |
+|---|---:|---|
+| Painted habitat backdrops | 10 (6 + 4) | Biome key art, Compact-map center, biome select screen |
+| Painted terrain swatches (seamless 128 px) | 24 (4 × 6 biomes) | Modular ground chunks for large maps (needs soft blending; hard edges today) |
+| Painted placeable props | 72 (36 + 36) | Decor, play/rest/sleep spots (toy ball, rope hoop, hot spring, pet beds), level-1 workstation stand-ins |
+| Phase A pixel props | 20 | Incubator, small decor |
+| Pixel Mochi (PixelLab pilot) | 3 species, 4 directions; Sproutbun idle/walk sheets | Hero Mochi; style anchor for the roster |
+| Illustrated Mochi (24 species × 3 forms) | 72 masters + 72 juvenile direction sets + Batch2 directions/walks | Growth stages dropped → candidate species/cosmetic variants, Mochipedia portraits, key art |
+| Prior concepts (64 px) | 192 | Roster candidates (owner picks ≥10 per tier) |
+| Egg art (12 tier families) | 12 | Matches legacy tiers 1:1 (Sprout = COMMON … Mythic = GLITCHED_ENCRYPTED) |
+| Egg-only hatch sequences, 96 frames | 12 | Hatch animation for every tier; reveal real Mochi on top |
+| Effects (sparkle, heart, sleep, bubble, leaf, nectar, petal, glow, ring, shadow) | 10 | Work/play/rest/sleep visual feedback |
+| UI: Phase A icons/panels/buttons + 16 status icons + Kenney UI (CC0) | 64 + 434 | HUD, panels, Mochipedia |
+| Audio: 16 hatch/shell + 15 new SFX + 100 Kenney (CC0) | 131 | UI, jobs, hatch |
+| Fonts: Fraunces, Nunito, DM Mono (SIL OFL) | 3 | UI typography (resolves earlier placeholder-font fix) |
+
+**Gaps that need new art:** biome workstations with visual stages, construction-stage art, Mochi job/carry/sleep/bath poses for featured Mochi, the full roster (front + idle), soft terrain transitions/paths for large maps, population/residence buildings.
+
+## 3. Conflicts and decisions (owner)
+| # | Topic | Conflict | Proposal |
+|---|---|---|---|
+| D1 | Art direction | Spec says "soft illustrated". On 2026-12-18 the owner chose "a little of both" → painted world + pixel Mochi. PixelLab only makes pixel art. | Keep the hybrid; PixelLab art at 128/256 px in the "pixel-soft" style |
+| D2 | Worker assignment | Spec has manual assignment (screen, tutorial step). Owner said work is automatic and Mochi decide for themselves. | Auto-assign by default, plus optional "pin to station". Mochi still choose when to work, play, rest or sleep. |
+| D3 | Egg acquisition | Not defined | Buy eggs at a biome hatchery with coins (price rises with population); weighted rarity rolled and committed at start; hatchery level improves odds. Plus occasional free egg drops from jobs and milestones. |
+| D4 | 2,222 legacy indices vs per-biome rosters | Indices are global; spec wants every biome to have all 12 tiers | Split each tier's indices evenly across launch biomes (deterministic); each index is a fixed variant of one roster species of that biome and tier |
+| D5 | Roster | Old prompt: 2,222 eggs ≠ 2,222 species. Owner picks pending. | ≥10 base species per tier from the owner's picks (≈120+), themed per biome; variants by palette/markings/accessory. Front + idle each (plan b). |
+| D6 | Build sites | Predefined vs free placement | Predefined workstation plots (clean navigation, footprints, art alignment); free placement only for cosmetic decor later. Show both in Phase 2. |
+| D7 | World size | Compact 1440×2560 / Expanded 2160×3840 / Massive 4320×7680 | Playable demos built from modular painted chunks (0 generations) in Phase 2. Simulator predicts 150–300 Mochi per biome late. |
+| D8 | Biome roster | 10 candidates incl. Nest Nook | Nest Nook = hatchery art reference, not a biome. Launch with 1 complete biome, then 4–5. Owner picks the order. |
+| D9 | Population cap | New | Cap per biome raised by residence buildings and territory unlocks; eggs can't start when the biome is full. |
+| D10 | Large numbers | JS doubles lose precision above ~9e15 | Wrap currency in a ledger type now; adopt a big-number library (break_eternity.js, MIT) when the simulator crosses ~1e15. *(Technical, documented, no approval needed.)* |
+| D11 | Rarity display colors and labels | Legacy keys fixed, labels/colors not set | Keep legacy keys; propose colors in config |
+
+## 4. Roadmap (from the master spec)
+| Phase | Scope | PixelLab estimate |
+|---|---|---:|
+| 1 Core architecture | Rarity/biome/workstation definitions (all spec fields), currency ledger, stable IDs, versioned save with backup and migration, simulation clock, unit tests | 0 |
+| 2 First playable biome | Sprout Meadow: world-size demos, pinch/pan/wheel camera, navigation, autonomous Mochi states, 3+ workstations with visual stages, hatchery + reveal, HUD, panels, offline rewards screen, dev panel | 150–250 (3 workstations × 2 stages, construction set, featured job/sleep poses) |
+| 3 Complete idle loop | Construction queues and workers, population capacity, multiple incubators, save/reload hardening | 0–50 |
+| 4 Economy simulation | Extra profiles (offline, hatch-first, build-first, unlucky), 15 min → 1 month reports, exploit/deadlock checks, dev balance panel | 0 |
+| 5 Expanded biomes | Chosen world format, modular expansion, roster production, biome 2+ workstations | ~1,100 roster (plan b) + ~100 per biome |
+| 6 Retention | Mochipedia, achievements, dailies, tutorial polish | ~0–50 |
+| 7 Android | Capacitor, staging only shipped assets, device perf (25/50/100/200 Mochi) | 0 |
+| 8 Monetization | Crystal ledger, timer skips, billing | 0 |
+
+PixelLab balance: **4,597** (2026-12-18, after Sprout Meadow's roster; about 8 per Mochi, so the other 142 to draw need about 1,170; Bubblefin and Honeybop already exist). Reserve rule from the original prompt: keep ≥2,000, so ≈2,597 is usable. Phases 2 and 5 together fit if the roster stays at plan (b).
+
+## 5. Economy parameters (draft defaults, simulator 2026-12-18)
+Production 2.0^tier (top tier 2,048×) · egg price 25 × 1.1^(residents + incubating) · incubation 60 s × 2.2^tier (−2%/hatchery level, floor 50%) · luck +3%/hatchery level, high tiers gated by hatchery level · free egg drop 0.4%/job (max 3/day) · station upgrade cost ×1.6/level, income ×1.2/level · teamwork +4%/co-worker (max +20%) · specialty +25–35% · population 20 + land (25/45/80) · biome score 40 × (n−1)^2 · next biome at level 20 · offline cap 12 h.
+
+| Player type | Level 10 | Level 20 / next biome (Phase 3) | Before homes (Phase 1) |
+|---|---:|---:|---:|
+| Active | 4.6 h | 5.0 d | 10.5 d |
+| Casual | 30.3 h | 4.8 d | 9.1 d |
+| Offline-focused | 3.0 d | 10.2 d | 11.5 d |
+| Hatch-first | 7.8 h | 4.6 d | 10.5 d |
+| Build-first | 7.3 h | 4.9 d | 16.6 d |
+
+**Phase 3 update:** homes removed the hard population wall (no deadlocks; unlucky seeds now reach level 20 inside 8 days), but the pace roughly doubled and month-1 income is ~230M/h with ~35B unspent. Homes count 5 score/level (stations 60). **Findings for Phase 4 (earlier):** the opening is very fast (level 15 within a day), then a 4-day wait once the biome is full. By month 1 the wallet holds ~13B with nothing worth buying (coin sink missing). Phase 3 residences and more workstation types should fix both; unlucky seeds miss level 20 inside a month.
+
+## 6. Known bugs / technical debt
+- Petal Creek, Honey Orchard, Tide Lagoon and Starlight Grotto still show the three pilot Mochi until their rosters are drawn.
+- New Mochi have front + idle art only: walking, working, soaking and turning are engine motion (a mirror image, no back view).
+- The 24 Phase 5 stations use painted pack props; levels change size and decorations only.
+- Roster is a placeholder (pilot pixel art per tier) until the owner picks concepts (D5).
+- Balance: opening too fast (~90 Mochi on day 1), coins pile up late, next biome now ~5 days for active players. Phase 4 presents values for owner approval.
+- Homes, Honey Hive and Orange Orchard use painted pack props (art pass can follow, est. ~10 generations).
+- Stations above Improved (Lv 10+) reuse the Improved art plus add-ons; Mushroom Grove and Wishing Well still use pack props. Non-featured species use engine poses.
+- Nap clips loop only their eyes-closed frames (Honeybop has 4).
+- Real-time smoothness, pinch zoom and audio not yet verified on a phone or a foreground window (the test browser here is a background tab).
+- Massive map with 200 Mochi costs ~4–5 ms/frame on desktop; phones may be 4–6× slower: re-measure on Android.
+- Locked-land fog redraws on scene restart when land is unlocked (brief reload).
+- `public/assets/mochi_expansion` is the full 120 MB dev library; production staging not wired.
+- Splash/melt timing not yet verified in a foreground browser or on a device.
+- Crystal skip covers station/hatchery timers; incubation skip comes with the hatchery UI.
+
+## 7. Testing results
+- Phase 2 performance (desktop, logic+render per frame, budget 16.7 ms):
+
+| Map | 0 Mochi | 50 Mochi | 200 Mochi | 200 Mochi, fully zoomed out |
+|---|---:|---:|---:|---:|
+| Compact (312 props) | 0.5 ms | 0.8 ms | 1.7 ms | 3.2 ms |
+| Expanded (570 props) | 0.8 ms | 0.5 ms | 0.5 ms | 3.6 ms |
+| Massive (1,741 props) | 0.9 ms | 1.6 ms | 4.3 ms | 4.7 ms |
+
+- Phase 2 browser test: starter egg incubated → hatched with reveal → auto-assigned to Berry Patch → income 5 coins/min; panels open from world taps; no console errors. Map comparison: `docs/map_size_compare.jpg`.
+- `npm test`: **46/46 pass** (Phase 5 adds biome layout, unlock, price scaling and v4→v5 tests; Phase 4 adds number-format, pity and v3→v4 migration tests).
+- Earlier: 34/34 (Phase 3 adds homes capacity, builder speed-up, no-builder base time, migration v2→v3).
+- Earlier list (30): currency, invalid inputs, large numbers and formatting, rarity multipliers, index mapping, odds, incubation commit, save/reload no-re-roll, hatch exactly once, simultaneous incubation, population cap, production math, desynchronised rhythms, pinning, construction/upgrade completion, territories, Crystal skip confirmation, permanent biome level, biome unlock, offline cap, clock rewind, save round-trip, corrupt-main → backup, interrupted write → temp, migration, negative-balance rejection.
+- `tsc --noEmit` pass · `vite build` pass · browser: new save created, reload loads from main, backup rotated, no console errors.

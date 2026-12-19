@@ -1,0 +1,60 @@
+{
+ "name": "luck_0.015",
+ "why": "Hatchery luck halved: rare tiers arrive later.",
+ "knobs": {
+  "prodBase": 2,
+  "upgradeGrowth": 1.6,
+  "hatchGrowth": 1.6,
+  "homeGrowth": 1.55,
+  "eggGrowth": 1.1,
+  "luck": 0.015,
+  "levelBase": 40,
+  "levelPow": 2,
+  "incomeGrowth": 1.2
+ },
+ "active": {
+  "L10": 18000,
+  "L20": 691200,
+  "next": 691200,
+  "nextUnlucky": 1298700,
+  "day1Mochi": 88,
+  "weekMochi": 159,
+  "monthMochi": 349,
+  "maxWait": 200400,
+  "monthIncomeH": 66076603.49956078,
+  "monthWallet": 13173411197.003368,
+  "spendRatio": 0.5583689338578658,
+  "bestTier": 8,
+  "weekBestTier": 8
+ },
+ "casual": {
+  "L10": 109800,
+  "L20": 741000,
+  "next": 741000,
+  "nextUnlucky": 1262100,
+  "day1Mochi": 10,
+  "weekMochi": 151,
+  "monthMochi": 341,
+  "maxWait": 165600,
+  "monthIncomeH": 58683163.69240367,
+  "monthWallet": 8261466475.574259,
+  "spendRatio": 0.5210218519891431,
+  "bestTier": 8,
+  "weekBestTier": 7
+ },
+ "offline": {
+  "L10": 263100,
+  "L20": 1028700,
+  "next": 1028700,
+  "nextUnlucky": 1512000,
+  "day1Mochi": 3,
+  "weekMochi": 73,
+  "monthMochi": 330,
+  "maxWait": 86400,
+  "monthIncomeH": 56477657.20952338,
+  "monthWallet": 4496667859.623333,
+  "spendRatio": 0.666553294743757,
+  "bestTier": 8,
+  "weekBestTier": 6
+ }
+}

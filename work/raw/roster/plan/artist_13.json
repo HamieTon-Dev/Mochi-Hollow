@@ -1,0 +1,47 @@
+{
+ "artist": 13,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T04-06",
+   "hint": "golden crowned orb with sash",
+   "ref": "upload:7d9de2d2-9503-4fbd-8439-a8644c222be3"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T04-04",
+   "hint": "honeycomb-mane lion",
+   "ref": "upload:b677a551-21f3-4db5-bd28-de839fc1ab3a"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T05-03",
+   "hint": "black cat in a witch hat",
+   "ref": "upload:47b4afcf-f4c8-439f-9ad1-98d80fe8c4fd"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T05-05",
+   "hint": "pink mushroom",
+   "ref": "upload:e37f78ce-8efc-4c1e-aa57-53ac81efd5a0"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T04-02"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T04-12"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T05-07"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T05-10"
+  }
+ ]
+}

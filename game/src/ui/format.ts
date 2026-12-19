@@ -1,0 +1,49 @@
+// The ONE number format for every screen (owner rule, 2026-12-18):
+//   0 – 999            plain           "742"
+//   1,000 – 999T       short scale     "1.00K" "10.5K" "100K" "1.00M" "999M" "1.00B" "999T"
+//   1e15 and above     scientific      "1.00e15" "4.56e27"
+// Values are cut to 3 significant digits (rounded DOWN) so the display never
+// shows more than the player has, and a unit never reads "1000K".
+const UNITS = ['', 'K', 'M', 'B', 'T'] as const;
+export const SCI_FROM = 1e15;
+
+/** n >= 1000: unit index and 3 significant digits, rounded DOWN (exact integer division, no epsilon). */
+function shortScale(n: number): string {
+  let e = Math.floor(Math.log10(n) / 3);
+  for (;;) {
+    const v = n / Math.pow(1000, e);
+    if (v < 1) { e--; continue; }                    // float edge in log10
+    const d = v >= 100 ? 0 : v >= 10 ? 1 : 2;
+    const cut = Math.floor(n / Math.pow(10, 3 * e - d)) / Math.pow(10, d);
+    if (cut >= 1000) { e++; continue; }
+    return cut.toFixed(d) + UNITS[e];
+  }
+}
+
+export function num(n: number): string {
+  if (Number.isNaN(n)) return '0';
+  if (!Number.isFinite(n)) return n > 0 ? '∞' : '-∞';
+  if (n < 0) return '-' + num(-n);
+  if (n < 10 && n % 1 !== 0) return n.toFixed(2).replace(/\.?0+$/, '');
+  if (n < 1000) return Math.floor(n).toString();
+  if (n >= SCI_FROM) {
+    let e = Math.floor(Math.log10(n));
+    let m = n / Math.pow(10, e);
+    if (m >= 10) { m /= 10; e++; }
+    if (m < 1) { m *= 10; e--; }
+    return `${(Math.floor(m * 100) / 100).toFixed(2)}e${e}`;
+  }
+  return shortScale(n);
+}
+
+/** Coins, Crystals and any per-second / per-hour rate. */
+export const coins = num;
+
+export function duration(sec: number): string {
+  sec = Math.max(0, Math.ceil(sec));
+  if (sec < 60) return `${sec}s`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ${sec % 60}s`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`;
+  if (sec < 86400 * 1000) return `${Math.floor(sec / 86400)}d ${Math.floor((sec % 86400) / 3600)}h`;
+  return `${num(Math.floor(sec / 86400))}d`;
+}

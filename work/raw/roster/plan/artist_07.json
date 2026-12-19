@@ -1,0 +1,47 @@
+{
+ "artist": 7,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T08-08",
+   "hint": "hamster in a space helmet",
+   "ref": "upload:bd59505d-5d3c-4fd1-ac17-32d429e91b85"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T08-04",
+   "hint": "galaxy jelly dome",
+   "ref": "upload:834d6550-a687-433e-8177-f110f4ea1bbc"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T09-07",
+   "hint": "purple anglerfish with lantern",
+   "ref": "upload:cc6c220d-5fee-4b5f-a134-fc592ea94758"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T09-10",
+   "hint": "pink squid",
+   "ref": "upload:cf5c0fef-72d7-449d-adb2-3476595e3028"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T08-10"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T08-12"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T08-13"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T09-01"
+  }
+ ]
+}

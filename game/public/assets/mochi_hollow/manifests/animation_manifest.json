@@ -1,0 +1,107 @@
+[
+ {
+  "asset_id": "pet_00_sproutbun",
+  "clip": "idle",
+  "direction": "south",
+  "frame_w": 128,
+  "frame_h": 128,
+  "rows": 2,
+  "columns": 4,
+  "frame_count": 8,
+  "fps": 8,
+  "frame_order": "row-major",
+  "loop": true,
+  "anchor_x": 64,
+  "anchor_y": 114,
+  "bounds": [
+   26,
+   17,
+   96,
+   113
+  ],
+  "feet_y_per_frame": [
+   113,
+   113,
+   113,
+   113,
+   113,
+   113,
+   113,
+   113
+  ],
+  "atlas_path": "pets/pet_00_sproutbun/south/idle_4x2_128px.png",
+  "source": "PixelLab animate_character v3, 8 generated frames (keep_first_frame=false); stored 140/144px canvas centre-cropped to 128 without resampling",
+  "event_frames": {},
+  "version": "pilot-0.1"
+ },
+ {
+  "asset_id": "pet_00_sproutbun",
+  "clip": "walk",
+  "direction": "south",
+  "frame_w": 128,
+  "frame_h": 128,
+  "rows": 2,
+  "columns": 4,
+  "frame_count": 8,
+  "fps": 10,
+  "frame_order": "row-major",
+  "loop": true,
+  "anchor_x": 64,
+  "anchor_y": 114,
+  "bounds": [
+   19,
+   15,
+   107,
+   114
+  ],
+  "feet_y_per_frame": [
+   113,
+   113,
+   114,
+   114,
+   114,
+   113,
+   114,
+   114
+  ],
+  "atlas_path": "pets/pet_00_sproutbun/south/walk_4x2_128px.png",
+  "source": "PixelLab animate_character v3, 8 generated frames (keep_first_frame=false); stored 140/144px canvas centre-cropped to 128 without resampling",
+  "event_frames": {},
+  "version": "pilot-0.1"
+ },
+ {
+  "asset_id": "pet_00_sproutbun",
+  "clip": "walk",
+  "direction": "east",
+  "frame_w": 128,
+  "frame_h": 128,
+  "rows": 2,
+  "columns": 4,
+  "frame_count": 8,
+  "fps": 10,
+  "frame_order": "row-major",
+  "loop": true,
+  "anchor_x": 64,
+  "anchor_y": 114,
+  "bounds": [
+   28,
+   12,
+   94,
+   114
+  ],
+  "feet_y_per_frame": [
+   114,
+   114,
+   114,
+   114,
+   114,
+   114,
+   114,
+   114
+  ],
+  "atlas_path": "pets/pet_00_sproutbun/east/walk_4x2_128px.png",
+  "source": "PixelLab animate_character v3, 8 generated frames (keep_first_frame=false); stored 140/144px canvas centre-cropped to 128 without resampling",
+  "event_frames": {},
+  "version": "pilot-0.1"
+ }
+]

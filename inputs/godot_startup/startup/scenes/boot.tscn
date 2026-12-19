@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://startup/scripts/boot.gd" id="1"]
+
+[node name="Boot" type="Node"]
+script = ExtResource("1")
+main_menu_scene = "res://startup/scenes/main_menu_demo.tscn"
+studio_hold = 1.2
+game_hold = 2.0
+melt_duration = 1.15

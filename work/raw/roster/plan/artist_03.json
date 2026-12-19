@@ -1,0 +1,47 @@
+{
+ "artist": 3,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T03-02",
+   "hint": "coral curly sheep",
+   "ref": "upload:058049bc-b651-47b1-917e-19268e367a85"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T03-09",
+   "hint": "blue/lilac hydrangea poodle",
+   "ref": "upload:c2f4c83e-00bf-43d2-8d94-5ca6e230cc1a"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T03-13",
+   "hint": "panda with red flower",
+   "ref": "upload:f9054447-07de-4e3c-ab43-f39103e9a989"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T04-11",
+   "hint": "green turtle with golden melon shell",
+   "ref": "upload:6ddacfdf-ae2a-4981-a64d-28eacf5258b7"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T02-09"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T03-03"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T03-04"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T03-05"
+  }
+ ]
+}

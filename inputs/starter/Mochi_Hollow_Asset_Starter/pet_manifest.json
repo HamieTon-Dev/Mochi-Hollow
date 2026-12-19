@@ -1,0 +1,230 @@
+[
+  {
+    "species_id": "pet_00_sproutbun",
+    "name": "Sproutbun",
+    "tier": "COMMON",
+    "display_tier": "Sprout",
+    "archetype": "bunny",
+    "sprite": "pets/prototype/sproutbun/portrait_128.png",
+    "idle_sheet": "pets/prototype/sproutbun/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_01_cloverpuff",
+    "name": "Cloverpuff",
+    "tier": "UNCOMMON",
+    "display_tier": "Clover",
+    "archetype": "leaf",
+    "sprite": "pets/prototype/cloverpuff/portrait_128.png",
+    "idle_sheet": "pets/prototype/cloverpuff/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_02_bubblefin",
+    "name": "Bubblefin",
+    "tier": "RARE",
+    "display_tier": "Tide",
+    "archetype": "axolotl",
+    "sprite": "pets/prototype/bubblefin/portrait_128.png",
+    "idle_sheet": "pets/prototype/bubblefin/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_03_petalpeek",
+    "name": "Petalpeek",
+    "tier": "EPIC",
+    "display_tier": "Petal",
+    "archetype": "cat",
+    "sprite": "pets/prototype/petalpeek/portrait_128.png",
+    "idle_sheet": "pets/prototype/petalpeek/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_04_honeybop",
+    "name": "Honeybop",
+    "tier": "LEGENDARY",
+    "display_tier": "Honey",
+    "archetype": "bear",
+    "sprite": "pets/prototype/honeybop/portrait_128.png",
+    "idle_sheet": "pets/prototype/honeybop/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_05_glintsprig",
+    "name": "Glintsprig",
+    "tier": "GLITCHED",
+    "display_tier": "Enchanted",
+    "archetype": "moth",
+    "sprite": "pets/prototype/glintsprig/portrait_128.png",
+    "idle_sheet": "pets/prototype/glintsprig/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_06_emberkip",
+    "name": "Emberkip",
+    "tier": "FORGED",
+    "display_tier": "Ember",
+    "archetype": "dragon",
+    "sprite": "pets/prototype/emberkip/portrait_128.png",
+    "idle_sheet": "pets/prototype/emberkip/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_07_sunpip",
+    "name": "Sunpip",
+    "tier": "VOLTAIC",
+    "display_tier": "Sunburst",
+    "archetype": "chick",
+    "sprite": "pets/prototype/sunpip/portrait_128.png",
+    "idle_sheet": "pets/prototype/sunpip/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_08_starwhisp",
+    "name": "Starwhisp",
+    "tier": "CELESTIAL",
+    "display_tier": "Starlight",
+    "archetype": "star",
+    "sprite": "pets/prototype/starwhisp/portrait_128.png",
+    "idle_sheet": "pets/prototype/starwhisp/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_09_moonmuff",
+    "name": "Moonmuff",
+    "tier": "ABYSSAL",
+    "display_tier": "Moonshade",
+    "archetype": "bat",
+    "sprite": "pets/prototype/moonmuff/portrait_128.png",
+    "idle_sheet": "pets/prototype/moonmuff/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_10_cloudlet",
+    "name": "Cloudlet",
+    "tier": "ENCRYPTED",
+    "display_tier": "Dreambound",
+    "archetype": "cloud",
+    "sprite": "pets/prototype/cloudlet/portrait_128.png",
+    "idle_sheet": "pets/prototype/cloudlet/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  },
+  {
+    "species_id": "pet_11_prismuff",
+    "name": "Prismuff",
+    "tier": "GLITCHED_ENCRYPTED",
+    "display_tier": "Mythic",
+    "archetype": "unicorn",
+    "sprite": "pets/prototype/prismuff/portrait_128.png",
+    "idle_sheet": "pets/prototype/prismuff/idle_4x2_128px.png",
+    "frame_size": [
+      128,
+      128
+    ],
+    "anchor": [
+      64,
+      114
+    ],
+    "idle_fps": 8,
+    "status": "PROTOTYPE \u2014 replace/refine with approved PixelLab sprites"
+  }
+]

@@ -1,0 +1,60 @@
+{
+ "name": "proposal_C",
+ "why": "Gentle: A with softer levels for casual players.",
+ "knobs": {
+  "prodBase": 2,
+  "upgradeGrowth": 1.7,
+  "hatchGrowth": 1.7,
+  "homeGrowth": 1.6,
+  "eggGrowth": 1.15,
+  "luck": 0.03,
+  "levelBase": 50,
+  "levelPow": 2.1,
+  "incomeGrowth": 1.2
+ },
+ "active": {
+  "L10": 42300,
+  "L20": 2338800,
+  "next": 2338800,
+  "nextUnlucky": null,
+  "day1Mochi": 59,
+  "weekMochi": 108,
+  "monthMochi": 289,
+  "maxWait": 259200,
+  "monthIncomeH": 185896586.9309404,
+  "monthWallet": 28611848493.18904,
+  "spendRatio": 0.2529084796654869,
+  "bestTier": 10,
+  "weekBestTier": 7
+ },
+ "casual": {
+  "L10": 180000,
+  "L20": null,
+  "next": null,
+  "nextUnlucky": null,
+  "day1Mochi": 10,
+  "weekMochi": 106,
+  "monthMochi": 275,
+  "maxWait": 136800,
+  "monthIncomeH": 157215324.1598285,
+  "monthWallet": 24538056514.764378,
+  "spendRatio": 0.21806570110127307,
+  "bestTier": 10,
+  "weekBestTier": 7
+ },
+ "offline": {
+  "L10": 392700,
+  "L20": null,
+  "next": null,
+  "nextUnlucky": null,
+  "day1Mochi": 3,
+  "weekMochi": 73,
+  "monthMochi": 172,
+  "maxWait": 108000,
+  "monthIncomeH": 110940911.42483385,
+  "monthWallet": 17703762919.819374,
+  "spendRatio": 0.2173425285401149,
+  "bestTier": 10,
+  "weekBestTier": 7
+ }
+}

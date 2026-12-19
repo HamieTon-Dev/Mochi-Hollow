@@ -1,0 +1,25 @@
+{"asset": "pet_sproutbun_south_src", "tool": "create_image_pro_flash", "job_id": "9a18e980-1a34-46eb-87ed-4b8bc963cdab", "image_id": "f3e8627d-4f39-549d-bc46-86fdd6a52f1e", "seed": 4101, "size": "128x128", "charged": 6}
+{"asset": "pet_bubblefin_south_src", "tool": "create_image_pro_flash", "job_id": "c32f7357-601d-4460-a93a-4087fcf9eb9c", "image_id": "1f7e3137-7252-519e-9a0c-20a0d0c72f14", "seed": 4102, "size": "128x128", "style_anchor": "f3e8627d", "est": 6}
+{"asset": "pet_honeybop_south_src", "tool": "create_image_pro_flash", "job_id": "ef09ed97-963b-427e-9b5e-2aa384428f2a", "image_id": "1e949040-d04f-5ac2-a594-d28453e004b8", "seed": 4103, "size": "128x128", "style_anchor": "f3e8627d", "est": 6}
+{"asset": "egg_sprout_src", "tool": "create_image_pro_flash", "job_id": "682dcb9f-6249-42f9-bc76-caa0d773d2c8", "seed": 5100, "size": "128x128", "style_anchor": "f3e8627d", "est": 6}
+{"asset": "egg_tide_src", "tool": "create_image_pro_flash", "job_id": "2523e877-fb73-466d-b1c6-9dd621f0a957", "seed": 5102, "size": "128x128", "style_anchor": "f3e8627d", "est": 6}
+{"asset": "egg_honey_src", "tool": "create_image_pro_flash", "job_id": "cde68015-1f42-4004-b564-d7273175d411", "seed": 5104, "size": "128x128", "style_anchor": "f3e8627d", "est": 6}
+{"asset": "tileset_meadow_grass_path", "tool": "create_topdown_tileset", "mode": "pro", "tileset_id": "8cf89edd-f59c-41ed-a1df-0a75385077c0", "tile": 32, "view": "low top-down", "est": 15}
+{"asset": "char_sproutbun", "tool": "create_character", "mode": "v3+reference", "character_id": "3db366b4-65e3-4e6e-bf5a-b7eee497af18", "directions": 4, "est": 2}
+{"asset": "char_bubblefin", "tool": "create_character", "mode": "v3+reference", "character_id": "3ab1a0d1-a748-4e7e-a358-b2fdfdb21aa8", "directions": 4, "est": 2}
+{"asset": "char_honeybop", "tool": "create_character", "mode": "v3+reference", "character_id": "b60b9271-cec9-41a5-8dc7-ba2d694a98e1", "directions": 4, "est": 2}
+{"asset": "anim_sproutbun_idle_south", "tool": "animate_character", "mode": "v3", "group": "f015e440-e86b-40d8-a7e0-c2c3d953a8aa", "frames": 8, "canvas": 140, "est": 3}
+{"asset": "anim_sproutbun_walk_south_east", "tool": "animate_character", "mode": "v3", "group": "27a9657b-adfd-4ea6-b0c7-5eaa3ee4da24", "frames": 8, "canvas": "140/144", "est": 6}
+{"asset": "props_meadow_128", "tool": "create_1_direction_object", "object_id": "4bc295f6-1c61-4fdc-80e0-7dcdbe9b5f4b", "candidates": 4, "kept": 4, "est": 10}
+{"asset": "decor_meadow_64", "tool": "create_1_direction_object", "object_id": "8ce27d7c-45f3-406b-a329-0b67a25ff5a4", "candidates": 16, "kept": 16, "est": 10}
+{"asset": "ui_icons_64", "tool": "create_1_direction_object", "object_id": "eb2215b7-a0ec-4cf3-97aa-133fb0f2bb8a", "candidates": 16, "kept": 16, "est": 10}
+{"asset": "ui_kit_pilot", "tool": "create_ui_asset", "ui_asset_id": "5add3bde-5013-4466-a11a-a654a475cddf", "seed": 6100, "est": 10}
+{"asset": "ui_kit_states", "tool": "create_ui_states", "job_id": "e68e81cc-bcc2-4032-a6ba-83339aa28427", "states": ["pressed", "disabled"], "est": 10}
+{"asset": "egg_size_attempt_160", "tool": "create_image_pro_flash", "jobs": ["62d406b6", "6a79456f", "e3fe8079"], "est": 18, "result": "REJECTED: sizes 55x80 / 94x125 / 84x118"}
+{"asset": "egg_sprout_inpaint", "tool": "inpaint_image_pro_flash", "job_id": "5945a65a-bac5-4c80-a89d-91a49b2a962c", "charged": 6, "result": "REJECTED: correct size, motif lost"}
+{"asset": "egg_templates_v2", "tool": "edit_image_pro_flash method=reference on 76x100 master silhouette", "jobs": ["e8000428-e9fb-4042-a35d-217b4688c92b", "1767b454-53a5-4523-a552-2a3d71fd91c3", "61dbf030-acb6-4818-8a0f-38a8e987b1fa"], "est": 18, "result": "ACCEPTED 74-76 x 98-100"}
+{"asset": "side_views_v2", "tool": "create_image_pro_flash", "jobs": ["b88d8a12-0dfe-43b8-95ef-33259b6de4c0", "ee5f8de4-7ba9-4493-b85d-4f7c2be25466"], "est": 12}
+{"asset": "char_bubblefin_v2", "tool": "create_character v3 + direction_images", "character_id": "5ecf2273-f28d-4cba-bdfb-2ae6ee41f9bf", "est": 2.5}
+{"asset": "char_honeybop_v2", "tool": "create_character v3 + direction_images", "character_id": "4af60ba9-84ba-46df-8b12-9c8484d6491d", "est": 2.5}
+{"asset": "icon_sleep_v2", "tool": "create_image_pro_flash", "job_id": "4038a5e9-befe-4c1a-a196-4b652658189e", "est": 5}
+{"asset": "mochi_concepts_12_tiers", "tool": "create_1_direction_object size 64 x12", "objects": ["69fe65ff", "88eef662", "13c3f4a5", "3f69416d", "e55a1da3", "4ca568dc", "b5891d34", "795e3e7b", "6e0125c9", "c1cd848b", "c6301473", "6fd766ad"], "est": 120, "result": "192 options, awaiting owner picks"}

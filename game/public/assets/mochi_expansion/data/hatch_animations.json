@@ -1,0 +1,4730 @@
+[
+  {
+    "family": "sprout",
+    "key": "mh_hatch_sprout:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_sprout_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_sprout_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_sprout_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "clover",
+    "key": "mh_hatch_clover:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_clover_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_clover_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_clover_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "tide",
+    "key": "mh_hatch_tide:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_tide_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_tide_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_tide_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "petal",
+    "key": "mh_hatch_petal:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_petal_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_petal_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_petal_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "honey",
+    "key": "mh_hatch_honey:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_honey_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_honey_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_honey_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "enchanted",
+    "key": "mh_hatch_enchanted:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_enchanted_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_enchanted_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_enchanted_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "ember",
+    "key": "mh_hatch_ember:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_ember_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_ember_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_ember_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "sunburst",
+    "key": "mh_hatch_sunburst:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_sunburst_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_sunburst_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_sunburst_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "starlight",
+    "key": "mh_hatch_starlight:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_starlight_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_starlight_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_starlight_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "moonshade",
+    "key": "mh_hatch_moonshade:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_moonshade_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_moonshade_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_moonshade_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "dreambound",
+    "key": "mh_hatch_dreambound:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_dreambound_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_dreambound_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_dreambound_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  },
+  {
+    "family": "mythic",
+    "key": "mh_hatch_mythic:egg_only",
+    "frames": [
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_mythic_0",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_mythic_1",
+        "frame": 31
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 0
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 1
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 2
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 3
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 4
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 5
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 6
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 7
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 8
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 9
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 10
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 11
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 12
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 13
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 14
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 15
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 16
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 17
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 18
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 19
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 20
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 21
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 22
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 23
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 24
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 25
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 26
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 27
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 28
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 29
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 30
+      },
+      {
+        "key": "mh_hatch_mythic_2",
+        "frame": 31
+      }
+    ],
+    "frameRate": 30,
+    "repeat": 0,
+    "durationSeconds": 3.2,
+    "note": "Egg-only animation. Overlay actual committed pet after reveal; never use a baked pet from an unrelated outcome."
+  }
+]

@@ -1,0 +1,63 @@
+{
+ "name": "pity_6_20_q2",
+ "why": "Rare+ by 6, Legendary+ by 20, quick triple.",
+ "knobs": {
+  "prodBase": 2,
+  "upgradeGrowth": 1.9,
+  "hatchGrowth": 1.6,
+  "homeGrowth": 1.55,
+  "eggGrowth": 1.2,
+  "luck": 0.03,
+  "levelBase": 40,
+  "levelPow": 2,
+  "incomeGrowth": 1.2,
+  "pityRare": 6,
+  "pityHigh": 20,
+  "quickBonus": 2
+ },
+ "active": {
+  "L10": 13800,
+  "L20": 345600,
+  "next": 345600,
+  "nextUnlucky": 606600,
+  "day1Mochi": 52,
+  "weekMochi": 179,
+  "monthMochi": 453,
+  "maxWait": 149400,
+  "monthIncomeH": 269363890.50198764,
+  "monthWallet": 5830457308.676242,
+  "spendRatio": 0.9345680350052632,
+  "bestTier": 10,
+  "weekBestTier": 8
+ },
+ "casual": {
+  "L10": 108000,
+  "L20": 1051200,
+  "next": 1051200,
+  "nextUnlucky": 1483200,
+  "day1Mochi": 10,
+  "weekMochi": 81,
+  "monthMochi": 246,
+  "maxWait": 108000,
+  "monthIncomeH": 113212142.78502363,
+  "monthWallet": 8186593740.9457655,
+  "spendRatio": 0.7440974118677623,
+  "bestTier": 9,
+  "weekBestTier": 7
+ },
+ "offline": {
+  "L10": 261900,
+  "L20": 1598400,
+  "next": 1598400,
+  "nextUnlucky": 1900800,
+  "day1Mochi": 3,
+  "weekMochi": 69,
+  "monthMochi": 234,
+  "maxWait": 86400,
+  "monthIncomeH": 109772404.04169895,
+  "monthWallet": 2103584044.977004,
+  "spendRatio": 0.9066860216317524,
+  "bestTier": 10,
+  "weekBestTier": 7
+ }
+}

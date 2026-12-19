@@ -1,0 +1,1872 @@
+[
+  {
+    "id": "sprout_meadow_variant_a",
+    "name": "Sprout Meadow",
+    "background": "mh_bg_sprout_meadow",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        135,
+        300
+      ],
+      [
+        570,
+        300
+      ],
+      [
+        590,
+        780
+      ],
+      [
+        490,
+        1000
+      ],
+      [
+        200,
+        1000
+      ],
+      [
+        115,
+        760
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_wooden_bench",
+        "x": 205,
+        "y": 350,
+        "depth": 350,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_daisy_cluster",
+        "x": 500,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_berry_food_bowl",
+        "x": 200,
+        "y": 890,
+        "depth": 890,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_flower_planter",
+        "x": 500,
+        "y": 870,
+        "depth": 870,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "sprout_meadow_variant_b",
+    "name": "Sprout Meadow",
+    "background": "mh_bg_sprout_meadow",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        135,
+        300
+      ],
+      [
+        570,
+        300
+      ],
+      [
+        590,
+        780
+      ],
+      [
+        490,
+        1000
+      ],
+      [
+        200,
+        1000
+      ],
+      [
+        115,
+        760
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_wooden_bench",
+        "x": 495,
+        "y": 345,
+        "depth": 345,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_daisy_cluster",
+        "x": 200,
+        "y": 410,
+        "depth": 410,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_berry_food_bowl",
+        "x": 500,
+        "y": 865,
+        "depth": 865,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_flower_planter",
+        "x": 215,
+        "y": 875,
+        "depth": 875,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "petal_creek_variant_a",
+    "name": "Petal Creek",
+    "background": "mh_bg_petal_creek",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        175,
+        340
+      ],
+      [
+        540,
+        340
+      ],
+      [
+        545,
+        680
+      ],
+      [
+        445,
+        920
+      ],
+      [
+        260,
+        910
+      ],
+      [
+        145,
+        720
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_petal_gazebo",
+        "x": 235,
+        "y": 360,
+        "depth": 360,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_tulip_cluster",
+        "x": 500,
+        "y": 430,
+        "depth": 430,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_garden_lantern",
+        "x": 235,
+        "y": 760,
+        "depth": 760,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_wooden_bench",
+        "x": 455,
+        "y": 810,
+        "depth": 810,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "petal_creek_variant_b",
+    "name": "Petal Creek",
+    "background": "mh_bg_petal_creek",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        175,
+        340
+      ],
+      [
+        540,
+        340
+      ],
+      [
+        545,
+        680
+      ],
+      [
+        445,
+        920
+      ],
+      [
+        260,
+        910
+      ],
+      [
+        145,
+        720
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_petal_gazebo",
+        "x": 485,
+        "y": 365,
+        "depth": 365,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_tulip_cluster",
+        "x": 235,
+        "y": 430,
+        "depth": 430,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_garden_lantern",
+        "x": 450,
+        "y": 770,
+        "depth": 770,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_wooden_bench",
+        "x": 235,
+        "y": 810,
+        "depth": 810,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "honey_orchard_variant_a",
+    "name": "Honey Orchard",
+    "background": "mh_bg_honey_orchard",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        160,
+        300
+      ],
+      [
+        555,
+        300
+      ],
+      [
+        590,
+        790
+      ],
+      [
+        520,
+        1010
+      ],
+      [
+        200,
+        1010
+      ],
+      [
+        130,
+        780
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_honey_beehive",
+        "x": 205,
+        "y": 350,
+        "depth": 350,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_sunflower_cluster",
+        "x": 500,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_picnic_basket",
+        "x": 200,
+        "y": 890,
+        "depth": 890,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_berry_food_bowl",
+        "x": 500,
+        "y": 870,
+        "depth": 870,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "honey_orchard_variant_b",
+    "name": "Honey Orchard",
+    "background": "mh_bg_honey_orchard",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        160,
+        300
+      ],
+      [
+        555,
+        300
+      ],
+      [
+        590,
+        790
+      ],
+      [
+        520,
+        1010
+      ],
+      [
+        200,
+        1010
+      ],
+      [
+        130,
+        780
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_honey_beehive",
+        "x": 495,
+        "y": 345,
+        "depth": 345,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_sunflower_cluster",
+        "x": 200,
+        "y": 410,
+        "depth": 410,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_picnic_basket",
+        "x": 500,
+        "y": 865,
+        "depth": 865,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_berry_food_bowl",
+        "x": 215,
+        "y": 875,
+        "depth": 875,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "tide_lagoon_variant_a",
+    "name": "Tide Lagoon",
+    "background": "mh_bg_tide_lagoon",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        180,
+        390
+      ],
+      [
+        510,
+        390
+      ],
+      [
+        565,
+        600
+      ],
+      [
+        500,
+        890
+      ],
+      [
+        265,
+        1045
+      ],
+      [
+        200,
+        875
+      ],
+      [
+        145,
+        640
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_water_fountain",
+        "x": 235,
+        "y": 430,
+        "depth": 430,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_coral_shell_cluster",
+        "x": 490,
+        "y": 515,
+        "depth": 515,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_cattail_reeds",
+        "x": 255,
+        "y": 875,
+        "depth": 875,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_tide_cradle_empty",
+        "x": 458,
+        "y": 810,
+        "depth": 810,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "tide_lagoon_variant_b",
+    "name": "Tide Lagoon",
+    "background": "mh_bg_tide_lagoon",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        180,
+        390
+      ],
+      [
+        510,
+        390
+      ],
+      [
+        565,
+        600
+      ],
+      [
+        500,
+        890
+      ],
+      [
+        265,
+        1045
+      ],
+      [
+        200,
+        875
+      ],
+      [
+        145,
+        640
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_water_fountain",
+        "x": 475,
+        "y": 445,
+        "depth": 445,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_coral_shell_cluster",
+        "x": 235,
+        "y": 530,
+        "depth": 530,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_cattail_reeds",
+        "x": 450,
+        "y": 855,
+        "depth": 855,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_tide_cradle_empty",
+        "x": 250,
+        "y": 795,
+        "depth": 795,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "starlight_grotto_variant_a",
+    "name": "Starlight Grotto",
+    "background": "mh_bg_starlight_grotto",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        155,
+        340
+      ],
+      [
+        570,
+        340
+      ],
+      [
+        570,
+        780
+      ],
+      [
+        500,
+        1015
+      ],
+      [
+        205,
+        1015
+      ],
+      [
+        135,
+        780
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_star_telescope",
+        "x": 205,
+        "y": 350,
+        "depth": 350,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_glow_mushroom_cluster",
+        "x": 500,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_amethyst_crystals",
+        "x": 200,
+        "y": 890,
+        "depth": 890,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_garden_lantern",
+        "x": 500,
+        "y": 870,
+        "depth": 870,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "starlight_grotto_variant_b",
+    "name": "Starlight Grotto",
+    "background": "mh_bg_starlight_grotto",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        155,
+        340
+      ],
+      [
+        570,
+        340
+      ],
+      [
+        570,
+        780
+      ],
+      [
+        500,
+        1015
+      ],
+      [
+        205,
+        1015
+      ],
+      [
+        135,
+        780
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_star_telescope",
+        "x": 495,
+        "y": 345,
+        "depth": 345,
+        "scale": 0.42
+      },
+      {
+        "key": "mh_prop_glow_mushroom_cluster",
+        "x": 200,
+        "y": 410,
+        "depth": 410,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_amethyst_crystals",
+        "x": 500,
+        "y": 865,
+        "depth": 865,
+        "scale": 0.33
+      },
+      {
+        "key": "mh_prop_garden_lantern",
+        "x": 215,
+        "y": 875,
+        "depth": 875,
+        "scale": 0.33
+      }
+    ],
+    "spawnPoints": [
+      [
+        335,
+        570
+      ],
+      [
+        415,
+        655
+      ],
+      [
+        330,
+        790
+      ]
+    ],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon."
+  },
+  {
+    "id": "nest_nook_variant_a",
+    "name": "Nest Nook",
+    "background": "mh_bg_nest_nook",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        120,
+        300
+      ],
+      [
+        600,
+        300
+      ],
+      [
+        600,
+        1000
+      ],
+      [
+        120,
+        1000
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_garden_lantern",
+        "x": 100,
+        "y": 390,
+        "depth": 390,
+        "scale": 0.3
+      },
+      {
+        "key": "mh_prop_flower_planter",
+        "x": 620,
+        "y": 390,
+        "depth": 390,
+        "scale": 0.3
+      }
+    ],
+    "spawnPoints": [],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon.",
+    "slots": [
+      {
+        "id": "nest_01",
+        "x": 360,
+        "y": 510,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 2,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_02",
+        "x": 360,
+        "y": 695,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 2,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_03",
+        "x": 175,
+        "y": 510,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_04",
+        "x": 545,
+        "y": 510,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_05",
+        "x": 175,
+        "y": 695,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_06",
+        "x": 545,
+        "y": 695,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_07",
+        "x": 175,
+        "y": 345,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_08",
+        "x": 360,
+        "y": 345,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_09",
+        "x": 545,
+        "y": 345,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_10",
+        "x": 175,
+        "y": 880,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_11",
+        "x": 360,
+        "y": 880,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_12",
+        "x": 545,
+        "y": 880,
+        "nestKey": "mh_prop_straw_nest_empty",
+        "eggCenterOffset": [
+          0,
+          -47
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      }
+    ]
+  },
+  {
+    "id": "nest_nook_variant_b",
+    "name": "Nest Nook",
+    "background": "mh_bg_nest_nook",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        120,
+        300
+      ],
+      [
+        600,
+        300
+      ],
+      [
+        600,
+        1000
+      ],
+      [
+        120,
+        1000
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_prop_garden_lantern",
+        "x": 100,
+        "y": 390,
+        "depth": 390,
+        "scale": 0.3
+      },
+      {
+        "key": "mh_prop_flower_planter",
+        "x": 620,
+        "y": 390,
+        "depth": 390,
+        "scale": 0.3
+      }
+    ],
+    "spawnPoints": [],
+    "uiSafeTop": 150,
+    "uiSafeBottom": 140,
+    "note": "Background edge scenery is baked. Live props sort by ground y. Subtract blocking prop footprints from walk polygon.",
+    "slots": [
+      {
+        "id": "nest_01",
+        "x": 360,
+        "y": 510,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 2,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_02",
+        "x": 360,
+        "y": 695,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 2,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_03",
+        "x": 175,
+        "y": 510,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_04",
+        "x": 545,
+        "y": 510,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_05",
+        "x": 175,
+        "y": 695,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_06",
+        "x": 545,
+        "y": 695,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 6,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_07",
+        "x": 175,
+        "y": 345,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_08",
+        "x": 360,
+        "y": 345,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_09",
+        "x": 545,
+        "y": 345,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_10",
+        "x": 175,
+        "y": 880,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_11",
+        "x": 360,
+        "y": 880,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      },
+      {
+        "id": "nest_12",
+        "x": 545,
+        "y": 880,
+        "nestKey": "mh_prop_lavender_pod_empty",
+        "eggCenterOffset": [
+          0,
+          -52
+        ],
+        "unlockCapacity": 12,
+        "scale": 0.51
+      }
+    ]
+  },
+  {
+    "id": "maple_glade_variant_a",
+    "name": "Maple Glade",
+    "background": "mh_b2_bg_maple_glade",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_red_maple_tree",
+        "x": 205,
+        "y": 440,
+        "depth": 440,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_autumn_leaf_pile",
+        "x": 515,
+        "y": 450,
+        "depth": 450,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_wishing_well",
+        "x": 210,
+        "y": 910,
+        "depth": 910,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_ribbon_hay_bale",
+        "x": 510,
+        "y": 915,
+        "depth": 915,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "maple_glade_variant_b",
+    "name": "Maple Glade",
+    "background": "mh_b2_bg_maple_glade",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_red_maple_tree",
+        "x": 515,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_autumn_leaf_pile",
+        "x": 205,
+        "y": 485,
+        "depth": 485,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_wishing_well",
+        "x": 500,
+        "y": 880,
+        "depth": 880,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_ribbon_hay_bale",
+        "x": 215,
+        "y": 900,
+        "depth": 900,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "frostbell_hollow_variant_a",
+    "name": "Frostbell Hollow",
+    "background": "mh_b2_bg_frostbell_hollow",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_snowdrop_cluster",
+        "x": 205,
+        "y": 440,
+        "depth": 440,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_firefly_lantern",
+        "x": 515,
+        "y": 450,
+        "depth": 450,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_moonstone_pillar",
+        "x": 210,
+        "y": 910,
+        "depth": 910,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_wicker_pet_bed",
+        "x": 510,
+        "y": 915,
+        "depth": 915,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "frostbell_hollow_variant_b",
+    "name": "Frostbell Hollow",
+    "background": "mh_b2_bg_frostbell_hollow",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_snowdrop_cluster",
+        "x": 515,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_firefly_lantern",
+        "x": 205,
+        "y": 485,
+        "depth": 485,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_moonstone_pillar",
+        "x": 500,
+        "y": 880,
+        "depth": 880,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_wicker_pet_bed",
+        "x": 215,
+        "y": 900,
+        "depth": 900,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "cloudberry_heights_variant_a",
+    "name": "Cloudberry Heights",
+    "background": "mh_b2_bg_cloudberry_heights",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_moon_swing",
+        "x": 205,
+        "y": 440,
+        "depth": 440,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_pet_cushions",
+        "x": 515,
+        "y": 450,
+        "depth": 450,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_plush_star",
+        "x": 210,
+        "y": 910,
+        "depth": 910,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_mint_succulents",
+        "x": 510,
+        "y": 915,
+        "depth": 915,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "cloudberry_heights_variant_b",
+    "name": "Cloudberry Heights",
+    "background": "mh_b2_bg_cloudberry_heights",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_moon_swing",
+        "x": 515,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_pet_cushions",
+        "x": 205,
+        "y": 485,
+        "depth": 485,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_plush_star",
+        "x": 500,
+        "y": 880,
+        "depth": 880,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_mint_succulents",
+        "x": 215,
+        "y": 900,
+        "depth": 900,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "moonlit_springs_variant_a",
+    "name": "Moonlit Springs",
+    "background": "mh_b2_bg_moonlit_springs",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_hot_spring_pool",
+        "x": 205,
+        "y": 440,
+        "depth": 440,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_wisteria_tree",
+        "x": 515,
+        "y": 450,
+        "depth": 450,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_firefly_lantern",
+        "x": 210,
+        "y": 910,
+        "depth": 910,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_garden_towels",
+        "x": 510,
+        "y": 915,
+        "depth": 915,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  },
+  {
+    "id": "moonlit_springs_variant_b",
+    "name": "Moonlit Springs",
+    "background": "mh_b2_bg_moonlit_springs",
+    "size": [
+      720,
+      1280
+    ],
+    "walkPolygon": [
+      [
+        145,
+        310
+      ],
+      [
+        570,
+        310
+      ],
+      [
+        610,
+        930
+      ],
+      [
+        530,
+        1060
+      ],
+      [
+        190,
+        1060
+      ],
+      [
+        110,
+        920
+      ]
+    ],
+    "decorations": [
+      {
+        "key": "mh_b2_prop_hot_spring_pool",
+        "x": 515,
+        "y": 400,
+        "depth": 400,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_wisteria_tree",
+        "x": 205,
+        "y": 485,
+        "depth": 485,
+        "scale": 0.54
+      },
+      {
+        "key": "mh_b2_prop_firefly_lantern",
+        "x": 500,
+        "y": 880,
+        "depth": 880,
+        "scale": 0.4
+      },
+      {
+        "key": "mh_b2_prop_garden_towels",
+        "x": 215,
+        "y": 900,
+        "depth": 900,
+        "scale": 0.4
+      }
+    ],
+    "spawnPoints": [
+      [
+        330,
+        570
+      ],
+      [
+        420,
+        690
+      ],
+      [
+        320,
+        830
+      ]
+    ],
+    "uiSafeTop": 135,
+    "uiSafeBottom": 135,
+    "note": "Candidate navigable polygon; subtract prop blockers and verify edge scenery before production pathfinding."
+  }
+]

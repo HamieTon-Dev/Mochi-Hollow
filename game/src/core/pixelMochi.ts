@@ -1,0 +1,225 @@
+import Phaser from 'phaser';
+import { SPECIES, type FrontArt } from '../data/species.ts';
+
+// Hybrid art rule: the WORLD is painted (illustrated backdrops, scenery, props,
+// key art) and the MOCHI are pixel art (PixelLab 128px masters, feet anchor
+// (64,114)). Pixel textures use nearest-neighbour filtering so they stay crisp
+// on the smooth painted world. Motion beyond authored sheets is procedural
+// (bob, waddle, squash), per the approved "front + idle, engine motion" plan.
+
+export type Dir = 'south' | 'north' | 'east' | 'west';
+const DIRS: Dir[] = ['south', 'north', 'east', 'west'];
+const ROOT = 'assets/mochi_hollow/pets/';
+
+export type Sheet = 'idle' | 'walk' | 'work' | 'nap' | 'bath';
+export type PixelPetDef = { id: string; folder: string; sheets?: Partial<Record<Dir, Sheet[]>>; napFrames?: number[]; /** Front view + idle only: turning is a mirror, other motion is engine-driven. */ front?: FrontArt };
+
+export const PIXEL_PETS: Record<string, PixelPetDef> = {
+  // nap frames: only the eyes-closed frames of each drawn clip
+  sproutbun: { id: 'sproutbun', folder: 'pet_00_sproutbun', sheets: { south: ['idle', 'walk', 'work', 'nap', 'bath'], east: ['walk'] }, napFrames: [2, 3, 4, 5, 6, 7] },
+  bubblefin: { id: 'bubblefin', folder: 'pet_02_bubblefin', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [3, 4, 5, 6, 7] },
+  honeybop: { id: 'honeybop', folder: 'pet_04_honeybop', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [0, 5, 6, 7] },
+};
+for (const [biome, list] of Object.entries(SPECIES)) for (const s of list)
+  if (s.front) PIXEL_PETS[s.id] = { id: s.id, folder: `${biome}/${s.id}`, sheets: { south: ['idle'] }, front: s.front };
+
+/** Feet line as a 0..1 origin, and a still-image scale that fits the given height. */
+export const petOriginY = (id: string) => (PIXEL_PETS[id].front?.feet ?? 114) / 128;
+export const petFitScale = (id: string, maxH: number, max: number) => Math.min(max, maxH / (PIXEL_PETS[id].front?.height ?? 94));
+
+/** Free the art of drawn species that this world does not show (call before it loads). */
+export function dropOtherPets(scene: Phaser.Scene, keep: readonly string[]): void {
+  for (const d of Object.values(PIXEL_PETS)) if (d.front && !keep.includes(d.id)) {
+    scene.anims.remove(sheetKey(d.id, 'south', 'idle'));
+    for (const k of [rotKey(d.id, 'south'), sheetKey(d.id, 'south', 'idle')]) if (scene.textures.exists(k)) scene.textures.remove(k);
+  }
+}
+
+export const PIXEL_EGGS = {
+  sprout: { key: 'px_egg_0003', path: 'assets/mochi_hollow/eggs/128px/00_COMMON/egg_0003.png' },
+  tide: { key: 'px_egg_0006', path: 'assets/mochi_hollow/eggs/128px/02_RARE/egg_0006.png' },
+  honey: { key: 'px_egg_0010', path: 'assets/mochi_hollow/eggs/128px/04_LEGENDARY/egg_0010.png' },
+} as const;
+
+const rotKey = (id: string, d: Dir) => `px_${id}_${d}`;
+const sheetKey = (id: string, d: Dir, s: string) => `px_${id}_${d}_${s}`;
+
+export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): void {
+  for (const id of ids) {
+    const def = PIXEL_PETS[id];
+    for (const d of def.front ? (['south'] as const) : DIRS) {
+      const k = rotKey(id, d);
+      if (!scene.textures.exists(k)) scene.load.image(k, def.front ? `${ROOT}${def.folder}/front_128px.png` : `${ROOT}${def.folder}/${d}/rotation_128px.png`);
+      for (const s of def.sheets?.[d] ?? []) {
+        const sk = sheetKey(id, d, s);
+        if (!scene.textures.exists(sk)) scene.load.spritesheet(sk, `${ROOT}${def.folder}/${def.front ? '' : `${d}/`}${s}_4x2_128px.png`, { frameWidth: 128, frameHeight: 128 });
+      }
+    }
+  }
+}
+
+export function queuePixelEggs(scene: Phaser.Scene): void {
+  for (const e of Object.values(PIXEL_EGGS)) if (!scene.textures.exists(e.key)) scene.load.image(e.key, e.path);
+}
+
+/** Call after loading: crisp filtering + register authored sheet animations. */
+export function preparePixelArt(scene: Phaser.Scene, ids: readonly string[]): void {
+  const crisp = (k: string) => scene.textures.exists(k) && scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+  Object.values(PIXEL_EGGS).forEach(e => crisp(e.key));
+  crisp('px_incubator');
+  for (const id of ids) {
+    const def = PIXEL_PETS[id];
+    for (const d of DIRS) {
+      crisp(rotKey(id, d));
+      for (const s of def.sheets?.[d] ?? []) {
+        const sk = sheetKey(id, d, s);
+        crisp(sk);
+        if (!scene.anims.exists(sk) && scene.textures.exists(sk)) {
+          const frames = def.front ? scene.anims.generateFrameNumbers(sk, { frames: def.front.frames }) : s === 'nap' && def.napFrames ? scene.anims.generateFrameNumbers(sk, { frames: def.napFrames }) : scene.anims.generateFrameNumbers(sk, { start: 0, end: 7 });
+          scene.anims.create({ key: sk, frames, frameRate: { idle: 6, walk: 10, work: 9, nap: 3, bath: 5 }[s], repeat: -1, yoyo: s === 'nap' });
+        }
+      }
+    }
+  }
+}
+
+export class PixelMochi extends Phaser.GameObjects.Container {
+  readonly def: PixelPetDef;
+  readonly sprite: Phaser.GameObjects.Sprite;
+  private shadow: Phaser.GameObjects.Ellipse;
+  private dir: Dir = 'south';
+  private walking = false;
+  private t = Math.random() * 10;
+  private breathe?: Phaser.Tweens.Tween;
+  private busy = false;
+  readonly baseScale: number;
+  /** When set, draw at this depth instead of feet-y (e.g. sitting inside a hot spring). */
+  depthOverride: number | null = null;
+  private moveTween?: Phaser.Tweens.Tween;
+
+  private motion: boolean;
+  constructor(scene: Phaser.Scene, x: number, y: number, id: string, scale = 1.25, motion = true) {
+    super(scene, x, y);
+    this.motion = motion;
+    this.def = PIXEL_PETS[id];
+    this.baseScale = scale * (this.def.front?.scale ?? 1);
+    this.shadow = scene.add.ellipse(0, -2, 84 * scale, 22 * scale, 0x3e3242, 0.22);
+    this.sprite = scene.add.sprite(0, 0, rotKey(id, 'south')).setOrigin(0.5, petOriginY(id)).setScale(this.baseScale);
+    this.add([this.shadow, this.sprite]);
+    this.setSize(100 * scale, 110 * scale);
+    scene.add.existing(this);
+    this.face('south');
+    scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => scene.events.off(Phaser.Scenes.Events.UPDATE, this.tick, this));
+  }
+
+  private has(d: Dir, s: Sheet): boolean { return (this.def.sheets?.[d] ?? []).includes(s); }
+
+  face(d: Dir): void {
+    if (!this.sprite.active) return;   // a tween may finish after this Mochi was destroyed
+    this.dir = d;
+    const id = this.def.id, front = this.def.front;
+    const s = this.walking ? 'walk' : 'idle';
+    this.breathe?.stop(); this.breathe = undefined;
+    this.sprite.setScale(this.baseScale);
+    if (front) {
+      if (this.motion && !this.walking) this.sprite.play(sheetKey(id, 'south', 'idle'), true);
+      else { this.sprite.stop(); this.sprite.setTexture(rotKey(id, 'south')); }
+      this.sprite.setFlipX(front.left ? d === 'east' : d === 'west');
+      return;
+    }
+    if (this.motion && this.has(d, s)) {
+      this.sprite.play(sheetKey(id, d, s), true);
+    } else if (this.motion && d === 'west' && this.has('east', s)) {
+      // west mirrors east, matching the pilot's symmetric bodies
+      this.sprite.play(sheetKey(id, 'east', s), true);
+    } else {
+      this.sprite.stop();
+      this.sprite.setTexture(rotKey(id, d));
+      if (this.motion && !this.walking) {
+        // procedural idle: gentle mochi "breathing" squash anchored at the feet
+        this.breathe = this.scene.tweens.add({ targets: this.sprite, scaleY: this.baseScale * 0.95, scaleX: this.baseScale * 1.03,
+          duration: 900 + Math.random() * 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      }
+    }
+    this.sprite.setFlipX(d === 'west' && this.sprite.anims.isPlaying && !!this.sprite.anims.currentAnim?.key.includes('_east_'));
+  }
+
+  private tick(_t: number, dt: number): void {
+    this.setDepth(this.depthOverride ?? this.y);
+    if (!this.walking || !this.motion) return;
+    this.t += dt / 1000;
+    // procedural waddle: hop-bob + side tilt (no authored walk needed)
+    const animated = this.sprite.anims.isPlaying;
+    this.sprite.y = animated ? 0 : -Math.abs(Math.sin(this.t * 9)) * 7;
+    this.sprite.angle = animated ? 0 : Math.sin(this.t * 9) * 4;
+  }
+
+  walkTo(x: number, y: number, speed = 70): Promise<void> {
+    const dx = x - this.x, dy = y - this.y;
+    this.walking = true;
+    this.face(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : (dy < 0 ? 'north' : 'south'));
+    this.moveTween?.stop();
+    return new Promise(res => { this.moveTween = this.scene.tweens.add({
+      targets: this, x, y, duration: Math.max(80, Math.hypot(dx, dy) * 1000 / speed), ease: 'Linear',
+      onComplete: () => { this.walking = false; this.sprite.y = 0; this.sprite.angle = 0; this.face('south'); res(); },
+      onStop: () => res(),
+    }); });
+  }
+
+  /** Walk through waypoints; resolves false if interrupted by stop(). */
+  async walkPath(points: { x: number; y: number }[], speed = 70): Promise<boolean> {
+    const token = ++this.pathToken;
+    for (const p of points) {
+      if (!this.active || token !== this.pathToken) return false;
+      await this.walkTo(p.x, p.y, speed);
+    }
+    return this.active && token === this.pathToken;
+  }
+  private pathToken = 0;
+
+  /** Cancel walking and any pose; back to a neutral idle. */
+  stop(): void {
+    this.pathToken++;
+    this.moveTween?.stop();
+    this.walking = false;
+    this.scene.tweens.killTweensOf(this.sprite);
+    this.busy = false;
+    this.sprite.setPosition(0, 0).setAngle(0).setScale(this.baseScale);
+    this.depthOverride = null;
+  }
+
+  /** Clear procedural idle so a pose tween can own the sprite. */
+  clearPose(): void {
+    this.breathe?.stop(); this.breathe = undefined;
+    this.scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setPosition(0, 0).setAngle(0).setScale(this.baseScale);
+  }
+  get isWalking(): boolean { return this.walking; }
+
+  /** Play a drawn action clip (front view). False if this species has none yet. */
+  playAction(s: 'work' | 'nap' | 'bath'): boolean {
+    // front-only species nap with their eyes-closed frame; the caller adds the sleepy squash
+    if (s === 'nap' && this.def.front) { this.sprite.stop(); this.sprite.setTexture(sheetKey(this.def.id, 'south', 'idle'), this.def.front.blink); return false; }
+    if (!this.motion || !this.has('south', s)) return false;
+    this.breathe?.stop(); this.breathe = undefined;
+    this.dir = 'south';
+    this.sprite.setFlipX(false).play(sheetKey(this.def.id, 'south', s), true);
+    return true;
+  }
+
+  /** Happy jump with squash-and-stretch. */
+  cheer(): void {
+    if (this.busy) return;
+    this.busy = true;
+    const s = this.baseScale;
+    this.breathe?.pause();
+    this.scene.tweens.chain({ targets: this.sprite, tweens: [
+      { scaleX: s * 1.15, scaleY: s * 0.82, duration: 90, ease: 'Quad.Out' },
+      { y: -46, scaleX: s * 0.9, scaleY: s * 1.12, duration: 200, ease: 'Quad.Out' },
+      { y: 0, scaleX: s, scaleY: s, duration: 220, ease: 'Bounce.Out' },
+    ], onComplete: () => { this.busy = false; this.face(this.dir); } });
+  }
+
+  get facing(): Dir { return this.dir; }
+}

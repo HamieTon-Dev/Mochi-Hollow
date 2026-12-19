@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Kenney Interface Sounds",
+    "group": "kenney_interface",
+    "archiveSource": "https://github.com/Calinou/kenney-interface-sounds/archive/master.zip",
+    "archiveSHA256": "5dcfb259d889a6b672c308c4cc93360702125f2b177715f540cb05d7875e8c4c",
+    "license": "CC0-1.0",
+    "licenseFile": "third_party/kenney_interface/LICENSE.txt",
+    "includedFiles": 100,
+    "note": "Selected PNG or WAV originals, repackaged without source code."
+  },
+  {
+    "name": "Kenney Particle Pack",
+    "group": "kenney_particles",
+    "archiveSource": "https://github.com/Calinou/kenney-particle-pack/archive/master.zip",
+    "archiveSHA256": "9d4ad2b3f9dbef4c34e8778e6ec372506333b7317e01ec1c852febfc91c8e0ee",
+    "license": "CC0-1.0",
+    "licenseFile": "third_party/kenney_particles/LICENSE.txt",
+    "includedFiles": 96,
+    "note": "Selected PNG or WAV originals, repackaged without source code."
+  },
+  {
+    "name": "Kenney UI Pack",
+    "group": "kenney_ui",
+    "archiveSource": "https://raw.githubusercontent.com/bill2432/kenney-2d-mirror/main/packs/ui-pack.zip",
+    "archiveSHA256": "a8a14a234911eb648c062622915c93e79e94e97cb7f9f375a70f6617f1174318",
+    "license": "CC0-1.0",
+    "licenseFile": "third_party/kenney_ui/LICENSE.txt",
+    "includedFiles": 434,
+    "note": "Selected PNG or WAV originals, repackaged without source code."
+  },
+  {
+    "name": "Kenney Foliage Pack",
+    "group": "kenney_foliage",
+    "archiveSource": "https://raw.githubusercontent.com/bill2432/kenney-2d-mirror/main/packs/foliage-pack.zip",
+    "archiveSHA256": "33bd564f2cebb6a68bee9a798650d669571a389a437b0bd601d257ca2b5e7aed",
+    "license": "CC0-1.0",
+    "licenseFile": "third_party/kenney_foliage/LICENSE.txt",
+    "includedFiles": 106,
+    "note": "Selected PNG or WAV originals, repackaged without source code."
+  }
+]

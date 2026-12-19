@@ -1,0 +1,35 @@
+{
+ "nine_slice": {
+  "panel": {
+   "left": 48,
+   "right": 48,
+   "top": 48,
+   "bottom": 48
+  },
+  "slot": {
+   "left": 20,
+   "right": 20,
+   "top": 20,
+   "bottom": 20
+  },
+  "button": {
+   "left": 18,
+   "right": 18,
+   "top": 14,
+   "bottom": 14
+  }
+ },
+ "states": {
+  "button": [
+   "normal",
+   "pressed",
+   "disabled"
+  ],
+  "icon_button": [
+   "normal",
+   "pressed",
+   "disabled"
+  ]
+ },
+ "note": "Labels are rendered by the engine font; nothing is baked. Selected state not generated in pilot."
+}

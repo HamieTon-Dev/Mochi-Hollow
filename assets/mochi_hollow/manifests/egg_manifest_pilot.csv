@@ -1,0 +1,4 @@
+index,page,cell,rarity,name,new_name,display_rarity,master_png,legacy_png,motif,palette_id,anchor_x,anchor_y,silhouette,hatch_profile,version,provenance
+3,0,3,COMMON,Shadow Prism Egg,Sprout Sprout 0003,Sprout,eggs/128px/00_COMMON/egg_0003.png,eggs/48px/00_COMMON/egg_0003.png,Sprout ring + clover dots,sprout_v0,64,114,"[76, 100]",00_COMMON,pilot-0.1,PixelLab pro flash template; deterministic anchor shift
+6,0,6,RARE,Azure Shell Egg,Tide Wave 0006,Tide,eggs/128px/02_RARE/egg_0006.png,eggs/48px/02_RARE/egg_0006.png,Wave band + bubbles,tide_v0,64,114,"[76, 99]",02_RARE,pilot-0.1,PixelLab pro flash template; deterministic anchor shift
+10,0,10,LEGENDARY,Amber Vault Egg,Honey Honey-drip 0010,Honey,eggs/128px/04_LEGENDARY/egg_0010.png,eggs/48px/04_LEGENDARY/egg_0010.png,Honey-drip cap + honeycomb band + sparkles,honey_v0,64,114,"[74, 98]",04_LEGENDARY,pilot-0.1,PixelLab pro flash template; deterministic anchor shift

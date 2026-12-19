@@ -1,0 +1,47 @@
+{
+ "artist": 8,
+ "fronts_then_idles": [
+  {
+   "biome": "tide_lagoon",
+   "id": "T09-15",
+   "hint": "dark purple octopus",
+   "ref": "upload:a173a02a-d5af-4eed-9e41-5109d5e422a2"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T10-08",
+   "hint": "blue whale with rainbow and cloud",
+   "ref": "upload:7d255a39-8c58-4f8a-bcef-531e860878d4"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T10-05",
+   "hint": "fish in a glass bubble",
+   "ref": "upload:24b3d039-ad62-4e08-885d-e3d31aa76dfa"
+  },
+  {
+   "biome": "tide_lagoon",
+   "id": "T10-10",
+   "hint": "blue seal sleeping on a crescent moon",
+   "ref": "upload:fde2e950-b1ff-4f33-b43e-7114ff25ef6c"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "petal_creek",
+   "id": "T09-02"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T09-09"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T10-00"
+  },
+  {
+   "biome": "petal_creek",
+   "id": "T10-02"
+  }
+ ]
+}

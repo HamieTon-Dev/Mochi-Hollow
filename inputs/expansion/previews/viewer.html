@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mochi Hollow — Asset Test Garden</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#534456;background:#f8f2df}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#fff6df,#e0e8cf)}header{padding:18px 22px 10px;max-width:1100px;margin:auto}h1{font-size:26px;margin:0}header p{margin:4px 0 0;font-size:14px;color:#6f6a62}.layout{max-width:1100px;margin:auto;padding:8px 22px 24px;display:grid;grid-template-columns:minmax(280px,430px) minmax(260px,1fr);gap:24px;align-items:start}canvas{width:100%;max-height:82vh;aspect-ratio:9/16;object-fit:contain;background:#b9d689;border-radius:20px;border:2px solid #534456;box-shadow:0 8px 20px #53445625;touch-action:manipulation}aside{background:#fff9eb;border:1px solid #c9baa2;border-radius:20px;padding:20px}label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}select,button{font:inherit;padding:10px 12px;border:1px solid #9b8b85;border-radius:10px;color:#534456;background:#fffdf6;width:100%}button{cursor:pointer;background:#b9dfaa;font-weight:700;margin-top:10px}button:hover{background:#cdeac0}button:disabled{opacity:.5;cursor:default}.hint{font-size:14px;line-height:1.5;color:#665961}.small{font-size:12px;color:#766b65}.badge{font-size:13px;border-radius:10px;background:#efe6fa;padding:9px 12px;margin:10px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none}#status{min-height:24px;font-size:14px;font-weight:600}#nestInfo{margin-top:16px;border-top:1px solid #dbcdb9;padding-top:12px}@media(max-width:680px){.layout{grid-template-columns:1fr;padding:8px 12px 20px;gap:12px}canvas{max-height:none}header{padding:14px}aside{order:2}}
+</style></head><body><header><h1>Mochi Hollow™ — Asset Test Garden</h1><p>Interactive asset preview · local demo with temporary game state</p></header><main class="layout"><canvas id="garden" width="720" height="1280" aria-label="Mochi habitat preview"></canvas><aside>
+<label for="map">Habitat layout</label><select id="map"></select>
+<div id="petControls">
+<label for="species">Mochi species</label><select id="species"></select>
+<div class="pair"><div><label for="stage">Stage</label><select id="stage"><option>baby</option><option selected>juvenile</option><option>adult</option></select></div><div><label for="motion">Animation</label><select id="motion"><option>idle</option><option selected>walk</option><option>hop</option><option>happy</option></select></div></div>
+<label for="facing">Juvenile facing</label><select id="facing"><option>south</option><option>east</option><option>north</option><option>west</option></select>
+<p class="hint">Choose a habitat and a Mochi. Movement is in-place; the preview demonstrates spritesheet loops and depth sorting. Baby and adult forms face south.</p></div>
+<div id="nestInfo" class="hidden"><div id="inventory" class="badge"></div><label for="egg">Choose an egg</label><select id="egg"></select><button id="upgrade">Unlock 6 nests</button><button id="newEggs">Add demo eggs</button><p class="hint">Tap an unlocked empty nest to place an egg. Wait six seconds, then tap the ready nest to hatch it. Upgrade capacity to test simultaneous incubation. Demo data is temporary.</p></div>
+<p id="status" aria-live="polite"></p><p class="small">Artwork preview only. Production Phaser integration examples and data are included in the ZIP.</p>
+</aside></main><script src="preview_data.js"></script><script>
+const D=window.MOCHI_PREVIEW,assets=new Map(D.assets.map(a=>[a.key,a])),get=id=>document.getElementById(id);
+const c=get('garden'),ctx=c.getContext('2d'),cache=new Map(),base='../public/assets/mochi_expansion/';
+function tex(key){if(!cache.has(key)){const im=new Image();const asset=assets.get(key);if(!asset)return null;im.src=base+asset.path;cache.set(key,im)}const im=cache.get(key);return im.complete&&im.naturalWidth?im:null}
+function sprite(key,x,y,scale,ox=.5,oy=.5){const im=tex(key);if(im){ctx.drawImage(im,x-im.width*scale*ox,y-im.height*scale*oy,im.width*scale,im.height*scale)}}
+function frame(key,idx,x,y,scale){const im=tex(key);if(!im)return;ctx.drawImage(im,(idx%8)*128,Math.floor(idx/8)*128,128,128,x-64*scale,y-114*scale,128*scale,128*scale)}
+function panel(x,y,w,h,color='#fff5df'){ctx.beginPath();ctx.roundRect(x,y,w,h,21);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#534456';ctx.lineWidth=2.5;ctx.stroke()}
+function text(str,x,y,size=25,color='#534456'){ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(str,x,y)}
+function fillSelect(el,items){el.replaceChildren(...items.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o}))}
+fillSelect(get('map'),D.maps.map(m=>[m.id,m.name+(m.id.endsWith('_b')?' · B':' · A')]));
+fillSelect(get('species'),D.pets.growthForms.filter(f=>f.stage==='juvenile').map(f=>[f.speciesId,f.name]));
+const hatches={};let capacity=2,eggId=1,inventory=[],pets=0;
+function restock(){for(let i=0;i<12;i++){const egg=D.eggs[i];inventory.push({id:eggId++,family:egg.family,key:egg.key,speciesId:egg.outcomes[0]})}updateInventory()}
+function updateInventory(){fillSelect(get('egg'),inventory.map(e=>[String(e.id),e.family+' egg #'+e.id]));get('inventory').textContent=inventory.length+' eggs · '+Object.keys(hatches).length+' incubating · '+pets+' hatched';get('upgrade').textContent=capacity===2?'Unlock 6 nests':capacity===6?'Unlock 12 nests':'All 12 nests unlocked';get('upgrade').disabled=capacity===12}
+restock();
+let map=D.maps[0],start=performance.now();
+function selectMap(){map=D.maps.find(m=>m.id===get('map').value);get('petControls').classList.toggle('hidden',!!map.slots);get('nestInfo').classList.toggle('hidden',!map.slots);get('status').textContent='';}
+get('map').onchange=selectMap;get('upgrade').onclick=()=>{capacity=capacity===2?6:12;updateInventory()};get('newEggs').onclick=restock;
+get('stage').onchange=()=>{get('facing').disabled=get('stage').value!=='juvenile';if(get('facing').disabled)get('facing').value='south'};
+c.addEventListener('pointerup',e=>{if(!map.slots)return;const rect=c.getBoundingClientRect(),sx=(e.clientX-rect.left)*720/rect.width,sy=(e.clientY-rect.top)*1280/rect.height;
+const slot=map.slots.find(s=>Math.abs(s.x-sx)<65&&Math.abs(s.y-42-sy)<71);if(!slot)return;
+if(slot.unlockCapacity>capacity){get('status').textContent='Unlock additional capacity first.';return}
+const job=hatches[slot.id];if(job){if(Date.now()<job.readyAt){get('status').textContent='This egg is incubating.';return}
+delete hatches[slot.id];pets++;const f=D.pets.growthForms.find(f=>f.speciesId===job.egg.speciesId&&f.stage==='baby');get('status').textContent=f.name+' hatched!';reveals.push({x:slot.x,y:slot.y-70,key:f.texture,until:Date.now()+1600});updateInventory();return}
+const ind=inventory.findIndex(e=>String(e.id)===get('egg').value);if(ind<0){get('status').textContent='Add demo eggs first.';return}
+const egg=inventory.splice(ind,1)[0];hatches[slot.id]={egg,readyAt:Date.now()+6000};get('status').textContent='Egg placed in '+slot.id+'.';updateInventory()});
+const reveals=[];
+function draw(now){ctx.clearRect(0,0,720,1280);const bg=tex(map.background);if(bg)ctx.drawImage(bg,0,0,720,1280);else{ctx.fillStyle='#d2e0bd';ctx.fillRect(0,0,720,1280)}
+let drawList=map.decorations.map(p=>({depth:p.y,go:()=>sprite(p.key,p.x,p.y,p.scale,.5,232/256)}));
+if(map.slots){
+ for(const s of map.slots){drawList.push({depth:s.y,go:()=>{const job=hatches[s.id],locked=capacity<s.unlockCapacity,ready=job&&Date.now()>=job.readyAt,st=locked?'locked':!job?'empty':ready?'ready':'incubating';ctx.globalAlpha=locked?.45:1;sprite(s.nestKey,s.x,s.y,s.scale,.5,232/256);ctx.globalAlpha=1;if(job)sprite(job.egg.key,s.x,s.y+s.eggCenterOffset[1],.65);sprite('mh_nest_'+st,s.x+43,s.y-73,.58);if(job&&!ready){panel(s.x-42,s.y+10,84,12);ctx.fillStyle='#f2c865';ctx.fillRect(s.x-38,s.y+13,76*Math.max(0,Math.min(1,1-(job.readyAt-Date.now())/6000)),6)}}})}
+ for(const r of reveals){if(Date.now()<r.until)drawList.push({depth:2000,go:()=>frame(r.key,24+Math.floor(now/85)%8,r.x,r.y,1.5)})}
+}else{
+ const species=get('species').value,stage=get('stage').value,dr=get('facing').value,clip=get('motion').value;
+ let f=D.pets.growthForms.find(f=>f.speciesId===species&&f.stage===stage);if(stage==='juvenile'&&dr!=='south')f=D.pets.juvenileDirections.find(f=>f.speciesId===species&&f.facing===dr)??f;
+ const row=['idle','walk','hop','happy'].indexOf(clip),idx=row*8+Math.floor(now*[8,10,10,12][row]/1000)%8;
+ const positions=map.spawnPoints;
+ positions.forEach((p,i)=>{let x=p[0]+(clip==='walk'&&!i?Math.sin(now/1600)*27:0),y=p[1];let key=i?D.pets.growthForms[((Number(species.slice(-2))+i*4)%24)*3+1].texture:f.texture;drawList.push({depth:y,go:()=>{ctx.fillStyle='#53445630';ctx.beginPath();ctx.ellipse(x,y-3,30,11,0,0,Math.PI*2);ctx.fill();frame(key,idx,x,y,1.35)}})})
+}
+ drawList.sort((a,b)=>a.depth-b.depth).forEach(d=>d.go());
+ panel(36,38,648,88);text(map.name,360,93,36);panel(78,1124,564,85);text(map.slots?capacity+' / 12 nests open':'Tap the controls to preview the art',360,1175,22);
+ requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></body></html>

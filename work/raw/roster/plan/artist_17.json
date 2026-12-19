@@ -1,0 +1,47 @@
+{
+ "artist": 17,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T09-14",
+   "hint": "indigo jellyfish",
+   "ref": "upload:d8edccc7-b243-4e26-a7f5-892348458101"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T10-06",
+   "hint": "blue cat in striped nightcap, sleeping",
+   "ref": "upload:b32c80e1-b91b-4d2e-b9d5-0372b98697f3"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T10-07",
+   "hint": "brown owl with dreamcatcher",
+   "ref": "upload:3355f507-1399-4452-9647-1009f4a0f9c3"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T10-13",
+   "hint": "blue blob in a snow globe with a cloud",
+   "ref": "upload:e6fdf578-54dd-4505-a171-1b40ef3bc057"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T09-12"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T10-09"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T10-12"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T10-15"
+  }
+ ]
+}

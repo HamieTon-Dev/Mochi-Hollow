@@ -1,0 +1,11 @@
+# Validation report — December 18, 2026
+- 1,720 media paths and keys checked for uniqueness and existence: 1,195 PNG images, 394 PNG sprite sheets, 131 audio files. All PNGs decoded/verified for declared dimensions and sprite sheet bounds.
+- 1,402 animation clips checked for valid texture keys and frame indices. Pet animation frames checked for non-empty alpha. 3 reused authored clips; 1,389 anchored procedural pet clips, 10 procedural effects.
+- 12 layouts checked for asset references; both Nest Nook layouts contain 12 slots with 2/6/12 capacity unlocks.
+- 12 hatch animations checked for 96 valid texture/frame references each.
+- Four CC0 license files and corresponding asset counts checked.
+- TypeScript compiled under strict mode with actual Phaser 4.3.0 types. The sample hatchery model test passed.
+- Browser asset viewer rendered all six habitats; expanded hatchery capacity to 12, incubated 3 eggs concurrently, and hatched a ready egg.
+- Real Phaser 4.3.0 WebGL integration smoke test passed: loaded assets, registered animation clips and hatch, spawned/animated Sproutbun, completed a movement tween, rendered 12 nests and 39 interactive objects. Screenshot in previews/.
+- Runtime staging script tested: vertical slice (181 media, 74 clips, 4 layouts); launch preset (600 media, 634 clips, 12 layouts).
+- Actual game source and Android device were not available. No production integration, Android WebView performance, complete audio audition, or exhaustive human art approval claimed. Validate mobile texture memory, true pathfinding, and persistent inventory transactions in the existing project.

@@ -1,0 +1,47 @@
+{
+ "artist": 11,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T01-07",
+   "hint": "green owl",
+   "ref": "upload:52a1b466-1141-4fb2-aa16-1a32ad62c9ee"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T02-03",
+   "hint": "blue/lilac jellyfish",
+   "ref": "upload:72224fe1-90bc-4cd3-b7a8-18c91f20e513"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T02-13",
+   "hint": "blue narwhal",
+   "ref": "upload:3372fb2a-7634-41e6-89a3-1d744a97c94f"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T02-02",
+   "hint": "white seal with blue spots",
+   "ref": "upload:428648e1-d50a-4b77-a8b0-8d27b1cd01f5"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T01-12"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T01-14"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T02-06"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T02-10"
+  }
+ ]
+}

@@ -1,0 +1,77 @@
+import Phaser from 'phaser';
+import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
+import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
+import { BIOMES } from '../data/biomes.ts';
+import { loadSettings, saveSettings } from '../core/settings.ts';
+import { wallSeconds as realWall } from './clock.ts';
+import { AdRunner, type AdOutcome, type AdProvider } from '../core/ads.ts';
+
+/** Dev-only time travel: seconds added to the wall clock (always 0 in production). */
+let devOffset = 0;
+export const devSkip = (sec: number) => { if (import.meta.env?.DEV) devOffset += sec; };
+const wallSeconds = () => realWall() + devOffset;
+
+// Single owner of the live game state for the Phaser scenes.
+class GameService extends Phaser.Events.EventEmitter {
+  state!: GameState;
+  loadedFrom: LoadResult['source'] = 'new';
+  private lastSave = 0;
+  /** The biome on screen. All unlocked biomes keep earning whichever one is shown. */
+  biome: string = BIOMES[0].id;
+
+  private ads = new AdRunner();
+  get adPlaying(): boolean { return this.ads.busy; }
+  /** Play one ad and pay it if it finished. The screen only shows the outcome. */
+  watchAd(provider: AdProvider): Promise<AdOutcome<AdOffer>> {
+    const s = this.state;
+    return this.ads.run(provider, () => beginAd(s), offer => {
+      if (this.state !== s) return false;   // the save was reset while the ad played
+      this.tick();                          // bring the game clock up to now before the final check
+      if (!grantAd(s, offer).ok) return false;
+      this.commit();
+      return true;
+    });
+  }
+
+  private known = new Set<string>();
+  /** Tell the HUD once about each newly opened biome (a hatch, a timer or income can open one). */
+  private announce(): void {
+    for (const b of Object.values(this.state.biomes)) if (b.unlocked && !this.known.has(b.id)) { this.known.add(b.id); this.emit('unlocked', b.id); }
+  }
+
+  /** Switch the biome on screen. False if it is still locked. */
+  visit(id: string): boolean {
+    if (!this.state.biomes[id]?.unlocked) return false;
+    this.biome = id;
+    const st = loadSettings(); if (st.biome !== id) { st.biome = id; saveSettings(st); }
+    return true;
+  }
+
+  boot(): void {
+    const { state, source } = readSave(browserStorage, wallSeconds());
+    this.state = state; this.loadedFrom = source;
+    if (!this.visit(loadSettings().biome)) this.biome = BIOMES[0].id;
+    for (const b of Object.values(this.state.biomes)) if (b.unlocked) this.known.add(b.id);
+    syncToWall(this.state, wallSeconds(), true);   // offline catch-up -> state.pendingOffline
+    this.save();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
+      window.addEventListener('pagehide', () => this.save());
+    }
+  }
+
+  tick(): AdvanceReport {
+    const rep = syncToWall(this.state, wallSeconds());
+    this.announce();
+    if (rep.finished.length || rep.unlocked.length || rep.drops) { this.emit('changed'); this.save(); }
+    else if (wallSeconds() - this.lastSave > 10) this.save();
+    return rep;
+  }
+
+  /** Call after any player action that mutated state. */
+  commit(): void { this.announce(); this.save(); this.emit('changed'); }
+  save(): void { writeSave(browserStorage, this.state, wallSeconds()); this.lastSave = wallSeconds(); }
+  reset(): void { wipeSave(browserStorage); this.state = newGame(wallSeconds()); this.known = new Set([BIOMES[0].id]); this.visit(BIOMES[0].id); this.commit(); }
+}
+
+export const game = new GameService();

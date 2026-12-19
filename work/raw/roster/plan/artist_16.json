@@ -1,0 +1,47 @@
+{
+ "artist": 16,
+ "fronts_then_idles": [
+  {
+   "biome": "starlight_grotto",
+   "id": "T08-05",
+   "hint": "ringed blue/purple planet",
+   "ref": "upload:a6d4517c-50c2-4cff-b4a3-8fb2a1b20f8d"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T08-14",
+   "hint": "dark mole with meteor streak",
+   "ref": "upload:59f40f6f-bb89-4534-8d29-e0fe8174730e"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T09-00",
+   "hint": "lilac big-eared bat/fox",
+   "ref": "upload:0f7e2f2b-b973-42a7-9b24-c8622c7fbf98"
+  },
+  {
+   "biome": "starlight_grotto",
+   "id": "T09-11",
+   "hint": "black mole with green mushroom sprout",
+   "ref": "upload:e2bcddec-19d0-4efc-9582-859ba12d3e4d"
+  }
+ ],
+ "idles_only": [
+  {
+   "biome": "honey_orchard",
+   "id": "T08-09"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T08-11"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T09-03"
+  },
+  {
+   "biome": "honey_orchard",
+   "id": "T09-08"
+  }
+ ]
+}
