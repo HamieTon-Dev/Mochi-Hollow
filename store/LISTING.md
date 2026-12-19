@@ -13,6 +13,12 @@ HATCH AND COLLECT
 • Twelve rarity tiers, from Common friends to glowing, glitching surprises
 • Fill your Mochipedia one page at a time
 
+COOK AND EXPLORE
+• Grow ingredients and cook 70 recipes at a food cart in every region
+• Drag, stir and bake with a Mochi chef, then sell the dish
+• Send up to ten Mochi on a journey for coins, fruit and the odd treasure chest
+• Visit the Mochi Egg Merchant for a fresh shelf of eggs
+
 GROW YOUR HOLLOW
 • Build berry patches, flower beds, honey hives, cottages and more
 • Upgrade your hatchery for better odds and faster eggs

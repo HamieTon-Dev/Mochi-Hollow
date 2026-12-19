@@ -15,5 +15,5 @@ export const EGG_SHOP = {
   /** The Mochi behind the counter. */
   seller: 'gnomebear',
   /** Where the cart stands, per biome: always on land that is open from the start. */
-  at: { sprout_meadow: { u: 0.68, v: 0.315 }, petal_creek: { u: 0.7, v: 0.49 }, honey_orchard: { u: 0.3, v: 0.48 }, tide_lagoon: { u: 0.7, v: 0.49 }, starlight_grotto: { u: 0.3, v: 0.48 } } as Record<string, { u: number; v: number }>,
+  at: { sprout_meadow: { u: 0.68, v: 0.306 }, petal_creek: { u: 0.7, v: 0.49 }, honey_orchard: { u: 0.3, v: 0.48 }, tide_lagoon: { u: 0.7, v: 0.49 }, starlight_grotto: { u: 0.3, v: 0.48 } } as Record<string, { u: number; v: number }>,
 } as const;

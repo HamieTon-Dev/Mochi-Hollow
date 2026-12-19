@@ -70,7 +70,7 @@ export const isFood = (id: string) => RECIPES.some(r => r.id === id);
 export const CART = {
   level: 3, cost: 600, buildSec: 60,
   /** Where it stands, per biome that has a kitchen. */
-  at: { sprout_meadow: { u: 0.32, v: 0.315 }, petal_creek: { u: 0.3, v: 0.335 }, honey_orchard: { u: 0.7, v: 0.35 }, tide_lagoon: { u: 0.3, v: 0.335 }, starlight_grotto: { u: 0.7, v: 0.35 } } as Record<string, { u: number; v: number }>,
+  at: { sprout_meadow: { u: 0.32, v: 0.306 }, petal_creek: { u: 0.3, v: 0.335 }, honey_orchard: { u: 0.7, v: 0.35 }, tide_lagoon: { u: 0.3, v: 0.335 }, starlight_grotto: { u: 0.7, v: 0.35 } } as Record<string, { u: number; v: number }>,
   /** Perfect cooking adds this share of the price. Cooking can never fail. */
   skillBonus: 0.5,
   /** The cook adds a little: per rarity tier, and when it loves to bake. */

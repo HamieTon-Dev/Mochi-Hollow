@@ -115,10 +115,8 @@ Production 2.0^tier (top tier 2,048×) · egg price 25 × 1.1^(residents + incub
 **Phase 3 update:** homes removed the hard population wall (no deadlocks; unlucky seeds now reach level 20 inside 8 days), but the pace roughly doubled and month-1 income is ~230M/h with ~35B unspent. Homes count 5 score/level (stations 60). **Findings for Phase 4 (earlier):** the opening is very fast (level 15 within a day), then a 4-day wait once the biome is full. By month 1 the wallet holds ~13B with nothing worth buying (coin sink missing). Phase 3 residences and more workstation types should fix both; unlucky seeds miss level 20 inside a month.
 
 ## 6. Known bugs / technical debt
-- Petal Creek, Honey Orchard, Tide Lagoon and Starlight Grotto still show the three pilot Mochi until their rosters are drawn.
 - New Mochi have front + idle art only: walking, working, soaking and turning are engine motion (a mirror image, no back view).
 - The 24 Phase 5 stations use painted pack props; levels change size and decorations only.
-- Roster is a placeholder (pilot pixel art per tier) until the owner picks concepts (D5).
 - Balance: opening too fast (~90 Mochi on day 1), coins pile up late, next biome now ~5 days for active players. Phase 4 presents values for owner approval.
 - Homes, Honey Hive and Orange Orchard use painted pack props (art pass can follow, est. ~10 generations).
 - Stations above Improved (Lv 10+) reuse the Improved art plus add-ons; Mushroom Grove and Wishing Well still use pack props. Non-featured species use engine poses.
@@ -126,9 +124,7 @@ Production 2.0^tier (top tier 2,048×) · egg price 25 × 1.1^(residents + incub
 - Real-time smoothness, pinch zoom and audio not yet verified on a phone or a foreground window (the test browser here is a background tab).
 - Massive map with 200 Mochi costs ~4–5 ms/frame on desktop; phones may be 4–6× slower: re-measure on Android.
 - Locked-land fog redraws on scene restart when land is unlocked (brief reload).
-- `public/assets/mochi_expansion` is the full 120 MB dev library; production staging not wired.
 - Splash/melt timing not yet verified in a foreground browser or on a device.
-- Crystal skip covers station/hatchery timers; incubation skip comes with the hatchery UI.
 
 ## 7. Testing results
 - Phase 2 performance (desktop, logic+render per frame, budget 16.7 ms):
@@ -289,3 +285,10 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 
 ## 18. Home screen icon, 2026-12-19
 - The painted waving Mochi of the Play Store icon, as two Android layers plus the older square and round pictures. `py tools/store_art/phone_icon.py DIR` rebuilds it. The opening splash of the phone uses the same Mochi. Not yet seen on a phone; no Android build tools on this computer, GitHub builds the app.
+
+## 19. Loose ends, 2026-12-19
+- Food cart and egg merchant in Sprout Meadow stand 27 px higher, so their second label line keeps clear of the plots below. (After test build 4.)
+- Store screenshots 1 and 4 retaken with the egg merchant and the biome food cart; listing text mentions cooking, journeys and the merchant.
+- `tools/sway_patches.py`: how the crop patch loops were colour-corrected or swayed (paths at the top point to a scratch folder).
+- Removed four solved entries from section 6.
+- Waiting for the owner: egg merchant, slot machine, ad and goal numbers; phone test; music rights; merge to `main`.

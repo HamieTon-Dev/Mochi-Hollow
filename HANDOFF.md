@@ -13,7 +13,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 | 0-4 | Done |
 | 5 Expanded Biomes | Done: five biomes, all 180 Mochi drawn, animated and hatchable; cloud travel |
 | 6 Mochipedia, awards, daily gift, goals, tutorial, decorations | Built and browser-tested. **Reward amounts and decoration prices are provisional** |
-| 7 Android | Project, asset staging, phone behaviour and desktop measurements done. **No APK built and no phone test yet** (`game/docs/ANDROID.md`) |
+| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v0.1.0-test.4`. **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
 Saves are version 12. Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
@@ -21,7 +21,7 @@ Saves are version 12. Cooking, ingredients, journeys, hatching fruit and the bag
 ## 2. Next tasks
 
 1. Owner: approve or change the slot machine price and odds (`game/src/data/machine.ts`), the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
-2. Install the Android SDK, build a debug APK, test on a phone (checklist in `game/docs/ANDROID.md`).
+2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
 
@@ -35,6 +35,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 - Never run on a phone: pinch zoom, frame rate, audio, Back, screen edges.
 - Days for gifts and goals change at midnight UTC on the saved game clock.
 - The test ad works only in development builds; release builds have no ad provider.
+- Music rights must be settled before a public launch.
 - New Mochi have a front view and an idle only; other motion is engine-driven, by design.
 
 ## 4. Approved decisions (do not change without the owner)
@@ -71,7 +72,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 
 ## 5. PixelLab allowance
 
-- Balance on 2026-12-18: 3,185; on 2026-12-19 **3,116 generations**. Approved and open: the food cart plan above.
+- Balance on 2026-12-19: **2,784 generations**. The food cart plan is drawn (about 392 of its 800 used).
 - Any further spending needs the owner's approval. Keep at least **2,000** in reserve.
 - Log every spend in `game/public/assets/mochi_hollow/manifests/pixellab_jobs.jsonl`.
 - The owner signs in to PixelLab; no token is stored in this project.
