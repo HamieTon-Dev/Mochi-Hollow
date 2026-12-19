@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CART_SPOT, smokePuff, softGlow } from '../ui/kitchenArt.ts';
 import type { StationState, HatcheryState } from '../game/economy.ts';
 import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
@@ -210,13 +211,18 @@ export class CartView extends Phaser.GameObjects.Container {
   private art: Phaser.GameObjects.Image;
   private gfx: Phaser.GameObjects.Graphics;
   private note: Phaser.GameObjects.Text;
+  private warm: Phaser.GameObjects.Graphics;
+  private alive?: Phaser.Time.TimerEvent[];
   private key = '';
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
     scene.add.existing(this);
+    this.warm = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    softGlow(this.warm, CART_SPOT.oven.x - 125, CART_SPOT.oven.y - 248, 38, 33, 0xff9a3a, 0.16);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.alive?.forEach(e => e.remove()));
     this.art = scene.add.image(0, 0, 'px_k_cart'); this.gfx = scene.add.graphics();
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.gfx, label(scene, 34, 'Food Cart', 24), this.note]);
+    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, this.gfx, label(scene, 34, 'Food Cart', 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(stage: 'locked' | 'open' | 'building' | 'ready', level: number, frac: number, canCook: boolean, reduceMotion: boolean): void {
@@ -227,6 +233,16 @@ export class CartView extends Phaser.GameObjects.Container {
     if (stage === 'ready') this.art.setTexture('px_k_cart').setOrigin(0.49, 0.97).setScale(1);
     else this.art.setTexture(stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost').setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
     this.note.setText(stage === 'locked' ? `Unlocks at Lv ${level}` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : canCook ? 'Ready to cook!' : '');
+    if (stage === 'ready' && !this.alive && !reduceMotion) this.wake();
     if ((stage === 'open' || canCook) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+  /** Smoke from the chimney, and the oven glowing up at random moments. */
+  private wake(): void {
+    const s = this.scene, seen = () => s.cameras.main.worldView.contains(this.x, this.y - 120);
+    const glow = () => {
+      if (seen()) s.tweens.chain({ targets: this.warm, tweens: [{ alpha: Phaser.Math.FloatBetween(0.5, 1), duration: 500, ease: 'Sine.Out' }, { alpha: 0.45, duration: 160, yoyo: true, repeat: Phaser.Math.Between(1, 4) }, { alpha: 0, duration: 900, ease: 'Sine.In' }] });
+      this.alive![1] = s.time.delayedCall(Phaser.Math.Between(3200, 8000), glow);
+    };
+    this.alive = [s.time.addEvent({ delay: 620, loop: true, callback: () => { if (seen()) smokePuff(s, this, CART_SPOT.chimney.x - 125, CART_SPOT.chimney.y - 248, 1.5); } }), s.time.delayedCall(900, glow)];
   }
 }

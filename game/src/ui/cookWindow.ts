@@ -8,7 +8,7 @@ import { speciesFor } from '../data/roster.ts';
 import type { Mochi } from '../game/economy.ts';
 import { num as fmt, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
-import { iconKey } from './kitchenArt.ts';
+import { CART_SPOT, heartKey, iconKey, smokePuff, softGlow, starKey } from './kitchenArt.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
 import { idleKey, petFitScale, petOriginY, petReady, portraitKey, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
 
@@ -21,7 +21,7 @@ export interface CookHost {
 
 // cart pixels -> window units
 const K = 2.25, X0 = -125.5 * K, Y0 = -497, cx = (x: number) => X0 + x * K, cy = (y: number) => Y0 + y * K;
-const POT = { x: cx(220), y: cy(146) }, OVEN = { x: cx(46), y: cy(143) }, FEET = cy(165), HOME = cx(140), BY_POT = cx(172), BY_OVEN = cx(108);
+const POT = { x: cx(220), y: cy(146) }, OVEN = { x: cx(CART_SPOT.oven.x), y: cy(CART_SPOT.oven.y) }, CHIMNEY = { x: cx(CART_SPOT.chimney.x), y: cy(CART_SPOT.chimney.y) }, FEET = cy(165), HOME = cx(140), BY_POT = cx(172), BY_OVEN = cx(108);
 const TURNS = 3, BAKE_MS = 5200;
 
 export class CookWindow {
@@ -37,6 +37,12 @@ export class CookWindow {
   private fire!: Phaser.GameObjects.Image;
   private glow!: Phaser.GameObjects.Graphics;
   private counter!: Phaser.GameObjects.Image;
+  private pot!: Phaser.GameObjects.Image;
+  private lid!: Phaser.GameObjects.Image;
+  private flame!: Phaser.GameObjects.Graphics;
+  /** How hot the stove and the oven are (0 to 1) and where they are heading; `flash` fades by itself. */
+  private heat = { pot: 0, potTo: 0, oven: 0, ovenTo: 0, gold: 0, flash: 0 };
+  private clock = { t: 0, smoke: 0, spark: 0, ember: 3 };
   private page = 0;
   private tick?: (dt: number) => void;
   private stirred = 0.5;
@@ -54,7 +60,7 @@ export class CookWindow {
     const open = recipesOf(this.biome).filter(r => recipeOpen(game.state, r)).length;
     this.page = Math.max(0, Math.ceil(open / 3) - 1);
     this.menu();
-    const beat = (_t: number, dt: number) => this.tick?.(Math.min(dt, 100));
+    const beat = (_t: number, dt: number) => { const d = Math.min(dt, 100); if (!this.alive) return; this.live(d); this.tick?.(d); };
     scene.events.on(Phaser.Scenes.Events.UPDATE, beat);
     panel.once(Phaser.GameObjects.Events.DESTROY, () => {
       scene.events.off(Phaser.Scenes.Events.UPDATE, beat); this.clean();
@@ -84,11 +90,55 @@ export class CookWindow {
     const at = (key: string) => s.add.image(X0, Y0, iconKey(key)).setOrigin(0).setScale(K);
     this.fire = at('cart_open').setCrop(8, 98, 74, 78).setVisible(false);
     this.glow = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    this.flame = s.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+    this.pot = s.add.image(POT.x, cy(158), iconKey('pot')).setOrigin(20 / 44, 26 / 32).setScale(K);    // both pictures start at (200, 132) of the cart
+    this.lid = s.add.image(POT.x, cy(147), iconKey('lid')).setOrigin(20 / 44, 15 / 32).setScale(K);
     this.counter = at('cart').setCrop(82, 157, 122, 30);   // drawn again in front of the Mochi
-    root.add([bg, at('cart'), this.fire, this.glow, this.counter]);
+    root.add([bg, at('cart_bare'), this.fire, this.glow, this.pot, this.lid, this.flame, this.counter]);
     this.p.add(root);
+    if (this.host.reduce) for (let i = 0; i < 3; i++) root.add(s.add.circle(CHIMNEY.x + i * 12, CHIMNEY.y - 8 - i * 9, 8 + i * 2, 0xccc0ba, 0.8 - i * 0.2));   // still smoke
+  }
+  /** Runs every frame: smoke, flames, glow and the bubbling pot. Only looks; nothing here decides a dish. */
+  private live(dt: number): void {
+    const h = this.heat, c = this.clock, near = Math.min(1, dt / 260); c.t += dt / 1000;
+    h.pot += (h.potTo - h.pot) * near; h.oven += (h.ovenTo - h.oven) * near; h.flash = Math.max(0, h.flash - dt / 600);
+    const calm = this.host.reduce, flick = calm ? 1 : 0.82 + 0.1 * Math.sin(c.t * 11) + 0.08 * Math.sin(c.t * 23.7);
+    // stove: flames under the pot and a glow around it
+    this.flame.clear();
+    if (h.pot > 0.02 || h.flash > 0) {
+      softGlow(this.flame, POT.x, POT.y + 6, 62 + 34 * h.flash, 52 + 30 * h.flash, 0xff9a3a, (0.08 * h.pot + 0.04 * h.flash) * flick);
+      for (let i = 0; i < 6; i++) { const tall = (6 + 5 * (calm ? 0.5 : Math.abs(Math.sin(c.t * 9 + i * 1.9)))) * h.pot; this.flame.fillStyle(i % 2 ? 0xffc04a : 0xff7a2a, 0.75 * h.pot).fillRect(POT.x - 28 + i * 10, cy(160) - tall, 6, tall); }
+    }
+    // oven
+    this.glow.clear();
+    if (h.oven > 0.02) {
+      const color = h.gold ? 0xffd84a : 0xff8a3a, rim = h.gold ? 80 : 64;
+      softGlow(this.glow, OVEN.x, OVEN.y, rim, rim * 0.85, color, (h.gold ? 0.18 : 0.16) * h.oven * flick);
+    }
+    if (calm) return;
+    const boil = h.pot * (0.6 + h.flash);
+    this.pot.setAngle(Math.sin(c.t * 17) * 1.6 * boil); this.lid.setY(cy(147) - Math.abs(Math.sin(c.t * 13)) * 7 * boil - 22 * h.flash).setAngle(Math.sin(c.t * 19) * 5 * boil);
+    if ((c.smoke -= dt) <= 0) { c.smoke = h.oven > 0.5 ? 240 : 560; smokePuff(this.scene, this.stage, CHIMNEY.x, CHIMNEY.y, K, true); }
+    if ((c.spark -= dt) <= 0) {
+      c.spark = h.pot > 0.3 ? 260 : 900; this.puff(POT.x - 6, POT.y - 24, 0xffffff, 0.35 + 0.35 * h.pot);
+      if (h.oven > 0.4) this.ember();
+    }
+    // now and then the waiting oven glows up by itself
+    if (!this.cooking && (c.ember -= dt / 1000) <= 0) { c.ember = Phaser.Math.FloatBetween(3, 8); h.ovenTo = 0.75; this.wait(Phaser.Math.Between(700, 1600), () => { if (!this.cooking) h.ovenTo = 0; }); }
+  }
+  private ember(): void {
+    const o = this.scene.add.rectangle(OVEN.x + Phaser.Math.Between(-20, 20), OVEN.y - 10, 5, 5, Phaser.Math.Between(0, 1) ? 0xffc04a : 0xff7a2a); this.stage.add(o);
+    this.scene.tweens.add({ targets: o, x: o.x + Phaser.Math.Between(-34, 34), y: o.y - Phaser.Math.Between(40, 80), alpha: 0, duration: 900, ease: 'Quad.Out', onComplete: () => o.destroy() });
+  }
+  /** Hearts and stars around a happy Mochi. */
+  private cheer(into: Phaser.GameObjects.Container, x: number, y: number, n: number, rise = 90): void {
     if (this.host.reduce) return;
-    const e = s.time.addEvent({ delay: 900, loop: true, callback: () => { if (this.alive) this.puff(POT.x - 6, POT.y - 22, 0xffffff, 0.5); else e.remove(); } });
+    for (let i = 0; i < n; i++) this.wait(i * 110, () => {
+      const o = this.scene.add.image(x + Phaser.Math.Between(-62, 62), y + Phaser.Math.Between(-10, 30), i % 3 === 2 ? starKey(this.scene) : heartKey(this.scene)).setScale(0.5); into.add(o);
+      this.scene.tweens.add({ targets: o, scale: Phaser.Math.FloatBetween(2.6, 3.8), duration: 220, ease: 'Back.Out' });
+      this.scene.tweens.add({ targets: o, x: o.x + Phaser.Math.Between(-18, 18), y: o.y - Phaser.Math.Between(rise - 20, rise + 20), duration: 1300, ease: 'Sine.Out' });
+      this.scene.tweens.add({ targets: o, alpha: 0, delay: 750, duration: 550, onComplete: () => o.destroy() });
+    });
   }
   private puff(x: number, y: number, color: number, alpha: number): void {
     if (this.host.reduce) return;
@@ -128,7 +178,7 @@ export class CookWindow {
   // ------------------------------------------------------------ menu: cook, recipes, shelf
   private menu(): void {
     const s = game.state, a = this.clear(); this.cooking = false;
-    this.fire.setVisible(false); this.glow.clear(); this.walk(HOME);
+    this.fire.setVisible(false); this.heat.potTo = this.heat.ovenTo = this.heat.gold = 0; this.walk(HOME);
     const list = INGREDIENTS.filter(i => i.biome === this.biome), step = 560 / list.length;
     list.forEach((it, i) => { const x = -280 + step * i; this.icon(it.id, x + 24, 108, 42); this.text(x + 48, 108, fmt(stock(s, it.id)), 20, CSS.plum, step - 54, 28, FONT.body, true); });
     const cooks = cooksFor(s, this.biome), m = this.cook, at = cooks.findIndex(x => x.uid === m?.uid);
@@ -204,7 +254,7 @@ export class CookWindow {
   /** 1. Everything goes in the pot: drag it, or just tap it. */
   private add(r: Recipe): void {
     const a = this.clear(), s = this.scene, ids = Object.entries(r.needs), gap = Math.min(160, 560 / ids.length); let left = ids.length;
-    this.heading(r.name, 'Drag everything into the pot'); this.walk(BY_POT);
+    this.heading(r.name, 'Drag everything into the pot'); this.walk(BY_POT); this.heat.potTo = 0.35; this.heat.ovenTo = 0;
     const ring = s.add.graphics(); ring.lineStyle(6, C.honey, 1).strokeCircle(POT.x, POT.y, 50); a.add(ring);
     if (!this.host.reduce) s.tweens.add({ targets: ring, alpha: 0.25, duration: 520, yoyo: true, repeat: -1 });
     ids.forEach(([id, n], i) => {
@@ -214,7 +264,7 @@ export class CookWindow {
       const im = this.icon(id, x, y, 92).setInteractive({ useHandCursor: true }); let from: { x: number; y: number } | null = null, moved = 0;
       const drop = () => {
         im.disableInteractive(); from = null; left--;
-        const done = () => { im.destroy(); this.host.chime('mh_k_plop'); this.hop(); this.puff(POT.x, POT.y - 18, 0xfff0c0, 0.9); if (!left) { ring.destroy(); this.wait(350, () => this.stir(r)); } };
+        const done = () => { im.destroy(); this.host.chime('mh_k_plop'); this.hop(); this.heat.flash = 1; this.heat.potTo = 1 - 0.65 * left / ids.length; for (let j = 0; j < 4; j++) this.puff(POT.x, POT.y - 20, [0xfff0c0, 0xffc9a0][j % 2], 0.95); if (!left) { ring.destroy(); this.wait(350, () => this.stir(r)); } };
         if (this.host.reduce) { done(); return; }
         s.tweens.add({ targets: im, x: POT.x, duration: 340 });
         s.tweens.chain({ targets: im, tweens: [{ y: POT.y - 110, duration: 180, ease: 'Quad.Out' }, { y: POT.y, scale: 0.35, duration: 160, ease: 'Quad.In', onComplete: () => { if (this.alive) done(); } }] });
@@ -227,38 +277,43 @@ export class CookWindow {
   }
   /** 2. Stir the pot by drawing circles. Taps count too. */
   private stir(r: Recipe): void {
-    const a = this.clear(), s = this.scene, pot = { x: 0, y: 290 }, bar = s.add.graphics();
+    const a = this.clear(), s = this.scene, pot = { x: 0, y: 336 }, bar = s.add.graphics(), swirl = s.add.graphics();
     this.heading('Stir it up!', 'Draw circles with your finger');
-    const bowl = s.add.image(0, 330, iconKey('bowl')).setScale(3.8), dip = s.add.ellipse(0, 0, 62, 20, 0xefd9ab);   // dip hides where the spoon goes into the batter
-    const spoon = s.add.image(0, 0, iconKey('spoon')).setScale(3).setOrigin(0.26, 0.74).setCrop(0, 0, 64, 49), hit = s.add.zone(0, 310, 560, 270).setInteractive({ useHandCursor: true });
-    a.add([bowl, spoon, dip, bar, hit]);
-    let turn = 0, angle: number | null = null, at = 0, spun = 0, done = false; const t0 = s.time.now;
+    const bowl = s.add.image(0, 348, iconKey('bowl')).setScale(3.8), dip = s.add.ellipse(0, 0, 62, 20, 0xefd9ab);   // dip hides where the spoon goes into the batter
+    const spoon = s.add.image(0, 0, iconKey('spoon')).setScale(3).setOrigin(0.26, 0.74).setCrop(0, 0, 64, 49), hit = s.add.zone(0, 328, 560, 270).setInteractive({ useHandCursor: true });
+    a.add([bowl, swirl, spoon, dip, bar, hit]); this.heat.potTo = 1;
+    let turn = 0, angle: number | null = null, at = 0, spun = 0, way = 1, done = false; const t0 = s.time.now;
     const show = () => {
       const f = Math.min(1, turn / TURNS);
-      const x = Math.cos(at) * 42, y = 316 + Math.sin(at) * 12 - x * 0.14; spoon.setPosition(x, y).setAngle(Math.cos(at) * 10); dip.setPosition(x, y + 4);
-      if (!this.host.reduce) this.pet?.setAngle(Math.sin(at) * 7);
+      const x = Math.cos(at) * 42, y = 334 + Math.sin(at) * 12 - x * 0.14; spoon.setPosition(x, y).setAngle(Math.cos(at) * 10); dip.setPosition(x, y + 4);
+      // the batter swirls behind the spoon, and the Mochi stirs along
+      swirl.clear();
+      for (const [rx, ry, long, color] of [[42, 12, 2.6, 0xfff6df], [24, 7, 3.4, 0xe2c48c]] as const) for (let i = 0; i < 14; i++) {
+        const b = at - way * (0.35 + long * i / 14), px = Math.cos(b) * rx; swirl.fillStyle(color, 0.95 * (1 - i / 14)).fillRect(px - 4, 334 + Math.sin(b) * ry - px * 0.14 - 2, 8, 4);
+      }
+      if (!this.host.reduce) this.pet?.setPosition(BY_POT + Math.cos(at) * 7, FEET - 4 - Math.sin(at) * 4).setAngle(Math.cos(at) * 6);
       bar.clear().fillStyle(C.plumDeep, 0.5).fillRoundedRect(-203, 487, 406, 26, 13).fillStyle(C.cream, 1).fillRoundedRect(-199, 491, 398, 18, 9);
       if (f > 0) bar.fillStyle(C.mint, 1).fillRoundedRect(-199, 491, Math.max(18, 398 * f), 18, 9);
     };
     const gain = (d: number) => {
       if (done) return;
-      const before = Math.floor(turn * 2); turn += Math.abs(d) / (Math.PI * 2); at += d; show();
-      if (Math.floor(turn * 2) > before) { this.puff(POT.x, POT.y - 20, 0xffffff, 0.8); this.host.chime('mh_k_plop'); }
+      const before = Math.floor(turn * 2); turn += Math.abs(d) / (Math.PI * 2); if (d) way = Math.sign(d); show();
+      if (Math.floor(turn * 2) > before) { this.heat.flash = Math.max(this.heat.flash, 0.45); this.puff(POT.x, POT.y - 20, 0xffffff, 0.8); this.host.chime('mh_k_plop'); }
       if (turn >= TURNS) { done = true; this.still(); this.stirred = stirScore((s.time.now - t0) / 1000); this.wait(350, () => this.bake(r)); }
     };
     show();
     const where = (q: Phaser.Input.Pointer) => { const m = this.p.getWorldTransformMatrix(); return Math.atan2(q.y - m.ty - pot.y, q.x - m.tx - pot.x); };
-    hit.on('pointerdown', (q: Phaser.Input.Pointer) => { angle = where(q); spun = 0; });
-    this.follow(q => { if (angle === null) return; const n = where(q), d = Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(n - angle), -0.9, 0.9); angle = n; spun += Math.abs(d); gain(d); },
+    hit.on('pointerdown', (q: Phaser.Input.Pointer) => { angle = at = where(q); spun = 0; show(); });   // the spoon jumps to the finger
+    this.follow(q => { if (angle === null) { if (!q.isDown) return; angle = at = where(q); spun = 0; } const n = where(q), d = Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(n - angle), -0.9, 0.9); angle = at = n; spun += Math.abs(d); gain(d); },
       () => {
-        if (angle !== null && spun < 0.15) { const o = { v: 0 }; let was = 0; s.tweens.add({ targets: o, v: 1.6, duration: 220, onUpdate: () => { if (this.alive && !done) { gain(o.v - was); was = o.v; } } }); }
+        if (angle !== null && spun < 0.15) { const o = { v: 0 }; let was = 0; s.tweens.add({ targets: o, v: 1.6, duration: 220, onUpdate: () => { if (this.alive && !done) { at += o.v - was; gain(o.v - was); was = o.v; } } }); }
         angle = null;
       });
     this.audit('kitchen stir');
   }
   /** 3. Into the oven; take it out while the light is gold. It never burns. */
   private bake(r: Recipe): void {
-    const a = this.clear(), s = this.scene, hint = this.heading('In the oven…', 'In it goes!');
+    const a = this.clear(), s = this.scene, hint = this.heading('In the oven…', 'In it goes!'); this.heat.potTo = 0; this.heat.ovenTo = 0.6;
     const g = s.add.graphics(), X = -240, W = 480, Y = 270; a.add(g);
     const btn = makeButton(s, 0, 400, 340, 96, 'Take it out!', () => out(), true, 34); btn.setEnabled(false); a.add(btn);
     let t = 0, going = false, done = false;
@@ -267,14 +322,17 @@ export class CookWindow {
       g.clear().fillStyle(C.plumDeep, 1).fillRoundedRect(X - 8, Y - 26, W + 16, 52, 26).fillStyle(0xf0dfbf, 1).fillRoundedRect(X, Y - 18, W, 36, 18);
       g.fillStyle(0xf3b34a, 0.45).fillRect(X + W * 0.42, Y - 18, W * 0.5, 36).fillStyle(C.honey, 1).fillRect(X + W * GOLD[0], Y - 18, W * (GOLD[1] - GOLD[0]), 36);
       g.fillStyle(gold ? 0xfff6c8 : C.cream, 1).lineStyle(5, C.plumDeep, 1).fillCircle(X + W * f, Y, 23).strokeCircle(X + W * f, Y, 23);
-      this.glow.clear(); if (!going) return;
-      const c = f < GOLD[0] ? 0xff8a3a : gold ? 0xffd84a : 0xd85a2a, k = 0.05 + 0.07 * Math.min(1, f / GOLD[0]) + (gold ? 0.03 : 0), rim = gold ? 78 : 66;
-      for (let i = 1; i <= 8; i++) this.glow.fillStyle(c, k).fillEllipse(OVEN.x, OVEN.y, rim * 2 * i / 8, rim * 1.7 * i / 8);   // soft: brightest in the middle
+      if (!going) return;
+      this.heat.ovenTo = 0.45 + 0.55 * Math.min(1, f / GOLD[0]);
+      if (gold && !this.heat.gold) this.hop(6);   // the Mochi smells that it is ready
+      this.heat.gold = gold ? 1 : 0;
+      if (!gold && !this.host.reduce && this.pet) this.pet.setAngle(Math.sin(t / 260) * 5);
     };
     const out = () => { if (done || !going) return; done = true; this.serve(r, dishSkill(this.stirred, bakeScore(Math.min(1, t / BAKE_MS)))); };
     draw(); this.fire.setVisible(true);
+    const tray = this.icon(r.id, BY_OVEN + 20, cy(140), 60, this.stage).setTint(0xf2dcae);   // still dough
     this.walk(BY_OVEN, () => {
-      this.hop(); this.wait(this.host.reduce ? 100 : 500, () => {
+      this.hop(); if (this.host.reduce) tray.destroy(); else this.scene.tweens.add({ targets: tray, x: OVEN.x, y: OVEN.y, scale: 0.55, duration: 420, ease: 'Quad.InOut', onComplete: () => tray.destroy() }); this.wait(this.host.reduce ? 100 : 500, () => {
         this.fire.setVisible(false); this.host.chime('mh_sfx_place_decor'); going = true; btn.setEnabled(true);
         setFitted(hint, 'Take it out when the mark is in the gold', { w: 540, h: 34 });
         this.tick = dt => { t += dt; draw(); if (t >= BAKE_MS) out(); };
@@ -285,20 +343,24 @@ export class CookWindow {
   /** 4. Ding! The dish is in the bag and saved before the Mochi shows it off. */
   private serve(r: Recipe, skill: number): void {
     const res = finishCook(game.state, skill); if (!res) { this.menu(); return; }
-    game.commit(); this.clear(); this.host.chime('mh_k_ding'); this.fire.setVisible(true); this.glow.clear();
+    game.commit(); this.clear(); this.host.chime('mh_k_ding'); this.fire.setVisible(true); this.still(); this.heat.gold = 0; this.heat.ovenTo = 0.5;
     this.text(0, 290, 'Ding! It is ready!', 40, CSS.hollow, 520, 60, FONT.display);
     const dish = this.icon(r.id, OVEN.x, OVEN.y, 40, this.stage), end = () => { dish.destroy(); this.result(r, res.price, skill); };
     if (this.host.reduce) { dish.setPosition(HOME, FEET - 30).setScale(1.2); this.walk(HOME); this.wait(700, end); return; }
     this.wait(250, () => {
-      this.walk(HOME, () => { this.fire.setVisible(false); this.hop(3); this.wait(1100, end); });
-      this.scene.tweens.add({ targets: dish, x: HOME, y: cy(160), scale: 1.2, duration: 560, ease: 'Back.Out', onComplete: () => { if (dish.active) this.scene.tweens.add({ targets: dish, y: cy(104), scale: 1.6, duration: 300, ease: 'Back.Out' }); } });
+      this.walk(HOME, () => {
+        this.fire.setVisible(false); this.heat.ovenTo = 0; this.host.chime('mh_sfx_pet_affection'); this.hop(8); this.cheer(this.stage, HOME, cy(96), 12);
+        this.scene.tweens.add({ targets: dish, y: dish.y - 22, duration: 150, ease: 'Quad.Out', yoyo: true, repeat: 7 });   // held up high, hop by hop
+        this.wait(1900, end);
+      });
+      this.scene.tweens.add({ targets: dish, x: HOME, y: cy(160), scale: 1.2, duration: 560, ease: 'Back.Out', onComplete: () => { if (dish.active) this.scene.tweens.add({ targets: dish, y: cy(104), scale: 1.6, duration: 180, ease: 'Back.Out' }); } });
       for (let i = 0; i < 8; i++) this.wait(600 + i * 100, () => this.puff(HOME + Phaser.Math.Between(-70, 70), cy(100), [0xffe28a, 0xffb6c9, 0xffffff][i % 3], 1));
     });
   }
   private result(r: Recipe, price: number, skill: number): void {
     const a = this.clear(), s = this.scene, stars = skill >= 0.9 ? 3 : skill >= 0.55 ? 2 : 1, extra = Math.round(skill * CART.skillBonus * 100), layer = this.area;
     this.p.bringToTop(layer);
-    const g = s.add.graphics(), rays = s.add.graphics({ x: 0, y: -105 });
+    const g = s.add.graphics(), rays = s.add.graphics({ x: 62, y: -105 });
     g.fillStyle(C.plumDeep, 0.55).fillRoundedRect(-300, -KITCHEN_WINDOW_H / 2, 600, KITCHEN_WINDOW_H, 40).fillStyle(0xfffbef, 1).fillRoundedRect(-250, -330, 500, 670, 40).lineStyle(6, C.honey, 1).strokeRoundedRect(-250, -330, 500, 670, 40);
     g.setInteractive(new Phaser.Geom.Rectangle(-300, -KITCHEN_WINDOW_H / 2, 600, KITCHEN_WINDOW_H), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -250, -330, 500, 670, 8);
@@ -306,8 +368,17 @@ export class CookWindow {
     a.add([g, rays]);
     this.text(0, -284, `${this.cook?.name ?? 'Your Mochi'} made`, 24, CSS.shadow, 440, 34);
     this.text(0, -242, `${r.name}!`, 40, CSS.hollow, 450, 56, FONT.display);
-    const pic = this.icon(r.id, 0, -105, 192);
-    if (!this.host.reduce) { pic.setScale(1); s.tweens.add({ targets: pic, scale: 3, duration: 420, ease: 'Back.Out' }); s.tweens.add({ targets: rays, angle: 360, duration: 15000, repeat: -1 }); }
+    const art = this.cook && speciesFor(this.biome, this.cook.tier, this.cook.index).art, beside = !!art && petReady(s, art), at = beside ? 62 : 0;
+    if (art && beside) {
+      const z = petFitScale(art, 130, 1.6), y = -28, pet = s.add.sprite(-118, y, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(z); a.add(pet);
+      if (!this.host.reduce) {
+        if (s.anims.exists(idleKey(art))) pet.play(idleKey(art));
+        s.tweens.add({ targets: pet, y: y - 24, scaleX: z * 0.95, scaleY: z * 1.07, duration: 170, ease: 'Quad.Out', yoyo: true, repeat: -1, repeatDelay: 420 });
+        this.cheer(a, -118, -120, 5, 45); const more = s.time.addEvent({ delay: 1500, loop: true, callback: () => { if (pet.active) this.cheer(a, -118, -120, 3, 45); else more.remove(); } });
+      }
+    }
+    const pic = this.icon(r.id, at, -105, 176);
+    if (!this.host.reduce) { pic.setScale(1); s.tweens.add({ targets: pic, scale: 2.75, duration: 420, ease: 'Back.Out' }); s.tweens.add({ targets: rays, angle: 360, duration: 15000, repeat: -1 }); }
     this.text(0, 56, '★'.repeat(stars) + '☆'.repeat(3 - stars), 44, '#d99a2b', 300, 60);
     this.text(0, 102, ['Tasty!', 'Very tasty!', 'Perfect!'][stars - 1] + (extra ? ` Cooked so well it sells for ${extra}% more.` : ''), 20, CSS.shadow, 440, 30);
     this.text(0, 144, `Sells for ${withCoin(price)}`, 30, '#8a5a14', 440, 42);

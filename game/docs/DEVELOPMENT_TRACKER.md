@@ -262,4 +262,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Save v11. All numbers not named by the owner are **provisional**.
 - Pacing (12 days, 2 seeds, 3 dishes a visit, no ads): level 20 active 2.0-2.7 d against 2.0-3.0 d without the update, casual 6.1-7.8 d against 5.2-5.8 d, offline 8.3-8.5 d against 8.2-9.3 d. Two seeds is a rough check only, so the differences are within the noise.
 - Browser-checked at 375x740, 450x800 and 768x1024 with no text overlaps; a full dish cooked with normal and with reduced motion. Not yet on a phone.
-- PixelLab: 69 generations, 3,116 left. Tests: 117/117. Package assets 32.7 MB.
+- PixelLab: 69 generations, 3,116 left. Cart animation (no new PixelLab spend): the painted smoke was removed from the cart pictures; moving smoke and random oven glows run on the map and in the cooking window. Pot (glow, flames, lid), spoon and batter (follow the finger), oven (glow, embers, gold) and the happy Mochi (hops, hearts, stars) are drawn by code; `make_kitchen_art.py` cuts `pot`, `lid` and `cart_bare` from the cart. All of it is off or still with reduced motion. Tests: 117/117. Package assets 32.7 MB.

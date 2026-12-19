@@ -24,7 +24,19 @@ FIX = {'berry': berry(.9), 'berry_jam': berry(.72), 'berry_tart': berry(.62), 'b
 for name, f in ICONS.items():
     im = Image.open(src / f'{f}.png').convert('RGBA')
     (recolor(im, FIX[name]) if name in FIX else im).save(out / 'kitchen' / f'{name}.png', optimize=True)
-for a, b in {'cart': 'cart', 'cart_open': 'cart_open'}.items(): Image.open(src / f'{a}.png').convert('RGBA').save(out / 'kitchen' / f'{b}.png', optimize=True)
+# the cart: the still smoke comes off (the game draws moving smoke), and for cooking the pot and its lid become their own pictures
+cart = np.array(Image.open(src / 'cart.png').convert('RGBA')); cart[:23] = 0
+Image.fromarray(cart).save(out / 'kitchen' / 'cart.png', optimize=True)
+opened = np.array(Image.open(src / 'cart_open.png').convert('RGBA')); opened[:24] = 0
+Image.fromarray(opened).save(out / 'kitchen' / 'cart_open.png', optimize=True)
+yy, xx = np.mgrid[0:256, 0:256]; solid = cart[..., 3] > 0
+lid = solid & (yy >= 138) & (yy <= 146) & (xx >= 205) & (xx <= 227)
+pot = solid & (((yy >= 147) & (yy <= 153) & (xx >= 205) & (xx <= 241)) | ((yy >= 145) & (yy <= 146) & (xx >= 228) & (xx <= 241)))
+for y, l, r in ((154, 207, 226), (155, 207, 225), (156, 208, 225), (157, 209, 224), (158, 211, 223)): pot |= solid & (yy == y) & (xx >= l) & (xx <= r)
+for name, m in (('pot', pot), ('lid', lid)):
+    p = cart.copy(); p[~m] = 0; Image.fromarray(p[132:164, 200:244]).save(out / 'kitchen' / f'{name}.png', optimize=True)
+bare = cart.copy(); bare[lid | pot] = 0; bare[pot & (yy >= 154)] = (0x4b, 0x35, 0x3c, 255)   # the stove under the pot
+Image.fromarray(bare).save(out / 'kitchen' / 'cart_bare.png', optimize=True)
 for a, b in {'p0': 'wheat_basic', 'p1': 'wheat_improved', 'p2': 'sugar_basic', 'p3': 'sugar_improved', 'q0': 'laundry', 'q1': 'toys', 'q2': 'kites'}.items():
     Image.open(src / f'{a}.png').convert('RGBA').save(out / 'sprout_meadow' / 'stations' / f'{b}.png', optimize=True)
 SR = 22050
