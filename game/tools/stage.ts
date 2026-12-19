@@ -1,0 +1,36 @@
+// Copies only the files a release needs from public/ into the build (used by vite.config.ts).
+// public/ also holds the ~120 MB development library, which must never ship.
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { shippedKeys } from '../src/data/shipped.ts';
+import { BIOMES } from '../src/data/biomes.ts';
+
+const PACK = 'assets/mochi_expansion/', OWN = 'assets/mochi_hollow/', LIST = `${PACK}data/assets.json`;
+type Entry = { key: string; path: string };
+const under = (root: string, dir: string): string[] => readdirSync(join(root, dir), { withFileTypes: true })
+  .flatMap(e => e.isDirectory() ? under(root, `${dir}/${e.name}`) : [`${dir}/${e.name}`]);
+
+export function plan(root = 'public'): { files: string[]; list: Entry[]; missing: string[] } {
+  const raw = JSON.parse(readFileSync(join(root, LIST), 'utf8')) as Entry[] | { assets: Entry[] };
+  const all = Array.isArray(raw) ? raw : raw.assets, want = new Set(shippedKeys());
+  const list = all.filter(a => want.has(a.key)), missing = [...want].filter(k => !list.some(a => a.key === k));
+  const files = [
+    ...list.map(a => PACK + a.path),
+    ...BIOMES.flatMap(b => ['base', 'light', 'accent', 'path'].map(k => `${PACK}biomes/${b.tiles}/tile_${k}.png`)),
+    // our own art: the exact sizes the game loads, not masters, review sheets or job logs
+    ...under(root, OWN + 'pets').filter(f => /\/(front_128px|rotation_128px|(idle|walk|work|nap|bath)_4x2_128px|icon_128)\.png$/.test(f)),
+    ...under(root, OWN + 'world').filter(f => /\/stations\/[a-z_]+\.png$|\/egg_incubator\.png$/.test(f)),
+    ...['00_COMMON/egg_0003', '02_RARE/egg_0006', '04_LEGENDARY/egg_0010'].map(e => `${OWN}eggs/128px/${e}.png`),
+    ...under(root, 'assets/startup'),
+  ];
+  return { files: [...new Set(files)].sort(), list, missing: [...missing, ...files.filter(f => !existsSync(join(root, f)))] };
+}
+export function stage(out: string, root = 'public'): { files: number; bytes: number } {
+  const p = plan(root);
+  if (p.missing.length) throw new Error(`Assets missing from ${root}: ${p.missing.join(', ')}`);
+  let bytes = 0;
+  for (const f of p.files) { mkdirSync(dirname(join(out, f)), { recursive: true }); copyFileSync(join(root, f), join(out, f)); bytes += statSync(join(root, f)).size; }
+  mkdirSync(dirname(join(out, LIST)), { recursive: true });
+  writeFileSync(join(out, LIST), JSON.stringify({ assets: p.list }));
+  return { files: p.files.length + 1, bytes };
+}

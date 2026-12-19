@@ -11,6 +11,7 @@ import { DECOR, GIFTS } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
+import { applyFrameRate } from '../core/native.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
@@ -163,8 +164,9 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return slot.name;
   }
   const st = loadSettings();
-  const flip = (key: 'sound' | 'reduceMotion') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); k.scene.sound.mute = !n.sound; k.redraw(); };
+  const flip = (key: 'sound' | 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); k.scene.sound.mute = !n.sound; applyFrameRate(k.scene.game, n.saver); k.redraw(); };
   k.buttons(rows, [{ label: `Sound: ${st.sound ? 'on' : 'off'}`, fn: () => flip('sound'), primary: st.sound }, { label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }]);
+  k.buttons(rows, [{ label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';

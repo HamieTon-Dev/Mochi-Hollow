@@ -172,6 +172,9 @@ export class TitleScene extends Phaser.Scene {
     return panel;
   }
 
+  /** Android Back closes an open panel first. */
+  handleBack(): boolean { if (!this.modal) return false; this.closePanel(); return true; }
+
   private closePanel(): void {
     if (this.cache.audio.exists('mh_sfx_ui_close')) this.sound.play('mh_sfx_ui_close', { volume: 0.6 });
     const m = this.modal; this.modal = undefined;

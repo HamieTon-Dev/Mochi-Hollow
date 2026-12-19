@@ -11,8 +11,6 @@ import { PIXEL_EGGS } from '../core/pixelMochi.ts';
 
 const PROP_OY = 232 / 256;
 /** Stand-in add-ons that make a station look better between milestones (0 generations). */
-export const ADDON_KEYS = ['mh_prop_daisy_cluster', 'mh_prop_garden_lantern', 'mh_prop_picket_fence', 'mh_b2_prop_firefly_lantern',
-  'mh_b2_prop_supply_crate', 'mh_b2_prop_flower_arch', 'mh_prop_blank_signpost', 'mh_prop_tulip_cluster'];
 export const WORLD_SCALE = 1.25;
 
 export function eggKeyForTier(tier: number): string {

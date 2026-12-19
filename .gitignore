@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# secret files
+.env*
+*.jks
+*.keystore
+*.p12
+*.pem
+__pycache__/

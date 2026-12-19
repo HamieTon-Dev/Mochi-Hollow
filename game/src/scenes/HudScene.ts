@@ -86,8 +86,9 @@ export class HudScene extends Phaser.Scene {
     game.on('changed', this.onChanged, this);
     game.on('unlocked', this.onUnlocked, this);
     game.on('goals-paid', this.onGoalsPaid, this);
+    game.on('returned', this.onReturned, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this); game.off('goals-paid', this.onGoalsPaid, this);
+      game.off('changed', this.onChanged, this); game.off('unlocked', this.onUnlocked, this); game.off('goals-paid', this.onGoalsPaid, this); game.off('returned', this.onReturned, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.events.off('select', this.openSheet, this);
       this.events.off('deselect', this.closeSheet, this);
@@ -221,6 +222,14 @@ export class HudScene extends Phaser.Scene {
     this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0);
     this.dots.get('Hatchery')?.setVisible(ready(s.biomes[game.biome]));
     this.dots.get('Biomes')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && ready(b)));
+  }
+  private onReturned(): void { if (!this.travelling && !this.modal) this.checkOffline(); }
+  /** Android Back: close the open window or panel. The test ad and reports close like their own button does. */
+  handleBack(): boolean {
+    if (this.travelling) return true;
+    if (this.modal) { this.closeModal(); return true; }
+    if (this.sheet) { this.closeSheet(); return true; }
+    return false;
   }
   private onGoalsPaid(n: number): void { this.toast(`${n} finished goal${n > 1 ? 's' : ''} from before: reward paid!`, '#4d7a45'); }
 
@@ -529,7 +538,7 @@ export class HudScene extends Phaser.Scene {
       ]);
       return m.name;
     }
-    if (sel.kind === 'dev') {
+    if (import.meta.env.DEV && sel.kind === 'dev') {
       this.line(rows, 'Development tools (hidden in release builds).', 20, CSS.shadow);
       const grant = (cur: 'coins' | 'crystals', n: number) => { credit(s.ledger, cur, n, `dev_${Date.now()}_${Math.random()}`); game.commit(); };
       this.buttons(rows, [{ label: '+1K coins', fn: () => grant('coins', 1e3) }, { label: '+1M coins', fn: () => grant('coins', 1e6) }, { label: '+50 ◆', fn: () => grant('crystals', 50), primary: false }]);
@@ -600,8 +609,10 @@ export class HudScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- modals
-  private openModal(h: number): Phaser.GameObjects.Container {
+  /** `onClose` runs once, however the window is closed (button or Android Back). */
+  private openModal(h: number, onClose?: () => void): Phaser.GameObjects.Container {
     this.modal?.destroy();
+    this.modalClosed = onClose;
     const { width: W, height: H } = this.scale;
     const m = this.add.container(0, 0).setDepth(100);
     const dim = this.add.rectangle(0, 0, W, H, C.plumDeep, 0.6).setOrigin(0).setInteractive();
@@ -617,23 +628,28 @@ export class HudScene extends Phaser.Scene {
     this.modal = m;
     return panel;
   }
-  private closeModal(): void { const m = this.modal; this.modal = undefined; if (m) this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => m.destroy() }); }
+  private modalClosed?: () => void;
+  private closeModal(): void {
+    const m = this.modal, done = this.modalClosed;
+    this.modal = this.modalClosed = undefined;
+    if (!m) return;
+    this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => m.destroy() });
+    done?.();
+    if (game.state.pendingOffline) this.time.delayedCall(200, () => { if (!this.modal && !this.travelling) this.checkOffline(); });
+  }
 
   private checkOffline(): void {
     const s = game.state, rep = s.pendingOffline;
     if (!rep) return;
     if (rep.coins < 1 && !rep.eggsReady && !rep.finished.length) { s.pendingOffline = null; game.commit(); return; }   // nothing to report
-    const p = this.openModal(560);
+    const p = this.openModal(560, () => { if (game.state.pendingOffline?.id === rep.id) { game.state.pendingOffline = null; game.commit(); } });
     const t = (y: number, str: string, size: number, color: string = CSS.plum, font: string = FONT.body, h = size + 14) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center'), { w: 520, h, wrap: true }));
     t(-210, 'Welcome back!', 50, CSS.hollow, FONT.display, 70);
     t(-130, `You were away ${duration(rep.away)}.`, 28, CSS.plum, FONT.body, 50);
     t(-50, `+${fmt(rep.coins)} coins`, 56, '#8a5a14', FONT.display, 70);
     t(20, `from ${fmt(rep.jobs)} jobs${rep.away > 12 * 3600 ? ' (earnings are capped at 12 h away)' : ''}`, 24, CSS.shadow, FONT.body, 56);
     t(80, rep.eggsReady ? `${rep.eggsReady} egg(s) ready to hatch!` : rep.finished.length ? `${rep.finished.length} upgrade(s) finished` : 'Your Mochi kept the meadow cozy.', 26, CSS.mochi, FONT.body, 56);
-    p.add(makeButton(this, 0, 200, 300, 84, 'Lovely!', () => {
-      this.tap(); this.closeModal();
-      if (game.state.pendingOffline?.id === rep.id) { game.state.pendingOffline = null; game.commit(); }
-    }, true, 34));
+    p.add(makeButton(this, 0, 200, 300, 84, 'Lovely!', () => { this.tap(); this.closeModal(); }, true, 34));
   }
 
   // ---------------------------------------------------------------- reward ads
@@ -709,7 +725,7 @@ export class HudScene extends Phaser.Scene {
     game.commit();
     const reduce = loadSettings().reduceMotion;
     const r = RARITIES[m.tier], first = s.pedia[m.index]?.count === 1;
-    const p = this.openModal(820);
+    const p = this.openModal(820, () => game.emit('hatched', m));
     const glow = this.add.circle(0, -90, 170, Phaser.Display.Color.HexStringToColor(r.color).color, 0.35);
     const egg = this.add.image(0, -40, eggKeyForTier(m.tier)).setOrigin(0.5, 114 / 128).setScale(1.6);
     egg.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -729,7 +745,7 @@ export class HudScene extends Phaser.Scene {
       t(60, m.name, 50, CSS.plum, FONT.display, 56);
       t(118, `${r.name} · egg #${String(m.index).padStart(4, '0')} · ${fmt(r.production)}× coins`, 26, r.color, FONT.body, 38);
       t(165, first ? 'Added to your Mochipedia' : 'Another friend joins the meadow', 22, CSS.shadow, FONT.body, 34);
-      p.add(makeButton(this, 0, 300, 300, 84, 'Welcome!', () => { this.tap(); this.closeModal(); game.emit('hatched', m); }, true, 34));
+      p.add(makeButton(this, 0, 300, 300, 84, 'Welcome!', () => { this.tap(); this.closeModal(); }, true, 34));
     };
     if (reduce) reveal();
     else this.tweens.add({ targets: egg, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 5, ease: 'Sine.InOut', onComplete: () => this.time.delayedCall(150, reveal) });

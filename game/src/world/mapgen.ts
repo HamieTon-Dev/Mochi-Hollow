@@ -15,8 +15,6 @@ export const WORLD_SIZES: WorldSize[] = [
 export type Obstacle = { x: number; y: number; rx: number; ry: number };
 export type Placed = { obj: Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite; x: number; y: number; r: number; detail: boolean };
 
-/** Scenery textures a biome needs. */
-export const mapPropKeys = (b: BiomeDef) => [...b.theme.trees, ...b.theme.plants, ...b.theme.logs];
 const PROP_ORIGIN_Y = 232 / 256;
 
 export function tileKeys(tiles: string) {

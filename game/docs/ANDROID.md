@@ -1,0 +1,44 @@
+# Android build (Phase 7)
+
+The Android project is in `game/android` (Capacitor 9). **No APK has been built or run on a phone yet**: the PC used for Phase 7 has no Android SDK.
+
+## Needed once
+- Node 24 or newer, and the JDK 21 that comes with Android Studio.
+- Android Studio with Android SDK platform 37 (its licences must be accepted by the owner).
+
+## Build a test APK (Windows, from `game/`)
+```
+npm install
+npm run android:debug
+```
+The APK lands in `android/app/build/outputs/apk/debug/`. `npm run android:sync` only refreshes the web files, for running from Android Studio.
+
+## What ships
+`npm run build` copies only the files the game loads (496 files, 17.6 MB; the build is about 20 MB, was 136 MB).
+The list is `src/data/shipped.ts` plus the path rules in `tools/stage.ts`. `tests/stage.test.ts` fails if source code names a pack asset that is not on it.
+Development tools, debug hooks and the test ad are not available in release builds.
+
+## Phone behaviour
+- Portrait only. Screen edges (camera, gesture bar) are kept clear: `src/core/device.ts`.
+- Back closes the open window, then the open panel, then sends the app to the background: `src/core/native.ts`.
+- The game saves when it leaves the screen. Back after 5 minutes or more: the welcome-back report appears.
+- Settings has a battery saver (30 frames per second).
+
+## Measurements (desktop PC, browser at 375x740, whole map on screen)
+| Mochi | Frames per second | Work per frame, average | 95th percentile | JS memory |
+|---:|---:|---:|---:|---:|
+| 25 | 240 (screen limit) | 1.1 ms | 1.4 ms | 78 MB |
+| 50 | 240 | 1.3 ms | 1.5 ms | 89 MB |
+| 100 | 240 | 1.6 ms | 2.0 ms | 91 MB |
+| 200 | 240 | 2.2 ms | 2.6 ms | 90 MB |
+
+Development build. Work per frame is CPU time only. Textures in memory: 51-65 MB. First load of the release build: about 10 MB in 160 files.
+Cost grows slowly with Mochi; most of it is fixed (scenery and interface). These numbers do **not** predict a phone, where the graphics chip is the likely limit.
+
+## To check on a real phone
+Frame rate at 25/50/100/200 Mochi, memory, start time, pinch zoom, sound after switching apps, Back, notch and gesture bar, battery use over 15 minutes.
+
+## Before any store release (owner)
+- App id `dev.hamieton.mochihollow` is permanent once published. Confirm or change it first.
+- Signing key: create and keep it outside the repository (`*.jks`, `*.keystore` and `keystore.properties` are ignored).
+- A real ad provider (Phase 8), privacy policy, store listing.

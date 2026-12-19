@@ -7,16 +7,16 @@ import { biomeLevel, crewCounts, residents, workRate, type Activity, type Mochi 
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
 import { artFor, speciesFor } from '../data/roster.ts';
-import { buildWorld, Culler, dropOtherGround, mapPropKeys, tileKeys, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
+import { buildWorld, Culler, dropOtherGround, tileKeys, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
 import { NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
-import { ADDON_KEYS, HatcheryView, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
+import { HatcheryView, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
 import { coins as fmt } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { decorDef, decorIn, decorSlots, petMochi } from '../game/goals.ts';
 
-const FX = ['mh_fx_sparkle', 'mh_fx_heart', 'mh_fx_bubble', 'mh_fx_petal', 'mh_fx_nectar', 'mh_fx_leaf', 'mh_fx_sleep', 'mh_fx_glow', 'mh_fx_hatch_ring'];
 const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
@@ -59,12 +59,9 @@ export class WorldScene extends Phaser.Scene {
     this.biome = biomeDef(game.biome);
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    const spotProps = this.biome.territories.flatMap(t => t.spots.map(s => s.prop));
-    const stationProps = [...new Set(this.biome.territories.flatMap(t => t.plots.map(p => p.station)))].map(workstationDef).flatMap(w => w.stages.map(s => s.texture)).filter(k => !PIXEL_STATION_ART[k]);
     for (const [k, a] of Object.entries(PIXEL_STATION_ART)) if (!this.textures.exists(k)) this.load.image(k, a.url);
-    queueKeys(this, [...new Set([...mapPropKeys(this.biome), ...spotProps, ...stationProps, ...ADDON_KEYS, ...FX,
-      ...Object.values(decorIn(game.state, this.biome.id).placed).map(id => decorDef(id)?.prop ?? '').filter(Boolean),
-      'mh_sfx_ui_tap', 'mh_sfx_pet_affection', 'mh_sfx_ui_close', 'mh_sfx_discover', 'mh_sfx_place_decor'])]);
+    queueKeys(this, [...new Set([...biomeKeys(this.biome), ...ADDON_KEYS, ...FX, ...WORLD_SFX,
+      ...Object.values(decorIn(game.state, this.biome.id).placed).map(id => decorDef(id)?.prop ?? '').filter(Boolean)])]);
     dropOtherPets(this, artFor(this.biome.id));
     queuePixelPets(this, artFor(this.biome.id));
     queuePixelEggs(this);

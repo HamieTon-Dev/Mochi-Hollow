@@ -1,5 +1,7 @@
 # Mochi Hollow — remaining Phase 5 PixelLab jobs
 
+> **Completed 2026-12-18.** All 142 Mochi are installed. Kept for history; nothing here is left to do or to generate.
+
 Use this file in the **local Codex session that can actually call the authenticated PixelLab MCP tools**. No new character fronts are necessary. The cloud development session reviewed the original art for every remaining clip and prepared per-character actions; it did not submit any generation or consume credits.
 
 ## Before spending

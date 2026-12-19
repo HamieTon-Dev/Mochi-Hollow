@@ -9,12 +9,18 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "sim": "node tools/sim.ts",
-    "test": "node --test \"tests/**/*.test.ts\""
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "android:sync": "npm run build && cap sync android",
+    "android:debug": "npm run android:sync && cd android && gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
     "phaser": "4.3.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@types/node": "^24.19.5",
     "typescript": "7.1.2",
     "vite": "8.4.4"

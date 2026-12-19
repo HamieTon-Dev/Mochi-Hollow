@@ -7,6 +7,9 @@ import { loadSettings, saveSettings } from '../core/settings.ts';
 import { wallSeconds as realWall } from './clock.ts';
 import { AdRunner, type AdOutcome, type AdProvider } from '../core/ads.ts';
 
+/** Away at least this long without a restart: show the welcome-back report. */
+const RESUME_REPORT_SEC = 300;
+
 /** Dev-only time travel: seconds added to the wall clock (always 0 in production). */
 let devOffset = 0;
 export const devSkip = (sec: number) => { if (import.meta.env?.DEV) devOffset += sec; };
@@ -57,7 +60,7 @@ class GameService extends Phaser.Events.EventEmitter {
     this.goals();
     this.save();
     if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else this.resume(); });
       window.addEventListener('pagehide', () => this.save());
     }
   }
@@ -77,6 +80,15 @@ class GameService extends Phaser.Events.EventEmitter {
     if (this.goals() || rep.finished.length || rep.unlocked.length || rep.drops) { this.emit('changed'); this.save(); }
     else if (wallSeconds() - this.lastSave > 10) this.save();
     return rep;
+  }
+
+  /** Phones usually bring the game back instead of restarting it: long breaks get the welcome-back report too. */
+  resume(): void {
+    const away = wallSeconds() - this.state.clock.simNow;
+    if (away < RESUME_REPORT_SEC) return;
+    syncToWall(this.state, wallSeconds(), true);
+    this.commit();
+    this.emit('returned');
   }
 
   /** Call after any player action that mutated state. */

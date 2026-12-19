@@ -34,7 +34,7 @@ export type ExpansionMap = {
   slots?: NestSlot[];
 };
 export function preloadExpansionManifests(scene: Phaser.Scene, root = EXPANSION_ROOT): void {
-  for (const name of ['assets', 'animations', 'pets', 'maps', 'props', 'eggs', 'hatch_animations']) {
+  for (const name of ['assets']) {   // the game uses only the asset list; the pack's other manifests stay in the dev library
     const key = 'mh_manifest_' + name;
     if (!scene.cache.json.exists(key)) scene.load.json(key, root + 'data/' + name + '.json');
   }

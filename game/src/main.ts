@@ -8,6 +8,8 @@ import { CloudScene } from './scenes/CloudScene.ts';
 import { DESIGN_H, DESIGN_W } from './ui/theme';
 import { game as mochi, devSkip } from './game/service.ts';
 import * as eco from './game/economy.ts';
+import { applyFrameRate, goBack, setupNative } from './core/native.ts';
+import { loadSettings } from './core/settings.ts';
 
 // Portrait 720x1280 design frame. EXPAND grows the canvas to fill tall or wide
 // screens (phones, tablets, a future Steam window) while scenes keep their key
@@ -27,5 +29,8 @@ const game = new Phaser.Game({
   scene: [BootScene, SplashScene, TitleScene, WorldScene, HudScene, CloudScene],
 });
 
+setupNative(game);
+game.events.once(Phaser.Core.Events.READY, () => applyFrameRate(game, loadSettings().saver));
+
 // Handy for debugging in the browser console during development only.
-if (import.meta.env.DEV) Object.assign(window as object, { game, mh: mochi, devSkip, eco });
+if (import.meta.env.DEV) Object.assign(window as object, { game, mh: mochi, devSkip, eco, goBack: () => goBack(game) });

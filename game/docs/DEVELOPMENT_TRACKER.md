@@ -1,5 +1,5 @@
 # Mochi Hollow™ Development Tracker
-HamieTon.dev · last updated 2026-12-18 · **Current phase: 4 (Economy Simulation): proposal E + 2× rarity approved and applied 2026-12-18 (`docs/BALANCE_PROPOSAL.md`) · pity rule approved. Phase 5 (Biomes): four new biomes playable; price step, roster and ~330 generations for Sprout Meadow approved 2026-12-18 and done: 36 Mochi in the game for 294 generations; the other four biomes' 142 approved 2026-12-18 (~1,170 generations), in progress**
+HamieTon.dev · last updated 2026-12-18 · **Phases 0-5 done (all 180 Mochi) · Phase 6 built, reward and price numbers awaiting owner approval · Phase 7 (Android): project and asset staging done, no APK built or phone tested yet.** Sections 8-10 are the newest; older rows describe the state when written.
 
 Phase 0 approved 2026-12-18 with recommendations D1–D9.
 
@@ -181,3 +181,18 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - `python tools/roster_progress.py --queue ../work/phase5_idle_queue.json` exports source hashes, exact frame/file paths and actions, ordered Tide Lagoon → Starlight Grotto → Honey Orchard → Petal Creek. It checks both job journals, routes existing jobs to recovery, and blocks all new submissions on conflicting job IDs or unlogged partial frames. Six no-network Python regression tests pass (`python -m unittest discover -s tools -p 'test_roster_progress.py'`).
 - Current audit: 142 fronts, 69 complete/reviewed idles, 73 new requests, no recoveries or blocked assets. 146 estimated credits if all new jobs succeed on the first attempt. The authenticated PixelLab MCP is on the owner's local Codex installation and is unavailable in the cloud session.
 - Local handoff instructions: `docs/PIXELLAB_RESUME.md`. This does not change art, species order, economy, or install incomplete rosters.
+
+## 9. Phase 5 completion and Phase 6 (2026-12-18, Claude Code)
+- **Phase 5 done.** Honey Orchard and Starlight Grotto installed; all 180 Mochi have a front and an idle. All idles reviewed; Campfur's white eye frames recoloured locally (no generation). Browser: every biome visited, 36 different Mochi each, no missing art, 0 overlaps.
+- **Phase 6** (`src/data/goals.ts`, `src/game/goals.ts`, `src/ui/goalPanels.ts`): Mochipedia with a page per Mochi, 32 awards, 7-step daily gift, 3 daily + 3 weekly goals, 8-step tutorial that opens the menu bar bit by bit, 10 decorations on fixed spots, settings panel, tapping a Mochi cuddles it.
+- **Provisional, not approved:** all amounts and prices in `src/data/goals.ts`.
+- Rules chosen: a day changes at midnight UTC on the saved game clock; a missed gift day never resets the cycle; finished goals nobody collected are paid when the new ones arrive; decorations are cosmetic only.
+- **Save v8** (`MIGRATIONS[7]`): progress untouched, past upgrades counted from levels, tutorial finished for anyone who has hatched an egg.
+- Pacing with the rewards, 20 simulated players per type over 24 days, median day biome 2 opens: active 8.3 (8.1 without), casual 14.2 (14.0 without). Roughly neutral. `docs/biome_pacing.md` was not regenerated.
+
+## 10. Phase 7, Android (2026-12-18, Claude Code)
+- Release builds contain only the files the game loads: 136 MB became about 20 MB (`src/data/shipped.ts`, `tools/stage.ts`). Only one pack manifest is loaded instead of seven.
+- Capacitor 9 project in `android/`: portrait, Sproutbun icon and splash from existing art, Back button, save on pause, welcome-back report on return, screen-edge spacing, battery saver.
+- Measurements and the phone checklist: `docs/ANDROID.md`. 200 Mochi: 2.2 ms of work per frame on the desktop PC.
+- **Not done:** building an APK (needs the Android SDK) and testing on a phone.
+- Tests: 80/80.
