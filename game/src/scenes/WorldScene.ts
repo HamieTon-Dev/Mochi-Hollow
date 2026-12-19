@@ -13,6 +13,8 @@ import { MACHINE } from '../data/machine.ts';
 import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
 import { sfx } from '../core/sfx.ts';
 import { CART } from '../data/kitchen.ts';
+import { EGG_SHOP } from '../data/eggShop.ts';
+import { offers } from '../game/eggShop.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { queueMachineArt } from '../ui/machineWindow.ts';
@@ -22,7 +24,7 @@ import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { LAND_CLOUD_DEPTH, LandClouds } from '../world/landClouds.ts';
-import { CartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { CartView, EggCartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
 import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
@@ -32,7 +34,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' } | { kind: 'cart' };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' } | { kind: 'cart' } | { kind: 'eggs' };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -71,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
   private eggRow = 0;
   private machine!: MachineView;
   private cart?: CartView;
+  private merchant!: EggCartView;
   private sky!: SkyView;
   private sceneLamps: Lamp[] = [];
   private landClouds: LandClouds[] = [];
@@ -89,7 +92,7 @@ export class WorldScene extends Phaser.Scene {
     }
     queueKeys(this, [...new Set([...biomeKeys(this.biome), ...ADDON_KEYS, ...FX, ...WORLD_SFX,
       ...Object.values(decorIn(game.state, this.biome.id).placed).map(id => decorDef(id)?.prop ?? '').filter(Boolean)])]);
-    this.artAsked = new Set(this.artNeeded());
+    this.artAsked = new Set([...this.artNeeded(), EGG_SHOP.seller]);
     dropOtherPets(this, [...this.artAsked]);
     queuePixelPets(this, [...this.artAsked]);
     queuePixelEggs(this); queueMachineArt(this); queueKitchenArt(this);
@@ -125,10 +128,10 @@ export class WorldScene extends Phaser.Scene {
     this.culler = new Culler();
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
-    const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : [])].map(d => this.toWorld(d.u, d.v));
+    const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
     // and off the names under stations, carts and the machine
-    const names = [...plots, MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : [])].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
+    const names = [...plots, MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
     const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
     for (const p of built.placed) {
       const o = p.obj as Phaser.GameObjects.Image;
@@ -177,6 +180,11 @@ export class WorldScene extends Phaser.Scene {
       this.nav.mark(footprint(c.x, c.y, 110));
       this.cart.on('pointerup', () => this.wasTap() && this.select({ kind: 'cart' }));
     }
+
+    const m = this.toWorld(EGG_SHOP.at[this.biome.id].u, EGG_SHOP.at[this.biome.id].v);
+    this.merchant = new EggCartView(this, m.x, m.y, EGG_SHOP.seller);
+    this.nav.mark(footprint(m.x, m.y, 110));
+    this.merchant.on('pointerup', () => this.wasTap() && this.select({ kind: 'eggs' }));
 
     // locked land: dark clouds + sign, blocked for walking; land bought a moment ago is uncovered
     const wasLocked = this.lockedLand;
@@ -380,6 +388,8 @@ export class WorldScene extends Phaser.Scene {
     this.hatchery.refresh(b.hatchery, now, this.reduce);
     this.machine.refresh(machineStage(s), Math.min(MACHINE.needMochi, mochiCount(s)), MACHINE.needMochi, 1 - ((s.machine.readyAt ?? now) - now) / MACHINE.buildSec, spinsLeft(s), this.reduce);
     const stall = cartStage(s, this.biome.id);
+    const special = offers(s, this.biome.id).filter(o => !o.wait).map(o => EGG_SHOP.kinds[o.kind]).filter(x => x.atLeast).sort((x, y) => y.atLeast - x.atLeast)[0];
+    this.merchant.refresh(special?.name ?? '', this.reduce);
     if (stall !== 'none') this.cart?.refresh(stall, CART.level, 1 - ((s.kitchen.carts[this.biome.id] ?? now) - now) / CART.buildSec, canCookSomething(s, this.biome.id), this.reduce);
     this.sky.setHour(hourAt(now));
     if (full) {
@@ -521,6 +531,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
     if (sel.kind === 'machine') this.focusOn(this.machine.x, this.machine.y - 60);
+    if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
     if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
       const a = this.agents.get(sel.uid);

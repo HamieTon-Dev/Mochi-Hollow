@@ -120,6 +120,8 @@ const MIGRATIONS: Record<number, Migration> = {
     addPlots(s);
     return old;
   },
+  // v11 -> v12: the egg merchant opens with every spot full. Eggs, prices and guarantees stay as they are.
+  11: old => { (old as unknown as GameState).shop ??= {}; return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -148,11 +150,12 @@ export function validate(s: GameState): string[] {
   if (mc?.readyAt !== null) num(mc?.readyAt, 'machine.readyAt');
   num(mc?.day, 'machine.day');
   if (![mc?.used, mc?.bought, mc?.spins].every(count)) errs.push('machine counters');
-  for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`);
+  for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`);
   const k = s.kitchen, amount = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
   if (!k || ![k.pantry, k.foods, k.carts, k.cooked].every(o => o && typeof o === 'object') || !amount(k.earned)) errs.push('kitchen');
   else if (!Object.values(k.pantry).every(amount) || !Object.values(k.carts).every(amount) || !Object.values(k.foods).every(f => Array.isArray(f) && f.every(amount))) errs.push('kitchen stock');
   if (!s.fruit || ![s.fruit.common, s.fruit.gold, s.fruit.glitched].every(count)) errs.push('fruit');
+  if (!s.shop || !Object.values(s.shop).every(b => b && Object.values(b).every(x => count(x.sold) && amount(x.readyAt)))) errs.push('shop');
   if (!s.journeys || typeof s.journeys !== 'object') errs.push('journeys');
   else for (const [id, j] of Object.entries(s.journeys)) {
     if (j.rest && !(typeof j.rest === 'object' && Object.values(j.rest).every(amount))) errs.push(`journey ${id} rest`);

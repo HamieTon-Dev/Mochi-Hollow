@@ -1,10 +1,11 @@
 // Core rules tests. Run: npm test
 import { test } from 'node:test';
+import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { credit, debit, newLedger } from '../src/game/ledger.ts';
 import { newClock, observe } from '../src/game/clock.ts';
 import {
-  advance, biomeLevel, capacity, claim, eggOdds, incubate, newGame, pinMochi, residents, syncToWall, unlockTerritory,
+  advance, biomeLevel, capacity, claim, eggOdds, newGame, pinMochi, residents, syncToWall, unlockTerritory,
   upgradeHatchery, upgradeStation, workRate, workSeconds, activityAt, rhythmOf, crystalSkipCost, skipWithCrystals,
   freeBuilders, stationUpgradeSec, stationWorkers, SAVE_VERSION, nextEggOdds, pityLeft, isQuickHatch,
   type GameState,
@@ -27,7 +28,7 @@ const B = 'sprout_meadow';
 const fresh = (seed = 42): GameState => newGame(0, seed);
 /** Hatch one egg immediately (test helper). */
 function hatchOne(s: GameState, slot = 0) {
-  assert.equal(incubate(s, B, slot).ok, true);
+  assert.equal(warm(s, B, slot).ok, true);
   advance(s, s.biomes[B].hatchery.slots[slot]!.readyAt);
   return claim(s, B, slot)!;
 }
@@ -88,13 +89,13 @@ test('new game: starter egg, no Mochi, berry patch built', () => {
 test('incubation: starter egg is free, outcome committed at start', () => {
   const s = fresh();
   const coins = s.ledger.wallet.coins;
-  assert.equal(incubate(s, B, 0).ok, true);
+  assert.equal(warm(s, B, 0).ok, true);
   assert.equal(s.ledger.wallet.coins, coins);
   const inc = s.biomes[B].hatchery.slots[0]!;
   assert.ok(indicesFor(B, inc.tier).includes(inc.index));
 });
 test('hatch outcome survives save/reload (no re-roll)', () => {
-  const s = fresh(); incubate(s, B, 0);
+  const s = fresh(); warm(s, B, 0);
   const before = { ...s.biomes[B].hatchery.slots[0]! };
   const store = memoryStorage(); writeSave(store, s, 0);
   const loaded = readSave(store, 0).state;
@@ -104,7 +105,7 @@ test('hatch outcome survives save/reload (no re-roll)', () => {
   assert.equal(m.index, before.index); assert.equal(m.tier, before.tier);
 });
 test('hatch grants exactly once and not early', () => {
-  const s = fresh(); incubate(s, B, 0);
+  const s = fresh(); warm(s, B, 0);
   assert.equal(claim(s, B, 0), null);
   advance(s, s.biomes[B].hatchery.slots[0]!.readyAt);
   assert.ok(claim(s, B, 0));
@@ -114,7 +115,7 @@ test('hatch grants exactly once and not early', () => {
 test('simultaneous incubation in multiple slots', () => {
   const s = fresh(); s.ledger.wallet.coins = 1e9;
   s.biomes[B].hatchery.slots = [null, null, null]; s.biomes[B].hatchery.level = 6;
-  for (const i of [0, 1, 2]) assert.equal(incubate(s, B, i).ok, true);
+  for (const i of [0, 1, 2]) assert.equal(warm(s, B, i).ok, true);
   advance(s, Math.max(...s.biomes[B].hatchery.slots.map(x => x!.readyAt)));
   for (const i of [0, 1, 2]) assert.ok(claim(s, B, i));
   assert.equal(Object.keys(s.mochi).length, 3);
@@ -124,14 +125,14 @@ test('population cap blocks new eggs', () => {
   const cap = capacity(s.biomes[B]);
   for (let i = 0; i < cap; i++) hatchOne(s);
   assert.equal(residents(s, B).length, cap);
-  const r = incubate(s, B, 0);
+  const r = warm(s, B, 0);
   assert.equal(r.ok, false);
 });
 test('invalid inputs are rejected', () => {
   const s = fresh();
-  assert.equal(incubate(s, 'nope', 0).ok, false);
-  assert.equal(incubate(s, B, 9).ok, false);
-  assert.equal(incubate(s, 'petal_creek', 0).ok, false);   // locked
+  assert.equal(warm(s, 'nope', 0).ok, false);
+  assert.equal(warm(s, B, 9).ok, false);
+  assert.equal(warm(s, 'petal_creek', 0).ok, false);   // locked
   assert.equal(upgradeStation(s, B, 'p_nope').ok, false);
 });
 
@@ -352,11 +353,11 @@ test('pity: guaranteed egg is Rare+ / Legendary+, then the counter resets', () =
     const s = fresh(seed), h = s.biomes[B].hatchery;
     h.pity.rare = PITY.rareAt - 1;
     assert.equal(pityLeft(s.biomes[B]).rare, 1);
-    incubate(s, B, 0);
+    warm(s, B, 0);
     assert.ok(h.slots[0]!.tier >= PITY.rareTier); assert.equal(h.pity.rare, 0);
     const t = fresh(seed), g = t.biomes[B].hatchery;
     g.level = 10; g.pity.high = PITY.highAt - 1;
-    incubate(t, B, 0);
+    warm(t, B, 0);
     assert.ok(g.slots[0]!.tier >= PITY.highTier); assert.deepEqual(g.pity, { rare: 0, high: 0 });
   }
 });
@@ -371,7 +372,7 @@ test('pity: no Legendary guarantee before the tier unlocks; odds always sum to 1
 test('pity: quick hatches add extra progress, late ones do not', () => {
   for (const [late, bonus] of [[0, PITY.quickBonus], [PITY.quickSec + 1, 0]]) {
     const s = fresh(), h = s.biomes[B].hatchery;
-    incubate(s, B, 0); const before = h.pity.rare, inc = h.slots[0]!;
+    warm(s, B, 0); const before = h.pity.rare, inc = h.slots[0]!;
     advance(s, inc.readyAt + late);
     assert.equal(isQuickHatch(s, inc), bonus > 0);
     claim(s, B, 0); assert.equal(h.pity.rare, before + bonus);
@@ -415,10 +416,10 @@ test('biomes: level 20 opens the next one only, and it stays open', () => {
 });
 test('biomes: prices and pay scale together; biomes keep their own Mochi and income', () => {
   const s = fresh(), P = 'petal_creek', k = biomeScale(P);
-  assert.equal(upgradeHatchery(s, P).ok, false); assert.equal(upgradeStation(s, P, 'p_1').ok, false); assert.equal(incubate(s, P, 0).ok, false);
+  assert.equal(upgradeHatchery(s, P).ok, false); assert.equal(upgradeStation(s, P, 'p_1').ok, false); assert.equal(warm(s, P, 0).ok, false);
   s.biomes[P].unlocked = true; s.ledger.wallet.coins = 1e12;
   assert.equal(eggPrice(s, P), eggPrice(s, B) * k); assert.ok(Math.abs(hatcheryUpgradeCost(3, P) / k - hatcheryUpgradeCost(3, B)) <= 0.5);
-  incubate(s, P, 0); advance(s, s.biomes[P].hatchery.slots[0]!.readyAt);
+  warm(s, P, 0); advance(s, s.biomes[P].hatchery.slots[0]!.readyAt);
   const m = claim(s, P, 0)!;
   assert.equal(m.biome, P); assert.equal(m.home, `${P}:p_1`);
   assert.equal(residents(s, B).length, 0); assert.equal(incomePerHour(s, B), 0);
@@ -481,7 +482,7 @@ test('roster: Sprout Meadow has 20 Mochi of every rarity, each with its own egg 
 });
 test('eggs: every Mochi of a rarity is equally likely', () => {
   const s = fresh(), n = new Map<string, number>(); s.biomes[B].hatchery.slots = [null];
-  for (let i = 0; i < 6000; i++) { s.ledger.wallet.coins = 1e9; s.pedia = {}; incubate(s, B, 0); const x = s.biomes[B].hatchery.slots[0]!; if (x.tier === 0) n.set(x.speciesId, (n.get(x.speciesId) ?? 0) + 1); s.biomes[B].hatchery.slots[0] = null; }
+  for (let i = 0; i < 6000; i++) { s.ledger.wallet.coins = 1e9; s.pedia = {}; warm(s, B, 0); const x = s.biomes[B].hatchery.slots[0]!; if (x.tier === 0) n.set(x.speciesId, (n.get(x.speciesId) ?? 0) + 1); s.biomes[B].hatchery.slots[0] = null; }
   const c = [...n.values()], mean = c.reduce((a, b) => a + b, 0) / 20;
   assert.equal(c.length, 20); assert.ok(Math.min(...c) > mean * 0.7 && Math.max(...c) < mean * 1.3, c.join());
 });
@@ -498,7 +499,7 @@ test('roster: species ids are unique across biomes; biomes not installed yet hat
   if (!SPECIES.petal_creek) assert.equal(speciesFor('petal_creek', 0, 4).placeholder, true);
 });
 test('migration v5 -> v6 turns stand-ins into drawn species without touching anything else', () => {
-  const s = fresh(); hatchOne(s); s.ledger.wallet.coins = 1e6; incubate(s, B, 0);
+  const s = fresh(); hatchOne(s); s.ledger.wallet.coins = 1e6; warm(s, B, 0);
   const old = JSON.parse(JSON.stringify(s)); old.version = 5;
   for (const m of Object.values(old.mochi) as { speciesId: string; name: string }[]) { m.speciesId = 'sprout_meadow.t00.placeholder'; m.name = 'Bubblefin'; }
   old.biomes[B].hatchery.slots[0].speciesId = 'sprout_meadow.t00.placeholder';
@@ -509,7 +510,7 @@ test('v7 saves: installed roster replaces only unresolved species, on every load
   const s = fresh();
   hatchOne(s); s.ledger.wallet.coins = 1e6;
   hatchOne(s);
-  assert.ok(incubate(s, B, 0).ok);
+  assert.ok(warm(s, B, 0).ok);
   const old = structuredClone(s);
   const first = Object.values(old.mochi)[0];
   first.speciesId = 'sprout_meadow.t00.placeholder';
@@ -534,11 +535,11 @@ test('v7 saves: unreleased biomes remain placeholders without changing their pro
   if (!biome) return; // all rosters are installed
   const s = fresh(); s.ledger.wallet.coins = 1e12;
   s.biomes[biome].unlocked = true;
-  assert.ok(incubate(s, biome, 0).ok);
+  assert.ok(warm(s, biome, 0).ok);
   advance(s, s.biomes[biome].hatchery.slots[0]!.readyAt);
   const m = claim(s, biome, 0)!;
   assert.ok(m.speciesId.endsWith('.placeholder'));
-  assert.ok(incubate(s, biome, 0).ok);
+  assert.ok(warm(s, biome, 0).ok);
   const store = memoryStorage();
   writeSave(store, s, 10);
   assert.deepEqual(readSave(store, 10).state, s);

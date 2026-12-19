@@ -11,7 +11,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -36,7 +36,7 @@ export type BiomeState = {
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (Lucky Mochi Machine). Every other egg is a surprise decided when it is warmed. */
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine'; at: number; prize?: { tier: number; index: number } };
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop'; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
 /** Lucky Mochi Machine. readyAt: null = not built. day/used: last day a free spin was taken, and how many. bought: paid spins not pulled yet. */
 export type MachineState = { readyAt: number | null; day: number; used: number; bought: number; spins: number };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
@@ -79,6 +79,8 @@ export type GameState = {
   kitchen: KitchenState;
   journeys: Record<string, JourneyBook>;
   fruit: Record<FruitId, number>;
+  /** Egg merchant, per biome and spot: eggs sold there so far, and when the next one is out. */
+  shop: Record<string, Record<number, { sold: number; readyAt: number }>>;
 };
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
@@ -115,7 +117,7 @@ export const capacity = (b: BiomeState) =>
 // ------------------------------------------------------------------ eggs & hatchery
 export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level);
 export const eggPrice = (s: GameState, biome: string) =>
-  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.costGrowth, residents(s, biome).length + incubating(s.biomes[biome])));
+  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.costGrowth, residents(s, biome).length + incubating(s.biomes[biome]) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length));
 export const incubationTime = (tier: number, hatcheryLevel: number, biome: string) => biomeHatchSec(biome,
   Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1))), tier, TIER_COUNT);
 
@@ -307,7 +309,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), kitchen: newKitchen(), journeys: {}, fruit: newFruit() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {} };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;
@@ -413,19 +415,24 @@ export function pickIndex(s: GameState, biome: string, tier: number): number {
 /** Eggs in the bag that can be warmed in this biome. */
 export const bagFor = (s: GameState, biome: string): EggItem[] => s.eggs.filter(e => e.biome === biome);
 
-/** Start incubating. `choice` is an egg id from the bag or 'buy'; without it the first bag egg is used, or one is bought.
- * Commits the outcome. A prize egg keeps its Mochi and leaves the Rare/Legendary guarantees alone. */
+/** Start incubating an egg from the bag. `choice` is its id; without it the first one is used. Eggs are sold by the merchant (eggShop.ts).
+ * Commits the outcome. A prize egg keeps its Mochi; it and better eggs leave the Rare/Legendary guarantees alone. */
 export function incubate(s: GameState, biome: string, slot: number, choice?: string): Result {
   const b = s.biomes[biome];
   if (!b?.unlocked) return fail('Biome locked');
   if (slot < 0 || slot >= eggSlots(b.hatchery.level) || b.hatchery.slots[slot]) return fail('Slot unavailable');
   if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Biome is full');
-  const egg = choice === 'buy' ? undefined : choice ? s.eggs.find(e => e.id === choice && e.biome === biome) : bagFor(s, biome)[0];
-  if (choice && choice !== 'buy' && !egg) return fail('That egg is gone');
-  if (egg) s.eggs.splice(s.eggs.indexOf(egg), 1);
-  else if (!debit(s.ledger, 'coins', eggPrice(s, biome))) return fail('Not enough coins');
+  const egg = choice ? s.eggs.find(e => e.id === choice && e.biome === biome) : bagFor(s, biome)[0];
+  if (!egg) return fail(choice ? 'That egg is gone' : 'No egg in your bag');
+  s.eggs.splice(s.eggs.indexOf(egg), 1);
   let tier = 0, index = 0;
-  if (egg?.prize) ({ tier, index } = egg.prize);
+  if (egg.prize) ({ tier, index } = egg.prize);
+  else if (egg.atLeast) {
+    const odds = eggOdds(b.hatchery.level), sum = odds.slice(tier = egg.atLeast).reduce((a, x) => a + x, 0);
+    let roll = rand(s) * sum;
+    while (tier < TIER_COUNT - 1 && roll >= odds[tier] && odds[tier + 1] > 0) { roll -= odds[tier]; tier++; }
+    index = pickIndex(s, biome, tier);
+  }
   else {
     const odds = nextEggOdds(b), pity = b.hatchery.pity;
     let roll = rand(s);
@@ -436,7 +443,7 @@ export function incubate(s: GameState, biome: string, slot: number, choice?: str
   }
   const now = s.clock.simNow;
   b.hatchery.slots[slot] = { id: id(s, 'inc'), tier, index, speciesId: speciesFor(biome, tier, index).id,
-    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level, biome), ...(egg?.prize ? { prize: true as const } : {}) };
+    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level, biome), ...(egg.prize ? { prize: true as const } : {}) };
   return OK;
 }
 

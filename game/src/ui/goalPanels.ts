@@ -32,7 +32,7 @@ export interface Kit {
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
-  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' }): void;
+  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' }): void;
   /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
   redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
@@ -90,7 +90,7 @@ export function drawEggs<T extends { art: string; name: string; sub: string; tie
     if (x.art) k.put(k.scene.add.sprite(cx + 34, y + 112, portraitKey(x.art)).setOrigin(0.5, petOriginY(x.art)).setScale(petFitScale(x.art, 72, 0.66)));
     k.put(fitText(k.txt(cx, y + 134, x.name, 17).setOrigin(0.5), { w: w - 12, h: 24 }));
     k.put(fitText(k.txt(cx, y + 157, x.sub, 15, CSS.shadow).setOrigin(0.5), { w: w - 12, h: 20 }));
-  }, tap, x => ({ color: x.art ? rarityHex(x.tier) : C.honey, on: true }));
+  }, tap, x => ({ color: x.art || x.tier ? rarityHex(x.tier) : C.honey, on: true }));
 }
 
 function goalText(g: Goal): string {

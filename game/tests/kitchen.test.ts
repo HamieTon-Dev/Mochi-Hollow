@@ -1,5 +1,6 @@
 // Food cart update: gathering, cooking, journeys with treasure chests, hatching fruit, save migration.
 import { test } from 'node:test';
+import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { advance, assignHomes, claim, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
@@ -109,7 +110,7 @@ test('fruit: once per egg, hatches sooner, rarer fruit is better, and never make
   const s = withMochi(0); s.biomes[B].hatchery.level = 5; s.biomes[B].hatchery.slots.length = 1; s.fruit.glitched = N;
   for (let i = 0; i < N; i++) {
     s.biomes[B].hatchery.pity = { rare: 0, high: 0 }; s.biomes[B].hatchery.slots[0] = null; s.ledger.wallet.coins = 1e9; s.eggs = [];
-    assert.ok(incubate(s, B, 0, 'buy').ok); const e = s.biomes[B].hatchery.slots[0]!, tier = e.tier, left = e.readyAt - s.clock.simNow;
+    assert.ok(warm(s, B, 0).ok); const e = s.biomes[B].hatchery.slots[0]!, tier = e.tier, left = e.readyAt - s.clock.simNow;
     assert.ok(feedEgg(s, B, 0, 'glitched').ok); assert.ok(e.tier >= tier); assert.ok(e.readyAt - s.clock.simNow < left); assert.equal(feedEgg(s, B, 0, 'glitched').ok, false);
     assert.equal(speciesFor(B, e.tier, e.index).id, e.speciesId); if (e.tier >= PITY.rareTier) rare++;
   }

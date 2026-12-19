@@ -7,6 +7,7 @@ import { awards, claimAward, claimGift, claimGoal, refreshGoals } from '../src/g
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
 import { buildMachine, freeSpins, machineStage, spin } from '../src/game/machine.ts';
 import { buildCart, cartStage, cooksFor, finishCook, recipeOpen, sellFood, startCook, stock } from '../src/game/kitchen.ts';
+import { buyEgg, offers } from '../src/game/eggShop.ts';
 import { feedEgg, journeyStage, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
 import { FRUIT_IDS, isFood, recipeDef, recipesOf, type Recipe } from '../src/data/kitchen.ts';
 import { RARITIES } from '../src/data/rarity.ts';
@@ -73,8 +74,10 @@ export function act(s: GameState, p: Profile): void {
       if (!b.unlocked) continue;
       const room = residents(s, b.id).length + b.hatchery.slots.filter(Boolean).length < capacity(b);
       for (let i = 0; i < eggSlots(b.hatchery.level); i++) if (!b.hatchery.slots[i] && room) {
-        const c = s.eggs.some(e => e.biome === b.id) ? 0 : eggPrice(s, b.id);
-        opts.push({ cost: c, score: c * p.eggBias, run: () => incubate(s, b.id, i).ok });
+        if (s.eggs.some(e => e.biome === b.id)) { opts.push({ cost: 0, score: 0, run: () => incubate(s, b.id, i, [...s.eggs].filter(e => e.biome === b.id).sort((x, y) => (y.atLeast ?? 0) - (x.atLeast ?? 0))[0].id).ok }); continue; }
+        // a player takes the best egg on sale they can pay for
+        const shop = offers(s, b.id).filter(o => !o.wait), best = shop.filter(o => o.price <= s.ledger.wallet.coins).sort((x, y) => y.price - x.price)[0] ?? shop[0], c = eggPrice(s, b.id);
+        if (best) opts.push({ cost: best.price, score: c * p.eggBias, run: () => buyEgg(s, b.id, best.spot).ok });
       }
       if (!b.hatchery.timer) { const c = hatcheryUpgradeCost(b.hatchery.level, b.id); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeHatchery(s, b.id).ok }); }
       for (const pl of plotsOf(b)) {

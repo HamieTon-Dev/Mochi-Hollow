@@ -7,7 +7,8 @@ import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
 import type { Obstacle } from './mapgen.ts';
-import { PIXEL_EGGS } from '../core/pixelMochi.ts';
+import { idleKey, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
+import { loadSettings } from '../core/settings.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
@@ -247,5 +248,31 @@ export class CartView extends Phaser.GameObjects.Container {
       this.alive![1] = s.time.delayedCall(Phaser.Math.Between(3200, 8000), glow);
     };
     this.alive = [s.time.addEvent({ delay: 620, loop: true, callback: () => { if (seen()) smokePuff(s, this, CART_SPOT.chimney.x - 125, CART_SPOT.chimney.y - 248, 1.5); } }), s.time.delayedCall(900, glow)];
+  }
+}
+
+/** The Mochi Egg Merchant: open from the start, with a Mochi behind the counter. */
+export class EggCartView extends Phaser.GameObjects.Container {
+  private note: Phaser.GameObjects.Text;
+  private key = '';
+  constructor(scene: Phaser.Scene, x: number, y: number, seller: string) {
+    super(scene, x, y);
+    scene.add.existing(this);
+    const pic = iconKey('cart_eggs'), cart = () => scene.add.image(0, 0, pic).setOrigin(129 / 256, 0.97), top = -0.97 * 256;
+    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), cart()]);
+    if (petReady(scene, seller)) {   // stands between the dark window and the nests on the counter
+      const pet = scene.add.sprite(10, top + 157, idleKey(seller)).setOrigin(0.5, petOriginY(seller)).setScale(petFitScale(seller, 56, 0.8));
+      if (!loadSettings().reduceMotion && scene.anims.exists(idleKey(seller))) pet.play(idleKey(seller));
+      this.add([pet, cart().setCrop(0, 143, 256, 113)]);
+    }
+    this.note = label(scene, 62, '', 22).setColor('#bc7b50');
+    this.add([label(scene, 34, 'Egg Merchant', 24), this.note]);
+    this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+  }
+  /** `best`: name of the best special egg on sale, or ''. */
+  refresh(best: string, reduceMotion: boolean): void {
+    if (best === this.key) return;
+    this.key = best; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1).setText(best ? `${best} for sale!` : '');
+    if (best && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 }

@@ -1,8 +1,9 @@
 // Reward ads: limits, countdown, once-only rewards, save migration.
 import { test } from 'node:test';
+import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import {
-  adReward, adStatus, advance, beginAd, claim, grantAd, incomePerHour, incubate, newGame, syncToWall, SAVE_VERSION, type GameState,
+  adReward, adStatus, advance, beginAd, claim, grantAd, incomePerHour, newGame, syncToWall, SAVE_VERSION, type GameState,
 } from '../src/game/economy.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 import { ADS, START } from '../src/data/economy.ts';
@@ -15,7 +16,7 @@ const watch = (s: GameState) => { const o = beginAd(s); return !!o && grantAd(s,
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 function withMochi(): GameState {
   const s = fresh();
-  incubate(s, B, 0); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0);
+  warm(s, B, 0); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0);
   return s;
 }
 
@@ -101,7 +102,7 @@ test('ads: countdown text', () => {
 
 test('migration v6 -> v7 adds ads, redraws stand-ins and keeps everything else', () => {
   const s = withMochi();
-  incubate(s, B, 0);
+  warm(s, B, 0);
   // a Mochi and an egg in Petal Creek too: whatever its roster holds today, the result must match speciesFor
   const m0 = Object.values(s.mochi)[0], sp = speciesFor('petal_creek', 0, 4);
   s.biomes.petal_creek.unlocked = true;

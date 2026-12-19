@@ -69,7 +69,7 @@ export const TUTORIAL = [
   { id: 'hatch', text: 'The egg is warming. Finish it now with your Crystal, then tap Hatch!' },
   { id: 'move', text: 'You can pinch to zoom in and out, and drag to move around the map.' },
   { id: 'crew', text: 'Mochi find jobs on their own. Tap the Berry Patch to meet its crew.' },
-  { id: 'coins', text: 'Every finished job pays coins. The first one is on its way!' },
+  { id: 'coins', text: 'Every finished job pays coins. Spend them on new eggs at the Egg Merchant!' },
   { id: 'upgrade', text: 'Upgrade the Berry Patch so every job pays more.' },
   { id: 'second', text: 'At biome level 3, build the Flower Bed: your second workstation.' },
   { id: 'biomes', text: 'Your biome levels up as it grows. Open the Map to see what comes next.' },

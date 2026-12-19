@@ -55,13 +55,13 @@ test('machine: ten prizes, Rare to Glitched Encrypted, new ones first, with odds
   const n = Array(12).fill(0), N = 12000; for (let i = 0; i < N; i++) { s.machine.bought = 1; n[spin(s, B)!.prize.tier]++; s.eggs = []; }
   MACHINE.odds.forEach((p, t) => assert.ok(Math.abs(n[t] / N - p) < 0.004 + 3.5 * Math.sqrt(p * (1 - p) / N), `tier ${t}: ${n[t] / N} vs ${p}`));
 });
-test('bag: the player chooses the egg, or buys one and keeps the bag; a wrong egg changes nothing', () => {
+test('bag: the player chooses the egg, the hatchery only hatches; a wrong egg changes nothing', () => {
   const s = withMochi(1); s.ledger.wallet.coins = 1e6;
   for (const id of ['egg_a', 'egg_b']) s.eggs.push({ id, biome: B, source: 'drop', at: T0 });
   s.eggs.push({ id: 'egg_c', biome: 'petal_creek', source: 'drop', at: T0 });
   assert.equal(incubate(s, B, 0, 'egg_c').ok, false); assert.equal(incubate(s, B, 0, 'nope').ok, false); assert.equal(s.eggs.length, 3); assert.equal(s.ledger.wallet.coins, 1e6);
   assert.ok(incubate(s, B, 0, 'egg_b').ok); assert.deepEqual(s.eggs.map(e => e.id), ['egg_a', 'egg_c']); assert.equal(s.ledger.wallet.coins, 1e6);
-  s.biomes[B].hatchery.slots = [null]; assert.ok(incubate(s, B, 0, 'buy').ok); assert.equal(s.eggs.length, 2); assert.ok(s.ledger.wallet.coins < 1e6);
+  s.biomes[B].hatchery.slots = [null]; s.eggs = s.eggs.filter(e => e.biome !== B); assert.equal(incubate(s, B, 0).ok, false, 'the hatchery sells nothing'); assert.equal(s.ledger.wallet.coins, 1e6);
 });
 test('migration v9 -> v10 adds an unbuilt machine and leaves everything else alone', () => {
   const s = withMochi(3), old = JSON.parse(JSON.stringify(s)); delete old.machine; old.version = 9;

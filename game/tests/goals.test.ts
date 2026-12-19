@@ -1,9 +1,10 @@
 // Phase 6: Mochipedia, gift, goals, awards, tutorial, decorations, save v7 -> v8.
 import { test } from 'node:test';
+import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as eco from '../src/game/economy.ts';
-import { advance, claim, incubate, newGame, residents, upgradeStation, type GameState } from '../src/game/economy.ts';
+import { advance, claim, newGame, residents, upgradeStation, type GameState } from '../src/game/economy.ts';
 import {
   DAY, advanceTutorial, awards, claimAward, claimGift, claimGoal, claimable, dayOf, decorCost, decorIn, decorSlots, featureOpen, giftReady,
   goalProgress, pediaFor, petMochi, placeDecor, refreshGoals, skipTutorial, tutorialSeen, tutorialStep, weekOf,
@@ -17,7 +18,7 @@ import { workstationDef } from '../src/data/workstations.ts';
 
 const B = BIOMES[0].id, T0 = 20000 * DAY + 100;
 const fresh = () => { const s = newGame(T0, 7); refreshGoals(s); return s; };
-const hatchOne = (s: GameState) => { assert.ok(incubate(s, B, 0).ok); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); return claim(s, B, 0)!; };
+const hatchOne = (s: GameState) => { assert.ok(warm(s, B, 0).ok); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); return claim(s, B, 0)!; };
 
 test('mochipedia: 384 entries; a hatch marks exactly one species as found and owned', () => {
   const s = fresh();
@@ -75,7 +76,7 @@ test('tutorial: follows play in order, opens menus step by step, rewards once', 
   const s = fresh(), at = () => tutorialStep(s)?.id;
   advanceTutorial(s); assert.equal(at(), 'egg'); assert.ok(!featureOpen(s, 'mochi') && !featureOpen(s, 'goals'));
   tutorialSeen(s, 'biomes'); assert.deepEqual(s.goals.tutorial.seen, []);   // too early to count
-  incubate(s, B, 0); advanceTutorial(s); assert.equal(at(), 'hatch');
+  warm(s, B, 0); advanceTutorial(s); assert.equal(at(), 'hatch');
   advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'move');
   tutorialSeen(s, 'move'); advanceTutorial(s); assert.equal(at(), 'crew');
   tutorialSeen(s, 'crew'); advanceTutorial(s); assert.equal(at(), 'coins');
@@ -124,7 +125,7 @@ test('migration v7 -> v8: progress untouched, past upgrades counted, tutorial fi
 test('first egg: every new player starts with 1 Crystal, and it finishes that egg whatever its rarity', () => {
   for (let seed = 1; seed <= 200; seed++) {
     const s = newGame(T0, seed); assert.equal(s.ledger.wallet.crystals, 1);
-    assert.ok(eco.incubate(s, B, 0).ok);
+    assert.ok(warm(s, B, 0).ok);
     const inc = s.biomes[B].hatchery.slots[0]!, t = { startedAt: inc.startedAt, get endsAt() { return inc.readyAt; }, set endsAt(v: number) { inc.readyAt = v; } };
     assert.equal(eco.skipCost(s, t, true), 1);
     inc.readyAt = s.clock.simNow + 50 * 3600;   // even the slowest egg
@@ -140,7 +141,7 @@ test('repeats: about 10% while a rarity still has an unowned Mochi, and eggs war
   for (let seed = 1; seed <= 1500; seed++) {
     const s = newGame(T0, seed), own = new Set<string>();
     for (let n = 0; n < 4; n++) {
-      s.ledger.wallet.coins = 1e9; assert.ok(incubate(s, B, 0).ok);
+      s.ledger.wallet.coins = 1e9; assert.ok(warm(s, B, 0).ok);
       const x = s.biomes[B].hatchery.slots[0]!, of = (t: number) => [...own].filter(id => id.includes(`.t${String(t).padStart(2, '0')}.`)).length;
       const had = of(x.tier);
       if (had > 0 && had < 20) { eggs++; if (own.has(x.speciesId)) repeats++; } else if (!had) assert.ok(!own.has(x.speciesId));
