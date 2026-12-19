@@ -1,6 +1,6 @@
 # Mochi Hollow™ development handoff
 
-HamieTon.dev · updated 2026-12-18 after Phases 5, 6 and the code side of 7.
+HamieTon.dev · updated 2026-12-19 after the food cart update.
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
 Work happens on the branch `codex/phase5-stability`. Do not merge to `main` without the owner.
 
@@ -16,7 +16,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 | 7 Android | Project, asset staging, phone behaviour and desktop measurements done. **No APK built and no phone test yet** (`game/docs/ANDROID.md`) |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 10. Since then: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
+Saves are version 11. The food cart update (ingredients, cooking, journeys, hatching fruit, bag, sound sliders; tracker section 15) is built for Sprout Meadow. Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
@@ -27,7 +27,10 @@ Saves are version 10. Since then: 240 Mochi in Sprout Meadow, the Lucky Mochi Ma
 
 5. Music: the Starlight Grotto song is missing; ask the owner for the file (tracker section 13).
 
-No PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
+6. Food cart: the owner looks at Sprout Meadow's version first. After a yes, draw crops, recipes, kitchen and stations for the other four biomes (owner approved about 800 generations for all five, 69 used). A biome's first recipe must be worth more than the last one of the biome before.
+7. Then one bigger test build, `v0.1.0-test.4`, with a painted phone icon matching the new menu. Ask before publishing.
+
+No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 
 ## 3. Known gaps
 
@@ -70,7 +73,7 @@ No PixelLab drawing is outstanding. Do not redraw finished art or spend generati
 
 ## 5. PixelLab allowance
 
-- Balance on 2026-12-18: **3,185 generations**. The approved plans are finished.
+- Balance on 2026-12-18: 3,185; on 2026-12-19 **3,116 generations**. Approved and open: the food cart plan above.
 - Any further spending needs the owner's approval. Keep at least **2,000** in reserve.
 - Log every spend in `game/public/assets/mochi_hollow/manifests/pixellab_jobs.jsonl`.
 - The owner signs in to PixelLab; no token is stored in this project.
@@ -87,7 +90,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 104/104 tests, build reports "staged 915 assets, 36.0 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 116/116 tests, build reports "staged 972 assets, 32.7 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

@@ -15,7 +15,8 @@ import { applyFrameRate } from '../core/native.ts';
 import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
-import { music } from '../core/music.ts';
+import { soundSliders } from './slider.ts';
+import type { KitchenSel } from './kitchenPanels.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
@@ -31,6 +32,8 @@ export interface Kit {
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
+  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' }): void;
+  /** Hands out what a journey brought. */ welcome(): void; /** Plays the ad that brings a team home. */ ad(): void;
   redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
   /** pets: front picture plus idle, ready to play. */
@@ -61,7 +64,7 @@ function progressRow(k: Kit, rows: Rows, o: { title: string; sub: string; frac: 
   } });
 }
 /** Grid of tappable cards. */
-function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number, draw: (item: T, x: number, y: number, w: number) => void, tap: (item: T) => void, edge: (item: T) => { color: number; on: boolean }): void {
+export function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number, draw: (item: T, x: number, y: number, w: number) => void, tap: (item: T) => void, edge: (item: T) => { color: number; on: boolean }): void {
   const gap = 8, w = (k.width - 56 - (cols - 1) * gap) / cols;
   for (let r = 0; r * cols < list.length; r++) rows.push({ h: h + gap, draw: y => list.slice(r * cols, (r + 1) * cols).forEach((item, i) => {
     const x = -k.width / 2 + 28 + i * (w + gap), e = edge(item), g = k.scene.add.graphics();
@@ -72,7 +75,7 @@ function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number, draw: 
     hit.on('pointerup', () => { k.tap(); tap(item); }); k.put(hit);
   }) });
 }
-const rarityHex = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
+export const rarityHex = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
 function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number, alive = false): void {
   const im = k.scene.add.sprite(x, feet, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, h, 2.2));
   if (!e.hatched) im.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
@@ -185,8 +188,8 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return slot.name;
   }
   const st = loadSettings();
-  const flip = (key: 'sound' | 'music' | 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); k.scene.sound.mute = !n.sound; music.apply(); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
-  k.buttons(rows, [{ label: `Sound: ${st.sound ? 'on' : 'off'}`, fn: () => flip('sound'), primary: st.sound }, { label: `Music: ${st.music ? 'on' : 'off'}`, fn: () => flip('music'), primary: st.music }]);
+  const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
+  rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);

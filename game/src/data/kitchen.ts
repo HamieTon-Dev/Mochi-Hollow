@@ -1,0 +1,79 @@
+// Ingredients, food cart recipes, hatchery journeys and hatching fruit.
+// Owner's rules (2026-12-19): 1 ingredient per 15 s of work at level 1, better Mochi gather more; jam sells for 500 and the
+// Rainbow Birthday Cake for 500K; a biome's first recipe beats the last one of the biome before; journeys take 1-10 Mochi,
+// 8 hours, less with a better hatchery, reset by an ad; three fruits (common, gold, glitched), one per egg.
+// Every other number here is PROVISIONAL. Ids are saved: never rename or reuse one.
+import { biomeScale } from './biome_scale.ts';
+
+export type Item = { id: string; name: string; biome: string };
+export const INGREDIENTS: Item[] = [
+  { id: 'berry', name: 'Mochi berries', biome: 'sprout_meadow' },
+  { id: 'petal', name: 'Flower petals', biome: 'sprout_meadow' },
+  { id: 'wheat', name: 'Wheat', biome: 'sprout_meadow' },
+  { id: 'honey', name: 'Honey', biome: 'sprout_meadow' },
+  { id: 'sugar', name: 'Sugar', biome: 'sprout_meadow' },
+];
+/** Seconds of work per ingredient at station level 1 for a Common Mochi; level and rarity bonuses add to the speed. */
+export const GATHER = { sec: 15, perLevel: 0.06, perTier: 0.12 } as const;
+
+export type Recipe = { id: string; name: string; biome: string; level: number; price: number; /** ingredient or food id -> amount */ needs: Record<string, number> };
+const sprout = (id: string, name: string, level: number, price: number, needs: Record<string, number>): Recipe => ({ id, name, biome: 'sprout_meadow', level, price: price * biomeScale('sprout_meadow'), needs });
+/** In order of price. Needs may name a food cooked earlier. */
+export const RECIPES: Recipe[] = [
+  sprout('berry_jam', 'Berry Jam', 3, 500, { berry: 40 }),
+  sprout('petal_tea', 'Petal Tea', 4, 850, { petal: 40 }),
+  sprout('sweet_bread', 'Sweet Bread', 5, 1400, { wheat: 60 }),
+  sprout('berry_tart', 'Berry Tart', 6, 3000, { wheat: 80, berry_jam: 1 }),
+  sprout('petal_cookies', 'Petal Cookies', 7, 5000, { petal: 80, wheat: 80, sugar: 40 }),
+  sprout('honey_toast', 'Honey Toast', 8, 8000, { honey: 80, sweet_bread: 1 }),
+  sprout('honey_candy', 'Honey Candy', 9, 13000, { honey: 100, sugar: 100 }),
+  sprout('berry_pancakes', 'Berry Pancakes', 10, 22000, { wheat: 140, berry: 100, honey: 80 }),
+  sprout('petal_macarons', 'Petal Macarons', 11, 36000, { petal: 140, sugar: 140 }),
+  sprout('honeycomb_pudding', 'Honeycomb Pudding', 13, 60000, { honey: 160, sugar: 120 }),
+  sprout('berry_shortcake', 'Berry Shortcake', 15, 100000, { berry: 160, wheat: 160, sugar: 160 }),
+  sprout('petal_roll', 'Petal Roll Cake', 16, 170000, { petal: 160, wheat: 160, sugar: 160, berry_jam: 2 }),
+  sprout('honey_cake', 'Golden Honey Cake', 18, 290000, { honey: 200, wheat: 180, sugar: 160 }),
+  sprout('rainbow_cake', 'Rainbow Birthday Cake', 20, 500000, { petal: 200, berry: 200, sugar: 200, wheat: 200 }),
+];
+export const recipeDef = (id: string): Recipe => { const r = RECIPES.find(x => x.id === id); if (!r) throw new Error(`Unknown recipe ${id}`); return r; };
+export const recipesOf = (biome: string) => RECIPES.filter(r => r.biome === biome);
+export const itemName = (id: string) => INGREDIENTS.find(i => i.id === id)?.name ?? recipeDef(id).name;
+export const isFood = (id: string) => RECIPES.some(r => r.id === id);
+
+export const CART = {
+  level: 3, cost: 600, buildSec: 60,
+  /** Where it stands, per biome that has a kitchen. */
+  at: { sprout_meadow: { u: 0.32, v: 0.315 } } as Record<string, { u: number; v: number }>,
+  /** Perfect cooking adds this share of the price. Cooking can never fail. */
+  skillBonus: 0.5,
+  /** The cook adds a little: per rarity tier, and when it loves to bake. */
+  perTier: 0.02, lovesBaking: 0.1,
+  /** Most dishes of one kind the pantry holds. */
+  shelf: 99,
+} as const;
+
+export type FruitId = 'common' | 'gold' | 'glitched';
+/** cut: share of the remaining warming time taken off. tries/luck: extra rarity draws (the best one counts), each with better odds. */
+export const FRUIT: Record<FruitId, { name: string; cut: number; tries: number; luck: number; chance: number }> = {
+  common: { name: 'Hatching Fruit', cut: 0.15, tries: 1, luck: 1, chance: 0.8 },
+  gold: { name: 'Golden Fruit', cut: 0.35, tries: 2, luck: 1.2, chance: 0.17 },
+  glitched: { name: 'Glitched Fruit', cut: 0.6, tries: 4, luck: 1.5, chance: 0.03 },
+};
+export const FRUIT_IDS = Object.keys(FRUIT) as FruitId[];
+
+export const JOURNEY = {
+  maxMochi: 10, sec: 8 * 3600,
+  /** Shorter per hatchery level above 1, never below the floor. */
+  perLevel: 0.02, minFactor: 0.4,
+  /** Coins: minutes of the biome's income per traveller, with a floor per traveller (x biome scale). */
+  minutesPerMochi: 4, minCoins: 40,
+  /** Crystals: one, plus one per this many Mochi. */
+  mochiPerCrystal: 5,
+  /** Chance that a traveller finds a fruit. Every journey brings at least one. */
+  fruitChance: 0.35,
+  /** Treasure chest (owner's idea): a small chance, better with more Mochi. Holds this many times the journey's coins,
+   *  ingredients of the biome (amount per traveller, of so many kinds) and extra fruit, one of them golden. */
+  chest: { base: 0.06, perMochi: 0.008, coins: 2, perMochiItems: 12, kinds: 3, fruit: 2, gold: 1 },
+  /** Ad resets per game day, per biome. */
+  adResets: 3,
+} as const;

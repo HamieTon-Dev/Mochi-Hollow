@@ -46,7 +46,7 @@ class Music {
     return this.players.map(p => ({ id: p.id, at: p.el.currentTime, volume: p.el.volume, paused: p.el.paused }));
   }
 
-  private get on(): boolean { const s = loadSettings(); return s.sound && s.music && !document.hidden; }
+  private get on(): boolean { const s = loadSettings(); return s.music > 0 && !document.hidden; }
   private get night(): boolean { return isNight(hourAt(this.now())); }
   private get current(): Player | undefined { return this.players.find(p => !p.leaving); }
   private fits(night: boolean): boolean { const t = MUSIC.find(x => x.id === this.current?.id); return !!t && allowed(t, this.biome, night); }
@@ -64,11 +64,11 @@ class Music {
     this.apply();
   }
   private step(): void {
-    const d = STEP / 1000 / MUSIC_MIX.fadeSec;
+    const d = STEP / 1000 / MUSIC_MIX.fadeSec, loud = loadSettings().music;
     for (const p of this.players) {
       if (p.el.paused && !p.leaving) continue;   // waiting for the first touch: start the fade when it really plays
       p.level = Math.min(1, Math.max(0, p.level + (p.leaving ? -d : d)));
-      p.el.volume = p.level * p.level * MUSIC_MIX.volume;
+      p.el.volume = p.level * p.level * MUSIC_MIX.volume * loud;
     }
     for (const p of this.players.filter(x => x.leaving && x.level <= 0)) { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); }
     this.players = this.players.filter(x => !(x.leaving && x.level <= 0));

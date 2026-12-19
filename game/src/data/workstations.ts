@@ -10,7 +10,8 @@ export type VisualStage = { minLevel: number; label: string; texture: string; sc
 
 /** PixelLab station art (Phase 2). Key -> file and ground anchor (fraction of height). */
 export const PIXEL_STATION_ART: Record<string, { url: string; originY: number }> = Object.fromEntries(
-  ([['berry_basic', 0.86], ['berry_improved', 0.78], ['flower_basic', 0.84], ['flower_improved', 0.9], ['mill_basic', 0.93], ['mill_improved', 0.91], ['construction', 0.9]] as const)
+  ([['berry_basic', 0.86], ['berry_improved', 0.78], ['flower_basic', 0.84], ['flower_improved', 0.9], ['mill_basic', 0.93], ['mill_improved', 0.91], ['construction', 0.9],
+    ['wheat_basic', 0.8], ['wheat_improved', 0.8], ['sugar_basic', 0.8], ['sugar_improved', 0.8], ['laundry', 0.8], ['toys', 0.8], ['kites', 0.84]] as const)
     .map(([k, oy]) => [`px_st_${k}`, { url: `assets/mochi_hollow/world/sprout_meadow/stations/${k}.png`, originY: oy }]));
 
 export type WorkstationDef = {
@@ -33,6 +34,10 @@ export type WorkstationDef = {
   upgrade: { costBase: number; costGrowth: number; secBase: number; secGrowth: number };
   /** Bonus multiplier for a Mochi whose specialty matches `action`. */
   specialtyBonus: number;
+  /** Ingredient gathered here on top of the coins (data/kitchen.ts). */
+  yields?: string;
+  /** How Mochi move at this job, and the sparkle they make, when the usual hop does not suit it. */
+  motion?: 'scrub' | 'hammer' | 'tug'; fx?: string;
   footprint: { w: number; h: number };
   entrance: [number, number];
   workerAnchors: [number, number][];
@@ -64,14 +69,14 @@ const ring: [number, number][] = [[-70, 30], [70, 30], [-40, 60], [40, 60], [0, 
 // Upgrade costGrowth 1.9 (well 1.95): owner-approved 2026-12-18 (balance proposal E).
 export const WORKSTATIONS: WorkstationDef[] = [
   {
-    id: 'berry_patch', name: 'Berry Patch', action: 'harvest', biomes: '*', unlock: { biomeLevel: 1 },
+    id: 'berry_patch', yields: 'berry', name: 'Berry Patch', action: 'harvest', biomes: '*', unlock: { biomeLevel: 1 },
     build: { cost: 0, sec: 0 }, maxLevel: 50, jobSec: 20, baseIncome: 3, incomeGrowth: 1.2,
     workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 50, costGrowth: 1.9, secBase: 20, secGrowth: 1.55 },
     specialtyBonus: 0.25, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
     stages: pixelStages('berry_basic', 'berry_improved'),
   },
   {
-    id: 'flower_bed', name: 'Flower Bed', action: 'garden', biomes: '*', unlock: { biomeLevel: 3 },
+    id: 'flower_bed', yields: 'petal', name: 'Flower Bed', action: 'garden', biomes: '*', unlock: { biomeLevel: 3 },
     build: { cost: 300, sec: 75 }, maxLevel: 50, jobSec: 45, baseIncome: 12, incomeGrowth: 1.2,
     workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 300, costGrowth: 1.9, secBase: 75, secGrowth: 1.55 },
     specialtyBonus: 0.25, footprint: { w: 120, h: 50 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
@@ -86,7 +91,7 @@ export const WORKSTATIONS: WorkstationDef[] = [
     delivery: [90, 20], stages: pixelStages('mill_basic', 'mill_improved'),
   },
   {
-    id: 'honey_hive', name: 'Honey Hive', action: 'gather', biomes: '*', unlock: { biomeLevel: 5 },
+    id: 'honey_hive', yields: 'honey', name: 'Honey Hive', action: 'gather', biomes: '*', unlock: { biomeLevel: 5 },
     build: { cost: 1500, sec: 300 }, maxLevel: 50, jobSec: 60, baseIncome: 30, incomeGrowth: 1.2,
     workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 1500, costGrowth: 1.9, secBase: 300, secGrowth: 1.55 },
     specialtyBonus: 0.25, footprint: { w: 120, h: 50 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
@@ -122,6 +127,42 @@ export const WORKSTATIONS: WorkstationDef[] = [
     workersByLevel: [1, 1, 1, 2, 2, 2, 3], upgrade: { costBase: 900000, costGrowth: 1.95, secBase: 40000, secGrowth: 1.5 },
     specialtyBonus: 0.35, footprint: { w: 130, h: 70 }, entrance: [0, 50], workerAnchors: ring, interactionAnchors: [[0, 0]],
     stages: stagesFrom('mh_b2_prop_wishing_well', 0.55),
+  },
+  // Food cart update (2026-12-19). Costs and pay are provisional; they sit between the stations around them.
+  {
+    id: 'wheat_field', yields: 'wheat', name: 'Wheat Field', action: 'harvest', biomes: ['sprout_meadow'], unlock: { biomeLevel: 4 },
+    build: { cost: 900, sec: 150 }, maxLevel: 50, jobSec: 45, baseIncome: 18, incomeGrowth: 1.2,
+    workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 900, costGrowth: 1.9, secBase: 150, secGrowth: 1.55 },
+    specialtyBonus: 0.25, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
+    stages: pixelStages('wheat_basic', 'wheat_improved'),
+  },
+  {
+    id: 'sugar_patch', yields: 'sugar', name: 'Sugar Patch', action: 'garden', biomes: ['sprout_meadow'], unlock: { biomeLevel: 6 },
+    build: { cost: 2500, sec: 500 }, maxLevel: 50, jobSec: 70, baseIncome: 40, incomeGrowth: 1.2,
+    workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 2500, costGrowth: 1.9, secBase: 500, secGrowth: 1.55 },
+    specialtyBonus: 0.25, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
+    stages: pixelStages('sugar_basic', 'sugar_improved'),
+  },
+  {
+    id: 'bubble_laundry', name: 'Bubble Laundry', action: 'refine', motion: 'scrub', fx: 'mh_fx_bubble', biomes: ['sprout_meadow'], unlock: { biomeLevel: 9 },
+    build: { cost: 12000, sec: 2500 }, maxLevel: 50, jobSec: 100, baseIncome: 95, incomeGrowth: 1.2,
+    workersByLevel: [2, 2, 3, 3, 4, 4, 5, 5, 6], upgrade: { costBase: 12000, costGrowth: 1.9, secBase: 2500, secGrowth: 1.55 },
+    specialtyBonus: 0.3, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
+    stages: pixelStages('laundry', 'laundry'),
+  },
+  {
+    id: 'toy_workshop', name: 'Toy Workshop', action: 'craft', motion: 'hammer', biomes: ['sprout_meadow'], unlock: { biomeLevel: 13 },
+    build: { cost: 150000, sec: 20000 }, maxLevel: 50, jobSec: 200, baseIncome: 620, incomeGrowth: 1.2,
+    workersByLevel: [1, 2, 2, 3, 3, 3, 4, 4, 5], upgrade: { costBase: 150000, costGrowth: 1.9, secBase: 20000, secGrowth: 1.55 },
+    specialtyBonus: 0.25, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
+    stages: pixelStages('toys', 'toys'),
+  },
+  {
+    id: 'kite_stand', name: 'Kite Stand', action: 'stargaze', motion: 'tug', biomes: ['sprout_meadow'], unlock: { biomeLevel: 15 },
+    build: { cost: 400000, sec: 30000 }, maxLevel: 50, jobSec: 280, baseIncome: 1500, incomeGrowth: 1.2,
+    workersByLevel: [1, 1, 2, 2, 2, 3, 3, 3, 4], upgrade: { costBase: 400000, costGrowth: 1.9, secBase: 30000, secGrowth: 1.55 },
+    specialtyBonus: 0.35, footprint: { w: 150, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
+    stages: pixelStages('kites', 'kites'),
   },
 ];
 

@@ -1,5 +1,6 @@
 // Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
 // Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import { CART } from '../data/kitchen.ts';
 import { AWARDS, DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
@@ -184,7 +185,7 @@ const slotCache = new Map<string, DecorSlot[]>();
 export function decorSlots(biome: string): DecorSlot[] {
   const hit = slotCache.get(biome); if (hit) return hit;
   const d = biomeDef(biome), W = 1500, H = 3040;   // Expanded map's content area: u and v are not square
-  const busy = [d.hatchery, ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
+  const busy = [d.hatchery, ...(CART.at[biome] ? [CART.at[biome]] : []), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
   const gap = (u: number, v: number) => Math.min(...busy.map(p => Math.hypot((p.u - u) * W, (p.v - v) * H)));
   const out: DecorSlot[] = [];
   for (const t of d.territories) {

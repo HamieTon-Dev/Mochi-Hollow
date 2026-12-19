@@ -3,7 +3,7 @@ import { queueKeys } from '../core/assets.ts';
 import { loadSettings } from '../core/settings.ts';
 import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
 import { game } from '../game/service.ts';
-import { biomeLevel, crewCounts, eggSlots, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
+import { biomeLevel, crewCounts, eggSlots, gatherRate, isAway, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
 import { music } from '../core/music.ts';
@@ -11,6 +11,10 @@ import { hourAt } from '../game/daytime.ts';
 import { SkyView, type Lamp } from '../world/sky.ts';
 import { MACHINE } from '../data/machine.ts';
 import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
+import { sfx } from '../core/sfx.ts';
+import { CART } from '../data/kitchen.ts';
+import { canCookSomething, cartStage } from '../game/kitchen.ts';
+import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { queueMachineArt } from '../ui/machineWindow.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
 import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
@@ -18,8 +22,8 @@ import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { LAND_CLOUD_DEPTH, LandClouds } from '../world/landClouds.ts';
-import { HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
-import { withCoin } from '../ui/format.ts';
+import { CartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { decorDef, decorIn, decorSlots, petMochi } from '../game/goals.ts';
@@ -28,7 +32,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' } | { kind: 'cart' };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -45,7 +49,6 @@ export class WorldScene extends Phaser.Scene {
   private reduce = false;
   private lastTick = 0;
   private lastRefresh = 0;
-  private lastCoinPop = new Map<string, number>();
   private navDebug?: Phaser.GameObjects.Graphics;
   private decor = new Map<string, { id: string; im: Phaser.GameObjects.Image }>();
   private marker?: Phaser.GameObjects.Graphics;
@@ -67,6 +70,7 @@ export class WorldScene extends Phaser.Scene {
   private stationGround = new Map<string, Obstacle[]>();
   private eggRow = 0;
   private machine!: MachineView;
+  private cart?: CartView;
   private sky!: SkyView;
   private sceneLamps: Lamp[] = [];
   private landClouds: LandClouds[] = [];
@@ -84,15 +88,15 @@ export class WorldScene extends Phaser.Scene {
     this.artAsked = new Set(this.artNeeded());
     dropOtherPets(this, [...this.artAsked]);
     queuePixelPets(this, [...this.artAsked]);
-    queuePixelEggs(this); queueMachineArt(this);
+    queuePixelEggs(this); queueMachineArt(this); queueKitchenArt(this);
     if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
   }
 
   create(): void {
     const sizeId = loadSettings().worldSize;
     this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
-    this.stations.clear(); this.agents.clear(); this.spots = []; this.lastCoinPop.clear();
-    preparePixelArt(this, [...this.artAsked]);
+    this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
+    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this);
     for (const k of Object.keys(PIXEL_STATION_ART)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
     for (const k of FX) if (!this.anims.exists(`a_${k}`) && this.textures.exists(k))
       this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: 7 }), frameRate: 12 });
@@ -108,7 +112,7 @@ export class WorldScene extends Phaser.Scene {
     this.culler = new Culler();
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
-    const clearings = [...decorSlots(this.biome.id), MACHINE.at].map(d => this.toWorld(d.u, d.v));
+    const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : [])].map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
     for (const p of built.placed) if (p.obj.depth > 0 && inClearing(p.obj.x, p.obj.y)) p.obj.destroy(); else this.culler.add(p);
     this.nav = new NavGrid(this.size.w, this.size.h);
@@ -146,6 +150,15 @@ export class WorldScene extends Phaser.Scene {
     this.nav.mark(footprint(lucky.x, lucky.y, 80));
     this.machine.on('pointerup', () => this.wasTap() && this.select({ kind: 'machine' }));
 
+    this.cart = undefined;
+    const stall = CART.at[this.biome.id];
+    if (stall) {
+      const c = this.toWorld(stall.u, stall.v);
+      this.cart = new CartView(this, c.x, c.y);
+      this.nav.mark(footprint(c.x, c.y, 110));
+      this.cart.on('pointerup', () => this.wasTap() && this.select({ kind: 'cart' }));
+    }
+
     // locked land: dark clouds + sign, blocked for walking; land bought a moment ago is uncovered
     const wasLocked = this.lockedLand;
     this.lockedLand = new Set(this.biome.territories.filter(t => !b.territories.includes(t.id)).map(t => `${this.biome.id}:${t.id}`));
@@ -175,7 +188,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     // Mochi
-    for (const m of residents(s, this.biome.id)) this.spawnAgent(m, this.wanderPoint(hub));
+    for (const m of residents(s, this.biome.id)) if (!isAway(s, m.uid)) this.spawnAgent(m, this.wanderPoint(hub));
 
     this.setupCamera(uncovered ?? hub);
     this.refreshViews(true);
@@ -194,7 +207,6 @@ export class WorldScene extends Phaser.Scene {
     seatFor: (a, act) => this.seatFor(a, act),
     wanderPoint: p => this.wanderPoint(p),
     fx: (k, x, y, o) => this.fx(k, x, y, o),
-    coinPop: (x, y, l) => this.coinPop(x, y, l),
     reduceMotion: false,
   };
 
@@ -252,7 +264,7 @@ export class WorldScene extends Phaser.Scene {
       if (!v) return null;
       const crew = [...this.agents.values()].filter(x => (x.info.ghost ? null : s.mochi[x.info.uid]?.home) === home || (x === a)).map(x => x.info.uid).sort();
       const seat = v.seat(Math.max(0, crew.indexOf(a.info.uid)) + (a.info.ghost ? a.info.seed % 7 : 0));
-      return { ...seat, action: v.def.action, stationId: plot };
+      return { ...seat, action: v.def.action, motion: v.def.motion, fx: v.def.fx, stationId: plot };
     }
     const open = this.spots.filter(sp => sp.kind === act && this.landOpen(sp.x, sp.y));
     if (!open.length) return null;
@@ -287,11 +299,22 @@ export class WorldScene extends Phaser.Scene {
     this.tweens.add({ targets: sp, y: y - (o.rise ?? 40), alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.Out', onComplete: () => sp.destroy() });
   }
 
-  coinPop(x: number, y: number, label: string): void {
-    if (!this.cameras.main.worldView.contains(x, y)) return;
-    const t = this.add.text(x, y, label, { fontFamily: FONT.body, fontSize: '26px', fontStyle: 'bold', color: '#8a5a14', stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5).setDepth(9e5);
-    this.tweens.add({ targets: t, y: y - 60, alpha: { from: 1, to: 0 }, duration: 1300, ease: 'Quad.Out', onComplete: () => t.destroy() });
+  /** "+12" and a small picture of what was earned, floating up from a Mochi's head. */
+  private rewardPop(x: number, y: number, amount: number, item: string | null): void {
+    const t = this.add.text(0, 0, item ? `+${num(amount)}` : `+${withCoin(amount)}`, { fontFamily: FONT.body, fontSize: '26px', fontStyle: 'bold', color: item ? CSS.mochi : '#8a5a14', stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5);
+    const c = this.add.container(x, y, [t]).setDepth(9e5);
+    if (item && this.textures.exists(iconKey(item))) { t.setX(-18); c.add(this.add.image(t.width / 2 + 4, 0, iconKey(item)).setScale(0.62)); }
+    if (!this.reduce) this.tweens.add({ targets: c, y: y - 58, duration: 1400, ease: 'Quad.Out' });
+    this.tweens.add({ targets: c, alpha: 0, delay: 800, duration: 600, onComplete: () => c.destroy() });
   }
+  /** Soft reward sounds: far apart enough to stay pleasant with a hundred Mochi, and never both at once. */
+  private rewardSound(kind: 'coin' | 'gather'): void {
+    const now = this.time.now, key = `mh_k_${kind}`;
+    if (now < this.nextSound.any || now < this.nextSound[kind]) return;
+    this.nextSound.any = now + 700; this.nextSound[kind] = now + Phaser.Math.Between(1800, 3200);
+    sfx(this, key, kind === 'coin' ? 0.16 : 0.2, 'gather', Phaser.Math.Between(-120, 120));
+  }
+  private nextSound = { any: 0, coin: 0, gather: 0 };
 
   // ---------------------------------------------------------------- state sync
   private onChanged(): void { this.refreshViews(true); }
@@ -337,6 +360,8 @@ export class WorldScene extends Phaser.Scene {
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
     this.machine.refresh(machineStage(s), Math.min(MACHINE.needMochi, mochiCount(s)), MACHINE.needMochi, 1 - ((s.machine.readyAt ?? now) - now) / MACHINE.buildSec, spinsLeft(s), this.reduce);
+    const stall = cartStage(s, this.biome.id);
+    if (stall !== 'none') this.cart?.refresh(stall, CART.level, 1 - ((s.kitchen.carts[this.biome.id] ?? now) - now) / CART.buildSec, canCookSomething(s, this.biome.id), this.reduce);
     this.sky.setHour(hourAt(now));
     if (full) {
       this.refreshGround();
@@ -344,8 +369,8 @@ export class WorldScene extends Phaser.Scene {
       this.sky.setLamps(this.lampList());
       // homes may have changed: replan workers; add any Mochi missing a view
       this.loadArt(this.artNeeded(), () => this.refreshViews(true));
-      for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid) && this.artReady(m)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
-      for (const [uid, a] of this.agents) if (!a.info.ghost && !s.mochi[uid]) { a.destroy(); this.agents.delete(uid); }
+      for (const m of residents(s, this.biome.id)) if (!isAway(s, m.uid) && !this.agents.has(m.uid) && this.artReady(m)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
+      for (const [uid, a] of this.agents) if (!a.info.ghost && (!s.mochi[uid] || isAway(s, uid))) { a.destroy(); this.agents.delete(uid); }
       for (const a of this.agents.values()) if (a.activity === 'work' || a.activity === 'wander') a.replan();
     }
   }
@@ -473,10 +498,11 @@ export class WorldScene extends Phaser.Scene {
   overview(): void { this.focusOn(this.size.w / 2, this.size.h / 2, this.minZoom()); }
 
   select(sel: Selection): void {
-    this.sound.play('mh_sfx_ui_tap', { volume: 0.5 });
+    sfx(this, 'mh_sfx_ui_tap', 0.5);
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
     if (sel.kind === 'machine') this.focusOn(this.machine.x, this.machine.y - 60);
+    if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
       const a = this.agents.get(sel.uid);
       if (a) { petMochi(game.state); a.view.cheer(); this.fx('mh_fx_heart', a.x, a.y - 90, { scale: 0.8 }); }
@@ -492,7 +518,7 @@ export class WorldScene extends Phaser.Scene {
       this.drag.vx *= 0.9; this.drag.vy *= 0.9;
     }
     if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); }
-    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.coinPops(); }
+    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.rewards(); }
     for (const a of this.agents.values()) {
       a.update(time);
       const v = cam.worldView, on = a.x > v.x - 120 && a.x < v.right + 120 && a.y > v.y - 160 && a.y < v.bottom + 80;
@@ -504,21 +530,25 @@ export class WorldScene extends Phaser.Scene {
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }
 
-  /** Purely cosmetic "+coins" pings at stations with a seated worker, roughly once per job. */
-  private coinPops(): void {
-    const s = game.state, now = this.time.now;
-    for (const [plot, v] of this.stations) {
-      const st = s.biomes[this.biome.id].stations[plot];
-      if (!st || st.level <= 0) continue;
-      const working = [...this.agents.values()].some(a => a.activity === 'work' && a.seatInfo?.stationId === plot);
-      if (!working) continue;
-      const last = this.lastCoinPop.get(plot) ?? 0, every = Math.max(4000, v.def.jobSec * 1000);
-      if (now - last < every) continue;
-      this.lastCoinPop.set(plot, now);
-      const crews = crewCounts(s);
-      const w = [...this.agents.values()].filter(a => a.activity === 'work' && a.seatInfo?.stationId === plot && !a.info.ghost);
-      const earn = w.reduce((acc, a) => acc + workRate(s, s.mochi[a.info.uid], crews) * Math.max(4, v.def.jobSec), 0);
-      if (earn > 0) this.coinPop(v.x, v.y - 130, `+${withCoin(earn)}`);
+  /** When each Mochi last showed a reward, and gathered amounts not shown yet. Only for show: the economy pays by time. */
+  private rewarded = new Map<string, { at: number; item: boolean; rest: number }>();
+  /** A Mochi that finishes a job shows what it earned. At a patch, coins and ingredients take turns. */
+  private rewards(): void {
+    const s = game.state, now = this.time.now, view = this.cameras.main.worldView, crews = crewCounts(s); let shown = 0;
+    for (const a of this.agents.values()) {
+      const m = s.mochi[a.info.uid], plot = a.seatInfo?.stationId;
+      if (a.info.ghost || !m || !plot || a.activity !== 'work' || m.home !== `${this.biome.id}:${plot}`) { this.rewarded.delete(a.info.uid); continue; }
+      const sec = Math.max(5, Math.min(45, workstationDef(s.biomes[this.biome.id].stations[plot].type).jobSec));
+      const last = this.rewarded.get(m.uid);
+      if (!last) { this.rewarded.set(m.uid, { at: now - Phaser.Math.Between(0, sec * 700), item: false, rest: 0 }); continue; }
+      if (now - last.at < sec * 1000) continue;
+      const span = (now - last.at) / 1000, got = gatherRate(s, m);
+      last.at = now; if (got) last.rest += got.perSec * span;
+      last.item = !!got && !last.item && last.rest >= 1;
+      const n = last.item ? Math.floor(last.rest) : workRate(s, m, crews) * span * (got ? 2 : 1);
+      if (last.item) last.rest -= n;
+      if (n <= 0 || shown >= 4 || !view.contains(a.x, a.y - 60)) continue;
+      shown++; this.rewardPop(a.x, a.y - 100, n, last.item ? got!.item : null); this.rewardSound(last.item ? 'gather' : 'coin');
     }
   }
 }

@@ -1,0 +1,123 @@
+// Food cart update: gathering, cooking, journeys with treasure chests, hatching fruit, save migration.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { advance, assignHomes, claim, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
+import { buildCart, cartStage, dishPrice, finishCook, sellFood, startCook, stock } from '../src/game/kitchen.ts';
+import { beginReset, chestChance, feedEgg, grantReset, journeySec, journeyStage, rareChance, resetsLeft, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
+import { bakeScore, dishSkill, GOLD, stirScore } from '../src/data/cooking.ts';
+import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES, recipeDef } from '../src/data/kitchen.ts';
+import { BIOMES } from '../src/data/biomes.ts';
+import { workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
+import { PITY } from '../src/data/economy.ts';
+import { indicesFor, speciesFor } from '../src/data/roster.ts';
+import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
+
+const B = 'sprout_meadow', T0 = 40 * 86400 + 100;
+function withMochi(n: number, seed = 5): GameState {
+  const s = newGame(T0, seed);
+  for (let k = 0; k < n; k++) { const i = indicesFor(B, 0)[k % 20], sp = speciesFor(B, 0, i), uid = `m_x${k}`;
+    s.mochi[uid] = { uid, index: i, speciesId: sp.id, name: sp.name, biome: B, tier: 0, seed: k + 1, attrs: { productivity: 1, construction: 1, speed: 1, luck: 0 }, specialty: 'gather', home: null, pinned: false, bornAt: T0, jobs: 0 }; }
+  assignHomes(s, B); return s;
+}
+function withCart(): GameState { const s = withMochi(3); s.kitchen.carts[B] = T0; s.biomes[B].bestScore = scoreForLevel(CART.level); return s; }
+
+test('gathering: a Common Mochi at a level 1 patch brings 1 berry per 15 s of work, better ones more, also while away', () => {
+  const s = withMochi(1), m = s.mochi.m_x0, st = s.biomes[B].stations.p_berry; st.level = 1; assignHomes(s, B);
+  assert.equal(m.home, st.id); assert.ok(Math.abs(gatherRate(s, m)!.perSec - 1 / 15) < 1e-12);
+  const rh = rhythmOf(m.seed); advance(s, T0 + rh.cycle * 3);
+  assert.ok(Math.abs(s.kitchen.pantry.berry - rh.workPerCycle * 3 / 15) < 1e-6);
+  const slow = gatherRate(s, m)!.perSec; st.level = 10; assert.ok(gatherRate(s, m)!.perSec > slow);
+  const at10 = gatherRate(s, m)!.perSec; m.tier = 5; assert.ok(gatherRate(s, m)!.perSec > at10);
+});
+test('gathering: every ingredient has a patch in its biome, and honey comes from the hive', () => {
+  for (const i of INGREDIENTS) assert.ok(WORKSTATIONS.some(w => w.yields === i.id), i.id);
+  assert.equal(workstationDef('honey_hive').yields, 'honey'); assert.equal(workstationDef('flower_bed').yields, 'petal');
+});
+test('recipes: jam needs only berries and sells for 500, the cake for 500K, prices rise, needs can be met', () => {
+  assert.deepEqual(Object.keys(recipeDef('berry_jam').needs), ['berry']); assert.equal(recipeDef('berry_jam').price, 500); assert.equal(recipeDef('rainbow_cake').price, 5e5);
+  RECIPES.forEach((r, i) => {
+    if (i && RECIPES[i - 1].biome === r.biome) { assert.ok(r.price > RECIPES[i - 1].price); assert.ok(r.level >= RECIPES[i - 1].level); }
+    for (const id of Object.keys(r.needs)) assert.ok(INGREDIENTS.some(x => x.id === id && x.biome === r.biome) || RECIPES.findIndex(x => x.id === id) < i && RECIPES.some(x => x.id === id), `${r.id} needs ${id}`);
+  });
+});
+test('food cart: opens at its level, costs coins once, then is built', () => {
+  const s = withMochi(1); s.ledger.wallet.coins = 1e6; assert.equal(cartStage(s, B), 'locked'); assert.equal(buildCart(s, B).ok, false);
+  s.biomes[B].bestScore = scoreForLevel(CART.level);
+  assert.equal(cartStage(s, B), 'open'); assert.ok(buildCart(s, B).ok); assert.equal(buildCart(s, B).ok, false);
+  assert.equal(s.ledger.wallet.coins, 1e6 - CART.cost); advance(s, T0 + CART.buildSec); assert.equal(cartStage(s, B), 'ready');
+});
+test('cooking: takes ingredients once, pays once, and survives closing the game mid-dish', () => {
+  let s = withCart(); s.kitchen.pantry.berry = 45.5;
+  assert.ok(startCook(s, 'berry_jam', 'm_x0').ok); assert.equal(startCook(s, 'berry_jam', 'm_x0').ok, false); assert.equal(stock(s, 'berry'), 5);
+  const store = memoryStorage(); writeSave(store, s, T0); s = readSave(store, T0).state;
+  const price = finishCook(s, 0)!.price; assert.equal(finishCook(s, 1), null); assert.equal(price, dishPrice(recipeDef('berry_jam'), s.mochi.m_x0, 0)); assert.equal(stock(s, 'berry_jam'), 1);
+  const had = s.ledger.wallet.coins; assert.equal(sellFood(s, 'berry_jam', price), price); assert.equal(sellFood(s, 'berry_jam', price), 0); assert.equal(s.ledger.wallet.coins, had + price);
+  assert.equal(startCook(s, 'berry_jam', 'm_x0').ok, false);
+});
+test('cooking: skill adds at most half and bad timing never ruins a dish', () => {
+  const r = recipeDef('berry_jam'); assert.equal(dishPrice(r, undefined, 0), 500); assert.equal(dishPrice(r, undefined, 1), 750);
+  for (const bad of [9, -3, NaN]) { const p = dishPrice(r, undefined, bad); assert.ok(p >= 500 && p <= 750); }
+  assert.equal(bakeScore((GOLD[0] + GOLD[1]) / 2), 1); assert.equal(bakeScore(0), 0); assert.ok(bakeScore(1) >= 0);
+  assert.equal(stirScore(1), 1); assert.equal(stirScore(1e9), 0.5); assert.ok(Math.abs(dishSkill(1, 1) - 1) < 1e-12);
+});
+test('journey: 1 to 10 Mochi, shorter with a better hatchery, travellers do not earn, gift comes once', () => {
+  assert.equal(journeySec(1), 8 * 3600); assert.ok(journeySec(10) < journeySec(5)); assert.ok(journeySec(999) >= 8 * 3600 * JOURNEY.minFactor - 1);
+  let s = withMochi(12); assert.equal(sendJourney(s, B, []).ok, false); assert.equal(sendJourney(s, B, residents(s, B).map(m => m.uid).slice(0, 11)).ok, false);
+  const st = Object.values(s.biomes[B].stations).find(x => x.level > 0)!; assert.ok(pinMochi(s, 'm_x3', st.id).ok);
+  const team = ['m_x3', ...travellers(s, B, 10).map(m => m.uid).filter(u => u !== 'm_x3').slice(0, 9)];
+  assert.ok(sendJourney(s, B, team).ok); assert.equal(sendJourney(s, B, ['m_x11']).ok, false);
+  for (const u of team) { assert.ok(isAway(s, u)); assert.equal(s.mochi[u].home, null); }
+  assert.equal(welcomeJourney(s, B), null);
+  const store = memoryStorage(); writeSave(store, s, T0); s = readSave(store, T0).state; assert.deepEqual(validate(s), []);
+  advance(s, T0 + journeySec(1)); assert.equal(journeyStage(s, B), 'back');
+  const coins = s.ledger.wallet.coins, gift = welcomeJourney(s, B)!;
+  assert.equal(s.ledger.wallet.coins, coins + gift.coins + (gift.chest?.coins ?? 0)); assert.ok(gift.crystals >= 1); assert.ok(FRUIT_IDS.some(k => gift.fruit[k] > 0));
+  assert.equal(welcomeJourney(s, B), null); assert.equal(s.mochi.m_x3.home, st.id); assert.equal(s.mochi.m_x3.pinned, true);
+});
+test('journey: treasure chests turn up about as often as shown and everything in them is paid', () => {
+  let found = 0; const N = 3000, s = withMochi(10), team = residents(s, B).map(m => m.uid);
+  for (let i = 0; i < N; i++) {
+    assert.ok(sendJourney(s, B, team).ok); s.journeys[B].trip!.endsAt = s.clock.simNow;
+    const pantry = { ...s.kitchen.pantry }, gold = s.fruit.gold, g = welcomeJourney(s, B)!;
+    if (!g.chest) { assert.deepEqual(s.kitchen.pantry, pantry); continue; }
+    found++; assert.ok(g.chest.coins > g.coins); assert.equal(Object.keys(g.chest.items).length, JOURNEY.chest.kinds); assert.equal(s.fruit.gold, gold + g.fruit.gold + g.chest.fruit.gold);
+    for (const [id, n] of Object.entries(g.chest.items)) assert.equal(s.kitchen.pantry[id], (pantry[id] ?? 0) + n);
+  }
+  assert.ok(chestChance(10) > chestChance(1)); assert.ok(Math.abs(found / N - chestChance(10)) < 0.025, `${found / N}`);
+});
+test('journey: an ad brings the team home, a few times a day, and an old ad cannot pay twice', () => {
+  const s = withMochi(2);
+  for (let i = 0; i < JOURNEY.adResets; i++) {
+    sendJourney(s, B, ['m_x0']); const o = beginReset(s, B)!; assert.ok(grantReset(s, o).ok); assert.equal(grantReset(s, o).ok, false);
+    assert.equal(journeyStage(s, B), 'back'); welcomeJourney(s, B);
+  }
+  sendJourney(s, B, ['m_x0']); assert.equal(resetsLeft(s, B), 0); assert.equal(beginReset(s, B), null);
+  advance(s, T0 + 86400); assert.equal(resetsLeft(s, B), JOURNEY.adResets);
+});
+test('fruit: once per egg, hatches sooner, rarer fruit is better, and never makes an egg worse', () => {
+  let last = rareChance(5, null), cut = 0;
+  for (const k of FRUIT_IDS) { assert.ok(rareChance(5, k) > last); last = rareChance(5, k); assert.ok(FRUIT[k].cut > cut); cut = FRUIT[k].cut; }
+  let rare = 0; const N = 2500;
+  const s = withMochi(0); s.biomes[B].hatchery.level = 5; s.biomes[B].hatchery.slots.length = 1; s.fruit.glitched = N;
+  for (let i = 0; i < N; i++) {
+    s.biomes[B].hatchery.pity = { rare: 0, high: 0 }; s.biomes[B].hatchery.slots[0] = null; s.ledger.wallet.coins = 1e9; s.eggs = [];
+    assert.ok(incubate(s, B, 0, 'buy').ok); const e = s.biomes[B].hatchery.slots[0]!, tier = e.tier, left = e.readyAt - s.clock.simNow;
+    assert.ok(feedEgg(s, B, 0, 'glitched').ok); assert.ok(e.tier >= tier); assert.ok(e.readyAt - s.clock.simNow < left); assert.equal(feedEgg(s, B, 0, 'glitched').ok, false);
+    assert.equal(speciesFor(B, e.tier, e.index).id, e.speciesId); if (e.tier >= PITY.rareTier) rare++;
+  }
+  assert.equal(s.fruit.glitched, 0); assert.ok(Math.abs(rare / N - rareChance(5, 'glitched')) < 0.035, `${rare / N} vs ${rareChance(5, 'glitched')}`);
+});
+test('fruit: a prize egg keeps its Mochi and only hatches sooner', () => {
+  const s = withMochi(0); s.eggs = [{ id: 'e_p', biome: B, source: 'machine', at: T0, prize: { tier: 4, index: indicesFor(B, 4)[0] } }]; s.fruit.glitched = 1;
+  assert.ok(incubate(s, B, 0, 'e_p').ok); const before = { ...s.biomes[B].hatchery.slots[0]! }; assert.ok(feedEgg(s, B, 0, 'glitched').ok);
+  const after = s.biomes[B].hatchery.slots[0]!; assert.equal(after.speciesId, before.speciesId); assert.ok(after.readyAt < before.readyAt);
+  advance(s, after.readyAt); assert.equal(claim(s, B, 0)!.tier, 4);
+});
+test('migration v10 -> v11 adds kitchen, journeys, fruit and new plots, and keeps the rest', () => {
+  const old = JSON.parse(JSON.stringify(withMochi(4))) as GameState & Record<string, unknown>, coins = old.ledger.wallet.coins = 777;
+  old.version = 10; const fresh = ['p_wheat', 'p_sugar']; for (const p of fresh) delete old.biomes[B].stations[p];
+  for (const k of ['kitchen', 'journeys', 'fruit']) delete (old as Record<string, unknown>)[k];
+  const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.equal(m.ledger.wallet.coins, coins); assert.equal(Object.keys(m.mochi).length, 4);
+  for (const p of fresh) assert.equal(m.biomes[B].stations[p].level, 0);
+  assert.deepEqual(m.fruit, { common: 0, gold: 0, glitched: 0 }); assert.equal(BIOMES[0].id, B);
+});

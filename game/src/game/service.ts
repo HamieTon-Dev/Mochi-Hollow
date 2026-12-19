@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
 import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
 import { BIOMES } from '../data/biomes.ts';
+import { beginReset, grantReset, type ResetOffer } from './journey.ts';
+import { finishCook } from './kitchen.ts';
 import { advanceTutorial, refreshGoals } from './goals.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
 import { wallSeconds as realWall } from './clock.ts';
@@ -37,6 +39,18 @@ class GameService extends Phaser.Events.EventEmitter {
     });
   }
 
+  /** One ad brings a journey team home. Uses the same once-only runner as the coin ads. */
+  watchResetAd(provider: AdProvider, biome: string): Promise<AdOutcome<ResetOffer>> {
+    const s = this.state;
+    return this.ads.run(provider, () => beginReset(s, biome), offer => {
+      if (this.state !== s) return false;
+      this.tick();
+      if (!grantReset(s, offer).ok) return false;
+      this.commit();
+      return true;
+    });
+  }
+
   private known = new Set<string>();
   /** Tell the HUD once about each newly opened biome (a hatch, a timer or income can open one). */
   private announce(): void {
@@ -57,6 +71,7 @@ class GameService extends Phaser.Events.EventEmitter {
     if (!this.visit(loadSettings().biome)) this.biome = BIOMES[0].id;
     for (const b of Object.values(this.state.biomes)) if (b.unlocked) this.known.add(b.id);
     syncToWall(this.state, wallSeconds(), true);   // offline catch-up -> state.pendingOffline
+    finishCook(this.state, 0);                     // closed while cooking: the dish is waiting on the shelf
     this.goals();
     this.save();
     if (typeof document !== 'undefined') {

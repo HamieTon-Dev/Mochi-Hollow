@@ -204,3 +204,29 @@ export class MachineView extends Phaser.GameObjects.Container {
     if ((stage === 'open' || (stage === 'ready' && spins)) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
 }
+
+/** The food cart: a sign, then a building site, then the same cart the cooking game opens with. */
+export class CartView extends Phaser.GameObjects.Container {
+  private art: Phaser.GameObjects.Image;
+  private gfx: Phaser.GameObjects.Graphics;
+  private note: Phaser.GameObjects.Text;
+  private key = '';
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y);
+    scene.add.existing(this);
+    this.art = scene.add.image(0, 0, 'px_k_cart'); this.gfx = scene.add.graphics();
+    this.note = label(scene, 62, '', 22).setColor('#bc7b50');
+    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.gfx, label(scene, 34, 'Food Cart', 24), this.note]);
+    this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+  }
+  refresh(stage: 'locked' | 'open' | 'building' | 'ready', level: number, frac: number, canCook: boolean, reduceMotion: boolean): void {
+    this.gfx.clear(); if (stage === 'building') bar(this.gfx, -190, 130, frac, C.mint);
+    const key = `${stage}:${canCook}`;
+    if (key === this.key) return;
+    this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
+    if (stage === 'ready') this.art.setTexture('px_k_cart').setOrigin(0.49, 0.97).setScale(1);
+    else this.art.setTexture(stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost').setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
+    this.note.setText(stage === 'locked' ? `Unlocks at Lv ${level}` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : canCook ? 'Ready to cook!' : '');
+    if ((stage === 'open' || canCook) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+}

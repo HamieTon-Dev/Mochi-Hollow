@@ -44,6 +44,8 @@ const SPROUT_MEADOW: BiomeDef = {
       plots: [
         { id: 'p_berry', station: 'berry_patch', u: 0.32, v: 0.42 },
         { id: 'p_flower', station: 'flower_bed', u: 0.68, v: 0.42 },
+        { id: 'p_wheat', station: 'wheat_field', u: 0.1, v: 0.49 },
+        { id: 'p_sugar', station: 'sugar_patch', u: 0.88, v: 0.5 },
         { id: 'p_home1', station: 'cozy_cottage', u: 0.1, v: 0.35 },
         { id: 'p_home2', station: 'cozy_cottage', u: 0.9, v: 0.35 },
       ],
@@ -53,16 +55,16 @@ const SPROUT_MEADOW: BiomeDef = {
         { kind: 'sleep', prop: 'mh_b2_prop_wicker_pet_bed', u: 0.25, v: 0.6 },
       ] },
     { id: 'east_glade', name: 'East Glade', region: [0.5, 0.64, 1, 1], cost: 2500, biomeLevel: 5, population: 25,
-      plots: [{ id: 'p_mill', station: 'seed_mill', u: 0.78, v: 0.7 }, { id: 'p_hive', station: 'honey_hive', u: 0.6, v: 0.93 }, { id: 'p_home3', station: 'cozy_cottage', u: 0.93, v: 0.95 }],
+      plots: [{ id: 'p_mill', station: 'seed_mill', u: 0.78, v: 0.7 }, { id: 'p_hive', station: 'honey_hive', u: 0.6, v: 0.93 }, { id: 'p_laundry', station: 'bubble_laundry', u: 0.76, v: 0.94 }, { id: 'p_home3', station: 'cozy_cottage', u: 0.93, v: 0.95 }],
       spots: [
         { kind: 'play', prop: 'mh_b2_prop_braided_rope_hoop', u: 0.66, v: 0.78 },
         { kind: 'sleep', prop: 'mh_b2_prop_pet_cushions', u: 0.86, v: 0.84 },
       ] },
     { id: 'west_woods', name: 'West Woods', region: [0, 0.64, 0.5, 1], cost: 40000, biomeLevel: 8, population: 45,
-      plots: [{ id: 'p_grove', station: 'mushroom_grove', u: 0.22, v: 0.75 }, { id: 'p_orchard', station: 'orange_orchard', u: 0.42, v: 0.72 }, { id: 'p_home4', station: 'cozy_cottage', u: 0.08, v: 0.94 }],
+      plots: [{ id: 'p_grove', station: 'mushroom_grove', u: 0.22, v: 0.75 }, { id: 'p_orchard', station: 'orange_orchard', u: 0.42, v: 0.72 }, { id: 'p_toys', station: 'toy_workshop', u: 0.24, v: 0.97 }, { id: 'p_home4', station: 'cozy_cottage', u: 0.08, v: 0.94 }],
       spots: [{ kind: 'rest', prop: 'mh_b2_prop_hot_spring_pool', u: 0.32, v: 0.88 }] },
     { id: 'north_hill', name: 'Wishing Hill', region: [0, 0, 1, 0.24], cost: 600000, biomeLevel: 12, population: 80,
-      plots: [{ id: 'p_well', station: 'wishing_well', u: 0.5, v: 0.12 }, { id: 'p_home5', station: 'cozy_cottage', u: 0.78, v: 0.12 }],
+      plots: [{ id: 'p_well', station: 'wishing_well', u: 0.5, v: 0.12 }, { id: 'p_kites', station: 'kite_stand', u: 0.14, v: 0.12 }, { id: 'p_home5', station: 'cozy_cottage', u: 0.78, v: 0.12 }],
       spots: [{ kind: 'sleep', prop: 'mh_b2_prop_wicker_pet_bed', u: 0.34, v: 0.16 }] },
   ],
 };

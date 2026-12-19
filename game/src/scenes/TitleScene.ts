@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { sfx } from '../core/sfx.ts';
+import { soundSliders } from '../ui/slider.ts';
 import { music } from '../core/music.ts';
 import { Settings, loadSettings, saveSettings } from '../core/settings';
 import { Meadow } from '../ui/meadow.ts';
@@ -28,7 +30,6 @@ export class TitleScene extends Phaser.Scene {
     this.starting = false;
     this.modal = undefined;
     this.settings = loadSettings();
-    this.sound.mute = !this.settings.sound;
     music.place(null);
     this.petals = [];
     this.motion = !this.settings.reduceMotion;
@@ -97,7 +98,7 @@ export class TitleScene extends Phaser.Scene {
   private skipOpening?: () => void;
 
   private burst(x: number, y: number): void {
-    if (this.cache.audio.exists('mh_sfx_pet_affection')) this.sound.play('mh_sfx_pet_affection', { volume: 0.4 });
+    sfx(this, 'mh_sfx_pet_affection', 0.4);
     for (let i = 0; i < 7; i++) {
       const a = -Math.PI * (0.1 + 0.8 * i / 6), p = this.add.image(x, y, 'mh_fx_petal', i % 8).setScale(0.5);
       this.meadow.stage.add(p);
@@ -114,11 +115,11 @@ export class TitleScene extends Phaser.Scene {
     return 'mh_title_wash';
   }
 
-  private tap(): void { if (this.cache.audio.exists('mh_sfx_ui_tap')) this.sound.play('mh_sfx_ui_tap', { volume: 0.6 }); }
+  private tap(): void { sfx(this, 'mh_sfx_ui_tap', 0.6); }
 
   private cuddle(x: number, y: number): void {
     if (this.modal) return;
-    if (this.cache.audio.exists('mh_sfx_pet_affection')) this.sound.play('mh_sfx_pet_affection', { volume: 0.7 });
+    sfx(this, 'mh_sfx_pet_affection', 0.7);
     const heart = this.add.image(x, y - 10, 'mh_fx_heart', 0).setScale(0.9);
     this.meadow.stage.add(heart);
     this.tweens.add({ targets: heart, y: heart.y - 70, alpha: 0, duration: 900, ease: 'Sine.Out', onComplete: () => heart.destroy() });
@@ -186,7 +187,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private closePanel(): void {
-    if (this.cache.audio.exists('mh_sfx_ui_close')) this.sound.play('mh_sfx_ui_close', { volume: 0.6 });
+    sfx(this, 'mh_sfx_ui_close', 0.6);
     const m = this.modal; this.modal = undefined;
     if (m) this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => {
       m.destroy(); if (this.settings.reduceMotion === this.motion) this.scene.restart({});   // the scene starts or stops moving
@@ -194,21 +195,13 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private openSettings(): void {
-    const panel = this.openPanel('Settings', 575);
-    const row = (y: number, label: () => string, toggle: () => void) => {
-      const b = makeButton(this, 0, y, 440, 84, label(), () => {
-        toggle(); saveSettings(this.settings); music.apply();
-        b.setLabel(label());
-      }, false, 30);
-      panel.add(b);
-    };
-    row(-130, () => `Sound: ${this.settings.sound ? 'On' : 'Off'}`, () => {
-      this.settings.sound = !this.settings.sound; this.sound.mute = !this.settings.sound;
-    });
-    row(-25, () => `Music: ${this.settings.music ? 'On' : 'Off'}`, () => { this.settings.music = !this.settings.music; });
-    row(80, () => `Reduce motion: ${this.settings.reduceMotion ? 'On' : 'Off'}`, () => {
-      this.settings.reduceMotion = !this.settings.reduceMotion;
-    });
+    const panel = this.openPanel('Settings', 700), label = () => `Reduce motion: ${this.settings.reduceMotion ? 'On' : 'Off'}`;
+    panel.add(soundSliders(this, 0, -195, 480));
+    const b = makeButton(this, 0, 110, 440, 84, label(), () => {
+      const s = loadSettings(); s.reduceMotion = this.settings.reduceMotion = !s.reduceMotion; saveSettings(s);
+      b.setLabel(label());
+    }, false, 30);
+    panel.add(b);
   }
 
   private openCredits(): void {

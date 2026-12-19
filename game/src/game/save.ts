@@ -1,7 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newGame, newGoals, newMachine, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newFruit, newGame, newKitchen, newGoals, newMachine, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { speciesFor } from '../data/roster.ts';
 import { workstationDef } from '../data/workstations.ts';
@@ -107,6 +107,14 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // v9 -> v10: the Lucky Mochi Machine starts unbuilt. Bag eggs may now hold a known Mochi; old ones stay surprises.
   9: old => { (old as unknown as GameState).machine ??= newMachine(); return old; },
+  // v10 -> v11: pantry, food cart, journeys and hatching fruit start empty. Sprout Meadow gets its new build spots on land already owned.
+  10: old => {
+    const s = old as unknown as GameState, b = s.biomes[BIOMES[0].id];
+    s.kitchen ??= newKitchen(); s.journeys ??= {}; s.fruit ??= newFruit();
+    for (const t of BIOMES[0].territories) if (b?.territories.includes(t.id))
+      for (const p of t.plots) b.stations[p.id] ??= { id: `${b.id}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };
+    return old;
+  },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -136,6 +144,15 @@ export function validate(s: GameState): string[] {
   num(mc?.day, 'machine.day');
   if (![mc?.used, mc?.bought, mc?.spins].every(count)) errs.push('machine counters');
   for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`);
+  const k = s.kitchen, amount = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+  if (!k || ![k.pantry, k.foods, k.carts, k.cooked].every(o => o && typeof o === 'object') || !amount(k.earned)) errs.push('kitchen');
+  else if (!Object.values(k.pantry).every(amount) || !Object.values(k.carts).every(amount) || !Object.values(k.foods).every(f => Array.isArray(f) && f.every(amount))) errs.push('kitchen stock');
+  if (!s.fruit || ![s.fruit.common, s.fruit.gold, s.fruit.glitched].every(count)) errs.push('fruit');
+  if (!s.journeys || typeof s.journeys !== 'object') errs.push('journeys');
+  else for (const [id, j] of Object.entries(s.journeys)) {
+    if (!count(j.resets)) errs.push(`journey ${id}`); num(j.day, `journey ${id} day`);
+    if (j.trip && !(Array.isArray(j.trip.uids) && [j.trip.startedAt, j.trip.endsAt, j.trip.coins, j.trip.crystals, ...Object.values(j.trip.fruit)].every(amount))) errs.push(`journey ${id} trip`);
+  }
   if (!count(s.stats?.upgrades)) errs.push('stats.upgrades');
   if (!count(s.stats?.pets)) errs.push('stats.pets');
   const g = s.goals;

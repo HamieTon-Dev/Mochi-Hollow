@@ -6,6 +6,9 @@ import {
 import { awards, claimAward, claimGift, claimGoal, refreshGoals } from '../src/game/goals.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
 import { buildMachine, freeSpins, machineStage, spin } from '../src/game/machine.ts';
+import { buildCart, cartStage, cooksFor, finishCook, recipeOpen, sellFood, startCook, stock } from '../src/game/kitchen.ts';
+import { feedEgg, journeyStage, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
+import { FRUIT_IDS, isFood, recipeDef, recipesOf, type Recipe } from '../src/data/kitchen.ts';
 import { RARITIES } from '../src/data/rarity.ts';
 import { workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
 import { BIOME_LEVEL, EGGS, HATCHERY, PITY } from '../src/data/economy.ts';
@@ -35,7 +38,28 @@ function collect(s: GameState): void {
 }
 /** MACHINE=0 plays without the Lucky Mochi Machine. Only its free spins are used; Crystals are never spent. */
 const USE_MACHINE = process.env.MACHINE !== '0';
+/** KITCHEN=0 plays without cooking, journeys and fruit. DISHES: how many dishes a visit, cooked with middling skill. No ad resets. */
+const USE_KITCHEN = process.env.KITCHEN !== '0', DISHES = Number(process.env.DISHES ?? 3), SKILL = 0.6;
+function kitchen(s: GameState): void {
+  for (const b of Object.values(s.biomes)) {
+    if (!b.unlocked) continue;
+    welcomeJourney(s, b.id);
+    if (journeyStage(s, b.id) === 'home') { const idle = residents(s, b.id).filter(m => !m.home).length, team = travellers(s, b.id, Math.min(10, Math.max(1, idle))); if (residents(s, b.id).length > 3) sendJourney(s, b.id, team.map(m => m.uid)); }
+    b.hatchery.slots.forEach((x, i) => { const k = FRUIT_IDS.find(f => s.fruit[f] > 0); if (x && k) feedEgg(s, b.id, i, k); });
+    if (cartStage(s, b.id) === 'open') buildCart(s, b.id);
+    if (cartStage(s, b.id) !== 'ready') continue;
+    let left = DISHES; const cook = cooksFor(s, b.id)[0]?.uid;
+    const make = (r: Recipe): boolean => {
+      if (!cook || left <= 0 || !recipeOpen(s, r)) return false;
+      for (const [id, n] of Object.entries(r.needs)) { if (isFood(id)) { while (stock(s, id) < n) if (!make(recipeDef(id))) return false; } else if (stock(s, id) < n) return false; }
+      if (!startCook(s, r.id, cook).ok) return false;
+      finishCook(s, SKILL); left--; return true;
+    };
+    for (const r of [...recipesOf(b.id)].reverse()) while (left > 0 && make(r)) sellFood(s, r.id);
+  }
+}
 export function act(s: GameState, p: Profile): void {
+  if (USE_KITCHEN) kitchen(s);
   if (USE_MACHINE) {
     if (machineStage(s) === 'open') buildMachine(s);
     const at = Object.values(s.biomes).filter(b => b.unlocked).pop()!.id;   // the newest biome pays best

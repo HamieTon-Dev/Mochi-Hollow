@@ -9,7 +9,7 @@ import type { NavGrid, Pt } from './nav.ts';
 // (its seeded rhythm; naps last longer at night, see game/daytime.ts) and pays for work by time; this agent only
 // walks there and acts it out. Rewards never wait on animations.
 
-export type Seat = { x: number; y: number; depth?: number; action?: JobAction; stationId?: string; /** On or in a prop (pool, bed): walk up to it, then hop in. */ inside?: boolean };
+export type Seat = { x: number; y: number; depth?: number; action?: JobAction; motion?: 'scrub' | 'hammer' | 'tug'; fx?: string; stationId?: string; /** On or in a prop (pool, bed): walk up to it, then hop in. */ inside?: boolean };
 export type AgentWorld = {
   nav: NavGrid;
   simNow(): number;
@@ -17,7 +17,6 @@ export type AgentWorld = {
   seatFor(agent: MochiAgent, act: Activity): Seat | null;
   wanderPoint(near: Pt): Pt;
   fx(key: string, x: number, y: number, opts?: { scale?: number; rise?: number; depth?: number; tint?: number }): void;
-  coinPop(x: number, y: number, label: string): void;
   reduceMotion: boolean;
 };
 
@@ -109,12 +108,16 @@ export class MochiAgent {
       this.poseTimer = this.scene.time.delayedCall(this.rand.between(200, min), step);
     };
     if (act === 'work') {
-      v.face(seat.action === 'stargaze' ? 'north' : 'south');
+      v.face(seat.action === 'stargaze' && !seat.motion ? 'north' : 'south');
       v.clearPose();
       const drawn = seat.action !== 'stargaze' && v.playAction('work');
-      const fx = FX_FOR[seat.action ?? 'harvest'];
+      const fx = seat.fx ?? FX_FOR[seat.action ?? 'harvest'];
       loop(900, 1600, () => {
-        if (!calm && !drawn) tw.chain({ targets: sp, tweens: [
+        if (!calm && !drawn && seat.motion) tw.chain({ targets: sp, tweens: seat.motion === 'scrub'
+          ? [-8, 8, -8, 8, 0].map(x => ({ x, angle: x * 0.7, scaleY: x ? s * 0.93 : s, duration: x ? 130 : 160 }))   // back and forth over the washboard
+          : seat.motion === 'hammer' ? [{ angle: -12, y: -6, duration: 220, ease: 'Quad.Out' }, { angle: 14, y: 3, scaleY: s * 0.9, duration: 80 }, { angle: -8, y: -3, scaleY: s, duration: 160 }, { angle: 14, y: 3, scaleY: s * 0.9, duration: 80 }, { angle: 0, y: 0, scaleY: s, duration: 180 }]
+          : [{ y: -14, scaleY: s * 1.08, angle: 6, duration: 260, ease: 'Quad.Out' }, { y: -5, angle: -6, duration: 320 }, { y: -12, angle: 5, duration: 260 }, { y: 0, scaleY: s, angle: 0, duration: 260, ease: 'Bounce.Out' }] });
+        else if (!calm && !drawn) tw.chain({ targets: sp, tweens: [
           { scaleY: s * 0.86, scaleX: s * 1.08, y: 4, angle: this.rand.pick([-6, 6]), duration: 180, ease: 'Quad.Out' },
           { scaleY: s, scaleX: s, y: 0, angle: 0, duration: 260, ease: 'Back.Out' },
         ] });

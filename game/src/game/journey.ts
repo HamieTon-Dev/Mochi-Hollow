@@ -1,0 +1,109 @@
+// Hatchery journeys and hatching fruit. Rewards are fixed when the Mochi leave, so reloading never changes them.
+import { FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, type FruitId } from '../data/kitchen.ts';
+import { biomeScale } from '../data/biome_scale.ts';
+import { PITY } from '../data/economy.ts';
+import { speciesFor } from '../data/roster.ts';
+import { assignHomes, crewCounts, eggOdds, incomePerHour, isAway, pickIndex, rand, residents, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
+import { credit } from './ledger.ts';
+import { dayOf } from './goals.ts';
+
+const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
+export const journeySec = (hatcheryLevel: number) => Math.round(JOURNEY.sec * Math.max(JOURNEY.minFactor, 1 - JOURNEY.perLevel * (hatcheryLevel - 1)));
+export type JourneyStage = 'home' | 'away' | 'back';
+export const journeyStage = (s: GameState, biome: string): JourneyStage => { const j = s.journeys[biome]?.trip; return !j ? 'home' : s.clock.simNow >= j.endsAt ? 'back' : 'away'; };
+
+/** Who goes: Mochi without a job first, then the ones that earn least. */
+export function travellers(s: GameState, biome: string, n: number): Mochi[] {
+  const crews = crewCounts(s);
+  return residents(s, biome).filter(m => !isAway(s, m.uid)).map(m => ({ m, r: m.home ? workRate(s, m, crews) : -1 }))
+    .sort((a, b) => Number(a.m.pinned) - Number(b.m.pinned) || a.r - b.r || a.m.uid.localeCompare(b.m.uid)).slice(0, Math.min(n, JOURNEY.maxMochi)).map(x => x.m);
+}
+export const journeyCoins = (s: GameState, biome: string, n: number) =>
+  Math.round(n * Math.max(JOURNEY.minCoins * biomeScale(biome), incomePerHour(s, biome) * JOURNEY.minutesPerMochi / 60));
+export const journeyCrystals = (n: number) => 1 + Math.floor(n / JOURNEY.mochiPerCrystal);
+
+export const chestChance = (n: number) => JOURNEY.chest.base + JOURNEY.chest.perMochi * n;
+function rollChest(s: GameState, biome: string, n: number, coins: number): Chest | undefined {
+  const c = JOURNEY.chest;
+  if (rand(s) >= chestChance(n)) return undefined;
+  const pool = INGREDIENTS.filter(i => i.biome === biome).map(i => i.id), items: Record<string, number> = {};
+  for (let i = 0; i < c.kinds && pool.length; i++) items[pool.splice(Math.floor(rand(s) * pool.length), 1)[0]] = c.perMochiItems * n;
+  return { coins: coins * c.coins, fruit: { common: c.fruit - c.gold, gold: c.gold, glitched: 0 }, items };
+}
+
+export function sendJourney(s: GameState, biome: string, uids: string[]): Result {
+  const b = s.biomes[biome], team = [...new Set(uids)].map(u => s.mochi[u]);
+  if (!b?.unlocked) return fail('Biome locked');
+  if (journeyStage(s, biome) !== 'home') return fail('A team is already out');
+  if (!team.length || team.length > JOURNEY.maxMochi || team.some(m => !m || m.biome !== biome || isAway(s, m.uid))) return fail('Choose 1 to 10 Mochi');
+  const n = team.length, fruit: Record<FruitId, number> = { common: 0, gold: 0, glitched: 0 };
+  let found = 0;
+  for (let i = 0; i < n; i++) if (rand(s) < JOURNEY.fruitChance) found++;
+  for (let i = 0; i < Math.max(1, found); i++) {
+    let roll = rand(s), k = 0;
+    while (k < FRUIT_IDS.length - 1 && roll >= FRUIT[FRUIT_IDS[k]].chance) roll -= FRUIT[FRUIT_IDS[k++]].chance;
+    fruit[FRUIT_IDS[k]]++;
+  }
+  const coins = journeyCoins(s, biome, n), chest = rollChest(s, biome, n, coins);
+  const now = s.clock.simNow, book = s.journeys[biome] ??= { trip: null, day: -1, resets: 0 };
+  book.trip = { uids: team.map(m => m.uid), pins: Object.fromEntries(team.filter(m => m.pinned && m.home).map(m => [m.uid, m.home!])),
+    startedAt: now, endsAt: now + journeySec(b.hatchery.level), coins, crystals: journeyCrystals(n), fruit, ...(chest && { chest }) };
+  assignHomes(s, biome);
+  return OK;
+}
+export type JourneyGift = { coins: number; crystals: number; fruit: Record<FruitId, number>; uids: string[]; chest?: Chest };
+/** The team walks in and hands over what it found, once. */
+export function welcomeJourney(s: GameState, biome: string): JourneyGift | null {
+  if (journeyStage(s, biome) !== 'back') return null;
+  const book = s.journeys[biome], t = book.trip!;
+  book.trip = null;
+  credit(s.ledger, 'coins', t.coins); credit(s.ledger, 'crystals', t.crystals);
+  for (const k of FRUIT_IDS) s.fruit[k] += t.fruit[k];
+  if (t.chest) {
+    credit(s.ledger, 'coins', t.chest.coins);
+    for (const k of FRUIT_IDS) s.fruit[k] += t.chest.fruit[k];
+    for (const [id, k] of Object.entries(t.chest.items)) s.kitchen.pantry[id] = (s.kitchen.pantry[id] ?? 0) + k;
+  }
+  for (const [uid, home] of Object.entries(t.pins)) if (s.mochi[uid]) { s.mochi[uid].pinned = true; s.mochi[uid].home = home; }
+  assignHomes(s, biome);
+  return { coins: t.coins, crystals: t.crystals, fruit: t.fruit, uids: t.uids, chest: t.chest };
+}
+export const resetsLeft = (s: GameState, biome: string) => { const b = s.journeys[biome]; return !b || dayOf(s) > b.day ? JOURNEY.adResets : Math.max(0, JOURNEY.adResets - b.resets); };
+export type ResetOffer = { biome: string; startedAt: number };
+/** An ad brings the team home now. Checked again when the ad ends. */
+export const beginReset = (s: GameState, biome: string): ResetOffer | null => journeyStage(s, biome) === 'away' && resetsLeft(s, biome) > 0 ? { biome, startedAt: s.journeys[biome].trip!.startedAt } : null;
+export function grantReset(s: GameState, o: ResetOffer): Result {
+  const now = beginReset(s, o.biome), book = s.journeys[o.biome], day = dayOf(s);
+  if (!now || now.startedAt !== o.startedAt) return fail('The team is already back');
+  book.resets = day > book.day ? 1 : book.resets + 1; book.day = Math.max(day, book.day);
+  book.trip!.endsAt = s.clock.simNow;
+  return OK;
+}
+
+// ------------------------------------------------------------------ hatching fruit
+const draw = (odds: number[], roll: number) => { let t = 0; while (t < odds.length - 1 && roll >= odds[t]) roll -= odds[t++]; return t; };
+const fruitOdds = (level: number, k: FruitId) => { const w = eggOdds(level).map((p, t) => p * Math.pow(FRUIT[k].luck, t)), sum = w.reduce((a, x) => a + x, 0); return w.map(x => x / sum); };
+/** Chance that an ordinary egg ends up Rare or better, without and with this fruit. Says nothing about the egg in the slot. */
+export function rareChance(level: number, k: FruitId | null): number {
+  const below = (o: number[]) => o.slice(0, PITY.rareTier).reduce((a, x) => a + x, 0);
+  return 1 - below(eggOdds(level)) * (k ? Math.pow(below(fruitOdds(level, k)), FRUIT[k].tries) : 1);
+}
+/** Once per egg: less waiting, and extra rarity draws that can only improve it. A prize egg keeps its Mochi and only warms faster. */
+export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): Result {
+  const b = s.biomes[biome], inc = b?.hatchery.slots[slot], now = s.clock.simNow;
+  if (!inc || inc.readyAt <= now) return fail('No egg is warming there');
+  if (inc.fed) return fail('This egg has already eaten');
+  if (!(s.fruit[k] > 0)) return fail('You have none of that fruit');
+  s.fruit[k]--; inc.fed = k;
+  inc.readyAt = now + Math.max(1, Math.round((inc.readyAt - now) * (1 - FRUIT[k].cut)));
+  if (inc.prize) return OK;
+  const odds = fruitOdds(b.hatchery.level, k);
+  let best = inc.tier;
+  for (let i = 0; i < FRUIT[k].tries; i++) best = Math.max(best, draw(odds, rand(s)));
+  if (best > inc.tier) {
+    inc.tier = best; inc.index = pickIndex(s, biome, best); inc.speciesId = speciesFor(biome, best, inc.index).id;
+    if (best >= PITY.rareTier) b.hatchery.pity.rare = 0;
+    if (best >= PITY.highTier) b.hatchery.pity.high = 0;
+  }
+  return OK;
+}
