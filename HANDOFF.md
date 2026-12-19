@@ -25,7 +25,7 @@ Saves are version 12. Cooking, ingredients, journeys, hatching fruit and the bag
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
 
-5. Egg merchant: the owner approves or changes the provisional odds and prices (`game/src/data/eggShop.ts`, tracker section 17).
+5. (Done 2026-12-19: egg merchant odds and prices approved.)
 6. Test build `v0.1.0-test.4` was tagged 2026-12-19 (cooking in all biomes, egg merchant, new home screen icon): collect feedback from a real phone.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
@@ -39,6 +39,8 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 - New Mochi have a front view and an idle only; other motion is engine-driven, by design.
 
 ## 4. Approved decisions (do not change without the owner)
+
+**Egg merchant** (2026-12-19, `game/src/data/eggShop.ts`): ten eggs, swapped every 4 h. Rare egg 4% per spot, 1.5x price, 30 min restock. Legendary egg 0.4%, 2.5x, 2 h, from hatchery level 3. Normal egg at the approved egg price, 5 min.
 
 **Engine and art**
 - Phaser 4 + TypeScript. Keep it Capacitor-ready. Steam is later work.
@@ -89,7 +91,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 128/128 tests, build reports "staged 1102 assets, 34.7 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 129/129 tests, build reports "staged 1102 assets, 34.7 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

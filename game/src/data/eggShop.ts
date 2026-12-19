@@ -1,6 +1,6 @@
 // Mochi Egg Merchant (owner's idea, 2026-12-19): sells the eggs, so the hatchery only hatches. Open from the start, nothing to build.
 // Ten eggs per biome on rotation; a sold egg leaves its spot empty until the countdown ends. A normal egg costs and hatches exactly as
-// before. A better egg costs a little more and always holds at least that rarity. All numbers here are PROVISIONAL.
+// before. A better egg costs a little more and always holds at least that rarity. Numbers approved by the owner on 2026-12-19: ask before changing them.
 export type ShopEgg = 'plain' | 'rare' | 'legendary';
 export const EGG_SHOP = {
   spots: 10,

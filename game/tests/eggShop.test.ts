@@ -50,3 +50,7 @@ test('shop: closing the game changes nothing on the shelf, and v11 saves open wi
   let s = rich(); buyEgg(s, B, 2); const list = offers(s, B), store = memoryStorage(); writeSave(store, s, T0); s = readSave(store, T0).state; assert.deepEqual(offers(s, B), list);
   const old = JSON.parse(JSON.stringify(newGame(T0, 3))); delete old.shop; old.version = 11; const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.ok(offers(m, B).every(o => !o.wait));
 });
+test('shop: the numbers the owner approved on 2026-12-19', () => {
+  assert.deepEqual([EGG_SHOP.spots, EGG_SHOP.rotateSec], [10, 4 * 3600]);
+  assert.deepEqual(Object.values(K).map(k => [k.atLeast, k.chance, k.price, k.restockSec]), [[0, 1, 1, 300], [2, 0.04, 1.5, 1800], [4, 0.004, 2.5, 7200]]);
+});

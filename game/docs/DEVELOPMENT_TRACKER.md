@@ -271,7 +271,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 ## 17. Mochi Egg Merchant, 2026-12-19 (owner's idea)
 - A cart in every biome, open from the start, nothing to build. Eggs are bought there; the hatchery only hatches. Rules `src/game/eggShop.ts`, numbers `src/data/eggShop.ts`, panel `src/ui/eggShopPanel.ts`.
 - Ten eggs. Buying one puts it in the bag and starts that spot's countdown. Unsold eggs are swapped every 4 hours. What is on sale follows from the save, so reopening the game cannot reroll it.
-- **All numbers PROVISIONAL, waiting for the owner:**
+- **Numbers approved by the owner, 2026-12-19:**
 
 | Egg | Holds | Chance per spot | Price | New egg after |
 |---|---|---|---|---|
@@ -291,4 +291,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Store screenshots 1 and 4 retaken with the egg merchant and the biome food cart; listing text mentions cooking, journeys and the merchant.
 - `tools/sway_patches.py`: how the crop patch loops were colour-corrected or swayed (paths at the top point to a scratch folder).
 - Removed four solved entries from section 6.
-- Waiting for the owner: egg merchant, slot machine, ad and goal numbers; phone test; music rights; merge to `main`.
+- Waiting for the owner: slot machine, ad and goal numbers; phone test; music rights; merge to `main`.
