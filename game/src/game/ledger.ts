@@ -9,8 +9,8 @@ export type LedgerState = { wallet: Wallet; applied: string[]; lifetime: Wallet;
 const MAX_APPLIED = 200;
 const valid = (n: number) => Number.isFinite(n) && n >= 0;
 
-export function newLedger(coins = 0): LedgerState {
-  return { wallet: { coins, crystals: 0 }, applied: [], lifetime: { coins, crystals: 0 }, spent: { coins: 0, crystals: 0 } };
+export function newLedger(coins = 0, crystals = 0): LedgerState {
+  return { wallet: { coins, crystals }, applied: [], lifetime: { coins, crystals }, spent: { coins: 0, crystals: 0 } };
 }
 
 export function canAfford(l: LedgerState, c: Currency, amount: number): boolean {

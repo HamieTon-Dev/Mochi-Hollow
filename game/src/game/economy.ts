@@ -113,6 +113,9 @@ export const stationUpgradeCost = (d: WorkstationDef, level: number) =>
 export const stationUpgradeSec = (d: WorkstationDef, level: number) =>
   level === 0 ? d.build.sec : Math.round(d.upgrade.secBase * Math.pow(d.upgrade.secGrowth, level));
 export const visualStage = (d: WorkstationDef, level: number) => [...d.stages].reverse().find(st => level >= st.minLevel) ?? d.stages[0];
+/** What finishing a timer costs now. The player's very first egg always costs the minimum, so the starting Crystal covers it. */
+export const skipCost = (s: GameState, timer: Timer, egg = false) =>
+  egg && s.stats.eggsHatched === 0 ? CRYSTAL.minCost : crystalSkipCost(timer.endsAt - s.clock.simNow);
 export const crystalSkipCost = (secondsLeft: number) => Math.max(CRYSTAL.minCost, Math.ceil(Math.max(0, secondsLeft) / CRYSTAL.secondsPerCrystal));
 
 // ------------------------------------------------------------------ biome progression
@@ -271,7 +274,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   for (const d of BIOMES) biomes[d.id] = freshBiome(d);
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
-  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins), rng: seed >>> 0,
+  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), rng: seed >>> 0,
     nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
@@ -495,9 +498,9 @@ export function grantAd(s: GameState, offer: AdOffer): Result {
 }
 
 /** Spend Crystals to finish a timer. Only called from an explicit, confirmed player action. */
-export function skipWithCrystals(s: GameState, timer: Timer | null, expectedCost: number): Result {
+export function skipWithCrystals(s: GameState, timer: Timer | null, expectedCost: number, egg = false): Result {
   if (!timer) return fail('Nothing to skip');
-  const cost = crystalSkipCost(timer.endsAt - s.clock.simNow);
+  const cost = skipCost(s, timer, egg);
   if (cost !== expectedCost) return fail('Price changed, please confirm again');
   if (!debit(s.ledger, 'crystals', cost)) return fail('Not enough Crystals');
   timer.endsAt = s.clock.simNow;

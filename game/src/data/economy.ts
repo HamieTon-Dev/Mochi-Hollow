@@ -1,7 +1,8 @@
 // Economy formulas and tunables (PROPOSED DEFAULTS; nothing final without owner approval).
 import type { JobAction } from './workstations.ts';
 
-export const START = { coins: 60, eggs: 1 } as const;
+/** The starting Crystal pays for finishing the first egg at once (owner, 2026-12-18). */
+export const START = { coins: 60, crystals: 1, eggs: 1 } as const;
 
 export const EGGS = {
   /** Price of a biome egg = cost * growth^(Mochi living in that biome + eggs incubating there). */

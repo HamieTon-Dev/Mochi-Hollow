@@ -8,17 +8,17 @@
 // There are no tweens: everything is a pure function of two numbers (k = covered,
 // r = revealed) advanced in update(), so nothing can leak or be left half-finished.
 import Phaser from 'phaser';
+import { CLOUD_H, CLOUD_SHAPES, CLOUD_W, paintCloud, type Tone } from '../core/cloudArt.ts';
 import { loadSettings } from '../core/settings.ts';
 import { fitText } from '../ui/fit.ts';
-import { C, CSS, FONT } from '../ui/theme.ts';
+import { CSS, FONT } from '../ui/theme.ts';
 
 const COVER_MS = 800, REVEAL_MS = 1000, REDUCED_MS = 350;
 const HOLD_MS = 450;          // shortest fully covered time, so the name can be read
 const GRACE_MS = 2500;        // real-time fallback when frames are not running (hidden tab)
 const WATCHDOG_MS = 45_000;   // nobody called reveal(): lift anyway
-const TEX_W = 512, TEX_H = 360, SHAPES = 2;
+const TEX_W = CLOUD_W, TEX_H = CLOUD_H, SHAPES = CLOUD_SHAPES;
 
-type Tone = { hi: string; mid: string; low: string };
 const TONES: Tone[] = [
   { hi: '#f6ecfa', mid: '#e2d2ec', low: '#bfa7cd' },   // lilac, furthest
   { hi: '#fff3f1', mid: '#fbdcdf', low: '#dcb0c2' },   // pink
@@ -220,42 +220,6 @@ export class CloudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- painting
   /** Paint the six cloud textures once; they live in the game's texture cache. */
   private paint(): void {
-    // lumps as [x, y, radius]; together they leave a solid middle of at least 300x200
-    const shapes: [number, number, number][][] = [
-      [[96, 206, 68], [168, 138, 80], [270, 112, 92], [364, 146, 78], [424, 210, 66], [336, 248, 80], [244, 262, 80], [156, 248, 76], [256, 190, 110]],
-      [[88, 220, 62], [146, 158, 74], [226, 116, 86], [324, 122, 86], [402, 176, 76], [434, 228, 56], [350, 254, 76], [256, 260, 84], [164, 252, 74], [262, 186, 112]],
-    ];
-    const plum = (a: number) => `rgba(${C.plum >> 16},${(C.plum >> 8) & 255},${C.plum & 255},${a})`;
-    TONES.forEach((tone, ti) => shapes.forEach((lumps, si) => {
-      const key = texKey(ti, si);
-      if (this.textures.exists(key)) return;
-      const tex = this.textures.createCanvas(key, TEX_W, TEX_H)!, c = tex.context;
-      const silhouette = (grow: number) => {
-        c.beginPath();
-        for (const [x, y, rad] of lumps) { c.moveTo(x + rad + grow, y); c.arc(x, y, rad + grow, 0, Math.PI * 2); }
-        c.fill();
-      };
-      // soft plum halo and outline
-      c.save(); c.shadowColor = plum(0.4); c.shadowBlur = 16; c.shadowOffsetY = 4; c.fillStyle = plum(0.5); silhouette(1); c.restore();
-      c.fillStyle = tone.low; silhouette(-1);
-      // painted lumps, back to front: light from the upper left, shade low on each
-      c.globalCompositeOperation = 'source-atop';
-      for (const [x, y, rad] of lumps) {
-        const g = c.createRadialGradient(x - rad * 0.3, y - rad * 0.42, rad * 0.1, x, y, rad);
-        g.addColorStop(0, tone.hi); g.addColorStop(0.55, tone.mid); g.addColorStop(0.9, tone.mid); g.addColorStop(1, tone.low);
-        c.globalAlpha = 0.92; c.fillStyle = g;
-        c.beginPath(); c.arc(x, y, rad - 2, 0, Math.PI * 2); c.fill();
-      }
-      c.globalAlpha = 1;
-      // melt the middle together so it reads as one body, then shade the belly
-      const mid = c.createRadialGradient(TEX_W / 2, 186, 20, TEX_W / 2, 186, 185);
-      mid.addColorStop(0, tone.hi); mid.addColorStop(0.55, tone.hi); mid.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = mid; c.fillRect(0, 0, TEX_W, TEX_H);
-      const belly = c.createLinearGradient(0, 210, 0, 345);
-      belly.addColorStop(0, plum(0)); belly.addColorStop(1, plum(0.24));
-      c.fillStyle = belly; c.fillRect(0, 0, TEX_W, TEX_H);
-      c.globalCompositeOperation = 'source-over';
-      tex.refresh();
-    }));
+    TONES.forEach((tone, ti) => { for (let si = 0; si < SHAPES; si++) paintCloud(this.textures, texKey(ti, si), si, tone); });
   }
 }

@@ -65,7 +65,7 @@ export const AWARDS: Award[] = [
 /** Finished in order. `seen` steps finish when the player opens that panel. */
 export const TUTORIAL = [
   { id: 'egg', text: 'Your first egg is here! Open the Hatchery and warm it up.' },
-  { id: 'hatch', text: 'The egg is warming. Tap Hatch! when it is ready.' },
+  { id: 'hatch', text: 'The egg is warming. Finish it now with your Crystal, then tap Hatch!' },
   { id: 'crew', text: 'Mochi find jobs on their own. Tap the Berry Patch to meet its crew.' },
   { id: 'coins', text: 'Every finished job pays coins. The first one is on its way!' },
   { id: 'upgrade', text: 'Upgrade the Berry Patch so every job pays more.' },

@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import * as eco from '../src/game/economy.ts';
 import { advance, claim, incubate, newGame, residents, upgradeStation, type GameState } from '../src/game/economy.ts';
 import {
   DAY, advanceTutorial, awards, claimAward, claimGift, claimGoal, claimable, dayOf, decorCost, decorIn, decorSlots, featureOpen, giftReady,
@@ -67,7 +68,7 @@ test('awards: unique ids, claim once, and only when reached', () => {
   const s = fresh();
   assert.equal(claimAward(s, 'hatch_1'), null); assert.equal(awards(s).filter(a => a.done).length, 0);
   hatchOne(s);
-  assert.equal(claimAward(s, 'hatch_1')!.crystals, 1); assert.equal(claimAward(s, 'hatch_1'), null); assert.equal(s.ledger.wallet.crystals, 1);
+  assert.equal(claimAward(s, 'hatch_1')!.crystals, 1); assert.equal(claimAward(s, 'hatch_1'), null); assert.equal(s.ledger.wallet.crystals, 2);
 });
 test('tutorial: follows play in order, opens menus step by step, rewards once', () => {
   const s = fresh(), at = () => tutorialStep(s)?.id;
@@ -83,7 +84,7 @@ test('tutorial: follows play in order, opens menus step by step, rewards once', 
   advanceTutorial(s); assert.equal(at(), undefined); assert.equal(s.ledger.wallet.crystals, c + 3); advanceTutorial(s); assert.equal(s.ledger.wallet.crystals, c + 3);
 });
 test('tutorial: skipping opens everything and pays nothing', () => {
-  const s = fresh(); skipTutorial(s); assert.equal(advanceTutorial(s), false); assert.equal(s.ledger.wallet.crystals, 0);
+  const s = fresh(); skipTutorial(s); assert.equal(advanceTutorial(s), false); assert.equal(s.ledger.wallet.crystals, 1);
   assert.ok(featureOpen(s, 'mochi') && featureOpen(s, 'goals') && featureOpen(s, 'biomes'));
 });
 test('decorations: bought once per biome, only on owned land, never change income', () => {
@@ -116,4 +117,18 @@ test('migration v7 -> v8: progress untouched, past upgrades counted, tutorial fi
   assert.deepEqual([up.mochi, up.biomes, up.ledger, up.eggs, up.pedia], [old.mochi, old.biomes, old.ledger, old.eggs, old.pedia]);
   const none = JSON.parse(JSON.stringify(newGame(T0, 1))); none.version = 7; delete none.goals; delete none.stats.upgrades; delete none.stats.pets;
   assert.equal(migrate(none).goals.tutorial.step, 0); assert.equal(residents(up, B).length, 1);
+});
+
+test('first egg: every new player starts with 1 Crystal, and it finishes that egg whatever its rarity', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = newGame(T0, seed); assert.equal(s.ledger.wallet.crystals, 1);
+    assert.ok(eco.incubate(s, B, 0).ok);
+    const inc = s.biomes[B].hatchery.slots[0]!, t = { startedAt: inc.startedAt, get endsAt() { return inc.readyAt; }, set endsAt(v: number) { inc.readyAt = v; } };
+    assert.equal(eco.skipCost(s, t, true), 1);
+    inc.readyAt = s.clock.simNow + 50 * 3600;   // even the slowest egg
+    assert.ok(eco.skipWithCrystals(s, t, 1, true).ok);
+    assert.equal(s.ledger.wallet.crystals, 0); assert.ok(inc.readyAt <= s.clock.simNow);
+    s.stats.eggsHatched = 1; inc.readyAt = s.clock.simNow + 3600;
+    assert.equal(eco.skipCost(s, t, true), 12);  // later eggs: normal price
+  }
 });

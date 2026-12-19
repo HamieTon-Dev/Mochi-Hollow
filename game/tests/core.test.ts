@@ -193,6 +193,7 @@ test('crystal skip needs explicit matching price and never goes negative', () =>
   upgradeStation(s, B, 'p_flower');
   const t = s.biomes[B].stations.p_flower.timer!;
   const cost = crystalSkipCost(t.endsAt - s.clock.simNow);
+  s.ledger.wallet.crystals = 0;
   assert.equal(skipWithCrystals(s, t, cost).ok, false);           // no crystals
   s.ledger.wallet.crystals = cost;
   assert.equal(skipWithCrystals(s, t, cost + 1).ok, false);       // stale price

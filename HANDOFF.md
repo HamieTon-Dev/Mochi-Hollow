@@ -84,7 +84,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 80/80 tests, build reports "staged 496 assets, 17.6 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 81/81 tests, build reports "staged 496 assets, 17.6 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

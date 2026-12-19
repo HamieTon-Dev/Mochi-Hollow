@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { game, devSkip } from '../game/service.ts';
 import {
-  activityAt, biomeLevel, capacity, claim, crewCounts, crystalSkipCost, eggPrice, eggSlots, hatcheryUpgradeCost,
-  hatcheryUpgradeSec, incomePerHour, incubate, incubationTime, pinMochi, residents, rhythmOf, skipWithCrystals,
+  activityAt, biomeLevel, capacity, claim, crewCounts, eggPrice, eggSlots, hatcheryUpgradeCost,
+  hatcheryUpgradeSec, incomePerHour, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
   adReward, adStatus, buildPlan, housingOf, isQuickHatch, nextEggOdds, pityLeft, type Mochi, type Result, type Timer,
 } from '../game/economy.ts';
@@ -372,13 +372,13 @@ export class HudScene extends Phaser.Scene {
     } });
   }
 
-  private skipRow(rows: { h: number; draw: (y: number) => void }[], key: string, timer: Timer | null) {
+  private skipRow(rows: { h: number; draw: (y: number) => void }[], key: string, timer: Timer | null, egg = false) {
     if (!timer) return;
-    const s = game.state, left = timer.endsAt - s.clock.simNow, cost = crystalSkipCost(left);
+    const s = game.state, cost = skipCost(s, timer, egg);
     if (this.confirmSkip === key) {
-      this.line(rows, `Spend ${fmt(cost)} Crystals to finish now? You have ${fmt(s.ledger.wallet.crystals)}.`, 22, CSS.shadow);
+      this.line(rows, `Spend ${fmt(cost)} ${cost === 1 ? 'Crystal' : 'Crystals'} to finish now? You have ${fmt(s.ledger.wallet.crystals)}.`, 22, CSS.shadow);
       this.buttons(rows, [
-        { label: `Yes, spend ${fmt(cost)} ◆`, fn: () => { this.confirmSkip = null; this.act(skipWithCrystals(s, timer, cost), 'Finished!'); }, enabled: s.ledger.wallet.crystals >= cost },
+        { label: `Yes, spend ${fmt(cost)} ◆`, fn: () => { this.confirmSkip = null; this.act(skipWithCrystals(s, timer, cost, egg), 'Finished!'); }, enabled: s.ledger.wallet.crystals >= cost },
         { label: 'Cancel', fn: () => { this.confirmSkip = null; this.renderSheet(true); }, primary: false },
       ]);
     } else {
@@ -500,7 +500,7 @@ export class HudScene extends Phaser.Scene {
           this.buttons(rows, [{ label: `Slot ${i + 1}: Hatch!`, fn: () => this.hatch(i) }]);
         } else {
           this.line(rows, () => `Slot ${i + 1}: egg warming · ${duration(inc.readyAt - now())} left`, 24, CSS.mochi, live);
-          this.skipRow(rows, `slot${i}`, { startedAt: inc.startedAt, get endsAt() { return inc.readyAt; }, set endsAt(v: number) { inc.readyAt = v; } });
+          this.skipRow(rows, `slot${i}`, { startedAt: inc.startedAt, get endsAt() { return inc.readyAt; }, set endsAt(v: number) { inc.readyAt = v; } }, true);
         }
       }
       if (h.timer) { this.line(rows, () => `Upgrading to ${h.level + 1}… ${duration(h.timer!.endsAt - now())} left`, 24, CSS.mochi, live); this.line(rows, builderLine(h.timer), 20, CSS.shadow); this.skipRow(rows, 'hatch', h.timer); }

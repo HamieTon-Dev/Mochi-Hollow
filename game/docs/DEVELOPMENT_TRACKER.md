@@ -196,3 +196,8 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Measurements and the phone checklist: `docs/ANDROID.md`. 200 Mochi: 2.2 ms of work per frame on the desktop PC.
 - **Not done:** building an APK (needs the Android SDK) and testing on a phone.
 - Tests: 80/80.
+
+## 11. Owner requests, 2026-12-18
+- **Locked land is hidden by dark clouds** (was a white wash); no white or pale clouds there. They drift slowly, stand still with reduced motion, and part when the land is bought, with the camera on the new land. `src/world/landClouds.ts`; painting shared with biome travel in `src/core/cloudArt.ts`.
+- **New players start with 1 Crystal** (`START.crystals`), and finishing the very first egg always costs 1 Crystal, whatever its rarity (`skipCost`). The player still confirms. Saves that already exist are not changed.
+- Tests: 81/81.

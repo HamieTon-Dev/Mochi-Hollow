@@ -5,7 +5,7 @@ import {
   adReward, adStatus, advance, beginAd, claim, grantAd, incomePerHour, incubate, newGame, syncToWall, SAVE_VERSION, type GameState,
 } from '../src/game/economy.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
-import { ADS } from '../src/data/economy.ts';
+import { ADS, START } from '../src/data/economy.ts';
 import { speciesFor } from '../src/data/roster.ts';
 import { AdRunner, countdown, type AdResult } from '../src/core/ads.ts';
 
@@ -27,7 +27,7 @@ test('ads: three pay out, the fourth is refused and changes nothing', () => {
   const s = fresh(), coins = s.ledger.wallet.coins;
   for (const left of [3, 2, 1]) { assert.deepEqual(adStatus(s), { left, wait: 0 }); assert.equal(watch(s), true); }
   assert.deepEqual(adStatus(s), { left: 0, wait: ADS.waitSec });
-  assert.equal(s.ledger.wallet.coins, coins + 3 * ADS.minCoins); assert.equal(s.ledger.wallet.crystals, 3 * ADS.crystals);
+  assert.equal(s.ledger.wallet.coins, coins + 3 * ADS.minCoins); assert.equal(s.ledger.wallet.crystals, START.crystals + 3 * ADS.crystals);
   const before = copy(s);
   assert.equal(beginAd(s), null);
   assert.equal(grantAd(s, { txn: `ad_${s.createdAt}_4`, coins: 1, crystals: 1 }).ok, false);
@@ -84,15 +84,15 @@ test('ads: a double tap starts one ad and nothing is paid before it finishes', a
   const s = fresh(), run = new AdRunner(); let shown = 0, end!: (r: AdResult) => void;
   const go = () => run.run({ show: () => { shown++; return new Promise<AdResult>(r => { end = r; }); } }, () => beginAd(s), o => grantAd(s, o).ok);
   const first = go(), second = go();
-  assert.equal((await second).result, 'busy'); assert.equal(shown, 1); assert.equal(s.ledger.wallet.crystals, 0);
+  assert.equal((await second).result, 'busy'); assert.equal(shown, 1); assert.equal(s.ledger.wallet.crystals, START.crystals);
   end('finished'); end('finished');
-  assert.equal((await first).result, 'granted'); assert.equal(s.ledger.wallet.crystals, 1);
+  assert.equal((await first).result, 'granted'); assert.equal(s.ledger.wallet.crystals, START.crystals + 1);
 });
 
 test('ads: availability is checked again when the ad ends', async () => {
   const s = fresh(), run = new AdRunner();
   const out = await run.run({ show: async () => { for (let i = 0; i < 3; i++) watch(s); return 'finished'; } }, () => beginAd(s), o => grantAd(s, o).ok);
-  assert.equal(out.result, 'unavailable'); assert.equal(s.ledger.wallet.crystals, 3);
+  assert.equal(out.result, 'unavailable'); assert.equal(s.ledger.wallet.crystals, START.crystals + 3);
 });
 
 test('ads: countdown text', () => {

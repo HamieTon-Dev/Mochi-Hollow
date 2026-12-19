@@ -11,6 +11,7 @@ import { buildWorld, Culler, dropOtherGround, tileKeys, WORLD_SIZES, type WorldS
 import { NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
+import { LAND_CLOUD_DEPTH, LandClouds } from '../world/landClouds.ts';
 import { HatcheryView, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
 import { coins as fmt } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
@@ -54,6 +55,10 @@ export class WorldScene extends Phaser.Scene {
     return { x0: reg[0] <= 0 ? 0 : a.x, y0: reg[1] <= 0 ? 0 : a.y, x1: reg[2] >= 1 ? this.size.w : b.x, y1: reg[3] >= 1 ? this.size.h : b.y };
   }
 
+  private landClouds: LandClouds[] = [];
+  /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
+  private lockedLand = new Set<string>();
+
   preload(): void {
     this.reduce = loadSettings().reduceMotion;
     this.biome = biomeDef(game.biome);
@@ -95,7 +100,7 @@ export class WorldScene extends Phaser.Scene {
     built.obstacles.filter(o => !inClearing(o.x, o.y + 8)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
-    // rest/play/sleep spots (props) in every territory; locked ones show under fog
+    // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
     for (const sp of spots) {
       const p = this.toWorld(sp.u, sp.v);
       const im = this.add.image(p.x, p.y, sp.prop).setOrigin(0.5, 232 / 256).setDepth(p.y);
@@ -118,16 +123,25 @@ export class WorldScene extends Phaser.Scene {
     this.nav.mark({ x: hub.x, y: hub.y - 30, rx: 90, ry: 40 });
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
 
-    // locked land: fog + sign, blocked for walking
+    // locked land: dark clouds + sign, blocked for walking; land bought a moment ago is uncovered
+    const wasLocked = this.lockedLand;
+    this.lockedLand = new Set(this.biome.territories.filter(t => !b.territories.includes(t.id)).map(t => `${this.biome.id}:${t.id}`));
+    this.landClouds = [];
+    let uncovered: Pt | undefined;
+    const lockedRects = this.biome.territories.filter(t => !b.territories.includes(t.id)).map(t => ({ id: t.id, ...this.regionRect(t.region) }));
     for (const t of this.biome.territories) {
-      if (b.territories.includes(t.id)) continue;
-      const r = this.regionRect(t.region);
+      const r = this.regionRect(t.region), id = `${this.biome.id}:${t.id}`;
+      if (!this.lockedLand.has(id)) {
+        if (!wasLocked.has(id)) continue;
+        const clouds = new LandClouds(this, r, this.size, [], this.reduce);
+        this.landClouds.push(clouds); uncovered = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
+        this.time.delayedCall(500, () => clouds.part());
+        continue;
+      }
       this.nav.setRect(r.x0, r.y0, r.x1, r.y1, 1);
-      const fog = this.add.graphics().setDepth(1e6);
-      fog.fillStyle(0xf6efe2, 0.72).fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
-      fog.lineStyle(6, C.plum, 0.25).strokeRect(r.x0 + 6, r.y0 + 6, r.x1 - r.x0 - 12, r.y1 - r.y0 - 12);
+      this.landClouds.push(new LandClouds(this, r, this.size, lockedRects.filter(x => x.id !== t.id), this.reduce));
       const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
-      const sign = this.add.container(cx, cy).setDepth(1e6 + 1);
+      const sign = this.add.container(cx, cy).setDepth(LAND_CLOUD_DEPTH + 100);
       const board = this.add.graphics();
       board.fillStyle(C.cream, 1).fillRoundedRect(-190, -70, 380, 140, 28).lineStyle(5, C.plum, 1).strokeRoundedRect(-190, -70, 380, 140, 28);
       const t1 = this.add.text(0, -28, `🔒 ${t.name}`, { fontFamily: FONT.display, fontSize: '36px', color: CSS.plum, fontStyle: 'bold' }).setOrigin(0.5);
@@ -140,7 +154,7 @@ export class WorldScene extends Phaser.Scene {
     // Mochi
     for (const m of residents(s, this.biome.id)) this.spawnAgent(m, this.wanderPoint(hub));
 
-    this.setupCamera(hub);
+    this.setupCamera(uncovered ?? hub);
     this.refreshViews(true);
     game.on('changed', this.onChanged, this);
     game.on('hatched', this.onHatched, this);
@@ -408,6 +422,7 @@ export class WorldScene extends Phaser.Scene {
       const v = cam.worldView, on = a.x > v.x - 120 && a.x < v.right + 120 && a.y > v.y - 160 && a.y < v.bottom + 80;
       if (a.view.visible !== on) a.view.setVisible(on);
     }
+    this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
     const c = this.culler.update(cam, cam.zoom < 0.42);
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }
