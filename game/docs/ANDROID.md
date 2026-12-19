@@ -49,5 +49,5 @@ Frame rate at 25/50/100/200 Mochi, memory, start time, pinch zoom, sound after s
 ## Before any store release (owner)
 - App id `dev.hamieton.mochihollow` is permanent once published. Confirm or change it first.
 - Signing key: create and keep it outside the repository (`*.jks`, `*.keystore` and `keystore.properties` are ignored).
-- Privacy policy: https://hamieton-dev.github.io/Mochi-Hollow/privacy/ (source: branch `gh-pages`, do not delete it). It says the game collects nothing and has no ads or purchases: update it BEFORE releasing ads, purchases, analytics or online features.
+- Privacy policy: https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/ (source: the public repository `HamieTon-Dev/Mochi-Hollow-Privacy-Policy`, branch `gh-pages`; keep it public. The older copy on this repository's own `gh-pages` branch can go once Play Console uses the new link). It says the game collects nothing and has no ads or purchases: update it BEFORE releasing ads, purchases, analytics or online features.
 - A real ad provider (Phase 8), store listing.
