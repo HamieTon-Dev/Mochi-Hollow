@@ -16,4 +16,4 @@ export function queueKeys(scene: Phaser.Scene, keys: readonly string[]): void {
 }
 
 // Hybrid rule: painted world (expansion pack) + pixel Mochi and eggs (PixelLab pilot).
-export { TITLE_KEYS, TITLE_PIXEL_PETS } from '../data/shipped.ts';
+export { TITLE_KEYS } from '../data/shipped.ts';

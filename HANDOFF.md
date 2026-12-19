@@ -23,7 +23,7 @@ Saves are version 10. Since then: 240 Mochi in Sprout Meadow, the Lucky Mochi Ma
 1. Owner: approve or change the slot machine price and odds (`game/src/data/machine.ts`), the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Install the Android SDK, build a debug APK, test on a phone (checklist in `game/docs/ANDROID.md`).
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
-4. Soften the hard edges of the pale wash behind the Title logo (`makeWash` in `TitleScene.ts`).
+4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
 
 5. Music: the Starlight Grotto song is missing; ask the owner for the file (tracker section 13).
 

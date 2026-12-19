@@ -24,12 +24,6 @@ export function safeOrigin(scene: Phaser.Scene): { x: number; y: number } {
   return { x: Math.round((scene.scale.width - DESIGN_W) / 2), y: Math.round((scene.scale.height - DESIGN_H) / 2) };
 }
 
-/** Scale an image so it fully covers the game canvas, centered. */
-export function coverImage(img: Phaser.GameObjects.Image, scene: Phaser.Scene): void {
-  const s = Math.max(scene.scale.width / img.width, scene.scale.height / img.height);
-  img.setScale(s).setPosition(scene.scale.width / 2, scene.scale.height / 2).setOrigin(0.5);
-}
-
 export type Button = Phaser.GameObjects.Container & { setEnabled(on: boolean): void; setLabel(s: string): void };
 
 /** Rounded pill button: plum outline, cream or leaf fill, press squish. */

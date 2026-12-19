@@ -1,7 +1,7 @@
 import sys,math,random
 from PIL import Image,ImageDraw,ImageFilter,ImageFont,ImageEnhance,ImageChops
 import numpy as np
-S=sys.argv[1]; L3=Image.LANCZOS; paint=Image.open('public/assets/startup/mochi_hollow_intro.png').convert('RGB')
+S=sys.argv[1]; L3=Image.LANCZOS; paint=Image.open('art/mochi_hollow_intro.png').convert('RGB')
 def cut(n): m=Image.open(f'{S}/cut/{n}.png').convert('RGBA'); return m.crop(m.getchannel('A').getbbox())
 def glow(size,m,pos,grow,blur,color,op):
     a=Image.new('L',size,0); a.paste(m.getchannel('A'),pos); 

@@ -1,7 +1,7 @@
 # cut the characters out of the painting at 3x size
 import sys,cv2,numpy as np
 from concurrent.futures import ThreadPoolExecutor
-S=sys.argv[1]; src=cv2.imread('public/assets/startup/mochi_hollow_intro.png'); K=3
+S=sys.argv[1]; src=cv2.imread('art/mochi_hollow_intro.png'); K=3
 P={ # rough outlines, painting pixels with y counted from 560
 'sprout':[(308,290),(345,270),(400,295),(435,340),(455,345),(460,300),(500,258),(545,252),(553,300),(540,350),(520,372),(555,420),(590,422),(598,450),(570,500),(550,540),(525,560),(520,580),(480,582),(440,575),(405,585),(380,565),(382,548),(355,545),(348,510),(345,460),(370,400),(395,378),(350,368),(318,335)],
 'bubble':[(165,400),(200,388),(242,400),(245,440),(290,470),(325,462),(336,500),(318,550),(290,600),(245,625),(235,655),(180,655),(165,632),(120,642),(108,615),(125,595),(75,588),(48,545),(52,505),(95,495),(130,455),(170,445)],

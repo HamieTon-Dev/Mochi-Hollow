@@ -7,8 +7,8 @@ Phase 0 approved 2026-12-18 with recommendations D1–D9.
 | Area | State | Files |
 |---|---|---|
 | Phaser 4.3 + TypeScript 7 + Vite 8 project, relative asset paths (Capacitor-ready) | Working, builds | `package.json`, `vite.config.ts` |
-| HamieTon.dev splash, Mochi Hollow™ splash with melt reveal, reduced-motion fade, tap to skip | Working, browser-tested | `src/scenes/SplashScene.ts` |
-| Title screen: painted meadow, pixel hero Mochi, eggs, Play/Settings/Credits | Working, browser-tested | `src/scenes/TitleScene.ts` |
+| HamieTon.dev studio card that melts onto the menu scene, reduced-motion fade, tap to skip | Working, browser-tested | `src/scenes/SplashScene.ts` |
+| Title screen: living painted meadow (section 14), Play/Settings/Credits | Working, browser-tested | `src/scenes/TitleScene.ts`, `src/ui/meadow.ts` |
 | Settings (sound, reduce motion) in localStorage | Working | `src/core/settings.ts` |
 | Pixel Mochi actor: crisp filtering, facing, procedural idle/waddle/cheer | Working | `src/core/pixelMochi.ts` |
 | Hollow preview: Sprout Meadow, 3 wandering Mochi | Preview only | `src/scenes/HollowScene.ts` |
@@ -239,4 +239,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   - Songs are streamed, not unpacked into memory. 2.5 s crossfades; pauses in the background; own Music switch in both settings screens. Browsers hold sound back until the first tap.
 - **Clock** at the top centre: local time in the player's 12 or 24 hour style; face yellow by day, blue at night.
 - Night sparkles (fireflies) removed at the owner's request. All five biomes checked at night.
+- Tests: 104/104.
+
+## 14. Test release, store page and new menu, 2026-12-19
+- **Test releases:** pushing a tag `v*-test.*` makes GitHub build, check and publish the APK and an unsigned Google Play bundle (`docs/ANDROID.md`). Latest: `v0.1.0-test.3`, made before the new menu.
+- **Store page:** icon, feature graphic and listing text in `store/`; privacy policy in its own public repository.
+- **New splash and main menu** (owner request: match the feature graphic). The start-screen illustration is cut into 22 layers (`tools/store_art/`, source `art/mochi_hollow_intro.png`, no longer shipped; about 340 KB instead of 2.3 MB) and rebuilt as a moving scene: the studio card melts away, the name drops in, the eggs shake, the Mochi leap out, the buttons rise. About 4 s, a tap skips it; it does not replay when returning from the game. Reduced motion shows the finished scene, still. Mochi and eggs react to taps.
+- The title now shows only painted Mochi; the pixel ones start in the game.
+- Checked at 360x640, 375x812, 768x1024 and 1280x720. Not yet on a real phone.
 - Tests: 104/104.

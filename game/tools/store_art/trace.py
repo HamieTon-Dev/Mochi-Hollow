@@ -1,5 +1,5 @@
 import sys,cv2,numpy as np
-S=sys.argv[1]; src=cv2.imread('public/assets/startup/mochi_hollow_intro.png')
+S=sys.argv[1]; src=cv2.imread('art/mochi_hollow_intro.png')
 K=6; X0,Y0=290,790; im=cv2.resize(src[Y0:1160,X0:610],None,fx=K,fy=K,interpolation=cv2.INTER_LANCZOS4)
 im=cv2.bilateralFilter(im,11,22,9); b=cv2.GaussianBlur(im,(0,0),5); im=cv2.addWeighted(im,1.5,b,-.5,0)
 # traced on a 3x view whose corner is (300,780)

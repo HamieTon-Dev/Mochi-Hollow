@@ -4,13 +4,12 @@ import { preloadExpansionManifests } from '../expansion/mochiAssets';
 import { ensureWordmarkTexture } from '../ui/wordmark';
 import { game } from '../game/service.ts';
 
-// Loads only what the first frames need: fonts, the intro illustration and the
-// asset manifests. Everything else streams in behind the studio splash.
+// Loads only what the first frames need: fonts and the asset
+// manifests. Everything else streams in behind the studio card.
 export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload(): void {
-    this.load.image('mh_intro_art', 'assets/startup/mochi_hollow_intro.png');
     preloadExpansionManifests(this);
   }
 

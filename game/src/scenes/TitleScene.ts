@@ -1,9 +1,8 @@
 import Phaser from 'phaser';
 import { music } from '../core/music.ts';
-import { TITLE_PIXEL_PETS } from '../core/assets';
-import { PIXEL_EGGS, PixelMochi, preparePixelArt } from '../core/pixelMochi';
 import { Settings, loadSettings, saveSettings } from '../core/settings';
-import { C, CSS, DESIGN_H, DESIGN_W, FONT, coverImage, makeButton, safeOrigin } from '../ui/theme';
+import { Meadow } from '../ui/meadow.ts';
+import { C, CSS, DESIGN_H, DESIGN_W, FONT, makeButton, safeOrigin } from '../ui/theme';
 import { fitText, markFrame } from '../ui/fit';
 import { ensureWordmarkTexture } from '../ui/wordmark';
 
@@ -12,111 +11,116 @@ type Petal = { img: Phaser.GameObjects.Image; vx: number; vy: number; spin: numb
 
 export class TitleScene extends Phaser.Scene {
   private settings!: Settings;
-  private bg!: Phaser.GameObjects.Image;
+  private meadow!: Meadow;
   private root!: Phaser.GameObjects.Container;
+  private logo!: Phaser.GameObjects.Container;
+  private menu!: Phaser.GameObjects.Container;
+  private opening = false;
+  private motion = true;
   private petals: Petal[] = [];
   private modal?: Phaser.GameObjects.Container;
   private starting = false;
 
   constructor() { super('Title'); }
 
-  create(): void {
+  /** `opening`: the first showing after the studio card plays the little story; coming back from the game does not. */
+  create(data?: { opening?: boolean }): void {
     this.starting = false;
     this.modal = undefined;
     this.settings = loadSettings();
     this.sound.mute = !this.settings.sound;
     music.place(null);
     this.petals = [];
-    preparePixelArt(this, TITLE_PIXEL_PETS);
+    this.motion = !this.settings.reduceMotion;
+    this.opening = !!data?.opening && this.motion;
+    this.sys.settings.data = {};   // Phaser keeps old data: without this the opening would replay after "Back to title"
 
-    this.bg = this.add.image(0, 0, 'mh_bg_sprout_meadow');
-    coverImage(this.bg, this);
+    this.meadow = new Meadow(this, this.motion, (x, y) => this.cuddle(x, y));
     this.root = this.add.container(0, 0);
-    this.layout();
 
-    const motion = !this.settings.reduceMotion;
-
-    // Soft cream wash behind the logo so it reads on the busy meadow.
+    // soft light behind the name
     const wash = this.textures.exists('mh_title_wash') ? 'mh_title_wash' : this.makeWash();
-    this.root.add(this.add.image(DESIGN_W / 2, -40, wash).setOrigin(0.5, 0).setDisplaySize(DESIGN_W + 400, 520));
-
-    const logo = this.add.image(DESIGN_W / 2, 210, ensureWordmarkTexture(this));
-    const tagline = this.add.text(DESIGN_W / 2, 372, 'hatch  ·  raise  ·  cozy up', {
-      fontFamily: FONT.body, fontSize: '28px', color: CSS.plum, fontStyle: 'bold',
-      stroke: CSS.cream, strokeThickness: 8,
+    this.logo = this.add.container(DESIGN_W / 2, 0);
+    const name = this.add.image(0, 0, ensureWordmarkTexture(this));
+    const tagline = this.add.text(0, 196, 'hatch  ·  raise  ·  cozy up', {
+      fontFamily: FONT.body, fontSize: '29px', color: CSS.plum, fontStyle: 'bold', stroke: CSS.cream, strokeThickness: 8,
     }).setOrigin(0.5);
-    this.root.add([logo, tagline]);
-    if (motion) this.tweens.add({ targets: logo, y: 200, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.logo.add([this.add.image(0, 10, wash).setDisplaySize(900, 560), name, tagline]);
+    if (this.motion) this.tweens.add({ targets: name, y: -8, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    // --- Nest of eggs and the three pilot Mochi ------------------------------------
-    const shadow = (x: number, y: number, w: number) =>
-      this.root.add(this.add.ellipse(x, y, w, w * 0.3, C.plumDeep, 0.22));
-    shadow(360, 872, 230);
-    const basket = this.add.image(360, 880, 'mh_b2_prop_three_egg_basket_empty').setOrigin(0.5, 0.90625).setScale(1.05);
-    const eggs = [[PIXEL_EGGS.sprout.key, 294, -8], [PIXEL_EGGS.tide.key, 360, 0], [PIXEL_EGGS.honey.key, 426, 8]] as const;
-    const eggImgs = eggs.map(([k, x, a]) => this.add.image(x, 814, k).setOrigin(0.5, 114 / 128).setScale(0.6).setAngle(a));
-    this.root.add([basket, ...eggImgs]);
-    if (motion) {
-      this.time.addEvent({ delay: 2600, loop: true, callback: () => {
-        const egg = Phaser.Utils.Array.GetRandom(eggImgs);
-        const base = egg.angle;
-        this.tweens.add({ targets: egg, angle: { from: base - 7, to: base + 7 }, duration: 90, yoyo: true, repeat: 3,
-          onComplete: () => egg.setAngle(base) });
-      } });
-    }
-
-    // Pixel Mochi heroes on the painted meadow.
-    const heroes: [string, number, number, number][] = [
-      ['bubblefin', 150, 770, 1.35], ['sproutbun', 360, 660, 1.6], ['honeybop', 570, 770, 1.35],
-    ];
-    heroes.forEach(([id, x, y, sc], i) => {
-      const pet = new PixelMochi(this, x, y, id, sc, motion);
-      this.root.add(pet);
-      pet.setInteractive({ useHandCursor: true });
-      pet.on('pointerup', () => this.cheer(pet));
-      if (motion) this.time.addEvent({ delay: 3800 + i * 1300, loop: true, callback: () => pet.cheer() });
-    });
-
-    // --- Menu ------------------------------------------------------------------
-    const play = makeButton(this, 360, 1010, 400, 100, 'Play', () => this.startGame());
-    const settingsBtn = makeButton(this, 245, 1128, 215, 72, 'Settings', () => this.openSettings(), false);
-    const credits = makeButton(this, 475, 1128, 215, 72, 'Credits', () => this.openCredits(), false);
-    const footer = this.add.text(360, 1222, `${VERSION}  ·  © 2026 HamieTon.dev`, {
-      fontFamily: FONT.body, fontSize: '20px', color: CSS.cream, fontStyle: 'bold', stroke: CSS.plum, strokeThickness: 5,
+    this.menu = this.add.container(DESIGN_W / 2, 0);
+    const play = makeButton(this, 0, 1104, 420, 104, 'Play', () => this.startGame(), true, 44);
+    const settingsBtn = makeButton(this, -112, 1202, 208, 68, 'Settings', () => this.openSettings(), false);
+    const credits = makeButton(this, 112, 1202, 208, 68, 'Credits', () => this.openCredits(), false);
+    const footer = this.add.text(0, 1257, `${VERSION}  ·  © 2026 HamieTon.dev`, {
+      fontFamily: FONT.body, fontSize: '19px', color: CSS.cream, fontStyle: 'bold', stroke: CSS.plum, strokeThickness: 5,
     }).setOrigin(0.5);
-    this.root.add([play, settingsBtn, credits, footer]);
-    if (motion) this.tweens.add({ targets: play, scale: 1.04, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.menu.add([play, settingsBtn, credits, footer]);
+    this.root.add([this.logo, this.menu]);
+    this.layout();
+    if (this.motion) this.tweens.add({ targets: play, scale: 1.035, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    if (this.motion) for (let i = 0; i < 14; i++) this.spawnPetal(true);
 
-    if (motion) for (let i = 0; i < 14; i++) this.spawnPetal(true);
-
-    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this));
+    if (this.opening) void this.playOpening(); else { this.meadow.settle(); this.meadow.live(); }
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this));
   }
 
-  private onResize(): void { coverImage(this.bg, this); this.layout(); }
-  private layout(): void { const o = safeOrigin(this); this.root.setPosition(o.x, o.y); }
+  /** On tall phones the name and the buttons use some of the extra room. */
+  private spread(): { up: number; down: number } { const e = Math.max(0, safeOrigin(this).y); return { up: Math.min(e * 0.3, 70), down: Math.min(e * 0.4, 80) }; }
+  private layout(): void {
+    const o = safeOrigin(this), s = this.spread();
+    this.meadow.layout(); this.root.setPosition(o.x, o.y);
+    if (!this.opening) { this.logo.y = 226 - s.up; this.menu.y = s.down; }
+  }
+
+  /** Name drops in, eggs shake, friends leap out, buttons rise. A tap anywhere skips to the menu. */
+  private async playOpening(): Promise<void> {
+    const s = this.spread(), end = { logo: 226 - s.up, menu: s.down };
+    this.meadow.hideCast(); this.logo.y = -420; this.menu.y = 420;
+    const shield = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0, 0).setOrigin(0).setDepth(90).setInteractive();
+    const finish = () => {
+      if (!this.opening) return;
+      this.opening = false; shield.destroy(); this.tweens.killTweensOf([this.logo, this.menu]);
+      this.logo.setScale(1); this.meadow.settle(); this.layout(); this.meadow.live();
+    };
+    this.skipOpening = finish; shield.on('pointerdown', finish); this.input.keyboard?.once('keydown', finish);
+    // a skipped opening leaves this promise waiting forever, which ends the story cleanly
+    const wait = (ms: number) => new Promise<void>(res => this.time.delayedCall(ms, () => { if (this.opening) res(); }));
+    await wait(800);
+    this.tweens.add({ targets: this.logo, y: end.logo, duration: 760, ease: 'Bounce.Out' });
+    await wait(1000);
+    await this.meadow.popOut(wait, (x, y) => this.burst(x, y));
+    this.tweens.add({ targets: this.menu, y: end.menu, duration: 460, ease: 'Back.Out', easeParams: [1.1] });
+    await wait(520); finish();
+  }
+  private skipOpening?: () => void;
+
+  private burst(x: number, y: number): void {
+    if (this.cache.audio.exists('mh_sfx_pet_affection')) this.sound.play('mh_sfx_pet_affection', { volume: 0.4 });
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI * (0.1 + 0.8 * i / 6), p = this.add.image(x, y, 'mh_fx_petal', i % 8).setScale(0.5);
+      this.meadow.stage.add(p);
+      this.tweens.add({ targets: p, x: x + Math.cos(a) * 170, y: y + Math.sin(a) * 150, angle: 180, alpha: 0, duration: 700, ease: 'Quad.Out', onComplete: () => p.destroy() });
+    }
+  }
 
   private makeWash(): string {
     const t = this.textures.createCanvas('mh_title_wash', 256, 256)!;
     const ctx = t.getContext();
-    // Fade on all sides, including the top on extra-tall phones.
     const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, 'rgba(255,245,223,0.58)');
-    g.addColorStop(0.50, 'rgba(255,245,223,0.39)');
-    g.addColorStop(0.79, 'rgba(255,245,223,0.12)');
-    g.addColorStop(1, 'rgba(255,245,223,0)');
+    g.addColorStop(0, 'rgba(255,250,232,0.62)'); g.addColorStop(0.5, 'rgba(255,250,232,0.36)'); g.addColorStop(1, 'rgba(255,250,232,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256); t.refresh();
     return 'mh_title_wash';
   }
 
   private tap(): void { if (this.cache.audio.exists('mh_sfx_ui_tap')) this.sound.play('mh_sfx_ui_tap', { volume: 0.6 }); }
 
-  private cheer(pet: PixelMochi): void {
+  private cuddle(x: number, y: number): void {
     if (this.modal) return;
     if (this.cache.audio.exists('mh_sfx_pet_affection')) this.sound.play('mh_sfx_pet_affection', { volume: 0.7 });
-    pet.cheer();
-    const heart = this.add.image(pet.x, pet.y - 150, 'mh_fx_heart', 0).setScale(0.9);
-    this.root.add(heart);
+    const heart = this.add.image(x, y - 10, 'mh_fx_heart', 0).setScale(0.9);
+    this.meadow.stage.add(heart);
     this.tweens.add({ targets: heart, y: heart.y - 70, alpha: 0, duration: 900, ease: 'Sine.Out', onComplete: () => heart.destroy() });
   }
 
@@ -130,6 +134,7 @@ export class TitleScene extends Phaser.Scene {
 
   update(_t: number, dt: number): void {
     const s = dt / 1000; const h = this.scale.height;
+    this.meadow?.update(dt);
     for (const p of this.petals) {
       p.phase += s * 1.6;
       p.img.x += (p.vx + Math.sin(p.phase) * 30) * s;
@@ -175,12 +180,17 @@ export class TitleScene extends Phaser.Scene {
   }
 
   /** Android Back closes an open panel first. */
-  handleBack(): boolean { if (!this.modal) return false; this.closePanel(); return true; }
+  handleBack(): boolean {
+    if (this.opening) { this.skipOpening?.(); return true; }
+    if (!this.modal) return false; this.closePanel(); return true;
+  }
 
   private closePanel(): void {
     if (this.cache.audio.exists('mh_sfx_ui_close')) this.sound.play('mh_sfx_ui_close', { volume: 0.6 });
     const m = this.modal; this.modal = undefined;
-    if (m) this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => m.destroy() });
+    if (m) this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => {
+      m.destroy(); if (this.settings.reduceMotion === this.motion) this.scene.restart({});   // the scene starts or stops moving
+    } });
   }
 
   private openSettings(): void {

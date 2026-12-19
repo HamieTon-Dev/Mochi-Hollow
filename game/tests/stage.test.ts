@@ -6,7 +6,6 @@ import { plan } from '../tools/stage.ts';
 import { shippedKeys } from '../src/data/shipped.ts';
 import { SPECIES } from '../src/data/species.ts';
 
-// mh_intro_art is also a pack key, but the game loads its own copy from assets/startup.
 const src = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? src(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []);
 test('release assets: nothing is missing and every drawn Mochi ships both pictures', () => {
   const p = plan(); assert.deepEqual(p.missing, []);
@@ -16,7 +15,7 @@ test('release assets: nothing is missing and every drawn Mochi ships both pictur
 test('release assets: every pack key written in the source is on the shipped list', () => {
   const pack = JSON.parse(readFileSync('public/assets/mochi_expansion/data/assets.json', 'utf8')), all = new Set(((pack.assets ?? pack) as { key: string }[]).map(a => a.key));
   const ship = new Set(shippedKeys()), lost = new Set<string>();
-  for (const f of src('src')) for (const m of readFileSync(f, 'utf8').matchAll(/'(mh_[a-z0-9_]+)'/g)) if (m[1] !== 'mh_intro_art' && all.has(m[1]) && !ship.has(m[1])) lost.add(`${f}: ${m[1]}`);
+  for (const f of src('src')) for (const m of readFileSync(f, 'utf8').matchAll(/'(mh_[a-z0-9_]+)'/g)) if (all.has(m[1]) && !ship.has(m[1])) lost.add(`${f}: ${m[1]}`);
   assert.deepEqual([...lost], []);
 });
 test('release assets: the development library stays out and the total stays small', () => {

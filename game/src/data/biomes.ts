@@ -20,8 +20,8 @@ export type Territory = {
 export type BiomeTheme = { sky: string; trees: string[]; plants: string[]; logs: string[] };
 export type BiomeDef = {
   id: string; name: string;
-  /** Painted terrain swatch set and backdrop from the asset pack. */
-  tiles: string; backdrop: string;
+  /** Painted terrain swatch set from the asset pack. */
+  tiles: string;
   /** Unlock rule (first biome has none). Example value only: tuned by simulation. */
   unlock: { biome: string; level: number } | null;
   /** Base population capacity before territories and residences. */
@@ -33,7 +33,7 @@ export type BiomeDef = {
 };
 
 const SPROUT_MEADOW: BiomeDef = {
-  id: 'sprout_meadow', name: 'Sprout Meadow', tiles: 'sprout_meadow', backdrop: 'mh_bg_sprout_meadow',
+  id: 'sprout_meadow', name: 'Sprout Meadow', tiles: 'sprout_meadow',
   unlock: null, population: 20, hatchery: { u: 0.5, v: 0.4 },
   theme: { sky: '#86b765',
     trees: ['mh_prop_sage_blossom_tree', 'mh_prop_cherry_blossom_tree', 'mh_prop_willow_tree', 'mh_b2_prop_wisteria_tree', 'mh_b2_prop_ginkgo_tree'],
@@ -93,7 +93,7 @@ const expansion = (x: Expansion): BiomeDef => {
   const rules = [{ cost: 2500, level: 5, pop: 25 }, { cost: 40000, level: 8, pop: 45 }, { cost: 600000, level: 12, pop: 80 }];
   let n = 3;
   return {
-    id: x.id, name: x.name, tiles: x.id, backdrop: `mh_bg_${x.id}`, unlock: { biome: x.prev, level: 20 }, population: 20,
+    id: x.id, name: x.name, tiles: x.id, unlock: { biome: x.prev, level: 20 }, population: 20,
     hatchery: { u: 0.5, v: 0.4 }, theme: x.theme,
     territories: [
       { id: 'core', name: `${x.name} Heart`, region: [0, 0.24, 1, 0.64], cost: 0, biomeLevel: 1, population: 0,

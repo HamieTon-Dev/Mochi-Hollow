@@ -4,12 +4,9 @@ import { BIOMES, type BiomeDef } from './biomes.ts';
 import { workstationDef } from './workstations.ts';
 import { DECOR } from './goals.ts';
 
-export const TITLE_PIXEL_PETS = ['bubblefin', 'sproutbun', 'honeybop'] as const;
-/** Everything the title screen shows. Loaded behind the studio splash. */
+/** Pack art of the title screen (its painted scene loads by path: src/ui/meadow.ts). Loaded behind the studio card. */
 export const TITLE_KEYS = [
-  'mh_bg_sprout_meadow',
-  'mh_b2_prop_three_egg_basket_empty',
-  'mh_prop_daisy_cluster', 'mh_fx_petal', 'mh_fx_heart', 'mh_fx_sparkle',
+  'mh_fx_petal', 'mh_fx_heart', 'mh_fx_sparkle',
   'mh_sfx_ui_tap', 'mh_sfx_pet_affection', 'mh_sfx_ui_close',
 ] as const;
 /** Small extras that appear on stations as they level up. */

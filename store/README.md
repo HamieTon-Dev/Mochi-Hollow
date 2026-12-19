@@ -7,3 +7,5 @@ Alt text for the feature graphic: "Happy Mochi creatures around a nest of three 
 
 Made from the game's own start-screen painting. To rebuild, run in `game/` with a scratch folder that contains an empty `cut` folder:
 `py tools/store_art/cut.py DIR`, then `trace.py DIR`, then `compose.py DIR` (needs Pillow, NumPy and OpenCV).
+
+The game's menu scene uses the same cutouts: after those, run `cut2.py DIR`, then `layers.py DIR public/assets/startup/title`.
