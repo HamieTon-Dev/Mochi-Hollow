@@ -1,5 +1,6 @@
 // Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
 // Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import { festGiftReady } from './winter.ts';
 import { PRODUCTS } from '../data/products.ts';
 import { owns } from './purchases.ts';
 import { CART } from '../data/kitchen.ts';
@@ -8,10 +9,10 @@ import { AWARDS, DECOR, PACK_DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { SPECIES } from '../data/species.ts';
-import { indicesFor, speciesFor } from '../data/roster.ts';
+import { indicesFor, speciesFor, winterIndices } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
-import { biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, workRate, type GameState, type Goal, type Result } from './economy.ts';
+import { biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, sale, workRate, type GameState, type Goal, type Result } from './economy.ts';
 import { credit, debit } from './ledger.ts';
 
 const OK: Result = { ok: true };
@@ -47,6 +48,11 @@ export function pediaFor(s: GameState, biome: string): PediaEntry[] {
   for (const m of residents(s, biome)) { const art = speciesFor(biome, m.tier, m.index).art; own.set(art, (own.get(art) ?? 0) + 1); }
   return (SPECIES[biome] ?? []).map(x => ({ art: x.id, name: x.name, biome, tier: x.tier,
     hatched: seen.get(x.id)?.hatched ?? 0, owned: own.get(x.id) ?? 0, first: seen.get(x.id)?.first ?? null }));
+}
+/** The biome's Winter Mochi, in list order, with what this player knows about them. */
+export function winterPedia(s: GameState, biome: string): PediaEntry[] {
+  return RARITIES.flatMap((_, t) => winterIndices(biome, t).map(i => { const x = speciesFor(biome, t, i), p = s.pedia[i];
+    return { art: x.art, name: x.name, biome, tier: t, hatched: p?.count ?? 0, owned: residents(s, biome).filter(m => m.index === i).length, first: p?.first ?? null }; }));
 }
 /** What the ones living with you do: total pay, best earner and favourite jobs. */
 export function pediaStats(s: GameState, e: PediaEntry) {
@@ -145,7 +151,7 @@ export function claimAward(s: GameState, id: string): Reward | null {
   return credit(s.ledger, 'crystals', r.crystals, `award_${id}`) ? r : null;
 }
 export const claimable = (s: GameState) => ({
-  goals: (giftReady(s) ? 1 : 0) + [...s.goals.daily.list, ...s.goals.weekly.list].filter(g => goalReady(s, g)).length,
+  goals: (giftReady(s) ? 1 : 0) + (festGiftReady(s) ? 1 : 0) + [...s.goals.daily.list, ...s.goals.weekly.list].filter(g => goalReady(s, g)).length,
   awards: awards(s).filter(x => x.done && !x.claimed).length,
 });
 
@@ -221,7 +227,7 @@ export function placeDecor(s: GameState, biome: string, slot: string, id: string
   if (!decorDef(id)) return fail('Unknown decoration');
   const d = book(s, biome);
   if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail('Comes with a shop pack'); d.placed[slot] = id; return OK; }
-  if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', decorCost(biome, id))) return fail('Not enough coins'); d.owned.push(id); }
+  if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', sale(s, decorCost(biome, id)))) return fail('Not enough coins'); d.owned.push(id); }
   d.placed[slot] = id;
   return OK;
 }

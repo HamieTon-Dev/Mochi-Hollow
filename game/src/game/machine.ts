@@ -3,7 +3,7 @@ import { MACHINE } from '../data/machine.ts';
 import { indicesFor, speciesFor, type SpeciesDef } from '../data/roster.ts';
 import { debit, debitEarned } from './ledger.ts';
 import { dayOf } from './goals.ts';
-import { eggNumberFor, finishedTiers, newId, ownedSpecies, rand, without, type EggItem, type GameState, type Result } from './economy.ts';
+import { eggNumberFor, finishedTiers, newId, ownedSpecies, rand, sale, without, type EggItem, type GameState, type Result } from './economy.ts';
 
 const fail = (why: string): Result => ({ ok: false, why });
 export const mochiCount = (s: GameState) => Object.keys(s.mochi).length;
@@ -15,7 +15,7 @@ export function buildMachine(s: GameState): Result {
   const at = machineStage(s);
   if (at === 'locked') return fail(`Needs ${MACHINE.needMochi} Mochi`);
   if (at !== 'open') return fail('Already built');
-  if (!debit(s.ledger, 'coins', MACHINE.cost)) return fail('Not enough coins');
+  if (!debit(s.ledger, 'coins', sale(s, MACHINE.cost))) return fail('Not enough coins');
   s.machine.readyAt = s.clock.simNow + MACHINE.buildSec;
   return { ok: true };
 }

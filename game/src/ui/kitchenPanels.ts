@@ -1,7 +1,7 @@
 // Panels of the food cart update: the bag, hatchery journeys, hatching fruit and building the cart.
 // They only show state and call the rules in kitchen.ts and journey.ts.
 import { game } from '../game/service.ts';
-import { biomeLevel, isAway, openOdds, residents, type Mochi } from '../game/economy.ts';
+import { sale, biomeLevel, isAway, openOdds, residents, type Mochi } from '../game/economy.ts';
 import { cartCost, cartStage, buildCart, stock } from '../game/kitchen.ts';
 import { chestChance, feedEgg, journeyCoins, journeyCrystals, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers } from '../game/journey.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES } from '../data/kitchen.ts';
@@ -26,7 +26,7 @@ export function kitchenSig(sel: KitchenSel): string {
   if (sel.kind === 'items') return [...INGREDIENTS, ...RECIPES].map(x => fmt(stock(s, x.id))).join() + FRUIT_IDS.map(k => s.fruit[k]).join();
   if (sel.kind === 'journey') return `${journeyStage(s, biome)}:${resting(s, biome).length}:${residents(s, biome).length}:${game.adPlaying}`;
   if (sel.kind === 'feed') { const x = s.biomes[biome].hatchery.slots[sel.slot]; return `${x?.id}:${x?.fed}:${!!x && x.readyAt <= s.clock.simNow}`; }
-  return `${cartStage(s, biome)}:${biomeLevel(s, biome).level}:${s.ledger.wallet.coins >= cartCost(biome)}`;
+  return `${cartStage(s, biome)}:${biomeLevel(s, biome).level}:${s.ledger.wallet.coins >= sale(s, cartCost(biome))}`;
 }
 
 type Card = { id: string; name: string; sub: string; on: boolean };
@@ -62,7 +62,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   }
 
   if (sel.kind === 'cart') {
-    const stage = cartStage(s, biome), cost = cartCost(biome);
+    const stage = cartStage(s, biome), cost = sale(s, cartCost(biome));
     k.line(rows, 'Your Mochi cook here. Drag in ingredients, stir, bake, and sell what you make.');
     if (stage === 'locked') k.line(rows, `Opens at biome level ${CART.level} (now ${biomeLevel(s, biome).level}).`, 24, CSS.shadow);
     else if (stage === 'open') k.buttons(rows, [{ label: `Build · ${withCoin(cost)} · ${duration(CART.buildSec)}`, fn: () => k.act(buildCart(s, biome), 'The food cart is on its way!'), enabled: s.ledger.wallet.coins >= cost }]);

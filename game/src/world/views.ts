@@ -3,12 +3,14 @@ import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenA
 import type { StationState, HatcheryState } from '../game/economy.ts';
 import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
+import { isWinter } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
 import type { Obstacle } from './mapgen.ts';
 import { idleKey, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
+import { festKey, roofLights, snowed } from './winter.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
@@ -20,6 +22,7 @@ export const WORLD_SCALE = 1.25;
 export function eggKeyForTier(tier: number): string {
   return tier >= 4 ? PIXEL_EGGS.honey.key : tier >= 2 ? PIXEL_EGGS.tide.key : PIXEL_EGGS.sprout.key;
 }
+export const winterEggKey = (tier: number) => festKey(tier >= 4 ? 'egg_gold' : 'egg');
 export const tierColor = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
 
 function label(scene: Phaser.Scene, y: number, text: string, size = 22) {
@@ -87,7 +90,7 @@ export class StationView extends Phaser.GameObjects.Container {
       this.main?.destroy(); this.main = undefined;
       this.glowTween?.stop(); this.glowTween = undefined;
       const add = (k: string, x: number, y: number, s: number, flip = false, behind = true) => {
-        const im = this.scene.add.image(x * WORLD_SCALE, y * WORLD_SCALE, k).setOrigin(0.5, PROP_OY).setScale(s * WORLD_SCALE).setFlipX(flip);
+        const im = this.scene.add.image(x * WORLD_SCALE, y * WORLD_SCALE, snowed(this.scene, k)).setOrigin(0.5, PROP_OY).setScale(s * WORLD_SCALE).setFlipX(flip);
         if (behind) this.addAt(im, 1); else this.add(im);
         this.bits.push(im); return im;
       };
@@ -96,10 +99,12 @@ export class StationView extends Phaser.GameObjects.Container {
         if (L >= 20) add('mh_b2_prop_flower_arch', 0, -18, 0.62);
         if (L >= 5) { add('mh_prop_picket_fence', -70, -14, 0.36); add('mh_prop_picket_fence', 70, -14, 0.36, true); }
         const px = PIXEL_STATION_ART[stage.texture];
-        this.main = this.scene.add.sprite(0, 0, stage.texture, px?.frames ? 0 : undefined).setOrigin(0.5, px?.originY ?? PROP_OY)
+        const look = snowed(this.scene, stage.texture);
+        this.main = this.scene.add.sprite(0, 0, look, px?.frames ? 0 : undefined).setOrigin(0.5, px?.originY ?? PROP_OY)
           .setScale(px ? stage.scale : stage.scale * WORLD_SCALE * 1.35);
         this.addAt(this.main, this.list.length - 2);
-        if (px?.frames && !reduceMotion) { this.main.play(`a_${stage.texture}`); this.main.anims.setProgress(Math.abs(Math.sin(this.x + this.y))); }   // patches sway, not all in step
+        if (px?.frames && !reduceMotion) { this.main.play(`a_${look}`); this.main.anims.setProgress(Math.abs(Math.sin(this.x + this.y))); }   // patches sway, not all in step
+        if (this.def.housing) this.bits.push(...roofLights(this.scene, this, this.main, stage.texture));
         for (const [lv, k, x, y, s] of EXTRAS) if (L >= lv) add(k, x, y, s, false, false);
         if (L >= 40 && !reduceMotion) {
           this.glowTween = this.scene.tweens.add({ targets: this.main, scale: { from: this.main.scale, to: this.main.scale * 1.035 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -108,7 +113,7 @@ export class StationView extends Phaser.GameObjects.Container {
       } else {
         // empty plot or construction site
         if (st.timer) {
-          const site = this.scene.add.image(0, 8, 'px_st_construction').setScale(1.5).setOrigin(0.5, PIXEL_STATION_ART.px_st_construction.originY);
+          const site = this.scene.add.image(0, 8, snowed(this.scene, 'px_st_construction')).setScale(1.5).setOrigin(0.5, PIXEL_STATION_ART.px_st_construction.originY);
           this.addAt(site, 1); this.bits.push(site);
         } else add('mh_prop_blank_signpost', 64, 0, 0.36);
       }
@@ -149,11 +154,11 @@ export class HatcheryView extends Phaser.GameObjects.Container {
     super(scene, x, y);
     scene.add.existing(this);
     const shadow = scene.add.ellipse(0, -4, 200, 50, C.plumDeep, 0.2);
-    const inc = scene.add.image(0, 0, 'px_incubator').setOrigin(0.5, 114 / 128).setScale(1.7);
+    const inc = scene.add.image(0, 0, snowed(scene, 'px_incubator')).setOrigin(0.5, 114 / 128).setScale(1.7);
     this.gfx = scene.add.graphics();
     this.badge = label(scene, -230, 'Hatchery', 24);
     this.ready = label(scene, -270, '', 26).setColor('#bc7b50');
-    this.add([shadow, inc, this.gfx, this.badge, this.ready]);
+    this.add([shadow, inc]); roofLights(scene, this, inc, 'px_incubator'); this.add([this.gfx, this.badge, this.ready]);
     this.setDepth(y);
     this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-150, -240, 300, 300), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
@@ -169,7 +174,7 @@ export class HatcheryView extends Phaser.GameObjects.Container {
         const base = this.scene.add.ellipse(x, y, 50, 16, inc ? C.honey : C.cream, inc ? 0.5 : 0.7).setStrokeStyle(2, C.plum, 0.5);
         this.add(base); this.eggs.push(base as unknown as Phaser.GameObjects.Image);
         if (!inc) continue;
-        const egg = this.scene.add.image(x, y + 4, eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(0.6);
+        const egg = this.scene.add.image(x, y + 4, isWinter(inc.index) ? winterEggKey(inc.tier) : eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(0.6);
         this.add(egg); this.eggs.push(egg);
         if (inc.readyAt <= now && !reduceMotion) this.scene.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, repeatDelay: 0, loop: -1, loopDelay: 1400 });
       }
@@ -188,6 +193,7 @@ export class MachineView extends Phaser.GameObjects.Container {
   private gfx: Phaser.GameObjects.Graphics;
   private note: Phaser.GameObjects.Text;
   private key = '';
+  private lights: Phaser.GameObjects.GameObject[] = [];
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
     scene.add.existing(this);
@@ -201,8 +207,9 @@ export class MachineView extends Phaser.GameObjects.Container {
     const key = `${stage}:${have}:${spins}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
-    if (stage === 'ready') this.art.setTexture('px_machine_world').setOrigin(0.42, 0.95).setScale(0.7);
-    else this.art.setTexture(stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost').setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
+    this.lights.forEach(o => o.destroy()); this.lights = [];
+    if (stage === 'ready') { this.art.setTexture(snowed(this.scene, 'px_machine_world')).setOrigin(0.42, 0.95).setScale(0.7); this.lights = roofLights(this.scene, this, this.art, 'px_machine_world'); }
+    else this.art.setTexture(snowed(this.scene, stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost')).setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
     this.note.setText(stage === 'locked' ? `${have}/${need} Mochi` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : spins ? 'Spin ready!' : '');
     if ((stage === 'open' || (stage === 'ready' && spins)) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
@@ -217,6 +224,7 @@ export class CartView extends Phaser.GameObjects.Container {
   private alive?: Phaser.Time.TimerEvent[];
   private key = '';
   private readonly pic: string;
+  private lit = false;
   constructor(scene: Phaser.Scene, x: number, y: number, biome: string) {
     super(scene, x, y);
     this.pic = iconKey(cartArt('cart', biome));
@@ -234,9 +242,10 @@ export class CartView extends Phaser.GameObjects.Container {
     const key = `${stage}:${canCook}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
-    if (stage === 'ready') this.art.setTexture(this.pic).setOrigin(0.49, 0.97).setScale(1);
-    else this.art.setTexture(stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost').setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
+    if (stage === 'ready') this.art.setTexture(snowed(this.scene, this.pic)).setOrigin(0.49, 0.97).setScale(1);
+    else this.art.setTexture(snowed(this.scene, stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost')).setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
     this.note.setText(stage === 'locked' ? `Unlocks at Lv ${level}` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : canCook ? 'Ready to cook!' : '');
+    if (stage === 'ready' && !this.lit) { this.lit = true; roofLights(this.scene, this, this.art, this.pic); }
     if (stage === 'ready' && !this.alive && !reduceMotion) this.wake();
     if ((stage === 'open' || canCook) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
@@ -258,13 +267,14 @@ export class EggCartView extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, seller: string) {
     super(scene, x, y);
     scene.add.existing(this);
-    const pic = iconKey('cart_eggs'), cart = () => scene.add.image(0, 0, pic).setOrigin(129 / 256, 0.97), top = -0.97 * 256;
-    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), cart()]);
+    const pic = iconKey('cart_eggs'), snowy = snowed(scene, pic), cart = () => scene.add.image(0, 0, snowy).setOrigin(129 / 256, 0.97), top = -0.97 * 256;
+    const stall = cart(); this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), stall]);
     if (petReady(scene, seller)) {   // stands between the dark window and the nests on the counter
       const pet = scene.add.sprite(10, top + 157, idleKey(seller)).setOrigin(0.5, petOriginY(seller)).setScale(petFitScale(seller, 56, 0.8));
       if (!loadSettings().reduceMotion && scene.anims.exists(idleKey(seller))) pet.play(idleKey(seller));
       this.add([pet, cart().setCrop(0, 143, 256, 113)]);
     }
+    roofLights(scene, this, stall, pic);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
     this.add([label(scene, 34, 'Egg Merchant', 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });

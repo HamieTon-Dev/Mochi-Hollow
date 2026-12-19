@@ -1,7 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newFruit, newGame, newKitchen, newGoals, newMachine, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newFruit, newGame, newKitchen, newGoals, newMachine, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -125,6 +125,8 @@ const MIGRATIONS: Record<number, Migration> = {
   11: old => { (old as unknown as GameState).shop ??= {}; return old; },
   // v12 -> v13: room for shop purchases. Every Crystal so far was earned by playing.
   12: old => { const s = old as unknown as GameState; s.store ??= newStore(); s.ledger.bought ??= 0; return old; },
+  // v13 -> v14: Winter Mochi Fest. Nobody has taken its gift yet.
+  13: old => { (old as unknown as GameState).winter ??= newWinter(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -162,6 +164,7 @@ export function validate(s: GameState): string[] {
   else if (!Object.values(k.pantry).every(amount) || !Object.values(k.carts).every(amount) || !Object.values(k.foods).every(f => Array.isArray(f) && f.every(amount))) errs.push('kitchen stock');
   if (!s.fruit || ![s.fruit.common, s.fruit.gold, s.fruit.glitched].every(count)) errs.push('fruit');
   if (!s.shop || !Object.values(s.shop).every(b => b && Object.values(b).every(x => count(x.sold) && amount(x.readyAt)))) errs.push('shop');
+  if (!count(s.winter?.gift) || !s.winter.shop || !Object.values(s.winter.shop).every(amount)) errs.push('winter');
   if (!s.journeys || typeof s.journeys !== 'object') errs.push('journeys');
   else for (const [id, j] of Object.entries(s.journeys)) {
     if (j.rest && !(typeof j.rest === 'object' && Object.values(j.rest).every(amount))) errs.push(`journey ${id} rest`);

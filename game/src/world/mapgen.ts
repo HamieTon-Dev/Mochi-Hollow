@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { BiomeDef } from '../data/biomes.ts';
 import { footprint } from './nav.ts';
+import { snowed, snowGround } from './winter.ts';
 
 // Modular world builder: no giant textures. Ground is one GPU-repeated tile,
 // softened by stamped painted patches and paths; scenery is individual props
@@ -81,6 +82,8 @@ export function buildWorld(
   for (let i = 0; i < Math.round(W * H / 260000); i++)
     stamp(rnd.pick(rnd.frac() < 0.7 ? blobs : accents), rnd.between(0, W), rnd.between(0, H), rnd.realInRange(1.2, 2.6), -9e5, 0.75, true);
 
+  snowGround(scene, W, H, new Phaser.Math.RandomDataGenerator([`${biome.id}:snow`]));
+
   // gentle winding paths from the hatchery hub to every anchor
   for (const a of anchors) {
     const d = Phaser.Math.Distance.Between(hub.x, hub.y, a.x, a.y), n = Math.max(2, Math.round(d / 55));
@@ -92,7 +95,7 @@ export function buildWorld(
   }
 
   const prop = (key: string, x: number, y: number, scale: number, block: number, detail: boolean) => {
-    const img = scene.add.image(x, y, key).setOrigin(0.5, PROP_ORIGIN_Y).setScale(scale).setDepth(y);
+    const img = scene.add.image(x, y, snowed(scene, key)).setOrigin(0.5, PROP_ORIGIN_Y).setScale(scale).setDepth(y);
     if (rnd.frac() < 0.5) img.setFlipX(true);
     placed.push({ obj: img, x, y: y - 90 * scale, r: 160 * scale, detail });
     if (!FLAT.has(key)) obstacles.push(footprint(x, y, block * scale));

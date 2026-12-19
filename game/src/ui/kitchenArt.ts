@@ -7,7 +7,7 @@ const DIR = 'assets/mochi_hollow/world/kitchen/';
 /** Every biome has its own food cart, drawn on the same shape. Sprout Meadow's has no suffix. */
 export const cartArt = (part: 'cart' | 'cart_open' | 'cart_bare', biome: string) => biome === 'sprout_meadow' ? part : `${part}_${biome}`;
 const CARTS = BIOMES.flatMap(b => (['cart', 'cart_open', 'cart_bare'] as const).map(p => cartArt(p, b.id)));
-const EXTRA = [...CARTS, 'cart_eggs', 'pot', 'lid', 'spoon', 'bowl', 'backpack', 'fruit_common', 'fruit_gold', 'fruit_glitched'];
+const EXTRA = [...CARTS, ...CARTS.filter(c => /^cart(?!_open|_bare)/.test(c)).map(c => `side_${c}`), 'side_eggs', 'side_hatchery', 'side_machine', 'cart_eggs', 'pot', 'lid', 'spoon', 'bowl', 'backpack', 'fruit_common', 'fruit_gold', 'fruit_glitched'];
 const SOUNDS = ['ding', 'plop', 'coin', 'gather'];
 const KEYS = [...INGREDIENTS.map(i => i.id), ...RECIPES.map(r => r.id), ...EXTRA];
 export const iconKey = (id: string) => `px_k_${id}`;

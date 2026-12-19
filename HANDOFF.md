@@ -1,6 +1,6 @@
 # Mochi Hollow™ development handoff
 
-HamieTon.dev · updated 2026-12-19 after cheap normal eggs and finished rarities.
+HamieTon.dev · updated 2026-12-19 after the side buttons and the Winter Mochi Fest.
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
 Work happens on the branch `codex/phase5-stability`. Do not merge to `main` without the owner.
 
@@ -16,7 +16,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 | 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v0.1.0-test.4`. **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 13 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
+Saves are version 14 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
@@ -27,6 +27,8 @@ Saves are version 13 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 
 5. Owner to confirm the new egg prices (asked for cheap normal eggs on 2026-12-19; tracker section 21): curve `25 x (1 + n/10)^2`, 12x per finished lowest rarity, Rare egg 10x, Legendary egg 40x. Merchant chances and countdowns are approved.
 6. Test build `v0.1.0-test.4` was tagged 2026-12-19 (cooking in all biomes, egg merchant, new home screen icon): collect feedback from a real phone.
+
+7. Winter Mochi Fest (tracker section 22): the owner creates the four `winter_crystals_*` products in Play Console, confirms the Winter egg's price (2x a normal egg) and 20 minute countdown, and tries it on a phone.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 
@@ -41,6 +43,8 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 ## 4. Approved decisions (do not change without the owner)
 
 **Egg merchant** (2026-12-19, `game/src/data/eggShop.ts`): ten eggs, swapped every 4 h. Rare egg 4% per spot, 10x price, 30 min restock. Legendary egg 0.4%, 40x, 2 h, from hatchery level 3. Normal egg 5 min. A rarity whose Mochi are all home no longer hatches in that biome, and its chance passes to the next rarer one.
+
+**Winter Mochi Fest** (2026-12-19, `game/src/data/winter.ts`): November 30 to January 31 every year; 25% off everything bought with coins; half-price Crystal packs; 180 Winter Mochi that hatch only then; one Legendary Winter egg as a visit gift.
 
 **Engine and art**
 - Phaser 4 + TypeScript. Keep it Capacitor-ready. Steam is later work.
@@ -75,7 +79,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 
 ## 5. PixelLab allowance
 
-- Balance on 2026-12-19: **2,784 generations**. The food cart plan is drawn (about 392 of its 800 used).
+- Balance on 2026-12-19: **1,948 generations**. The Winter Mochi used 836; the owner allowed going below the reserve for them.
 - Any further spending needs the owner's approval. Keep at least **2,000** in reserve.
 - Log every spend in `game/public/assets/mochi_hollow/manifests/pixellab_jobs.jsonl`.
 - The owner signs in to PixelLab; no token is stored in this project.
@@ -92,7 +96,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 142/142 tests, build reports "staged 1105 assets, 35.0 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 149/149 tests, build reports "staged 1479 assets, 38.6 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

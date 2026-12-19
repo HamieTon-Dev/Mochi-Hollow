@@ -8,6 +8,7 @@ import honeyOrchard from './species_honey_orchard.json' with { type: 'json' };
 import tideLagoon from './species_tide_lagoon.json' with { type: 'json' };
 import starlightGrotto from './species_starlight_grotto.json' with { type: 'json' };
 import sproutExtra from './species_sprout_meadow_extra.json' with { type: 'json' };
+import winter from './species_winter.json' with { type: 'json' };
 
 /** Art facts for front-view species: feet line and height in px, on-screen scale, eyes-closed frame, idle frames, facing.
  * cells 16 = a special version: 12 animated-texture frames plus 4 eyes-closed frames (tools/make_sprout_extra.py). */
@@ -30,3 +31,5 @@ export const EXTRA_SPECIES: Record<string, Species[]> = { sprout_meadow: sproutE
 /** Everything that can hatch in a biome, by rarity. */
 export const SPECIES: Record<string, Species[]> = Object.fromEntries(Object.entries(CORE_SPECIES)
   .map(([b, list]) => [b, [...list, ...(EXTRA_SPECIES[b] ?? [])].sort((x, y) => x.tier - y.tier)]));
+/** Winter Mochi Fest (data/winter.ts): hatch only from Winter eggs, never from normal ones, and never needed to finish a biome. */
+export const WINTER_SPECIES = winter as Record<string, Species[]>;

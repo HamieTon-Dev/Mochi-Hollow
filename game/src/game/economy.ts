@@ -7,12 +7,13 @@ import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
 import { biomeBuildSec, biomeHatchSec, biomeScale } from '../data/biome_scale.ts';
 import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
 import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, REPEAT_CHANCE, START } from '../data/economy.ts';
-import { indicesFor, speciesFor } from '../data/roster.ts';
+import { indicesFor, isWinter, speciesFor, winterIndices } from '../data/roster.ts';
+import { WINTER, winterAt } from '../data/winter.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -37,7 +38,7 @@ export type BiomeState = {
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (Lucky Mochi Machine). Every other egg is a surprise decided when it is warmed. */
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop'; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
 /** Lucky Mochi Machine. readyAt: null = not built. day/used: last day a free spin was taken, and how many. bought: paid spins not pulled yet. */
 export type MachineState = { readyAt: number | null; day: number; used: number; bought: number; spins: number };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
@@ -82,7 +83,10 @@ export type GameState = {
   fruit: Record<FruitId, number>;
   /** Egg merchant, per biome and spot: eggs sold there so far, and when the next one is out. */
   shop: Record<string, Record<number, { sold: number; readyAt: number }>>;
+  winter: WinterState;
 };
+export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
+export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
 const OK: Result = { ok: true };
@@ -115,12 +119,20 @@ export const capacity = (b: BiomeState) =>
   biomeDef(b.id).population + biomeDef(b.id).territories.filter(t => b.territories.includes(t.id)).reduce((a, t) => a + t.population, 0)
   + Object.values(b.stations).reduce((a, st) => a + housingOf(st.type, st.level), 0);
 
+// ------------------------------------------------------------------ Winter Mochi Fest
+/** The fest year while it runs, else null. */
+export const fest = (s: GameState): number | null => winterAt(s.clock.simNow);
+/** What something costs in coins today: less during the fest. Every coin price shown or paid goes through here once. */
+export const sale = (s: GameState, coins: number): number => fest(s) === null ? coins : Math.ceil(coins * (1 - WINTER.coinsOff));
+/** Mochi that make normal eggs dearer. Winter Mochi never do. */
+const counted = (s: GameState, biome: string) => residents(s, biome).filter(m => !isWinter(m.index)).length + s.biomes[biome].hatchery.slots.filter(x => x && !isWinter(x.index)).length;
+
 // ------------------------------------------------------------------ eggs & hatchery
 export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level);
 /** The lowest rarity a normal egg can still hold here. */
 export const lowestTier = (s: GameState, biome: string): number => { const done = finishedTiers(s, biome); let t = 0; while (t < TIER_COUNT - 1 && done.has(t)) t++; return t; };
 export const eggPrice = (s: GameState, biome: string) =>
-  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.pricePerTier, lowestTier(s, biome)) * Math.pow(1 + (residents(s, biome).length + incubating(s.biomes[biome]) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length) / EGGS.priceStep, EGGS.pricePow));
+  sale(s, Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.pricePerTier, lowestTier(s, biome)) * Math.pow(1 + (counted(s, biome) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length) / EGGS.priceStep, EGGS.pricePow)));
 export const incubationTime = (tier: number, hatcheryLevel: number, biome: string) => biomeHatchSec(biome,
   Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1))), tier, TIER_COUNT);
 
@@ -312,7 +324,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {} };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;
@@ -454,8 +466,23 @@ export function pickIndex(s: GameState, biome: string, tier: number): number {
   return eggNumberFor(s, biome, tier, from[Math.floor(rand(s) * from.length)]);
 }
 
-/** Eggs in the bag that can be warmed in this biome. */
-export const bagFor = (s: GameState, biome: string): EggItem[] => s.eggs.filter(e => e.biome === biome);
+/** Eggs in the bag that can be warmed in this biome now. Winter eggs sleep outside the fest. */
+export const bagFor = (s: GameState, biome: string): EggItem[] => s.eggs.filter(e => e.biome === biome && (!e.winter || fest(s) !== null));
+
+// Winter Mochi: same rarities and chances as normal eggs, but their own Mochi.
+export const winterKinds = (biome: string, tier: number): string[] => winterIndices(biome, tier).map(i => speciesFor(biome, tier, i).id);
+/** Chances of a Winter egg. A rarity whose three Winter Mochi are home makes way; once all are home, repeats are welcome. */
+export function winterOdds(s: GameState, biome: string, min = 0): number[] {
+  const base = eggOdds(s.biomes[biome].hatchery.level), own = ownedSpecies(s, biome);
+  const done = new Set(RARITIES.map((_, t) => t).filter(t => winterKinds(biome, t).every(k => own.has(k)))), open = without(base, done), all = open.some(x => x > 0) ? open : base;
+  if (!min) return all;
+  // a better egg may hold more than this hatchery can normally hatch: then it is exactly its own rarity
+  return all.slice(min).some(x => x > 0) ? atLeast(all, min) : RARITIES.map((_, t) => t === min ? 1 : 0);
+}
+export function pickWinter(s: GameState, biome: string, tier: number): number {
+  const all = winterIndices(biome, tier), own = ownedSpecies(s, biome), fresh = all.filter(i => !own.has(speciesFor(biome, tier, i).id)), from = fresh.length ? fresh : all;
+  return from[Math.floor(rand(s) * from.length)];
+}
 
 /** Start incubating an egg from the bag. `choice` is its id; without it the first one is used. Eggs are sold by the merchant (eggShop.ts).
  * Commits the outcome. A prize egg keeps its Mochi; it and better eggs leave the Rare/Legendary guarantees alone. */
@@ -466,11 +493,13 @@ export function incubate(s: GameState, biome: string, slot: number, choice?: str
   if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Biome is full');
   const egg = choice ? s.eggs.find(e => e.id === choice && e.biome === biome) : bagFor(s, biome)[0];
   if (!egg) return fail(choice ? 'That egg is gone' : 'No egg in your bag');
+  if (egg.winter && fest(s) === null) return fail('This egg sleeps until the next Winter Mochi Fest');
   const done = egg.prize ? new Set<number>() : finishedTiers(s, biome);
-  if (!egg.prize && !eggsLeft(s, biome)) return fail(noEggsWhy(s, biome));
+  if (!egg.prize && !egg.winter && !eggsLeft(s, biome)) return fail(noEggsWhy(s, biome));
   s.eggs.splice(s.eggs.indexOf(egg), 1);
   let tier = 0, index = 0;
   if (egg.prize) ({ tier, index } = egg.prize);
+  else if (egg.winter) { tier = drawTier(winterOdds(s, biome, egg.atLeast), rand(s)); index = pickWinter(s, biome, tier); }
   else if (egg.atLeast) {
     tier = drawTier(atLeast(without(eggOdds(b.hatchery.level), done), egg.atLeast), rand(s));
     index = pickIndex(s, biome, tier);
@@ -536,7 +565,7 @@ export function upgradeStation(s: GameState, biome: string, plot: string): Resul
   if (st.timer) return fail('Already in progress');
   if (st.level >= d.maxLevel) return fail('Max level');
   if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(`Needs biome level ${d.unlock.biomeLevel}`);
-  if (!debit(s.ledger, 'coins', stationUpgradeCost(d, st.level))) return fail('Not enough coins');
+  if (!debit(s.ledger, 'coins', sale(s, stationUpgradeCost(d, st.level)))) return fail('Not enough coins');
   s.stats.upgrades++;
   const sec = stationUpgradeSec(d, st.level);
   if (sec <= 0) { st.level++; assignHomes(s, biome); refreshProgress(s); }
@@ -549,7 +578,7 @@ export function upgradeHatchery(s: GameState, biome: string): Result {
   if (!h || !s.biomes[biome].unlocked) return fail('No hatchery');
   if (h.timer) return fail('Already upgrading');
   if (h.level >= HATCHERY.maxLevel) return fail('Max level');
-  if (!debit(s.ledger, 'coins', hatcheryUpgradeCost(h.level, biome))) return fail('Not enough coins');
+  if (!debit(s.ledger, 'coins', sale(s, hatcheryUpgradeCost(h.level, biome)))) return fail('Not enough coins');
   s.stats.upgrades++;
   h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level, biome));
   return OK;
@@ -560,7 +589,7 @@ export function unlockTerritory(s: GameState, biome: string, territory: string):
   if (!b?.unlocked || !t) return fail('Unknown land');
   if (b.territories.includes(t.id)) return fail('Already unlocked');
   if (biomeLevel(s, biome).level < t.biomeLevel) return fail(`Needs biome level ${t.biomeLevel}`);
-  if (!debit(s.ledger, 'coins', t.cost)) return fail('Not enough coins');
+  if (!debit(s.ledger, 'coins', sale(s, t.cost))) return fail('Not enough coins');
   b.territories.push(t.id);
   for (const p of t.plots) b.stations[p.id] ??= { id: `${biome}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };
   refreshProgress(s);

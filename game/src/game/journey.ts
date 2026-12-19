@@ -2,8 +2,8 @@
 import { FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, type FruitId } from '../data/kitchen.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { PITY } from '../data/economy.ts';
-import { speciesFor } from '../data/roster.ts';
-import { assignHomes, crewCounts, drawTier, openOdds, incomePerHour, isAway, pickIndex, rand, residents, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
+import { isWinter, speciesFor } from '../data/roster.ts';
+import { assignHomes, crewCounts, drawTier, openOdds, incomePerHour, isAway, pickIndex, pickWinter, rand, residents, winterOdds, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
 import { credit } from './ledger.ts';
 
 const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
@@ -105,13 +105,13 @@ export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): 
   s.fruit[k]--; inc.fed = k;
   inc.readyAt = now + Math.max(1, Math.round((inc.readyAt - now) * (1 - FRUIT[k].cut)));
   if (inc.prize) return OK;
-  const odds = fruitOdds(openOdds(s, biome), k);
+  const winter = isWinter(inc.index), odds = fruitOdds(winter ? winterOdds(s, biome) : openOdds(s, biome), k);
   let best = inc.tier;
   for (let i = 0; i < FRUIT[k].tries; i++) best = Math.max(best, drawTier(odds, rand(s)));
   if (best > inc.tier) {
-    inc.tier = best; inc.index = pickIndex(s, biome, best); inc.speciesId = speciesFor(biome, best, inc.index).id;
-    if (best >= PITY.rareTier) b.hatchery.pity.rare = 0;
-    if (best >= PITY.highTier) b.hatchery.pity.high = 0;
+    inc.tier = best; inc.index = winter ? pickWinter(s, biome, best) : pickIndex(s, biome, best); inc.speciesId = speciesFor(biome, best, inc.index).id;
+    if (!winter && best >= PITY.rareTier) b.hatchery.pity.rare = 0;
+    if (!winter && best >= PITY.highTier) b.hatchery.pity.high = 0;
   }
   return OK;
 }

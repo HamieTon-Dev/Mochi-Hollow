@@ -1,7 +1,7 @@
 // Food cart rules: what a dish needs, what it is worth, and when it is yours. The window only shows what these decide.
 import { CART, RECIPES, isFood, recipeDef, recipesOf, type Recipe } from '../data/kitchen.ts';
 import { biomeScale } from '../data/biome_scale.ts';
-import { biomeLevel, isAway, residents, type GameState, type Mochi, type Result } from './economy.ts';
+import { biomeLevel, isAway, residents, sale, type GameState, type Mochi, type Result } from './economy.ts';
 import { credit, debit } from './ledger.ts';
 
 const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
@@ -17,7 +17,7 @@ export function buildCart(s: GameState, biome: string): Result {
   const at = cartStage(s, biome);
   if (at === 'locked') return fail(`Needs biome level ${CART.level}`);
   if (at !== 'open') return fail('Already built');
-  if (!debit(s.ledger, 'coins', cartCost(biome))) return fail('Not enough coins');
+  if (!debit(s.ledger, 'coins', sale(s, cartCost(biome)))) return fail('Not enough coins');
   s.kitchen.carts[biome] = s.clock.simNow + CART.buildSec;
   return OK;
 }

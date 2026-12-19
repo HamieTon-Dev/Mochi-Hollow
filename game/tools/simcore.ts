@@ -1,7 +1,7 @@
 // Shared simulator core: bots play the REAL rules (src/game/economy.ts).
 import {
   advance, biomeLevel, capacity, claim, eggPrice, eggSlots, hatcheryUpgradeCost, incomePerHour, incubate, newGame,
-  plotsOf, residents, stationUpgradeCost, unlockTerritory, upgradeHatchery, upgradeStation, type GameState,
+  plotsOf, residents, sale, stationUpgradeCost, unlockTerritory, upgradeHatchery, upgradeStation, type GameState,
 } from '../src/game/economy.ts';
 import { awards, claimAward, claimGift, claimGoal, refreshGoals } from '../src/game/goals.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
@@ -79,11 +79,11 @@ export function act(s: GameState, p: Profile): void {
         const shop = offers(s, b.id).filter(o => !o.wait), best = shop.filter(o => o.price <= s.ledger.wallet.coins).sort((x, y) => y.price - x.price)[0] ?? shop[0], c = eggPrice(s, b.id);
         if (best) opts.push({ cost: best.price, score: c * p.eggBias, run: () => buyEgg(s, b.id, best.spot).ok });
       }
-      if (!b.hatchery.timer) { const c = hatcheryUpgradeCost(b.hatchery.level, b.id); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeHatchery(s, b.id).ok }); }
+      if (!b.hatchery.timer) { const c = sale(s, hatcheryUpgradeCost(b.hatchery.level, b.id)); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeHatchery(s, b.id).ok }); }
       for (const pl of plotsOf(b)) {
         const st = b.stations[pl.id], d = workstationDef(st.type);
         if (!st.timer && st.level < d.maxLevel && biomeLevel(s, b.id).level >= d.unlock.biomeLevel) {
-          const c = stationUpgradeCost(d, st.level); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeStation(s, b.id, pl.id).ok });
+          const c = sale(s, stationUpgradeCost(d, st.level)); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeStation(s, b.id, pl.id).ok });
         }
       }
       for (const t of biomeDef(b.id).territories) if (!b.territories.includes(t.id) && biomeLevel(s, b.id).level >= t.biomeLevel)

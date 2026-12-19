@@ -1,8 +1,9 @@
 // The Mochi Egg Merchant's panel: ten eggs, a price or a countdown under each. The rules are in game/eggShop.ts.
 import { game } from '../game/service.ts';
-import { bagFor, eggsLeft, finishedTiers, noEggsWhy } from '../game/economy.ts';
+import { bagFor, eggsLeft, fest, finishedTiers, noEggsWhy } from '../game/economy.ts';
 import { buyEgg, offers, rotateLeft } from '../game/eggShop.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
+import { WINTER } from '../data/winter.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { eggKeyForTier } from '../world/views.ts';
 import { coins as fmt, timer, withCoin } from './format.ts';
@@ -12,7 +13,7 @@ import { C, CSS } from './theme.ts';
 
 export function eggShopSig(): string {
   const s = game.state, coins = s.ledger.wallet.coins;
-  return `${[...finishedTiers(s, game.biome)]}:${bagFor(s, game.biome).length}:${offers(s, game.biome).map(o => `${o.kind}${o.price}${o.wait > 0}${coins >= o.price}`).join()}`;
+  return `${fest(s)}${[...finishedTiers(s, game.biome)]}:${bagFor(s, game.biome).length}:${offers(s, game.biome).map(o => `${o.kind}${o.price}${o.wait > 0}${coins >= o.price}`).join()}`;
 }
 export function drawEggShop(k: Kit, rows: Rows, live: (() => void)[]): string {
   const s = game.state, biome = game.biome, K = EGG_SHOP.kinds, waiting = bagFor(s, biome).length;
@@ -32,6 +33,7 @@ export function drawEggShop(k: Kit, rows: Rows, live: (() => void)[]): string {
   }, o => ({ color: o.wait > 0 ? C.plum : o.kind === 'plain' ? C.honey : rarityHex(K[o.kind].atLeast), on: o.wait <= 0 && some }));
   k.line(rows, `${K.rare.name}: always ${RARITIES[K.rare.atLeast].name} or better. ${K.legendary.name}: always ${RARITIES[K.legendary.atLeast].name} or better.`, 19, CSS.shadow);
   k.line(rows, () => `All eggs are swapped for fresh ones in ${timer(rotateLeft(s))}`, 19, CSS.shadow, live);
+  if (fest(s) !== null) k.buttons(rows, [{ label: `${WINTER.name}: ${WINTER.coinsOff * 100}% off · Winter eggs`, fn: () => k.go({ kind: 'fest' }) }]);
   k.buttons(rows, [{ label: waiting ? `Go to the hatchery · ${fmt(waiting)} egg${waiting === 1 ? '' : 's'} in your bag` : 'Go to the hatchery', fn: () => k.go({ kind: 'hatchery' }) }]);
   return 'Mochi Egg Merchant';
 }

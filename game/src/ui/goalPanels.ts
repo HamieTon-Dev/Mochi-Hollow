@@ -5,7 +5,7 @@ import { game } from '../game/service.ts';
 import type { Goal, Result } from '../game/economy.ts';
 import {
   awards, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
-  goalReward, pediaFor, pediaStats, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
+  goalReward, pediaFor, winterPedia, pediaStats, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
 } from '../game/goals.ts';
 import { DECOR, GIFTS } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
@@ -21,9 +21,12 @@ import type { KitchenSel } from './kitchenPanels.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
-import { eggKeyForTier } from '../world/views.ts';
+import { eggKeyForTier, winterEggKey } from '../world/views.ts';
+import { festGiftReady, claimFestGift } from '../game/winter.ts';
+import { sale } from '../game/economy.ts';
+import { WINTER } from '../data/winter.ts';
 
-export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number } | { kind: 'friend'; biome: string; art: string }
+export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number; winter?: boolean } | { kind: 'friend'; biome: string; art: string }
   | { kind: 'decor' } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
 /** What the HUD lends to a panel. */
 export interface Kit {
@@ -33,7 +36,7 @@ export interface Kit {
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
-  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' }): void;
+  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' } | { kind: 'shop' } | { kind: 'fest'; page?: number }): void;
   /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
   redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
@@ -46,7 +49,7 @@ const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals
 /** Changes when a panel must be rebuilt. */
 export function panelSig(sel: PanelSel): string {
   const s = game.state, g = s.goals;
-  if (sel.kind === 'goals') return `${giftReady(s)}:${[...g.daily.list, ...g.weekly.list].map(x => `${fmt(goalProgress(s, x))}${x.claimed}`).join()}`;
+  if (sel.kind === 'goals') return `${giftReady(s)}${festGiftReady(s)}:${[...g.daily.list, ...g.weekly.list].map(x => `${fmt(goalProgress(s, x))}${x.claimed}`).join()}`;
   if (sel.kind === 'awards') return `${sel.page}:${awards(s).map(a => `${a.id}${fmt(a.value)}${a.claimed}`).join()}`;
   if (sel.kind === 'decorSpot') return `${Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20)}:${JSON.stringify(decorIn(s, game.biome))}`;
   return 'static';
@@ -77,17 +80,18 @@ export function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number,
   }) });
 }
 export const rarityHex = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
-function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number, alive = false): void {
+/** `open`: show it even if it was never found. */
+export function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number, alive = false, open = false): void {
   const im = k.scene.add.sprite(x, feet, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, h, 2.2));
-  if (!e.hatched) im.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
+  if (!e.hatched && !open) im.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
   else if (alive && !loadSettings().reduceMotion && k.scene.anims.exists(idleKey(e.art))) im.play(idleKey(e.art));
   k.put(im);
 }
 
 /** Egg cards for the bag: a surprise egg, or a prize egg with the Mochi that is inside. */
-export function drawEggs<T extends { art: string; name: string; sub: string; tier: number }>(k: Kit, rows: Rows, list: T[], tap: (x: T) => void): void {
+export function drawEggs<T extends { art: string; name: string; sub: string; tier: number; winter?: boolean }>(k: Kit, rows: Rows, list: T[], tap: (x: T) => void): void {
   cards(k, rows, list, 4, 176, (x, cx, y, w) => {
-    k.put(k.scene.add.image(x.art ? cx - 36 : cx, y + 112, eggKeyForTier(x.tier)).setOrigin(0.5, 114 / 128).setScale(0.8));
+    k.put(k.scene.add.image(x.art ? cx - 36 : cx, y + 112, x.winter ? winterEggKey(x.tier) : eggKeyForTier(x.tier)).setOrigin(0.5, 114 / 128).setScale(0.8));
     if (x.art) k.put(k.scene.add.sprite(cx + 34, y + 112, portraitKey(x.art)).setOrigin(0.5, petOriginY(x.art)).setScale(petFitScale(x.art, 72, 0.66)));
     k.put(fitText(k.txt(cx, y + 134, x.name, 17).setOrigin(0.5), { w: w - 12, h: 24 }));
     k.put(fitText(k.txt(cx, y + 157, x.sub, 15, CSS.shadow).setOrigin(0.5), { w: w - 12, h: 20 }));
@@ -108,6 +112,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   const won = (r: Reward | null) => { if (!r) return; k.chime('mh_sfx_discover'); k.toast(`+${price(r)}`, GREEN); game.commit(); };
   if (sel.kind === 'goals') {
     tabs(k, rows, 'goals');
+    if (festGiftReady(s)) progressRow(k, rows, { title: `Visit during the ${WINTER.name}`, sub: `1 Winter egg, ${RARITIES[WINTER.gift.atLeast].name} or better`, frac: 1, label: 'Claim', enabled: true, fn: () => { if (k.act(claimFestGift(s, game.biome), 'Legendary Winter egg: it is in your bag!')) k.chime('mh_sfx_discover'); } });
     const ready = giftReady(s), step = giftStep(s);
     progressRow(k, rows, { title: ready ? `Daily gift · day ${step + 1} of ${GIFTS.length}` : 'Daily gift opened', sub: ready ? price(giftReward(s)) : `Next: ${price(giftReward(s))}`,
       frac: step / GIFTS.length, label: ready ? 'Open' : 'Tomorrow', enabled: ready, fn: () => won(claimGift(s)) });
@@ -139,7 +144,9 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     k.line(rows, `${biomeDef(sel.biome).name}: ${found(all)} of ${all.length} found  ·  all biomes: ${found(every)} of ${every.length}`, 22, CSS.mochi);
     k.buttons(rows, BIOMES.map(b => ({ label: b.name, fn: () => k.open({ kind: 'pedia', biome: b.id }), primary: b.id === sel.biome })));
     // a big biome shows one rarity per page
-    const paged = all.length > 36, tier = sel.tier ?? 0, list = paged ? all.filter(e => e.tier === tier) : all, n = RARITIES.length;
+    const winter = winterPedia(s, sel.biome), snow = !!sel.winter;
+    k.buttons(rows, [{ label: 'Mochi', fn: () => k.open({ kind: 'pedia', biome: sel.biome }), primary: !snow }, { label: `Winter Mochi · ${found(winter)}/${winter.length}`, fn: () => k.open({ kind: 'pedia', biome: sel.biome, winter: true }), primary: snow }]);
+    const paged = all.length > 36 && !snow, tier = sel.tier ?? 0, list = snow ? winter : paged ? all.filter(e => e.tier === tier) : all, n = RARITIES.length;
     if (paged) k.buttons(rows, [{ label: '‹ Prev', fn: () => k.open({ kind: 'pedia', biome: sel.biome, tier: (tier + n - 1) % n }), primary: false },
       { label: `${RARITIES[tier].name} · ${found(list)}/${list.length}`, fn: () => {}, enabled: false, primary: false },
       { label: 'Next ›', fn: () => k.open({ kind: 'pedia', biome: sel.biome, tier: (tier + 1) % n }), primary: false }]);
@@ -152,8 +159,8 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return 'Mochipedia';
   }
   if (sel.kind === 'friend') {
-    const list = pediaFor(s, sel.biome), i = list.findIndex(x => x.art === sel.art), e = list[i], r = RARITIES[e.tier];
-    if (k.need(e.hatched ? 'pets' : 'portraits', [e.art])) rows.push({ h: 236, draw: y => { k.put(k.scene.add.circle(0, y + 112, 108, rarityHex(e.tier), 0.35)); portrait(k, e, 0, y + 208, 190, true); } });
+    const cold = winterPedia(s, sel.biome), snow = cold.some(x => x.art === sel.art), list = snow ? cold : pediaFor(s, sel.biome), i = list.findIndex(x => x.art === sel.art), e = list[i], r = RARITIES[e.tier];
+    if (k.need(e.hatched || snow ? 'pets' : 'portraits', [e.art])) rows.push({ h: 236, draw: y => { k.put(k.scene.add.circle(0, y + 112, 108, rarityHex(e.tier), 0.35)); portrait(k, e, 0, y + 208, 190, true, snow); } });
     else k.line(rows, 'Turning the page…');
     k.line(rows, `${r.name} · ${biomeDef(e.biome).name} · ${fmt(r.production)}× coins`, 26);
     if (e.hatched) {
@@ -161,10 +168,10 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
       k.line(rows, `Hatched ${fmt(e.hatched)} · living with you ${fmt(e.owned)} · first met ${day(e.first!)}`, 22, CSS.shadow);
       k.line(rows, `Together they earn ${fmt(st.total)} coins/hour · best ${fmt(st.best)} · ${fmt(st.jobs)} jobs done`, 22, CSS.mochi);
       k.line(rows, st.loves.length ? `Favourite jobs: ${st.loves.join(', ')}` : 'None living with you right now.', 22, CSS.shadow);
-    } else k.line(rows, `Not found yet. ${biomeDef(e.biome).name} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 22, CSS.shadow);
+    } else k.line(rows, snow ? `Not found yet. It hatches only from Winter eggs of ${biomeDef(e.biome).name} during the ${WINTER.name}.` : `Not found yet. ${biomeDef(e.biome).name} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 22, CSS.shadow);
     const to = (j: number) => k.open({ kind: 'friend', biome: e.biome, art: list[j].art });
-    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open({ kind: 'pedia', biome: e.biome, tier: e.tier }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
-    return e.hatched ? e.name : 'Unknown Mochi';
+    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open(snow ? { kind: 'pedia', biome: e.biome, winter: true } : { kind: 'pedia', biome: e.biome, tier: e.tier }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
+    return e.hatched || snow ? e.name : 'Unknown Mochi';
   }
   if (sel.kind === 'decor') {
     const d = decorIn(s, game.biome), mine = decorSlots(game.biome).filter(x => s.biomes[game.biome].territories.includes(x.land));
@@ -178,11 +185,11 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   if (sel.kind === 'decorSpot') {
     const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome).find(x => x.id === sel.slot)!;
     if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
-    const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= decorCost(game.biome, id);
+    const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= sale(s, decorCost(game.biome, id));
     cards(k, rows, [...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
       k.put(k.scene.add.image(cx, y + 52, x.prop).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
-      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(decorCost(game.biome, x.id)), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
+      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
     k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor' }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);

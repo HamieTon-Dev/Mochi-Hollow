@@ -60,3 +60,5 @@ export function clockText(hour: number, locale?: string): string {
 }
 /** Hours, minutes and seconds: 7:59:59. */
 export const timer = (sec: number): string => { const n = Math.max(0, Math.ceil(sec)), two = (x: number) => String(x).padStart(2, '0'); return `${Math.floor(n / 3600)}:${two(Math.floor(n / 60) % 60)}:${two(n % 60)}`; };
+/** One rounded unit for very small labels: 3d, 7h, 12m, 45s. */
+export const shortTime = (sec: number): string => { const n = Math.max(0, Math.ceil(sec)); return n >= 86400 ? `${Math.floor(n / 86400)}d` : n >= 3600 ? `${Math.floor(n / 3600)}h` : n >= 60 ? `${Math.floor(n / 60)}m` : `${n}s`; };

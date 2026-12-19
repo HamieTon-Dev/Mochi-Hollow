@@ -1,6 +1,6 @@
 // Egg index -> biome -> species/variant mapping. STABLE: changing this file
 // changes which Mochi an existing egg index hatches, so it needs a migration.
-import { CORE_SPECIES, EXTRA_SPECIES, SPECIES, type Species } from './species.ts';
+import { CORE_SPECIES, EXTRA_SPECIES, SPECIES, WINTER_SPECIES, type Species } from './species.ts';
 import eggIndex from './egg_index.json' with { type: 'json' };
 
 /**
@@ -32,7 +32,17 @@ for (const [n, b] of INDEX_BIOME_SLOTS.entries()) {
     extra.set(i, x); pools.get(`${b}:${x.tier}`)!.push(i);
   }
 }
-/** Every egg number that can hatch in this biome at this rarity. */
+/** Winter Mochi have their own numbers, far above all others: biome slot, then place in the list. */
+const WINTER_FROM = 200000, WINTER_PER_BIOME = 1000;
+const winterPools = new Map<string, number[]>();
+for (const [n, b] of INDEX_BIOME_SLOTS.entries()) (WINTER_SPECIES[b] ?? []).forEach((x, k) => {
+  const i = WINTER_FROM + n * WINTER_PER_BIOME + k, key = `${b}:${x.tier}`;
+  extra.set(i, x); winterPools.set(key, [...(winterPools.get(key) ?? []), i]);
+});
+export const isWinter = (index: number): boolean => index >= WINTER_FROM;
+/** Egg numbers of this biome's Winter Mochi of one rarity. */
+export const winterIndices = (biome: string, tier: number): number[] => winterPools.get(`${biome}:${tier}`) ?? [];
+/** Every egg number that can hatch from a normal egg in this biome at this rarity. */
 export const indicesFor = (biome: string, tier: number): number[] => pools.get(`${biome}:${tier}`) ?? [];
 
 export type SpeciesDef = { id: string; name: string; biome: string; tier: number; art: string; placeholder: boolean };
@@ -57,7 +67,7 @@ export function speciesFor(biome: string, tier: number, index: number): SpeciesD
 }
 
 /** Every Mochi artwork a biome can show. The world loads only the ones that live or are warming there. */
-export const artFor = (biome: string): string[] => SPECIES[biome]?.map(x => x.id) ?? PILOTS;
+export const artFor = (biome: string): string[] => SPECIES[biome] ? [...SPECIES[biome], ...(WINTER_SPECIES[biome] ?? [])].map(x => x.id) : PILOTS;
 
 /** Deterministic cosmetic variant (palette/markings/accessory) for an index. */
 export const variantFor = (index: number) => ({ palette: index % 8, markings: Math.floor(index / 8) % 6, accessory: Math.floor(index / 48) % 5 });

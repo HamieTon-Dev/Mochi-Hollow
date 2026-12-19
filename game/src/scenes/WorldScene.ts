@@ -3,7 +3,7 @@ import { queueKeys } from '../core/assets.ts';
 import { loadSettings } from '../core/settings.ts';
 import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
 import { game } from '../game/service.ts';
-import { biomeLevel, crewCounts, eggSlots, gatherRate, isAway, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
+import { biomeLevel, crewCounts, eggSlots, fest, gatherRate, isAway, residents, sale, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/workstations.ts';
 import { music } from '../core/music.ts';
@@ -25,6 +25,7 @@ import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
 import { CartView, EggCartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
+import { crispWinterArt, drifts, FestCorner, festSpot, isSnowy, queueWinterArt, setSnowy, snowed, startLights } from '../world/winter.ts';
 import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
@@ -34,7 +35,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' } | { kind: 'cart' } | { kind: 'eggs' };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -85,6 +86,7 @@ export class WorldScene extends Phaser.Scene {
     return { ...r, y1: Math.min(r.y1, ...carts.map(p => p.y - CART_TOP - CLOUD_REACH)) };
   }
   private landClouds: LandClouds[] = [];
+  private turning = false;
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
   private lockedLand = new Set<string>();
 
@@ -93,6 +95,7 @@ export class WorldScene extends Phaser.Scene {
     this.biome = biomeDef(game.biome);
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
+    queueWinterArt(this);
     const art = this.stationArt();
     for (const k of Object.keys(PIXEL_STATION_ART)) if (!art.has(k) && this.textures.exists(k)) { this.anims.remove(`a_${k}`); this.textures.remove(k); }   // another biome's stations
     for (const [k, a] of art) if (!this.textures.exists(k)) {
@@ -116,11 +119,13 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     const sizeId = loadSettings().worldSize;
     this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
-    this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
-    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this);
+    this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
+    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this);
+    setSnowy(this, fest(game.state) !== null);
     for (const [k, a] of this.stationArt()) {
       this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
-      if (a.frames && !this.anims.exists(`a_${k}`)) this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: a.frames - 1 }), frameRate: 5, repeat: -1 });
+      const look = snowed(this, k);
+      if (a.frames && !this.anims.exists(`a_${look}`)) this.anims.create({ key: `a_${look}`, frames: this.anims.generateFrameNumbers(look, { start: 0, end: a.frames - 1 }), frameRate: 5, repeat: -1 });
     }
     for (const k of FX) if (!this.anims.exists(`a_${k}`) && this.textures.exists(k))
       this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: 7 }), frameRate: 12 });
@@ -131,12 +136,15 @@ export class WorldScene extends Phaser.Scene {
     const spots = this.biome.territories.flatMap(t => t.spots.map((sp, i) => ({ ...sp, i, t })));
     const anchors = [...plots.map(p => this.toWorld(p.u, p.v)), ...spots.map(sp => this.toWorld(sp.u, sp.v))];
 
+    this.sky = new SkyView(this, this.size, this.reduce);   // first: it also makes the soft glow the snow uses
+    startLights(this, this.reduce);
+    const tree = isSnowy() ? festSpot(this.biome.id) : null;
     // ground, paths, scenery
     const built = buildWorld(this, this.biome, this.size, anchors, hub);
     this.culler = new Culler();
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
-    const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v));
+    const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id], ...(tree ? [tree] : [])].map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
     // and off the names under stations, carts and the machine
     const names = [...plots, MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
@@ -149,15 +157,14 @@ export class WorldScene extends Phaser.Scene {
     built.obstacles.filter(o => !inClearing(o.x, o.y + 12) && !gone.some(g => Math.abs(g.x - o.x) < 30 && Math.abs(g.y - o.y) < 40)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
-    this.sky = new SkyView(this, this.size, this.reduce);
     this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? [{ x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }] : []; });
 
     // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
     for (const sp of spots) {
       const p = this.toWorld(sp.u, sp.v);
-      const im = this.add.image(p.x, p.y, sp.prop).setOrigin(0.5, 232 / 256).setDepth(p.y);
+      const im = this.add.image(p.x, p.y, snowed(this, sp.prop)).setOrigin(0.5, 232 / 256).setDepth(p.y);
       const big = sp.prop.includes('hot_spring') ? 0.85 : 0.5;
-      im.setScale(big * WORLD_SCALE);
+      im.setScale(big * WORLD_SCALE); drifts(this, p.x, p.y, 110 * big * WORLD_SCALE);
       this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
       this.nav.mark(footprint(p.x, p.y, PROP_BASE * big * WORLD_SCALE));
       this.spots.push({ id: `${sp.t.id}:${sp.i}`, kind: sp.kind as Activity, x: p.x, y: p.y, taken: new Set() });
@@ -170,6 +177,11 @@ export class WorldScene extends Phaser.Scene {
       this.stations.set(p.id, v);
       this.stationGround.set(p.id, []);
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'station', plot: p.id }));
+    }
+    if (tree) {
+      const c = this.toWorld(tree.u, tree.v), corner = new FestCorner(this, c.x, c.y);
+      for (const [dx, r] of [[0, 90], [-128, 42], [124, 46]]) this.nav.mark(footprint(c.x + dx, c.y, r));
+      corner.on('pointerup', () => this.wasTap() && this.select({ kind: 'fest' }));
     }
     this.hatchery = new HatcheryView(this, hub.x, hub.y);
     this.nav.mark(footprint(hub.x, hub.y, 80));
@@ -216,7 +228,7 @@ export class WorldScene extends Phaser.Scene {
       const board = this.add.graphics();
       board.fillStyle(C.cream, 1).fillRoundedRect(-190, -70, 380, 140, 28).lineStyle(5, C.plum, 1).strokeRoundedRect(-190, -70, 380, 140, 28);
       const t1 = this.add.text(0, -28, `🔒 ${t.name}`, { fontFamily: FONT.display, fontSize: '36px', color: CSS.plum, fontStyle: 'bold' }).setOrigin(0.5);
-      const t2 = this.add.text(0, 26, `Biome Lv ${t.biomeLevel} · ${withCoin(t.cost)}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 26, `Biome Lv ${t.biomeLevel} · ${withCoin(sale(s, t.cost))}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
       fitText(t1, { w: 340, h: 50 }); fitText(t2, { w: 340, h: 40 });
       sign.add([board, t1, t2]).setSize(380, 140).setInteractive({ useHandCursor: true });
       sign.on('pointerup', () => this.wasTap() && this.select({ kind: 'land', id: t.id }));
@@ -230,6 +242,7 @@ export class WorldScene extends Phaser.Scene {
     game.on('changed', this.onChanged, this);
     game.on('hatched', this.onHatched, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('hatched', this.onHatched, this); });
+    if (isSnowy()) { this.scene.launch('Snow'); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop('Snow')); }
     music.place(this.biome.id);
     if (!this.scene.isActive('Hud')) this.scene.launch('Hud'); else this.scene.get('Hud').events.emit('world-ready');
     this.cameras.main.fadeIn(300, 0xff, 0xf5, 0xdf);
@@ -385,6 +398,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   refreshViews(full = false): void {
+    if ((fest(game.state) !== null) !== isSnowy()) { if (!this.turning) { this.turning = true; this.time.delayedCall(200, () => this.scene.restart()); } return; }   // the fest begins or ends while playing
     const s = game.state, b = s.biomes[this.biome.id], now = s.clock.simNow, lv = biomeLevel(s, this.biome.id).level;
     for (const [plot, v] of this.stations) {
       const st = b.stations[plot];
@@ -422,7 +436,7 @@ export class WorldScene extends Phaser.Scene {
       const p = this.toWorld(slot.u, slot.v), size = (d?: { scale: number }) => footprint(p.x, p.y, PROP_BASE * (d?.scale ?? 0) * WORLD_SCALE);
       if (have) { this.culler.remove(have.im); have.im.destroy(); this.decor.delete(slot.id); this.nav.unmark(size(decorDef(have.id))); }
       if (!def || !this.textures.exists(def.prop)) continue;
-      const im = this.add.image(p.x, p.y, def.prop).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y);
+      const im = this.add.image(p.x, p.y, snowed(this, def.prop)).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y);
       this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
       this.nav.mark(size(def)); this.decor.set(slot.id, { id: id!, im });
     }
