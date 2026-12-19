@@ -304,3 +304,15 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Bought Crystals are counted apart (`ledger.bought`), spent first, and refused by the Lucky Machine.
 - Not done: checking receipts on a server (slot: `genuine` in `Shopkeeper`), taking items back after a refund. Nothing has been bought through Google yet: it needs products in Play Console and a build installed from a test track.
 - Save v13 (`store`, `ledger.bought`). Tests: 136/136. Build: 1105 assets, 35.0 MB.
+
+## 21. Cheap normal eggs and finished rarities, 2026-12-19 (owner's request)
+- Normal egg: `25 x (1 + n/10)^2` x biome step (`priceStep`, `pricePow`), n = Mochi living there + eggs warming + bought eggs in the bag. Was `25 x 1.2^n`. In Sprout Meadow: 10 Mochi 100 (was 155), 37 Mochi 552 (was 21.2K), 100 Mochi 3.03K (was 2.07B).
+- Finished rarity: every species of it lives here, is warming, or waits in a prize egg (`finishedTiers`). It leaves normal, Rare and Legendary eggs, fruit draws, guarantees and the Lucky Machine. Its chance passes to the next rarer open one (`without`), so the rarest stay as rare as before.
+- Each finished lowest rarity multiplies the normal price by 12 (`pricePerTier`), because the cheapest egg then starts one rarity higher. Tried 1 to 25: below 12 the rarest tiers filled up within a week.
+- Rare egg 10x and Legendary egg 40x the normal price (were 1.5x and 2.5x). They only turn up while they beat a normal egg. Chances and countdowns unchanged. **All four price numbers (curve, 12x, 10x, 40x) wait for the owner's confirmation.**
+- Nothing left to hatch at this hatchery level: no sale, no dropped eggs, no egg lost; the panels say to upgrade, or that the biome is complete.
+- Notice after the hatch that completes a rarity (`showComplete` in `HudScene.ts`), with all its Mochi; another text when the biome is complete. Nothing new is saved. Rarities finished before this change show as finished in the panels, without the notice.
+- Room: Sprout Meadow holds up to 480 Mochi and has 240 species, the other biomes 480 and 36. No change needed (guarded by a test).
+- Pace: Petal Creek opens at a median of 1.2 days (active) and 3.4 days (casual), 15 seeds, `docs/sim_report.md`. Before the change three single runs gave 2.1 to 3.0 and 5.1 to 7.9 days. After a simulated month nearly every Sprout Meadow species is home, about 330 Mochi with repeats.
+- The old scenarios in `tools/balance.ts` used growth per Mochi and no longer mean what they say.
+- No save change. Tests: 142/142.

@@ -1,0 +1,80 @@
+// Finished rarities, cheap normal eggs, and room for the whole collection (owner, 2026-12-19).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  capacity, claim, eggOdds, eggPrice, eggsLeft, finishedTiers, housingOf, incubate, kindsOf, newGame, nextEggOdds, openOdds, residents, tierComplete, type GameState,
+} from '../src/game/economy.ts';
+import { buyEgg, offers } from '../src/game/eggShop.ts';
+import { feedEgg } from '../src/game/journey.ts';
+import { prizes } from '../src/game/machine.ts';
+import { BIOMES, biomeDef } from '../src/data/biomes.ts';
+import { workstationDef } from '../src/data/workstations.ts';
+import { biomeScale } from '../src/data/biome_scale.ts';
+import { indicesFor, speciesFor } from '../src/data/roster.ts';
+import { EGG_SHOP } from '../src/data/eggShop.ts';
+import { EGGS } from '../src/data/economy.ts';
+
+const B = 'sprout_meadow', T0 = 40 * 86400;
+let n = 0;
+/** Moves in every Mochi of these rarities, except `skip` per rarity. */
+function fill(s: GameState, biome: string, tiers: number[], skip = 0): void {
+  for (const t of tiers) for (const id of kindsOf(biome, t).slice(skip)) {
+    const index = indicesFor(biome, t).find(i => speciesFor(biome, t, i).id === id)!, uid = `m_f${n++}`;
+    s.mochi[uid] = { uid, index, speciesId: id, name: id, biome, tier: t, seed: n, attrs: { productivity: 1, construction: 1, speed: 1, luck: 0 }, specialty: 'gather', home: null, pinned: false, bornAt: T0, jobs: 0 };
+  }
+}
+function roomy(level = 30): GameState {
+  const s = newGame(T0, 9), b = s.biomes[B]; s.eggs = []; s.ledger.wallet.coins = 1e15; b.hatchery.level = level; b.hatchery.slots = [null, null];
+  b.territories = biomeDef(B).territories.map(t => t.id);
+  for (const t of biomeDef(B).territories) for (const p of t.plots) b.stations[p.id] = { id: `${B}:${p.id}`, plot: p.id, type: p.station, level: workstationDef(p.station).housing ? 30 : 0, timer: null };
+  return s;
+}
+const all = Array.from({ length: 12 }, (_, t) => t);
+
+test('normal eggs stay cheap, even with every Mochi at home; better eggs cost clearly more', () => {
+  const s = roomy(); let last = 0;
+  for (let t = 11; t > 0; t--) { const p = eggPrice(s, B); assert.ok(p > last); last = p; fill(s, B, [t]); }
+  fill(s, B, [0], 1); assert.equal(residents(s, B).length, 239); assert.ok(eggPrice(s, B) < 21200, `${eggPrice(s, B)}`);   // the price the owner called too high: never while a Common is missing
+  const before = eggPrice(s, B); s.mochi = {}; fill(s, B, [0]); assert.equal(eggPrice(s, B), EGGS.cost * EGGS.pricePerTier * 9, 'all 20 Commons home: eggs start at Uncommon and cost more'); assert.ok(before > 0);
+  const at = (k: number) => Math.round(EGGS.cost * (1 + k / EGGS.priceStep) ** EGGS.pricePow); assert.deepEqual([0, 5, 10, 20, 37, 100].map(at), [25, 56, 100, 225, 552, 3025]);
+  assert.ok(EGG_SHOP.kinds.rare.price >= 5 && EGG_SHOP.kinds.legendary.price > EGG_SHOP.kinds.rare.price);
+});
+test('every biome can house all its Mochi, with room to spare for repeats', () => {
+  for (const d of BIOMES) {
+    const homes = d.territories.flatMap(t => t.plots).filter(p => workstationDef(p.station).housing);
+    const cap = d.population + d.territories.reduce((a, t) => a + t.population, 0) + homes.reduce((a, p) => a + housingOf(p.station, workstationDef(p.station).maxLevel), 0);
+    const kinds = all.reduce((a, t) => a + kindsOf(d.id, t).length, 0); assert.ok(cap >= kinds * 1.5, `${d.id}: ${cap} places for ${kinds}`);
+  }
+});
+test('a finished rarity leaves every egg: odds, warming, fruit, better eggs and the machine', () => {
+  const s = roomy(12); fill(s, B, [0, 2], 0); fill(s, B, [1], 1);
+  assert.deepEqual([...finishedTiers(s, B)], [0, 2]); assert.ok(tierComplete(s, B, 0)); assert.equal(tierComplete(s, B, 1), false);
+  const odds = nextEggOdds(s.biomes[B], finishedTiers(s, B)); assert.equal(odds[0], 0); assert.equal(odds[2], 0); assert.ok(Math.abs(odds.reduce((a, x) => a + x, 0) - 1) < 1e-9);
+  for (let i = 0; i < 800; i++) {
+    const b = s.biomes[B]; b.hatchery.slots = [null]; s.eggs = [{ id: 'e', biome: B, source: 'drop', at: T0, ...(i % 2 ? { atLeast: 2 } : {}) }];
+    assert.ok(incubate(s, B, 0).ok); assert.ok(![0, 2].includes(b.hatchery.slots[0]!.tier)); if (i % 2) assert.ok(b.hatchery.slots[0]!.tier > 2);
+    s.fruit.glitched = 1; feedEgg(s, B, 0, 'glitched'); assert.ok(![0, 2].includes(b.hatchery.slots[0]!.tier));
+  }
+  const was = eggOdds(12), now = openOdds(s, B); for (const r of [4, 5, 6, 7, 8]) assert.equal(now[r], was[r], 'the rarest stay as rare as before'); assert.ok(Math.abs(now[1] - was[0] - was[1]) < 1e-9); assert.ok(Math.abs(now[3] - was[2] - was[3]) < 1e-9);
+  s.biomes[B].hatchery.slots = [null]; const list = prizes(s, B); assert.ok(!list.some(p => p.tier === 2)); assert.ok(Math.abs(list.reduce((a, p) => a + p.chance, 0) - 1) < 1e-9);
+});
+test('the last missing Mochi completes the rarity when it hatches, not while it warms', () => {
+  const s = roomy(); fill(s, B, all.slice(1)); fill(s, B, [0], 1); s.eggs = [{ id: 'e', biome: B, source: 'drop', at: T0 }];
+  assert.ok(Math.abs(openOdds(s, B)[0] - 1) < 1e-9); assert.ok(incubate(s, B, 0).ok); assert.equal(eggsLeft(s, B), false); assert.equal(tierComplete(s, B, 0), false);
+  s.clock.simNow += 1e7; assert.ok(claim(s, B, 0)); assert.ok(tierComplete(s, B, 0));
+});
+test('nothing left to hatch: no sale, no lost egg, and other biomes go on', () => {
+  const s = roomy(1), coins = s.ledger.wallet.coins; fill(s, B, [0, 1, 2]);
+  s.eggs = [{ id: 'e', biome: B, source: 'drop', at: T0 }]; const r = incubate(s, B, 0); assert.ok(!r.ok && r.why.includes('Upgrade')); assert.equal(s.eggs.length, 1);
+  assert.equal(buyEgg(s, B, 0).ok, false); assert.equal(s.ledger.wallet.coins, coins); assert.ok(offers(s, B).every(o => o.kind === 'plain'));
+  s.biomes[B].hatchery.level = 2; assert.ok(incubate(s, B, 0).ok); assert.equal(s.biomes[B].hatchery.slots[0]!.tier, 3);
+  fill(s, B, all.slice(3)); const done = incubate(s, B, 1, 'none'); assert.equal(done.ok, false); assert.equal(eggsLeft(s, B), false); assert.equal(prizes(s, B).length, 10, 'the machine still pays, with repeats');
+  s.biomes.petal_creek.unlocked = true; assert.ok(eggsLeft(s, 'petal_creek')); assert.ok(buyEgg(s, 'petal_creek', 0).ok); assert.equal(eggPrice(s, 'petal_creek') > 25 * biomeScale('petal_creek'), true);
+});
+test('a player can really collect all 240, inside the limit', () => {
+  for (const seed of [1, 2, 3]) {
+    const s = roomy(); s.rng = seed * 7919; let eggs = 0;
+    while (eggsLeft(s, B) && eggs < 600) { s.eggs = [{ id: 'e', biome: B, source: 'drop', at: s.clock.simNow }]; s.biomes[B].hatchery.slots = [null]; assert.ok(incubate(s, B, 0).ok); s.clock.simNow += 1e7; assert.ok(claim(s, B, 0)); eggs++; }
+    assert.ok(all.every(t => tierComplete(s, B, t))); assert.ok(eggs < 320, `${eggs} eggs`); assert.ok(residents(s, B).length <= capacity(s.biomes[B]));
+  }
+});

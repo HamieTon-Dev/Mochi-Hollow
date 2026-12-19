@@ -1,7 +1,7 @@
 // Panels of the food cart update: the bag, hatchery journeys, hatching fruit and building the cart.
 // They only show state and call the rules in kitchen.ts and journey.ts.
 import { game } from '../game/service.ts';
-import { biomeLevel, isAway, residents, type Mochi } from '../game/economy.ts';
+import { biomeLevel, isAway, openOdds, residents, type Mochi } from '../game/economy.ts';
 import { cartCost, cartStage, buildCart, stock } from '../game/kitchen.ts';
 import { chestChance, feedEgg, journeyCoins, journeyCrystals, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers } from '../game/journey.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES } from '../data/kitchen.ts';
@@ -75,12 +75,12 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   if (sel.kind === 'feed') {
     const inc = b.hatchery.slots[sel.slot], back = { label: 'Back', fn: () => k.go({ kind: 'hatchery' }), primary: false };
     if (!inc || inc.readyAt <= now()) { k.line(rows, 'This egg is ready to hatch!'); k.buttons(rows, [back]); return 'Feed the egg'; }
-    const lv = b.hatchery.level, pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
+    const odds = openOdds(s, biome), pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
     k.line(rows, () => `Egg in slot ${sel.slot + 1} · ${duration(Math.max(0, inc.readyAt - now()))} left`, 24, CSS.mochi, live);
     if (inc.fed) { k.line(rows, `It enjoyed its ${FRUIT[inc.fed].name}. Each egg eats only once.`, 22, CSS.shadow); k.buttons(rows, [back]); return 'Feed the egg'; }
     k.line(rows, inc.prize ? 'You know who is inside this one, so fruit only makes it hatch sooner. Each egg eats only once.'
-      : `Chance of ${RARITIES[PITY.rareTier].name} or better without fruit: ${pct(rareChance(lv, null))}. Each egg eats only once.`, 20, CSS.shadow);
-    iconCards(k, rows, FRUIT_IDS.map(id => ({ id: `fruit_${id}`, name: `${FRUIT[id].name} ×${fmt(s.fruit[id])}`, sub: `${Math.round(FRUIT[id].cut * 100)}% faster${inc.prize ? '' : ` · ${pct(rareChance(lv, id))}`}`, on: s.fruit[id] > 0 })), 3, c => {
+      : `Chance of ${RARITIES[PITY.rareTier].name} or better without fruit: ${pct(rareChance(odds, null))}. Each egg eats only once.`, 20, CSS.shadow);
+    iconCards(k, rows, FRUIT_IDS.map(id => ({ id: `fruit_${id}`, name: `${FRUIT[id].name} ×${fmt(s.fruit[id])}`, sub: `${Math.round(FRUIT[id].cut * 100)}% faster${inc.prize ? '' : ` · ${pct(rareChance(odds, id))}`}`, on: s.fruit[id] > 0 })), 3, c => {
       const id = FRUIT_IDS.find(f => `fruit_${f}` === c.id)!;
       if (k.act(feedEgg(s, biome, sel.slot, id), `Yum! The egg loved its ${FRUIT[id].name}`)) { k.chime('mh_k_plop'); k.go({ kind: 'hatchery' }); }
     });

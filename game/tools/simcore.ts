@@ -145,7 +145,7 @@ const ORIGINAL: Knobs = {
   upgradeGrowth: workstationDef('berry_patch').upgrade.costGrowth,
   hatchGrowth: HATCHERY.upgrade.costGrowth,
   homeGrowth: workstationDef('cozy_cottage').upgrade.costGrowth,
-  eggGrowth: EGGS.costGrowth, luck: EGGS.luckPerLevel,
+  eggGrowth: EGGS.pricePow, luck: EGGS.luckPerLevel,
   levelBase: BIOME_LEVEL.base, levelPow: BIOME_LEVEL.pow,
   incomeGrowth: workstationDef('berry_patch').incomeGrowth,
   pityRare: PITY.rareAt, pityHigh: PITY.highAt, quickBonus: PITY.quickBonus,
@@ -167,7 +167,8 @@ export function applyKnobs(k: Knobs): void {
   }
   const num = (o: object) => o as unknown as Record<string, number>;
   num(HATCHERY.upgrade).costGrowth = k.hatchGrowth;
-  num(EGGS).costGrowth = k.eggGrowth; num(EGGS).luckPerLevel = k.luck;
+  num(EGGS).pricePow = k.eggGrowth;   // the 1.1 to 1.22 in old balance.ts scenarios meant growth per Mochi, a formula that is gone
+  num(EGGS).luckPerLevel = k.luck;
   num(PITY).rareAt = k.pityRare; num(PITY).highAt = k.pityHigh; num(PITY).quickBonus = k.quickBonus;
   num(BIOME_LEVEL).base = k.levelBase; num(BIOME_LEVEL).pow = k.levelPow;
 }

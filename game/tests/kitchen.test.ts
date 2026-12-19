@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { advance, assignHomes, claim, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
+import { advance, assignHomes, claim, eggOdds, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
 import { buildCart, cartStage, dishPrice, finishCook, sellFood, startCook, stock } from '../src/game/kitchen.ts';
 import { beginShortcut, chestChance, feedEgg, grantShortcut, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
 import { bakeScore, dishSkill, GOLD, stirScore } from '../src/data/cooking.ts';
@@ -104,8 +104,8 @@ test('journey: an optional ad ends the journey or the rest, and an old ad does n
   advance(s, s.clock.simNow + 5); assert.ok(sendJourney(s, B, ['m_x0']).ok); assert.equal(grantShortcut(s, o).ok, false, 'an ad for an earlier journey');
 });
 test('fruit: once per egg, hatches sooner, rarer fruit is better, and never makes an egg worse', () => {
-  let last = rareChance(5, null), cut = 0;
-  for (const k of FRUIT_IDS) { assert.ok(rareChance(5, k) > last); last = rareChance(5, k); assert.ok(FRUIT[k].cut > cut); cut = FRUIT[k].cut; }
+  let last = rareChance(eggOdds(5), null), cut = 0;
+  for (const k of FRUIT_IDS) { assert.ok(rareChance(eggOdds(5), k) > last); last = rareChance(eggOdds(5), k); assert.ok(FRUIT[k].cut > cut); cut = FRUIT[k].cut; }
   let rare = 0; const N = 2500;
   const s = withMochi(0); s.biomes[B].hatchery.level = 5; s.biomes[B].hatchery.slots.length = 1; s.fruit.glitched = N;
   for (let i = 0; i < N; i++) {
@@ -114,7 +114,7 @@ test('fruit: once per egg, hatches sooner, rarer fruit is better, and never make
     assert.ok(feedEgg(s, B, 0, 'glitched').ok); assert.ok(e.tier >= tier); assert.ok(e.readyAt - s.clock.simNow < left); assert.equal(feedEgg(s, B, 0, 'glitched').ok, false);
     assert.equal(speciesFor(B, e.tier, e.index).id, e.speciesId); if (e.tier >= PITY.rareTier) rare++;
   }
-  assert.equal(s.fruit.glitched, 0); assert.ok(Math.abs(rare / N - rareChance(5, 'glitched')) < 0.035, `${rare / N} vs ${rareChance(5, 'glitched')}`);
+  assert.equal(s.fruit.glitched, 0); assert.ok(Math.abs(rare / N - rareChance(eggOdds(5), 'glitched')) < 0.035, `${rare / N} vs ${rareChance(eggOdds(5), 'glitched')}`);
 });
 test('fruit: a prize egg keeps its Mochi and only hatches sooner', () => {
   const s = withMochi(0); s.eggs = [{ id: 'e_p', biome: B, source: 'machine', at: T0, prize: { tier: 4, index: indicesFor(B, 4)[0] } }]; s.fruit.glitched = 1;

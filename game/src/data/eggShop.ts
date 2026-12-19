@@ -1,6 +1,7 @@
 // Mochi Egg Merchant (owner's idea, 2026-12-19): sells the eggs, so the hatchery only hatches. Open from the start, nothing to build.
 // Ten eggs per biome on rotation; a sold egg leaves its spot empty until the countdown ends. A normal egg costs and hatches exactly as
-// before. A better egg costs a little more and always holds at least that rarity. Numbers approved by the owner on 2026-12-19: ask before changing them.
+// before. A better egg costs more and always holds at least that rarity. Chances and countdowns approved by the owner on 2026-12-19.
+// Price factors raised the same day, when the owner asked for cheap normal eggs: only better eggs may cost as much as before. Ask before changing them.
 export type ShopEgg = 'plain' | 'rare' | 'legendary';
 export const EGG_SHOP = {
   spots: 10,
@@ -9,8 +10,8 @@ export const EGG_SHOP = {
   /** atLeast: lowest rarity tier inside. chance: per spot. price: times a normal egg. restockSec: countdown after buying one. */
   kinds: {
     plain: { name: 'Mochi egg', atLeast: 0, chance: 1, price: 1, restockSec: 300 },
-    rare: { name: 'Rare egg', atLeast: 2, chance: 0.04, price: 1.5, restockSec: 1800 },
-    legendary: { name: 'Legendary egg', atLeast: 4, chance: 0.004, price: 2.5, restockSec: 2 * 3600 },
+    rare: { name: 'Rare egg', atLeast: 2, chance: 0.04, price: 10, restockSec: 1800 },
+    legendary: { name: 'Legendary egg', atLeast: 4, chance: 0.004, price: 40, restockSec: 2 * 3600 },
   } as Record<ShopEgg, { name: string; atLeast: number; chance: number; price: number; restockSec: number }>,
   /** The Mochi behind the counter. */
   seller: 'gnomebear',

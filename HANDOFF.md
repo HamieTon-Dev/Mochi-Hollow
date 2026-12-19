@@ -1,6 +1,6 @@
 # Mochi Hollow™ development handoff
 
-HamieTon.dev · updated 2026-12-19 after the egg merchant.
+HamieTon.dev · updated 2026-12-19 after cheap normal eggs and finished rarities.
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
 Work happens on the branch `codex/phase5-stability`. Do not merge to `main` without the owner.
 
@@ -25,7 +25,7 @@ Saves are version 13 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
 
-5. (Done 2026-12-19: egg merchant odds and prices approved.)
+5. Owner to confirm the new egg prices (asked for cheap normal eggs on 2026-12-19; tracker section 21): curve `25 x (1 + n/10)^2`, 12x per finished lowest rarity, Rare egg 10x, Legendary egg 40x. Merchant chances and countdowns are approved.
 6. Test build `v0.1.0-test.4` was tagged 2026-12-19 (cooking in all biomes, egg merchant, new home screen icon): collect feedback from a real phone.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
@@ -40,7 +40,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 
 ## 4. Approved decisions (do not change without the owner)
 
-**Egg merchant** (2026-12-19, `game/src/data/eggShop.ts`): ten eggs, swapped every 4 h. Rare egg 4% per spot, 1.5x price, 30 min restock. Legendary egg 0.4%, 2.5x, 2 h, from hatchery level 3. Normal egg at the approved egg price, 5 min.
+**Egg merchant** (2026-12-19, `game/src/data/eggShop.ts`): ten eggs, swapped every 4 h. Rare egg 4% per spot, 10x price, 30 min restock. Legendary egg 0.4%, 40x, 2 h, from hatchery level 3. Normal egg 5 min. A rarity whose Mochi are all home no longer hatches in that biome, and its chance passes to the next rarer one.
 
 **Engine and art**
 - Phaser 4 + TypeScript. Keep it Capacitor-ready. Steam is later work.
@@ -52,7 +52,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 **Gameplay and economy**
 - 12 rarity tiers in every biome, 2× income per tier. The first 180 species are 3 per tier per biome (`game/docs/roster_proposal.json`, order is fixed); Sprout Meadow has 20 per tier.
 - Day and night follow the real clock. Mochi nap 1.3× longer at night; this never changes income.
-- Balance proposal E: egg price +20% per Mochi, upgrades +90% per level (`game/docs/BALANCE_PROPOSAL.md`).
+- Balance proposal E (its egg price, +20% per Mochi, was replaced on 2026-12-19 at the owner's request): upgrades +90% per level (`game/docs/BALANCE_PROPOSAL.md`).
 - Pity: Rare or better by egg 8, Legendary or better by egg 30; a quick hatch counts double.
 - Prices and pay ×1,000 per biome. The next biome opens at level 20 of the one before.
 - Rarity is fixed when incubation starts. Rewards are never decided by an animation.
@@ -92,7 +92,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 136/136 tests, build reports "staged 1105 assets, 35.0 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 142/142 tests, build reports "staged 1105 assets, 35.0 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

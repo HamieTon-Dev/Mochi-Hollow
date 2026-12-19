@@ -4,7 +4,7 @@ import {
   biomeLevel, capacity, claim, crewCounts, eggSlots, hatcheryUpgradeCost,
   hatcheryUpgradeSec, incomePerHour, bagFor, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
-  adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, nextEggOdds, pityLeft, type Mochi, type Result, type Timer,
+  adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type Mochi, type Result, type Timer,
 } from '../game/economy.ts';
 import { credit } from '../game/ledger.ts';
 import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
@@ -15,7 +15,7 @@ import { ADS, HATCHERY, PITY } from '../data/economy.ts';
 import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
 import { loadSettings, saveSettings, view, type WorldSizeId } from '../core/settings.ts';
 import { WORLD_SIZES } from '../world/mapgen.ts';
-import { petFitScale, petOriginY } from '../core/pixelMochi.ts';
+import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
 import { eggKeyForTier } from '../world/views.ts';
 import { clockText, coins as fmt, duration, timer, withCoin } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
@@ -570,16 +570,20 @@ export class HudScene extends Phaser.Scene {
     }
     if (sel.kind === 'hatchery') {
       const h = b.hatchery, n = eggSlots(h.level), full = residents(s, game.biome).length + h.slots.filter(Boolean).length >= capacity(b);
-      const odds = nextEggOdds(b), left = pityLeft(b);
+      const done = finishedTiers(s, game.biome), odds = nextEggOdds(b, done), any = odds.some(p => p > 0), left = pityLeft(b), missing = (from: number) => openOdds(s, game.biome).some((p, t) => t >= from && p > 0);
       this.line(rows, `Level ${h.level}  ·  ${n} egg slot(s)  ·  homes ${residents(s, game.biome).length}/${capacity(b)}`);
-      this.line(rows, 'Next egg: ' + odds.map((p, i) => [p, i] as const).filter(([p]) => p > 0.0005).map(([p, i]) => `${RARITIES[i].name} ${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`).join(' · '), 18, CSS.shadow);
+      if (!any) this.line(rows, noEggsWhy(s, game.biome), 22, CSS.mochi);
+      else this.line(rows, 'Next egg: ' + odds.map((p, i) => [p, i] as const).filter(([p]) => p > 0.0005).map(([p, i]) => `${RARITIES[i].name} ${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`).join(' · '), 18, CSS.shadow);
       const within = (name: string, k: number | null) => k === null ? '' : k === 1 ? `${name} or better: guaranteed next egg!` : `${name} or better within ${k} eggs`;
-      this.line(rows, [within(RARITIES[PITY.rareTier].name, left.rare), within(RARITIES[PITY.highTier].name, left.high)].filter(Boolean).join('  ·  '), 20, CSS.mochi);
-      this.line(rows, `Hatch within ${PITY.quickSec / 60} min of an egg being ready and it counts double.`, 18, CSS.shadow);
+      const pity = [missing(PITY.rareTier) && within(RARITIES[PITY.rareTier].name, left.rare), missing(PITY.highTier) && within(RARITIES[PITY.highTier].name, left.high)].filter(Boolean).join('  ·  ');
+      if (pity) this.line(rows, pity, 20, CSS.mochi);
+      if (done.size && any) this.line(rows, `Finished here: ${[...done].map(t => RARITIES[t].name).join(', ')} ✓`, 18, CSS.mochi);
+      if (any) this.line(rows, `Hatch within ${PITY.quickSec / 60} min of an egg being ready and it counts double.`, 18, CSS.shadow);
       for (let i = 0; i < n; i++) {
         const inc = h.slots[i];
         if (!inc) {
           const eggs = bagFor(s, game.biome), bag = eggs.length > 0;
+          if (!any && !full && !eggs.some(e => e.prize)) { this.buttons(rows, [{ label: `Slot ${i + 1}: nothing new to hatch`, fn: () => {}, enabled: false }]); continue; }
           if (eggs.some(e => e.prize || e.atLeast) && !full) { this.buttons(rows, [{ label: `Slot ${i + 1}: choose an egg · ${eggs.length} in your bag`, fn: () => { this.bagPage = 0; this.openSheet({ kind: 'bag', slot: i }); } }]); continue; }
           this.buttons(rows, [full ? { label: `Slot ${i + 1}: biome full`, fn: () => {}, enabled: false } : bag
             ? { label: `Slot ${i + 1}: warm an egg · ${eggs.length} in your bag`, fn: () => this.act(incubate(s, game.biome, i), 'Egg is warming up…') }
@@ -912,17 +916,37 @@ export class HudScene extends Phaser.Scene {
     p.add(makeButton(this, 0, 315, 240, 76, 'Close', () => { this.tap(); this.closeModal(); }, false, 28));
   }
 
+  /** The last missing Mochi of a rarity moved in. */
+  private showComplete(biome: string, tier: number): void {
+    if (this.travelling || game.biome !== biome) return;
+    if (this.modal) { this.time.delayedCall(400, () => this.showComplete(biome, tier)); return; }
+    const s = game.state, r = RARITIES[tier], list = pediaFor(s, biome).filter(e => e.tier === tier), place = biomeDef(biome).name, all = RARITIES.every((_, t) => tierComplete(s, biome, t));
+    const cols = Math.min(5, list.length), step = cols < 5 ? 150 : 108, lines = Math.ceil(list.length / cols), h = 430 + lines * 104, top = -h / 2, p = this.openModal(h), m = this.modal;
+    const t = (y: number, str: string, size: number, color: string, font: string = FONT.body, high = size + 14) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center'), { w: 520, h: high, wrap: high > size * 2 }));
+    t(top + 66, all ? `${place} is complete!` : `${r.name}: all found!`, 44, CSS.hollow, FONT.display, 62);
+    t(top + 130, all ? `Every Mochi of ${place} lives with you.` : `You have all ${list.length} ${r.name} Mochi of ${place}.`, 25, CSS.plum, FONT.body, 40);
+    list.forEach((e, i) => {
+      const x = (i % cols - (cols - 1) / 2) * step, y = top + 212 + Math.floor(i / cols) * 104, g = this.add.graphics();
+      g.fillStyle(0xfffbef, 1).fillRoundedRect(x - 48, y - 48, 96, 96, 18).lineStyle(4, Phaser.Display.Color.HexStringToColor(r.color).color, 1).strokeRoundedRect(x - 48, y - 48, 96, 96, 18); p.add(g);
+      if (petReady(this, e.art)) p.add(this.add.image(x, y + 38, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, 80, 1.2)));
+    });
+    t(h / 2 - 182, all ? 'There is nothing left to hatch here.' : `No more ${r.name} eggs will show up here: the next rarity takes their place, and eggs cost more.`, 22, CSS.shadow, FONT.body, 70);
+    p.add(makeButton(this, 0, h / 2 - 80, 300, 84, 'Hooray!', () => { this.tap(); this.closeModal(); }, true, 34));
+    this.kit.chime('mh_sfx_discover');
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('rarity complete'); });
+  }
   /** Hatch reveal: the reward is granted first (claim), the animation only shows it. */
   private hatch(slot: number): void {
     const s = game.state, inc = s.biomes[game.biome].hatchery.slots[slot];
     if (!inc) return;
-    const quick = isQuickHatch(s, inc), m = claim(s, game.biome, slot);
+    const had = tierComplete(s, game.biome, inc.tier), quick = isQuickHatch(s, inc), m = claim(s, game.biome, slot);
     if (!m) return;
     if (quick) this.toast('Quick hatch! Guarantees fill faster', '#4d7a45');
     game.commit();
     const reduce = loadSettings().reduceMotion;
     const r = RARITIES[m.tier], art = speciesFor(game.biome, m.tier, m.index).art, first = pediaFor(s, game.biome).find(e => e.art === art)?.hatched === 1;
-    const p = this.openModal(820, () => game.emit('hatched', m));
+    const whole = !had && tierComplete(s, game.biome, m.tier);
+    const p = this.openModal(820, () => { game.emit('hatched', m); if (whole) this.time.delayedCall(260, () => this.showComplete(m.biome, m.tier)); });
     const glow = this.add.circle(0, -90, 170, Phaser.Display.Color.HexStringToColor(r.color).color, 0.35);
     const egg = this.add.image(0, -40, eggKeyForTier(m.tier)).setOrigin(0.5, 114 / 128).setScale(1.6);
     egg.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);

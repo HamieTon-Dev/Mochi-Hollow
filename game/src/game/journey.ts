@@ -3,7 +3,7 @@ import { FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, type FruitId } from '../data/ki
 import { biomeScale } from '../data/biome_scale.ts';
 import { PITY } from '../data/economy.ts';
 import { speciesFor } from '../data/roster.ts';
-import { assignHomes, crewCounts, eggOdds, incomePerHour, isAway, pickIndex, rand, residents, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
+import { assignHomes, crewCounts, drawTier, openOdds, incomePerHour, isAway, pickIndex, rand, residents, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
 import { credit } from './ledger.ts';
 
 const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
@@ -90,12 +90,11 @@ export function grantShortcut(s: GameState, o: Shortcut): Result {
 }
 
 // ------------------------------------------------------------------ hatching fruit
-const draw = (odds: number[], roll: number) => { let t = 0; while (t < odds.length - 1 && roll >= odds[t]) roll -= odds[t++]; return t; };
-const fruitOdds = (level: number, k: FruitId) => { const w = eggOdds(level).map((p, t) => p * Math.pow(FRUIT[k].luck, t)), sum = w.reduce((a, x) => a + x, 0); return w.map(x => x / sum); };
+const fruitOdds = (base: number[], k: FruitId) => { const w = base.map((p, t) => p * Math.pow(FRUIT[k].luck, t)), sum = w.reduce((a, x) => a + x, 0); return w.map(x => x / (sum || 1)); };
 /** Chance that an ordinary egg ends up Rare or better, without and with this fruit. Says nothing about the egg in the slot. */
-export function rareChance(level: number, k: FruitId | null): number {
+export function rareChance(base: number[], k: FruitId | null): number {
   const below = (o: number[]) => o.slice(0, PITY.rareTier).reduce((a, x) => a + x, 0);
-  return 1 - below(eggOdds(level)) * (k ? Math.pow(below(fruitOdds(level, k)), FRUIT[k].tries) : 1);
+  return 1 - below(base) * (k ? Math.pow(below(fruitOdds(base, k)), FRUIT[k].tries) : 1);
 }
 /** Once per egg: less waiting, and extra rarity draws that can only improve it. A prize egg keeps its Mochi and only warms faster. */
 export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): Result {
@@ -106,9 +105,9 @@ export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): 
   s.fruit[k]--; inc.fed = k;
   inc.readyAt = now + Math.max(1, Math.round((inc.readyAt - now) * (1 - FRUIT[k].cut)));
   if (inc.prize) return OK;
-  const odds = fruitOdds(b.hatchery.level, k);
+  const odds = fruitOdds(openOdds(s, biome), k);
   let best = inc.tier;
-  for (let i = 0; i < FRUIT[k].tries; i++) best = Math.max(best, draw(odds, rand(s)));
+  for (let i = 0; i < FRUIT[k].tries; i++) best = Math.max(best, drawTier(odds, rand(s)));
   if (best > inc.tier) {
     inc.tier = best; inc.index = pickIndex(s, biome, best); inc.speciesId = speciesFor(biome, best, inc.index).id;
     if (best >= PITY.rareTier) b.hatchery.pity.rare = 0;

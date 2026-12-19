@@ -3,7 +3,7 @@ import { MACHINE } from '../data/machine.ts';
 import { indicesFor, speciesFor, type SpeciesDef } from '../data/roster.ts';
 import { debit, debitEarned } from './ledger.ts';
 import { dayOf } from './goals.ts';
-import { eggNumberFor, newId, ownedSpecies, rand, type EggItem, type GameState, type Result } from './economy.ts';
+import { eggNumberFor, finishedTiers, newId, ownedSpecies, rand, without, type EggItem, type GameState, type Result } from './economy.ts';
 
 const fail = (why: string): Result => ({ ok: false, why });
 export const mochiCount = (s: GameState) => Object.keys(s.mochi).length;
@@ -34,8 +34,9 @@ export type Prize = { tier: number; chance: number; species: SpeciesDef; isNew: 
 const hash = (text: string) => { let h = 0x811c9dc5; for (const c of text) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193); } h ^= h >>> 15; return Math.imul(h, 0x2c1b3c6d) >>> 0; };
 /** Today's prize list: one Mochi per rarity, one the player does not have yet whenever there is one. */
 export function prizes(s: GameState, biome: string): Prize[] {
-  const owned = ownedSpecies(s, biome), day = dayOf(s);
-  return MACHINE.odds.flatMap((chance, tier) => {
+  const owned = ownedSpecies(s, biome), day = dayOf(s), done = finishedTiers(s, biome);
+  const open = without(MACHINE.odds, done);   // a finished rarity makes way for the next one
+  return (open.some(p => p > 0) ? open : [...MACHINE.odds]).flatMap((chance, tier) => {
     if (!chance) return [];
     const kinds = new Map(indicesFor(biome, tier).map(i => { const x = speciesFor(biome, tier, i); return [x.id, x] as const; }));
     const order = [...kinds.values()].map(x => ({ x, k: hash(`${day}:${x.id}`) })).sort((a, b) => a.k - b.k).map(o => o.x);

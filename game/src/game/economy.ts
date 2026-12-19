@@ -117,8 +117,10 @@ export const capacity = (b: BiomeState) =>
 
 // ------------------------------------------------------------------ eggs & hatchery
 export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level);
+/** The lowest rarity a normal egg can still hold here. */
+export const lowestTier = (s: GameState, biome: string): number => { const done = finishedTiers(s, biome); let t = 0; while (t < TIER_COUNT - 1 && done.has(t)) t++; return t; };
 export const eggPrice = (s: GameState, biome: string) =>
-  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.costGrowth, residents(s, biome).length + incubating(s.biomes[biome]) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length));
+  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.pricePerTier, lowestTier(s, biome)) * Math.pow(1 + (residents(s, biome).length + incubating(s.biomes[biome]) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length) / EGGS.priceStep, EGGS.pricePow));
 export const incubationTime = (tier: number, hatcheryLevel: number, biome: string) => biomeHatchSec(biome,
   Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1))), tier, TIER_COUNT);
 
@@ -362,6 +364,7 @@ function rollDrop(s: GameState, m: Mochi, at: number): boolean {
   if (s.drops.day !== day) s.drops = { day, count: 0 };
   if (s.drops.count >= EGGS.dropCapPerDay) return false;
   if (rand(s) >= EGGS.dropChancePerJob * (1 + m.attrs.luck)) return false;
+  if (!eggsLeft(s, m.biome)) return false;   // nothing new to find here
   s.drops.count++;
   s.eggs.push({ id: id(s, 'egg'), biome: m.biome, source: 'drop', at });
   return true;
@@ -387,13 +390,51 @@ export function pityLeft(b: BiomeState): { rare: number | null; high: number | n
   const left = (at: number, n: number, tier: number) => at > 0 && tierOpen(b, tier) ? Math.max(1, at - n) : null;
   return { rare: left(PITY.rareAt, b.hatchery.pity.rare, PITY.rareTier), high: left(PITY.highAt, b.hatchery.pity.high, PITY.highTier) };
 }
-/** Real odds of the next egg, guarantees included. */
-export function nextEggOdds(b: BiomeState): number[] {
-  const odds = eggOdds(b.hatchery.level), left = pityLeft(b);
-  const min = left.high === 1 ? PITY.highTier : left.rare === 1 ? PITY.rareTier : 0;
-  if (!min) return odds;
+// ------------------------------------------------------------------ finished rarities (owner, 2026-12-19)
+const kindsCache = new Map<string, string[]>();
+/** Every Mochi (species id) of one rarity in a biome. */
+export function kindsOf(biome: string, tier: number): string[] {
+  const key = `${biome}:${tier}`, hit = kindsCache.get(key); if (hit) return hit;
+  const list = [...new Set(indicesFor(biome, tier).map(i => speciesFor(biome, tier, i).id))]; kindsCache.set(key, list); return list;
+}
+/** Rarities with nothing new left here: every one lives with the player, is warming, or waits in a prize egg. Eggs no longer hold them. */
+export function finishedTiers(s: GameState, biome: string): Set<number> {
+  const own = ownedSpecies(s, biome); return new Set(RARITIES.map((_, t) => t).filter(t => kindsOf(biome, t).every(k => own.has(k))));
+}
+/** All of this rarity live in the biome: time to celebrate. */
+export function tierComplete(s: GameState, biome: string, tier: number): boolean {
+  const here = new Set(residents(s, biome).map(m => m.speciesId)); return kindsOf(biome, tier).every(k => here.has(k));
+}
+/** A finished rarity hands its chance to the next rarer one that is still open, so the rarest stay as rare as they were. With nothing rarer open it goes down. */
+export const without = (odds: readonly number[], done: Set<number>): number[] => {
+  const left = odds.map((x, t) => done.has(t) ? 0 : x), open = (t: number) => left[t] > 0;
+  odds.forEach((x, t) => {
+    if (!done.has(t) || x <= 0) return;
+    let to = t + 1; while (to < odds.length && !open(to)) to++;
+    if (to === odds.length) { to = t - 1; while (to >= 0 && !open(to)) to--; }
+    if (to >= 0) left[to] += x;
+  });
+  return left;
+};
+/** What a surprise egg can still hold here. All zero: nothing new for this hatchery level. */
+export const openOdds = (s: GameState, biome: string): number[] => without(eggOdds(s.biomes[biome].hatchery.level), finishedTiers(s, biome));
+export const eggsLeft = (s: GameState, biome: string): boolean => openOdds(s, biome).some(x => x > 0);
+export const noEggsWhy = (s: GameState, biome: string): string => RARITIES.every((_, t) => finishedTiers(s, biome).has(t)) ? 'You have every Mochi of this biome!' : 'You have every Mochi this hatchery can hatch. Upgrade it for rarer ones!';
+/** Keep only rarities from `min` up, if any are left. */
+const atLeast = (odds: number[], min: number): number[] => {
   const sum = odds.slice(min).reduce((a, x) => a + x, 0);
-  return odds.map((x, t) => t < min ? 0 : x / sum);
+  return sum > 0 ? odds.map((x, t) => t < min ? 0 : x / sum) : odds;
+};
+/** One rarity out of these odds. */
+export const drawTier = (odds: number[], roll: number): number => {
+  let t = 0, last = 0;
+  for (; t < odds.length; t++) { if (odds[t] <= 0) continue; last = t; if (roll < odds[t]) return t; roll -= odds[t]; }
+  return last;
+};
+/** Real odds of the next egg, guarantees included and finished rarities left out. */
+export function nextEggOdds(b: BiomeState, done: Set<number> = new Set()): number[] {
+  const left = pityLeft(b);
+  return atLeast(without(eggOdds(b.hatchery.level), done), left.high === 1 ? PITY.highTier : left.rare === 1 ? PITY.rareTier : 0);
 }
 export const isQuickHatch = (s: GameState, inc: Incubation) => PITY.quickBonus > 0 && s.clock.simNow - inc.readyAt <= PITY.quickSec;
 
@@ -407,7 +448,7 @@ export function eggNumberFor(s: GameState, biome: string, tier: number, species:
 }
 /** Which Mochi of this rarity the egg holds. Picks the Mochi first, then its egg number, so all are equally likely. */
 export function pickIndex(s: GameState, biome: string, tier: number): number {
-  const kinds = [...new Set(indicesFor(biome, tier).map(i => speciesFor(biome, tier, i).id))], owned = ownedSpecies(s, biome);
+  const kinds = kindsOf(biome, tier), owned = ownedSpecies(s, biome);
   const fresh = kinds.filter(k => !owned.has(k)), repeat = kinds.filter(k => owned.has(k));
   const from = !fresh.length ? repeat : !repeat.length ? fresh : rand(s) < REPEAT_CHANCE ? repeat : fresh;
   return eggNumberFor(s, biome, tier, from[Math.floor(rand(s) * from.length)]);
@@ -425,19 +466,18 @@ export function incubate(s: GameState, biome: string, slot: number, choice?: str
   if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Biome is full');
   const egg = choice ? s.eggs.find(e => e.id === choice && e.biome === biome) : bagFor(s, biome)[0];
   if (!egg) return fail(choice ? 'That egg is gone' : 'No egg in your bag');
+  const done = egg.prize ? new Set<number>() : finishedTiers(s, biome);
+  if (!egg.prize && !eggsLeft(s, biome)) return fail(noEggsWhy(s, biome));
   s.eggs.splice(s.eggs.indexOf(egg), 1);
   let tier = 0, index = 0;
   if (egg.prize) ({ tier, index } = egg.prize);
   else if (egg.atLeast) {
-    const odds = eggOdds(b.hatchery.level), sum = odds.slice(tier = egg.atLeast).reduce((a, x) => a + x, 0);
-    let roll = rand(s) * sum;
-    while (tier < TIER_COUNT - 1 && roll >= odds[tier] && odds[tier + 1] > 0) { roll -= odds[tier]; tier++; }
+    tier = drawTier(atLeast(without(eggOdds(b.hatchery.level), done), egg.atLeast), rand(s));
     index = pickIndex(s, biome, tier);
   }
   else {
-    const odds = nextEggOdds(b), pity = b.hatchery.pity;
-    let roll = rand(s);
-    while (tier < TIER_COUNT - 1 && roll >= odds[tier]) { roll -= odds[tier]; tier++; }
+    const pity = b.hatchery.pity;
+    tier = drawTier(nextEggOdds(b, done), rand(s));
     pity.rare = tier >= PITY.rareTier ? 0 : pity.rare + 1;
     pity.high = tier >= PITY.highTier ? 0 : pity.high + 1;
     index = pickIndex(s, biome, tier);

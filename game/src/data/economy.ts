@@ -5,8 +5,11 @@ import type { JobAction } from './workstations.ts';
 export const START = { coins: 60, crystals: 1, eggs: 1 } as const;
 
 export const EGGS = {
-  /** Price of a biome egg = cost * growth^(Mochi living in that biome + eggs incubating there). */
-  cost: 25, costGrowth: 1.2,   // owner-approved 2026-12-18 (balance proposal E)
+  /** Price of a normal biome egg = cost * (1 + n / priceStep)^pricePow, n = Mochi living there + eggs warming + bought eggs in the bag.
+   * Owner, 2026-12-19: normal eggs must stay cheap. (Before: 1.2^n, which passed 21K at 37 Mochi and a billion at 97.) */
+  cost: 25, priceStep: 10, pricePow: 2,
+  /** Once the lowest rarities are finished in a biome, its eggs only hold better ones: the price goes up by this per finished step. */
+  pricePerTier: 12,
   /** Each hatchery level multiplies tier t's weight by (1 + luck*(level-1))^t. */
   luckPerLevel: 0.03,
   /** Chance a finished job drops a free biome egg (D3). Capped per day. */
