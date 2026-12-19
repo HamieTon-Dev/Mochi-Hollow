@@ -174,3 +174,10 @@ From `game/`, run `python tools/roster_progress.py --sheets <review-directory>` 
 PixelLab MCP is not available in this continuation's cloud workspace. Resume generation in the owner's connected local Codex/Claude environment; do not add tokens to Git. No release, Phase 6–8 development or actual purchases started.
 
 Additional portrait smoke test: using the real hatchery button callbacks with dev-only funding/time acceleration, incubated and claimed one egg in every biome, completed each hatch reveal and opened each populated roster. All hatchery and roster audits returned zero hits, and a reload retained five residents and the last visited biome. No page errors or console errors/warnings. Four uninstalled biomes correctly hatch pilot stand-ins until their actual rosters pass installation. The 30-second load watchdog was not deliberately forced, and hardware touch gestures remain untested.
+
+### Phase 5 generation handoff — resumable queue
+
+- Visually inspected all 73 remaining original fronts and wrote per-species idle motion instructions in `tools/idle_actions.json`. No new art or credits consumed.
+- `python tools/roster_progress.py --queue ../work/phase5_idle_queue.json` exports source hashes, exact frame/file paths and actions, ordered Tide Lagoon → Starlight Grotto → Honey Orchard → Petal Creek. It checks both job journals, routes existing jobs to recovery, and blocks all new submissions on conflicting job IDs or unlogged partial frames. Six no-network Python regression tests pass (`python -m unittest discover -s tools -p 'test_roster_progress.py'`).
+- Current audit: 142 fronts, 69 complete/reviewed idles, 73 new requests, no recoveries or blocked assets. 146 estimated credits if all new jobs succeed on the first attempt. The authenticated PixelLab MCP is on the owner's local Codex installation and is unavailable in the cloud session.
+- Local handoff instructions: `docs/PIXELLAB_RESUME.md`. This does not change art, species order, economy, or install incomplete rosters.
