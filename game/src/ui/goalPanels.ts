@@ -33,7 +33,7 @@ export interface Kit {
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
   /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' }): void;
-  /** Hands out what a journey brought. */ welcome(): void; /** Plays the ad that brings a team home. */ ad(): void;
+  /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
   redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
   /** pets: front picture plus idle, ready to play. */

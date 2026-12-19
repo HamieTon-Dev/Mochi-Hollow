@@ -44,7 +44,7 @@ function kitchen(s: GameState): void {
   for (const b of Object.values(s.biomes)) {
     if (!b.unlocked) continue;
     welcomeJourney(s, b.id);
-    if (journeyStage(s, b.id) === 'home') { const idle = residents(s, b.id).filter(m => !m.home).length, team = travellers(s, b.id, Math.min(10, Math.max(1, idle))); if (residents(s, b.id).length > 3) sendJourney(s, b.id, team.map(m => m.uid)); }
+    if (journeyStage(s, b.id) === 'home') { const idle = residents(s, b.id).filter(m => !m.home).length, team = travellers(s, b.id, Math.min(10, Math.max(1, idle))); if (team.length && residents(s, b.id).length > 3) sendJourney(s, b.id, team.map(m => m.uid)); }
     b.hatchery.slots.forEach((x, i) => { const k = FRUIT_IDS.find(f => s.fruit[f] > 0); if (x && k) feedEgg(s, b.id, i, k); });
     if (cartStage(s, b.id) === 'open') buildCart(s, b.id);
     if (cartStage(s, b.id) !== 'ready') continue;

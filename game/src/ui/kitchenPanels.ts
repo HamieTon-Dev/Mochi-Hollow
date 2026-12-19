@@ -1,9 +1,9 @@
 // Panels of the food cart update: the bag, hatchery journeys, hatching fruit and building the cart.
 // They only show state and call the rules in kitchen.ts and journey.ts.
 import { game } from '../game/service.ts';
-import { biomeLevel, isAway, residents } from '../game/economy.ts';
+import { biomeLevel, isAway, residents, type Mochi } from '../game/economy.ts';
 import { cartCost, cartStage, buildCart, stock } from '../game/kitchen.ts';
-import { chestChance, feedEgg, journeyCoins, journeyCrystals, journeySec, journeyStage, rareChance, resetsLeft, sendJourney, travellers } from '../game/journey.ts';
+import { chestChance, feedEgg, journeyCoins, journeyCrystals, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers } from '../game/journey.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES } from '../data/kitchen.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
@@ -11,20 +11,20 @@ import { speciesFor } from '../data/roster.ts';
 import { PITY } from '../data/economy.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
 import { cards, rarityHex, type Kit, type Rows } from './goalPanels.ts';
-import { coins as fmt, duration, withCoin } from './format.ts';
-import { fitText } from './fit.ts';
+import { coins as fmt, duration, timer, withCoin } from './format.ts';
+import { fitText, setFitted } from './fit.ts';
 import { iconKey } from './kitchenArt.ts';
 import { C, CSS } from './theme.ts';
 
 export type BagTab = 'ingredients' | 'food' | 'fruit';
-export type KitchenSel = { kind: 'items'; tab: BagTab } | { kind: 'journey'; n?: number } | { kind: 'feed'; slot: number } | { kind: 'cart' };
+export type KitchenSel = { kind: 'items'; tab: BagTab } | { kind: 'journey'; picked?: string[]; page?: number } | { kind: 'feed'; slot: number } | { kind: 'cart' };
 const KINDS = new Set(['items', 'journey', 'feed', 'cart']);
 export const isKitchen = (sel: { kind: string }): sel is KitchenSel => KINDS.has(sel.kind);
 
 export function kitchenSig(sel: KitchenSel): string {
   const s = game.state, biome = game.biome;
   if (sel.kind === 'items') return [...INGREDIENTS, ...RECIPES].map(x => fmt(stock(s, x.id))).join() + FRUIT_IDS.map(k => s.fruit[k]).join();
-  if (sel.kind === 'journey') return `${journeyStage(s, biome)}:${resetsLeft(s, biome)}:${residents(s, biome).length}:${game.adPlaying}`;
+  if (sel.kind === 'journey') return `${journeyStage(s, biome)}:${resting(s, biome).length}:${residents(s, biome).length}:${game.adPlaying}`;
   if (sel.kind === 'feed') { const x = s.biomes[biome].hatchery.slots[sel.slot]; return `${x?.id}:${x?.fed}:${!!x && x.readyAt <= s.clock.simNow}`; }
   return `${cartStage(s, biome)}:${biomeLevel(s, biome).level}:${s.ledger.wallet.coins >= cartCost(biome)}`;
 }
@@ -90,15 +90,21 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
 
   // journey
   const stage = journeyStage(s, biome), trip = s.journeys[biome]?.trip;
-  const faces = (uids: string[]) => {
-    const team = uids.map(u => s.mochi[u]).filter(Boolean).map(m => ({ m, art: speciesFor(biome, m.tier, m.index).art }));
-    if (!k.need('portraits', team.map(x => x.art))) { k.line(rows, 'Packing backpacks…', 22, CSS.shadow); return; }
-    cards(k, rows, team, 5, 112, ({ m, art }, x, y, w) => {
-      k.put(k.scene.add.sprite(x, y + 82, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, 66, 0.8)));
-      k.put(k.scene.add.image(x + w / 2 - 20, y + 64, iconKey('backpack')).setScale(0.5));
+  const tiles = (team: Mochi[], o: { picked?: Set<string>; tap?: (m: Mochi) => void } = {}) => {
+    const list = team.map(m => ({ m, art: speciesFor(biome, m.tier, m.index).art, rest: restLeft(s, m) }));
+    if (!k.need('portraits', list.map(x => x.art))) { k.line(rows, 'Packing backpacks…', 22, CSS.shadow); return; }
+    const going = (m: Mochi) => !o.picked || o.picked.has(m.uid);
+    cards(k, rows, list, 5, o.picked ? 142 : 112, ({ m, art, rest }, x, y, w) => {
+      k.put(k.scene.add.sprite(x, y + 82, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, 66, 0.8)).setAlpha(rest ? 0.45 : 1));
+      if (going(m)) k.put(k.scene.add.image(x + w / 2 - 20, y + 64, iconKey('backpack')).setScale(0.5));
       k.put(fitText(k.txt(x, y + 97, m.name, 16).setOrigin(0.5), { w: w - 10, h: 22 }));
-    }, () => {}, ({ m }) => ({ color: rarityHex(m.tier), on: true }));
+      if (!o.picked) return;
+      const box = { w: w - 10, h: 24 }, say = () => { const r = restLeft(game.state, m); return r ? timer(r) : going(m) ? 'Going' : 'Ready'; };
+      const t = fitText(k.txt(x, y + 124, say(), 18, rest ? '#a8434f' : CSS.mochi).setOrigin(0.5), box);
+      k.put(t); live.push(() => setFitted(t, say(), box));
+    }, ({ m }) => o.tap?.(m), ({ m, rest }) => ({ color: o.picked && going(m) ? C.plumDeep : rest ? C.plum : rarityHex(m.tier), on: !rest }));
   };
+  const faces = (uids: string[]) => tiles(uids.map(u => s.mochi[u]).filter(Boolean));
   if (stage === 'back' && trip) {
     k.line(rows, 'Your Mochi are home, and their backpacks are full!');
     faces(trip.uids);
@@ -108,19 +114,29 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   if (stage === 'away' && trip) {
     k.line(rows, () => `Home again in ${duration(Math.max(0, trip.endsAt - now()))}`, 26, CSS.mochi, live);
     faces(trip.uids);
-    if (import.meta.env.DEV) {
-      const left = resetsLeft(s, biome);
-      k.buttons(rows, [{ label: left ? `Watch an ad: home right now · ${left} left today` : 'No more ad trips today', fn: () => k.ad(), enabled: left > 0 && !game.adPlaying }]);
-    }
+    if (import.meta.env.DEV) k.buttons(rows, [{ label: 'Watch an ad: finish the journey now', fn: () => k.ad('home'), enabled: !game.adPlaying, primary: false }]);
     return 'Journey';
   }
-  const free = residents(s, biome).filter(m => !isAway(s, m.uid)), most = Math.min(JOURNEY.maxMochi, free.length);
-  if (!most) { k.line(rows, 'Hatch a Mochi first, then it can go exploring.'); return 'Journey'; }
-  const n = sel.n = Math.min(most, Math.max(1, sel.n ?? free.filter(m => !m.home).length)), team = travellers(s, biome, n);
-  const set = (x: number) => { sel.n = x; k.redraw(); };
-  k.line(rows, `Send up to ${JOURNEY.maxMochi} Mochi exploring for ${duration(journeySec(b.hatchery.level))}. A better hatchery makes it shorter.`, 20, CSS.shadow);
-  k.buttons(rows, [{ label: '−', fn: () => set(n - 1), enabled: n > 1, primary: false }, { label: `${n} Mochi`, fn: () => {}, enabled: false, primary: false }, { label: '+', fn: () => set(n + 1), enabled: n < most, primary: false }, { label: 'Most', fn: () => set(most), enabled: n < most, primary: false }]);
-  faces(team.map(m => m.uid));
+  const all = residents(s, biome).filter(m => !isAway(s, m.uid));
+  if (!all.length) { k.line(rows, 'Hatch a Mochi first, then it can go exploring.'); return 'Journey'; }
+  const ready = travellers(s, biome, all.length), tired = resting(s, biome).sort((a, b2) => restLeft(s, a) - restLeft(s, b2)), most = Math.min(JOURNEY.maxMochi, ready.length);
+  const can = new Set(ready.map(m => m.uid));
+  sel.picked = (sel.picked ?? ready.slice(0, Math.max(1, Math.min(most, ready.filter(m => !m.home).length))).map(m => m.uid)).filter(u => can.has(u));
+  const picked = new Set(sel.picked), n = picked.size, team = ready.filter(m => picked.has(m.uid)), list = [...ready, ...tired], per = 10, pages = Math.ceil(list.length / per), page = sel.page = Math.min(sel.page ?? 0, pages - 1);
+  const pick = (uids: string[]) => { sel.picked = uids; k.redraw(); };
+  k.line(rows, `Tap up to ${JOURNEY.maxMochi} rested Mochi and send them exploring for ${duration(journeySec(b.hatchery.level))}. Afterwards they rest for ${duration(JOURNEY.restSec)}.`, 20, CSS.shadow);
+  tiles(list.slice(page * per, page * per + per), { picked, tap: m => {
+    if (restLeft(s, m)) k.toast(`${m.name} can go on a journey again in ${timer(restLeft(s, m))}`);
+    else if (picked.has(m.uid)) pick(sel.picked!.filter(u => u !== m.uid));
+    else if (n >= JOURNEY.maxMochi) k.toast(`Only ${JOURNEY.maxMochi} Mochi fit in one team`);
+    else pick([...sel.picked!, m.uid]);
+  } });
+  const turn = (p: number) => { sel.page = p; k.redraw(); };
+  k.buttons(rows, [{ label: '‹', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: `Pick ${most || 10}`, fn: () => pick(ready.slice(0, most).map(m => m.uid)), enabled: most > 0 && n < most, primary: false },
+    { label: 'Clear', fn: () => pick([]), enabled: n > 0, primary: false }, { label: '›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
+  if (tired.length && import.meta.env.DEV) k.buttons(rows, [{ label: `Watch an ad: ${tired.length} resting Mochi ready now`, fn: () => k.ad('rest'), enabled: !game.adPlaying, primary: false }]);
+  if (!most) { k.line(rows, () => `Everyone is resting. The first one is ready in ${timer(restLeft(game.state, tired[0]))}.`, 22, CSS.mochi, live); return 'Journey'; }
+  if (!n) { k.line(rows, 'Pick at least one Mochi to see what they could bring home.', 22, CSS.shadow); return 'Journey'; }
   const c = journeyCrystals(n);
   k.line(rows, `They bring back ${withCoin(journeyCoins(s, biome, n))}, ${c} ◆ and hatching fruit.`, 24, CSS.mochi);
   k.line(rows, `${Math.round(chestChance(n) * 100)}% chance to find a treasure chest with even more!`, 22, '#8a5a14');

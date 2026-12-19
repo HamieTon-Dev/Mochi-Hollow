@@ -1,7 +1,7 @@
 // Ingredients, food cart recipes, hatchery journeys and hatching fruit.
 // Owner's rules (2026-12-19): 1 ingredient per 15 s of work at level 1, better Mochi gather more; jam sells for 500 and the
 // Rainbow Birthday Cake for 500K; a biome's first recipe beats the last one of the biome before; journeys take 1-10 Mochi,
-// 8 hours, less with a better hatchery, reset by an ad; three fruits (common, gold, glitched), one per egg.
+// 8 hours, less with a better hatchery; one team out at a time, each traveller then rests 8 hours; an optional ad ends a journey or the rest at once; three fruits (common, gold, glitched), one per egg.
 // Every other number here is PROVISIONAL. Ids are saved: never rename or reuse one.
 import { biomeScale } from './biome_scale.ts';
 
@@ -74,6 +74,6 @@ export const JOURNEY = {
   /** Treasure chest (owner's idea): a small chance, better with more Mochi. Holds this many times the journey's coins,
    *  ingredients of the biome (amount per traveller, of so many kinds) and extra fruit, one of them golden. */
   chest: { base: 0.06, perMochi: 0.008, coins: 2, perMochiItems: 12, kinds: 3, fruit: 2, gold: 1 },
-  /** Ad resets per game day, per biome. */
-  adResets: 3,
+  /** A Mochi that came home rests this long before its next journey (owner's rule). No daily limits; an ad is only a shortcut. */
+  restSec: 8 * 3600,
 } as const;

@@ -150,7 +150,7 @@ export function validate(s: GameState): string[] {
   if (!s.fruit || ![s.fruit.common, s.fruit.gold, s.fruit.glitched].every(count)) errs.push('fruit');
   if (!s.journeys || typeof s.journeys !== 'object') errs.push('journeys');
   else for (const [id, j] of Object.entries(s.journeys)) {
-    if (!count(j.resets)) errs.push(`journey ${id}`); num(j.day, `journey ${id} day`);
+    if (j.rest && !(typeof j.rest === 'object' && Object.values(j.rest).every(amount))) errs.push(`journey ${id} rest`);
     if (j.trip && !(Array.isArray(j.trip.uids) && [j.trip.startedAt, j.trip.endsAt, j.trip.coins, j.trip.crystals, ...Object.values(j.trip.fruit)].every(amount))) errs.push(`journey ${id} trip`);
   }
   if (!count(s.stats?.upgrades)) errs.push('stats.upgrades');

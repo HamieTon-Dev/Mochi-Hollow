@@ -159,11 +159,12 @@ export class CookWindow {
     this.box(y, 80, can);
     const pic = this.icon(r.id, -242, y, 66);
     if (!open) pic.setTint(0x6b5a70).setAlpha(0.55);
-    this.text(-200, y - 19, open ? r.name : '???', 23, CSS.plum, 320, 30, FONT.body, true);
+    this.text(-200, y - 19, open ? r.name : '???', 20, CSS.plum, open ? 198 : 320, 30, FONT.body, true);
     if (!open) { this.text(-200, y + 17, `Opens at biome level ${r.level}`, 19, CSS.shadow, 320, 26, FONT.body, true); return; }
     const ids = Object.entries(r.needs), w = Math.min(90, 330 / ids.length);
     ids.forEach(([id, n], i) => { const x = -200 + i * w; this.icon(id, x + 13, y + 18, 30); this.text(x + 31, y + 18, fmt(n), 18, stock(s, id) >= n ? CSS.mochi : '#a8434f', w - 34, 24, FONT.body, true); });
-    const b = makeButton(this.scene, 206, y, 136, 64, `Cook\n${withCoin(dishPrice(r, this.cook, 0))}`, () => { this.host.tap(); this.start(r); }, true, 20);
+    this.text(66, y - 19, `Sells for ${withCoin(dishPrice(r, this.cook, 0))}`, 18, '#8a5a14', 132, 28);
+    const b = makeButton(this.scene, 206, y, 136, 64, 'Cook', () => { this.host.tap(); this.start(r); }, true, 26);
     b.setEnabled(can); this.area.add(b);
   }
   private shelf(): void {
@@ -174,7 +175,7 @@ export class CookWindow {
     have.slice(this.page * per, this.page * per + per).forEach((r, i) => {
       const y = 214 + i * 74, f = s.kitchen.foods[r.id];
       this.box(y, 66, true); this.icon(r.id, -244, y, 56); this.text(-206, y, `${r.name} ×${f.length}`, 22, CSS.plum, 250, 30, FONT.body, true);
-      a.add(makeButton(this.scene, 165, y, 216, 50, `Sell all · ${withCoin(f.reduce((n, x) => n + x, 0))}`, () => this.sell(r.id, undefined, () => this.shelf()), true, 20));
+      a.add(makeButton(this.scene, 165, y, 216, 50, `Sell all · +${withCoin(f.reduce((n, x) => n + x, 0))}`, () => this.sell(r.id, undefined, () => this.shelf()), true, 20));
     });
     this.pager(pages, () => this.shelf());
     a.add(makeButton(this.scene, 0, 519, 330, 60, 'Back to recipes', () => { this.host.tap(); this.page = 0; this.menu(); }, false, 24));
@@ -310,7 +311,7 @@ export class CookWindow {
     this.text(0, 56, '★'.repeat(stars) + '☆'.repeat(3 - stars), 44, '#d99a2b', 300, 60);
     this.text(0, 102, ['Tasty!', 'Very tasty!', 'Perfect!'][stars - 1] + (extra ? ` Cooked so well it sells for ${extra}% more.` : ''), 20, CSS.shadow, 440, 30);
     this.text(0, 144, `Sells for ${withCoin(price)}`, 30, '#8a5a14', 440, 42);
-    a.add([makeButton(s, 0, 212, 420, 76, `Sell · ${withCoin(price)}`, () => this.sell(r.id, price, () => this.menu()), true, 30),
+    a.add([makeButton(s, 0, 212, 420, 76, `Sell it · earn ${withCoin(price)}`, () => this.sell(r.id, price, () => this.menu()), true, 30),
       makeButton(s, 0, 290, 420, 60, 'Keep it for a recipe', () => { this.host.tap(); this.menu(); }, false, 24)]);
     this.audit('kitchen result');
   }

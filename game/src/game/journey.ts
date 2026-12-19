@@ -5,17 +5,18 @@ import { PITY } from '../data/economy.ts';
 import { speciesFor } from '../data/roster.ts';
 import { assignHomes, crewCounts, eggOdds, incomePerHour, isAway, pickIndex, rand, residents, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
 import { credit } from './ledger.ts';
-import { dayOf } from './goals.ts';
 
 const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
 export const journeySec = (hatcheryLevel: number) => Math.round(JOURNEY.sec * Math.max(JOURNEY.minFactor, 1 - JOURNEY.perLevel * (hatcheryLevel - 1)));
 export type JourneyStage = 'home' | 'away' | 'back';
 export const journeyStage = (s: GameState, biome: string): JourneyStage => { const j = s.journeys[biome]?.trip; return !j ? 'home' : s.clock.simNow >= j.endsAt ? 'back' : 'away'; };
 
-/** Who goes: Mochi without a job first, then the ones that earn least. */
+/** Seconds until this Mochi may travel again; 0 = rested. */
+export const restLeft = (s: GameState, m: Mochi) => Math.max(0, (s.journeys[m.biome]?.rest?.[m.uid] ?? 0) - s.clock.simNow);
+/** Who goes: rested Mochi only, those without a job first, then the ones that earn least. */
 export function travellers(s: GameState, biome: string, n: number): Mochi[] {
   const crews = crewCounts(s);
-  return residents(s, biome).filter(m => !isAway(s, m.uid)).map(m => ({ m, r: m.home ? workRate(s, m, crews) : -1 }))
+  return residents(s, biome).filter(m => !isAway(s, m.uid) && !restLeft(s, m)).map(m => ({ m, r: m.home ? workRate(s, m, crews) : -1 }))
     .sort((a, b) => Number(a.m.pinned) - Number(b.m.pinned) || a.r - b.r || a.m.uid.localeCompare(b.m.uid)).slice(0, Math.min(n, JOURNEY.maxMochi)).map(x => x.m);
 }
 export const journeyCoins = (s: GameState, biome: string, n: number) =>
@@ -36,6 +37,7 @@ export function sendJourney(s: GameState, biome: string, uids: string[]): Result
   if (!b?.unlocked) return fail('Biome locked');
   if (journeyStage(s, biome) !== 'home') return fail('A team is already out');
   if (!team.length || team.length > JOURNEY.maxMochi || team.some(m => !m || m.biome !== biome || isAway(s, m.uid))) return fail('Choose 1 to 10 Mochi');
+  if (team.some(m => restLeft(s, m) > 0)) return fail('Some of them are still resting');
   const n = team.length, fruit: Record<FruitId, number> = { common: 0, gold: 0, glitched: 0 };
   let found = 0;
   for (let i = 0; i < n; i++) if (rand(s) < JOURNEY.fruitChance) found++;
@@ -45,7 +47,7 @@ export function sendJourney(s: GameState, biome: string, uids: string[]): Result
     fruit[FRUIT_IDS[k]]++;
   }
   const coins = journeyCoins(s, biome, n), chest = rollChest(s, biome, n, coins);
-  const now = s.clock.simNow, book = s.journeys[biome] ??= { trip: null, day: -1, resets: 0 };
+  const now = s.clock.simNow, book = s.journeys[biome] ??= { trip: null };
   book.trip = { uids: team.map(m => m.uid), pins: Object.fromEntries(team.filter(m => m.pinned && m.home).map(m => [m.uid, m.home!])),
     startedAt: now, endsAt: now + journeySec(b.hatchery.level), coins, crystals: journeyCrystals(n), fruit, ...(chest && { chest }) };
   assignHomes(s, biome);
@@ -57,6 +59,10 @@ export function welcomeJourney(s: GameState, biome: string): JourneyGift | null 
   if (journeyStage(s, biome) !== 'back') return null;
   const book = s.journeys[biome], t = book.trip!;
   book.trip = null;
+  const rest: Record<string, number> = {};   // the rest starts when they get home, not when they are greeted
+  for (const [uid, at] of Object.entries(book.rest ?? {})) if (at > s.clock.simNow) rest[uid] = at;
+  for (const uid of t.uids) rest[uid] = t.endsAt + JOURNEY.restSec;
+  book.rest = rest;
   credit(s.ledger, 'coins', t.coins); credit(s.ledger, 'crystals', t.crystals);
   for (const k of FRUIT_IDS) s.fruit[k] += t.fruit[k];
   if (t.chest) {
@@ -68,15 +74,18 @@ export function welcomeJourney(s: GameState, biome: string): JourneyGift | null 
   assignHomes(s, biome);
   return { coins: t.coins, crystals: t.crystals, fruit: t.fruit, uids: t.uids, chest: t.chest };
 }
-export const resetsLeft = (s: GameState, biome: string) => { const b = s.journeys[biome]; return !b || dayOf(s) > b.day ? JOURNEY.adResets : Math.max(0, JOURNEY.adResets - b.resets); };
-export type ResetOffer = { biome: string; startedAt: number };
-/** An ad brings the team home now. Checked again when the ad ends. */
-export const beginReset = (s: GameState, biome: string): ResetOffer | null => journeyStage(s, biome) === 'away' && resetsLeft(s, biome) > 0 ? { biome, startedAt: s.journeys[biome].trip!.startedAt } : null;
-export function grantReset(s: GameState, o: ResetOffer): Result {
-  const now = beginReset(s, o.biome), book = s.journeys[o.biome], day = dayOf(s);
-  if (!now || now.startedAt !== o.startedAt) return fail('The team is already back');
-  book.resets = day > book.day ? 1 : book.resets + 1; book.day = Math.max(day, book.day);
-  book.trip!.endsAt = s.clock.simNow;
+export const resting = (s: GameState, biome: string) => residents(s, biome).filter(m => !isAway(s, m.uid) && restLeft(s, m) > 0);
+/** Optional shortcuts for an ad: 'home' ends the journey now, 'rest' gets every resting Mochi of the biome ready. Checked again when the ad ends. */
+export type ShortcutKind = 'home' | 'rest';
+export type Shortcut = { kind: ShortcutKind; biome: string; startedAt: number };
+export function beginShortcut(s: GameState, biome: string, kind: ShortcutKind): Shortcut | null {
+  if (kind === 'home') return journeyStage(s, biome) === 'away' ? { kind, biome, startedAt: s.journeys[biome].trip!.startedAt } : null;
+  return resting(s, biome).length ? { kind, biome, startedAt: 0 } : null;
+}
+export function grantShortcut(s: GameState, o: Shortcut): Result {
+  const now = beginShortcut(s, o.biome, o.kind), book = s.journeys[o.biome];
+  if (!now || now.startedAt !== o.startedAt) return fail(o.kind === 'home' ? 'The team is already back' : 'Everyone is rested');
+  if (o.kind === 'home') book.trip!.endsAt = s.clock.simNow; else book.rest = {};
   return OK;
 }
 

@@ -17,7 +17,7 @@ import { loadSettings, saveSettings, type WorldSizeId } from '../core/settings.t
 import { WORLD_SIZES } from '../world/mapgen.ts';
 import { petFitScale, petOriginY } from '../core/pixelMochi.ts';
 import { eggKeyForTier } from '../world/views.ts';
-import { clockText, coins as fmt, duration, withCoin } from '../ui/format.ts';
+import { clockText, coins as fmt, duration, timer, withCoin } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
@@ -35,7 +35,7 @@ import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitch
 import { CookWindow, KITCHEN_WINDOW_H } from '../ui/cookWindow.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { cartStage, stock } from '../game/kitchen.ts';
-import { journeyStage, welcomeJourney, type JourneyGift } from '../game/journey.ts';
+import { journeyStage, restLeft, welcomeJourney, type JourneyGift } from '../game/journey.ts';
 import { FRUIT, FRUIT_IDS, itemName } from '../data/kitchen.ts';
 import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
@@ -288,7 +288,7 @@ export class HudScene extends Phaser.Scene {
     line: (...a) => this.line(...a), buttons: (...a) => this.buttons(...a),
     txt: (x, y, s, size, color) => this.txt(x, y, s, size, color),
     put: o => { this.sheet!.root.add(o); },
-    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' ? this.world.select(sel) : this.openSheet(sel), welcome: () => this.welcomeTeam(), ad: () => void this.watchReset(), redraw: () => { if (this.sheet) this.renderSheet(true); },
+    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' ? this.world.select(sel) : this.openSheet(sel), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     chime: key => { sfx(this, key, 0.6); },
     need: (what, keys) => {
@@ -630,6 +630,7 @@ export class HudScene extends Phaser.Scene {
       this.line(rows, () => { if (away()) return 'Away on a journey'; const a = seenActivityAt(m.seed, now()); const st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type).name : null;
         const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
         return `${a.act === 'work' ? (st ? `Working at ${st}` : building ? 'Helping build' : 'No free seat: waiting to help build') : ACT_LABEL[a.act]} · ${duration(a.end - now())} more`; }, 22, CSS.mochi, live);
+      this.line(rows, () => { const r = restLeft(game.state, m); return away() ? 'Exploring right now' : r ? `Can go on a journey again in ${timer(r)}` : 'Rested: can go on a journey'; }, 20, '#8a5a14', live);
       this.line(rows, `Traits: productivity ${m.attrs.productivity.toFixed(2)} · building ${m.attrs.construction.toFixed(2)} · speed ${m.attrs.speed.toFixed(2)} · luck ${m.attrs.luck.toFixed(2)} · loves ${m.specialty}`, 18, CSS.shadow);
       this.line(rows, `Earns about ${fmt(workRate(s, m) * 3600 * rh.workPerCycle / rh.cycle)} coins/hour · works ${Math.round(rh.workPerCycle / rh.cycle * 100)}% of the day`, 20, CSS.plum);
       const built = Object.values(b.stations).filter(st => st.level > 0);
@@ -783,13 +784,13 @@ export class HudScene extends Phaser.Scene {
     p.add(makeButton(this, 0, h / 2 - 76, 300, 84, 'Lovely!', () => { this.tap(); this.closeModal(); }, true, 34));
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('journey gift'); });
   }
-  private async watchReset(): Promise<void> {
+  private async watchShortcut(kind: 'home' | 'rest'): Promise<void> {
     if (!import.meta.env.DEV) return;
-    const out = await game.watchResetAd(new TestAdProvider((sec, done) => this.openTestAd(sec, done)), game.biome);
+    const out = await game.watchShortcutAd(new TestAdProvider((sec, done) => this.openTestAd(sec, done)), game.biome, kind);
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (this.sheet) this.renderSheet(true);
-    if (out.result === 'granted') this.toast('Your Mochi hurried home!', '#4d7a45');
-    else this.toast(out.result === 'closed' ? 'Ad closed early, so they keep walking.' : 'That ad did not play. Please try again.', '#a8434f');
+    if (out.result === 'granted') this.toast(kind === 'home' ? 'Your Mochi hurried home!' : 'Everyone is rested and ready!', '#4d7a45');
+    else this.toast(out.result === 'closed' ? 'Ad closed early, so nothing changed.' : 'That ad did not play. Please try again.', '#a8434f');
   }
   private modalClosed?: () => void;
   private closeModal(): void {

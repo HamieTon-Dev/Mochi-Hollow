@@ -58,3 +58,5 @@ export function clockText(hour: number, locale?: string): string {
   const min = Math.floor(hour * 60 + 1e-6) % 1440;
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, Math.floor(min / 60), min % 60)).replace(/\s/g, ' ');
 }
+/** Hours, minutes and seconds: 7:59:59. */
+export const timer = (sec: number): string => { const n = Math.max(0, Math.ceil(sec)), two = (x: number) => String(x).padStart(2, '0'); return `${Math.floor(n / 3600)}:${two(Math.floor(n / 60) % 60)}:${two(n % 60)}`; };

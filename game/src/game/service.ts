@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
 import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
 import { BIOMES } from '../data/biomes.ts';
-import { beginReset, grantReset, type ResetOffer } from './journey.ts';
+import { beginShortcut, grantShortcut, type Shortcut, type ShortcutKind } from './journey.ts';
 import { finishCook } from './kitchen.ts';
 import { advanceTutorial, refreshGoals } from './goals.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
@@ -39,13 +39,13 @@ class GameService extends Phaser.Events.EventEmitter {
     });
   }
 
-  /** One ad brings a journey team home. Uses the same once-only runner as the coin ads. */
-  watchResetAd(provider: AdProvider, biome: string): Promise<AdOutcome<ResetOffer>> {
+  /** An optional ad ends a journey or the travellers' rest. Uses the same once-only runner as the coin ads. */
+  watchShortcutAd(provider: AdProvider, biome: string, kind: ShortcutKind): Promise<AdOutcome<Shortcut>> {
     const s = this.state;
-    return this.ads.run(provider, () => beginReset(s, biome), offer => {
+    return this.ads.run(provider, () => beginShortcut(s, biome, kind), offer => {
       if (this.state !== s) return false;
       this.tick();
-      if (!grantReset(s, offer).ok) return false;
+      if (!grantShortcut(s, offer).ok) return false;
       this.commit();
       return true;
     });

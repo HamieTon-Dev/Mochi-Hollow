@@ -46,7 +46,8 @@ export const newKitchen = (): KitchenState => ({ pantry: {}, foods: {}, carts: {
 /** pins: jobs the player had chosen, given back on return. The gift is fixed at departure. day/resets: ad resets used. */
 export type Trip = { uids: string[]; pins: Record<string, string>; startedAt: number; endsAt: number; coins: number; crystals: number; fruit: Record<FruitId, number>; /** Found a treasure chest: what was in it, on top of the rest. */ chest?: Chest };
 export type Chest = { coins: number; fruit: Record<FruitId, number>; items: Record<string, number> };
-export type JourneyBook = { trip: Trip | null; day: number; resets: number };
+/** rest: when each Mochi that travelled may go again. */
+export type JourneyBook = { trip: Trip | null; rest?: Record<string, number> };
 export const newFruit = (): Record<FruitId, number> => ({ common: 0, gold: 0, glitched: 0 });
 export const newMachine = (): MachineState => ({ readyAt: null, day: -1, used: 0, bought: 0, spins: 0 });
 export type OfflineReport = { id: string; away: number; credited: number; coins: number; jobs: number; eggsReady: number; finished: string[] };
