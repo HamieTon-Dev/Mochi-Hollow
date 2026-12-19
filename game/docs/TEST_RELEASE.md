@@ -9,19 +9,18 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought, and there are no ads.
 
 **New in this build**
-- Mochi Egg Merchant: buy eggs at the cart, hatch them at the hatchery. Prices and odds may still change
-- Food cart, crops and recipes in all five biomes
-- Journeys for 1 to 10 Mochi, hatching fruit and a bag
-- New opening, main menu and home screen icon
-- Sliders for music, sounds and gathering sounds
+- Winter Mochi Fest until January 31: snow, lights and a Christmas tree in every biome, 180 Winter Mochi, a free Legendary Winter egg and 25% off everything bought with coins
+- Small buttons on the right show what is ready: food cart, eggs, hatchery and Lucky Machine
+- Normal eggs cost much less, and a rarity you have completed no longer fills your eggs
+- Screen setting: upright, sideways or turning with the phone
+- Sliders for button size and text size
 
 **Please try**
-- Hatch your first egg and follow the tips, then buy one from the Egg Merchant
-- At biome level 3, build the food cart and cook a dish
-- Send Mochi on a journey from the hatchery
+- Open the tree button, take the gift and hatch your Winter egg
+- Does the snow look good, and does the game stay smooth while it falls?
+- Turn the phone sideways and open a few panels
 - Pinch to zoom and drag the map
-- Build the slot machine at 20 Mochi and pull the lever
-- Music, and how it changes between day (6 am to 8 pm) and night
+- Build the food cart at biome level 3 and the Lucky Machine at 20 Mochi
 - Switch to another app and back; use the Back button
 
 **When something is wrong**, please say what you did, what happened, and your phone model. A screenshot helps.

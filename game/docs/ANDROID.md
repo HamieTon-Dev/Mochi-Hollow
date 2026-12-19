@@ -65,6 +65,10 @@ Until these steps are done the shop says that nothing is for sale.
 | `crystals_550` | 550 Crystals | $4.99 | |
 | `crystals_1200` | 1,200 Crystals | $9.99 | |
 | `crystals_2600` | 2,600 Crystals | $19.99 | |
+| `winter_crystals_100` | 100 Crystals | $0.49 | Shown only during the Winter Mochi Fest |
+| `winter_crystals_550` | 550 Crystals | $2.49 | same |
+| `winter_crystals_1200` | 1,200 Crystals | $4.99 | same |
+| `winter_crystals_2600` | 2,600 Crystals | $9.99 | same |
 | `supporter_pack` | Supporter Pack | $4.99 | Golden Dome, Crystal Dome, thank-you line; once, looks only |
 
    Leave "multi-quantity" off. `remove_ads` waits until the game has real ads.
