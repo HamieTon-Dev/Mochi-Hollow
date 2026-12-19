@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import { queueKeys } from '../core/assets.ts';
 import { loadSettings } from '../core/settings.ts';
-import { dropOtherPets, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
+import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
 import { game } from '../game/service.ts';
 import { biomeLevel, crewCounts, eggSlots, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
-import { artFor, speciesFor } from '../data/roster.ts';
+import { indicesFor, speciesFor } from '../data/roster.ts';
 import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
@@ -69,8 +69,9 @@ export class WorldScene extends Phaser.Scene {
     for (const [k, a] of Object.entries(PIXEL_STATION_ART)) if (!this.textures.exists(k)) this.load.image(k, a.url);
     queueKeys(this, [...new Set([...biomeKeys(this.biome), ...ADDON_KEYS, ...FX, ...WORLD_SFX,
       ...Object.values(decorIn(game.state, this.biome.id).placed).map(id => decorDef(id)?.prop ?? '').filter(Boolean)])]);
-    dropOtherPets(this, artFor(this.biome.id));
-    queuePixelPets(this, artFor(this.biome.id));
+    this.artAsked = new Set(this.artNeeded());
+    dropOtherPets(this, [...this.artAsked]);
+    queuePixelPets(this, [...this.artAsked]);
     queuePixelEggs(this);
     if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
   }
@@ -79,7 +80,7 @@ export class WorldScene extends Phaser.Scene {
     const sizeId = loadSettings().worldSize;
     this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
     this.stations.clear(); this.agents.clear(); this.spots = []; this.lastCoinPop.clear();
-    preparePixelArt(this, artFor(this.biome.id));
+    preparePixelArt(this, [...this.artAsked]);
     for (const k of Object.keys(PIXEL_STATION_ART)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
     for (const k of FX) if (!this.anims.exists(`a_${k}`) && this.textures.exists(k))
       this.anims.create({ key: `a_${k}`, frames: this.anims.generateFrameNumbers(k, { start: 0, end: 7 }), frameRate: 12 });
@@ -177,6 +178,25 @@ export class WorldScene extends Phaser.Scene {
     reduceMotion: false,
   };
 
+  /** Art asked for since this world opened. Only Mochi that live here or are warming are loaded, not the whole roster. */
+  private artAsked = new Set<string>();
+  private artNeeded(): string[] {
+    const s = game.state, at = this.biome.id, art = (m: { tier: number; index: number }) => speciesFor(at, m.tier, m.index).art;
+    return [...new Set([...residents(s, at), ...s.biomes[at].hatchery.slots.filter(x => x !== null)].map(art))];
+  }
+  /** Load art for new eggs in the background; `then` runs once when it is ready. */
+  private loadArt(ids: string[], then: () => void): void {
+    const want = ids.filter(id => !this.artAsked.has(id));
+    if (!want.length) return;
+    want.forEach(id => this.artAsked.add(id));
+    const done = () => { preparePixelArt(this, want); then(); };
+    if (want.every(id => petReady(this, id))) { done(); return; }
+    queuePixelPets(this, want);
+    this.load.once(Phaser.Loader.Events.COMPLETE, done);
+    if (!this.load.isLoading()) this.load.start();
+  }
+  private artReady(m: { tier: number; index: number }): boolean { return petReady(this, speciesFor(this.biome.id, m.tier, m.index).art); }
+
   spawnAgent(m: Mochi | { uid: string; seed: number; tier: number; index: number; ghost: true }, at: Pt): MochiAgent {
     this.agentWorld.nav = this.nav; this.agentWorld.reduceMotion = this.reduce;
     const art = speciesFor(this.biome.id, m.tier, m.index).art;
@@ -257,7 +277,7 @@ export class WorldScene extends Phaser.Scene {
   private onChanged(): void { this.refreshViews(true); }
 
   private onHatched(m: Mochi): void {
-    if (m.biome !== this.biome.id || this.agents.has(m.uid)) return;
+    if (m.biome !== this.biome.id || this.agents.has(m.uid) || !this.artReady(m)) return;   // late art: refreshViews adds it
     const a = this.spawnAgent(m, { x: this.hatchery.x, y: this.hatchery.y + 90 });
     a.view.cheer();
     this.fx('mh_fx_hatch_ring', a.x, a.y - 50, { scale: 2, rise: 0 });
@@ -290,7 +310,8 @@ export class WorldScene extends Phaser.Scene {
       this.refreshGround();
       this.refreshDecor();
       // homes may have changed: replan workers; add any Mochi missing a view
-      for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
+      this.loadArt(this.artNeeded(), () => this.refreshViews(true));
+      for (const m of residents(s, this.biome.id)) if (!this.agents.has(m.uid) && this.artReady(m)) this.spawnAgent(m, this.wanderPoint(this.hatchery));
       for (const [uid, a] of this.agents) if (!a.info.ghost && !s.mochi[uid]) { a.destroy(); this.agents.delete(uid); }
       for (const a of this.agents.values()) if (a.activity === 'work' || a.activity === 'wander') a.replan();
     }
@@ -324,10 +345,12 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- dev helpers
   addGhosts(n: number): void {
-    for (let i = 0; i < n; i++) {
-      const seed = (Math.random() * 2 ** 32) >>> 0;
-      this.spawnAgent({ uid: `ghost_${seed}`, seed, tier: Phaser.Math.Between(0, 11), index: seed % 2222, ghost: true }, this.wanderPoint(this.hatchery));
-    }
+    const list = Array.from({ length: n }, () => {
+      const seed = (Math.random() * 2 ** 32) >>> 0, tier = Phaser.Math.Between(0, 11), pool = indicesFor(this.biome.id, tier);
+      return { uid: `ghost_${seed}`, seed, tier, index: pool[seed % pool.length], ghost: true as const };
+    });
+    const put = () => { for (const g of list) if (!this.agents.has(g.uid) && this.artReady(g)) this.spawnAgent(g, this.wanderPoint(this.hatchery)); };
+    this.loadArt([...new Set(list.map(g => speciesFor(this.biome.id, g.tier, g.index).art))], put); put();
   }
   clearGhosts(): void { for (const [uid, a] of this.agents) if (a.info.ghost) { a.destroy(); this.agents.delete(uid); } }
   toggleNavDebug(): void {

@@ -12,7 +12,7 @@ import {
 import { checksum, memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 import { RARITIES } from '../src/data/rarity.ts';
 import { artFor, indicesFor, INDEX_BIOME_SLOTS, speciesFor } from '../src/data/roster.ts';
-import { SPECIES } from '../src/data/species.ts';
+import { CORE_SPECIES, EXTRA_SPECIES, SPECIES } from '../src/data/species.ts';
 import { existsSync } from 'node:fs';
 import { workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
 import { BIOMES } from '../src/data/biomes.ts';
@@ -67,8 +67,9 @@ test('rarity: 12 legacy tiers, 2x per tier, top = 2048x', () => {
 });
 test('egg index: every legacy index maps to exactly one biome slot', () => {
   const all = INDEX_BIOME_SLOTS.flatMap(b => RARITIES.flatMap((_, t) => indicesFor(b, t)));
-  assert.equal(all.length, 2222);
-  assert.equal(new Set(all).size, 2222);
+  assert.equal(new Set(all).size, all.length);
+  assert.equal(all.filter(i => i < 10000).length, 2222);
+  assert.equal(all.length, 2222 + Object.values(EXTRA_SPECIES).flat().length);
 });
 test('odds: normalised, gated tiers are zero at low hatchery level', () => {
   const o = eggOdds(1);
@@ -434,15 +435,16 @@ test('migration v4 -> v5 gives later biomes their real plots and leaves Sprout M
 });
 
 // ------------------------------------------------------------------ Phase 5: roster
+const EGG_SAMPLE = ['daisypeep', 'rosedrake', 'prismchick', 'omega_zapgecko'];
 const PILOT_IDS = ['sproutbun', 'bubblefin', 'honeybop'];
 assert.ok(SPECIES[B], 'Sprout Meadow stays installed');
-for (const [biome, list] of Object.entries(SPECIES)) test(`roster: ${biome} has 3 drawn species per rarity, all hatchable, with art on disk`, () => {
+for (const [biome, list] of Object.entries(CORE_SPECIES)) test(`roster: ${biome} has 3 drawn species per rarity, all hatchable, with art on disk`, () => {
   assert.ok(BIOMES.some(b => b.id === biome), 'a real biome');
   assert.equal(list.length, 36); assert.equal(new Set(list.map(x => x.id)).size, 36); assert.equal(new Set(list.map(x => x.name)).size, 36);
   // order is save data: it must stay the owner-approved one
   assert.deepEqual(list.map(x => x.concept), RARITIES.flatMap((_, t) => (proposal.picks as unknown as Record<string, Record<string, string[]>>)[biome][t]));
   for (let t = 0; t < RARITIES.length; t++) {
-    const pool = indicesFor(biome, t), tier = list.filter(x => x.tier === t);
+    const pool = indicesFor(biome, t).filter(i => i < 10000), tier = list.filter(x => x.tier === t);
     assert.equal(tier.length, 3, `tier ${t}`);
     assert.deepEqual([...new Set(pool.map(i => speciesFor(biome, t, i).art))].sort(), tier.map(x => x.id).sort(), `tier ${t}`);
     assert.equal(new Set(pool.slice(0, 3).map(i => speciesFor(biome, t, i).art)).size, 3);
@@ -460,6 +462,28 @@ for (const [biome, list] of Object.entries(SPECIES)) test(`roster: ${biome} has 
     assert.ok(x.front.frames.length >= 6 && x.front.frames[0] === 0);
     assert.ok(x.front.blink >= 1 && x.front.blink <= 7, x.id);
   }
+});
+test('roster: Sprout Meadow has 20 Mochi of every rarity, each with its own egg number and art on disk', () => {
+  for (let t = 0; t < RARITIES.length; t++) {
+    const tier = SPECIES[B].filter(x => x.tier === t), pool = indicesFor(B, t);
+    assert.equal(tier.length, 20, `tier ${t}`);
+    assert.deepEqual(new Set(pool.map(i => speciesFor(B, t, i).art)), new Set(tier.map(x => x.id)));
+    assert.equal(pool.filter(i => i >= 10000).length, EXTRA_SPECIES[B].filter(x => x.tier === t).length);
+  }
+  assert.equal(new Set(SPECIES[B].map(x => x.name)).size, 240);
+  // egg numbers are save data: these must never move
+  assert.deepEqual([[0, 10016], [3, 11516], [11, 15516], [11, 15532]].map(([t, i]) => speciesFor(B, t, i).art), EGG_SAMPLE);
+  for (const x of EXTRA_SPECIES[B]) {
+    for (const f of ['front_128px', x.front!.cells ? 'idle_4x4_128px' : 'idle_4x2_128px']) assert.ok(existsSync(`public/assets/mochi_hollow/pets/${B}/${x.id}/${f}.png`), x.id);
+    assert.equal(!!x.base, x.front!.cells === 16, x.id);
+    if (x.base) { const b = SPECIES[B].find(y => y.id === x.base); assert.ok(b && !b.base && b.tier !== x.tier, x.id); }
+  }
+});
+test('eggs: every Mochi of a rarity is equally likely', () => {
+  const s = fresh(), n = new Map<string, number>(); s.biomes[B].hatchery.slots = [null];
+  for (let i = 0; i < 6000; i++) { s.ledger.wallet.coins = 1e9; s.pedia = {}; incubate(s, B, 0); const x = s.biomes[B].hatchery.slots[0]!; if (x.tier === 0) n.set(x.speciesId, (n.get(x.speciesId) ?? 0) + 1); s.biomes[B].hatchery.slots[0] = null; }
+  const c = [...n.values()], mean = c.reduce((a, b) => a + b, 0) / 20;
+  assert.equal(c.length, 20); assert.ok(Math.min(...c) > mean * 0.7 && Math.max(...c) < mean * 1.3, c.join());
 });
 test('roster: species ids are unique across biomes; biomes not installed yet hatch stand-ins', () => {
   const ids = Object.values(SPECIES).flat().map(x => x.id);

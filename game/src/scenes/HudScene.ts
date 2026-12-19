@@ -25,7 +25,7 @@ import { CloudScene } from './CloudScene.ts';
 import { drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
-import { queuePortraits } from '../core/pixelMochi.ts';
+import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
 
@@ -242,9 +242,9 @@ export class HudScene extends Phaser.Scene {
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     chime: key => { if (this.cache.audio.exists(key)) this.sound.play(key, { volume: 0.6 }); },
     need: (what, keys) => {
-      const missing = () => keys.filter(k => !this.textures.exists(what === 'props' ? k : `px_${k}_south`)).length;
-      if (what === 'portraits') queuePortraits(this, keys); else queueKeys(this, keys);
-      if (!missing()) return true;
+      const missing = () => keys.filter(k => what === 'pets' ? !petReady(this, k) : !this.textures.exists(what === 'props' ? k : `px_${k}_south`)).length;
+      if (what === 'portraits') queuePortraits(this, keys); else if (what === 'pets') queuePixelPets(this, keys); else queueKeys(this, keys);
+      if (!missing()) { if (what === 'pets') preparePixelArt(this, keys); return true; }
       const sheet = this.sheet;
       this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.sheet === sheet && sheet && !missing()) this.renderSheet(true); });
       if (!this.load.isLoading()) this.load.start();
@@ -427,7 +427,7 @@ export class HudScene extends Phaser.Scene {
       return d.name;
     }
     if (sel.kind === 'biomes') {
-      this.line(rows, `Tap a place to travel there. Each has ${pediaFor(s, BIOMES[0].id).length} Mochi that hatch nowhere else. Raise a biome's level to open the next one.`, 20, CSS.shadow);
+      this.line(rows, `Tap a place to travel there. Each has its own Mochi that hatch nowhere else. Raise a biome's level to open the next one.`, 20, CSS.shadow);
       for (const d of BIOMES) {
         const x = s.biomes[d.id], here = d.id === game.biome, mochi = pediaFor(s, d.id);
         this.line(rows, `${BIOME_BLURB[d.id] ?? ''} ${mochi.filter(e => e.hatched > 0).length}/${mochi.length} Mochi found.`, 20, CSS.mochi);
@@ -524,7 +524,7 @@ export class HudScene extends Phaser.Scene {
       const m = s.mochi[sel.uid];
       if (!m) return 'Mochi';
       const r = RARITIES[m.tier], rh = rhythmOf(m.seed);
-      this.line(rows, `${r.name} · egg #${String(m.index).padStart(4, '0')} ${speciesFor(m.biome, m.tier, m.index).placeholder ? '· placeholder art' : ''}`, 24, r.color);
+      this.line(rows, `${r.name} · ${biomeDef(m.biome).name} · ${fmt(r.production)}× coins`, 24, r.color);
       this.line(rows, () => { const a = activityAt(m.seed, now()); const st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type).name : null;
         const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
         return `${a.act === 'work' ? (st ? `Working at ${st}` : building ? 'Helping build' : 'No free seat: waiting to help build') : ACT_LABEL[a.act]} · ${duration(a.end - now())} more`; }, 22, CSS.mochi, live);
@@ -725,26 +725,28 @@ export class HudScene extends Phaser.Scene {
     if (quick) this.toast('Quick hatch! Guarantees fill faster', '#4d7a45');
     game.commit();
     const reduce = loadSettings().reduceMotion;
-    const r = RARITIES[m.tier], first = s.pedia[m.index]?.count === 1;
+    const r = RARITIES[m.tier], art = speciesFor(game.biome, m.tier, m.index).art, first = pediaFor(s, game.biome).find(e => e.art === art)?.hatched === 1;
     const p = this.openModal(820, () => game.emit('hatched', m));
     const glow = this.add.circle(0, -90, 170, Phaser.Display.Color.HexStringToColor(r.color).color, 0.35);
     const egg = this.add.image(0, -40, eggKeyForTier(m.tier)).setOrigin(0.5, 114 / 128).setScale(1.6);
     egg.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     p.add([glow, egg]);
+    let waits = 0;   // the world loads a warming egg's picture; one finished at once may need a moment
     const reveal = () => {
       if (!egg.active) return;
+      if (!petReady(this, art) && waits++ < 60) { this.time.delayedCall(60, reveal); return; }
       this.cameras.main.flash(250, 255, 250, 235);
       if (this.cache.audio.exists('mh_sfx_pet_affection')) this.sound.play('mh_sfx_pet_affection', { volume: 0.7 });
       egg.destroy();
-      const art = speciesFor(game.biome, m.tier, m.index).art;
       const z = petFitScale(art, 226, 2.4);
-      const pet = this.add.image(0, -10, `px_${art}_south`).setOrigin(0.5, petOriginY(art)).setScale(z);
+      const pet = this.add.sprite(0, -10, `px_${art}_south`).setOrigin(0.5, petOriginY(art)).setScale(z);
+      if (!reduce && this.anims.exists(idleKey(art))) pet.play(idleKey(art));
       p.add(pet);
       if (!reduce) this.tweens.chain({ targets: pet, tweens: [{ scaleX: z * 1.17, scaleY: z * 0.83, duration: 90 }, { scaleX: z * 0.92, scaleY: z * 1.1, y: -50, duration: 200, ease: 'Quad.Out' }, { scaleX: z, scaleY: z, y: -10, duration: 260, ease: 'Bounce.Out' }] });
       const t = (y: number, str: string, size: number, color: string, font: string, h: number) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center').setStroke(CSS.cream, 6), { w: 540, h, wrap: true }));
       t(-350, first ? 'New Mochi discovered!' : 'Your egg hatched!', 40, CSS.hollow, FONT.display, 60);
       t(60, m.name, 50, CSS.plum, FONT.display, 56);
-      t(118, `${r.name} · egg #${String(m.index).padStart(4, '0')} · ${fmt(r.production)}× coins`, 26, r.color, FONT.body, 38);
+      t(118, `${r.name} · ${fmt(r.production)}× coins`, 26, r.color, FONT.body, 38);
       t(165, first ? 'Added to your Mochipedia' : 'Another friend joins the meadow', 22, CSS.shadow, FONT.body, 34);
       p.add(makeButton(this, 0, 300, 300, 84, 'Welcome!', () => { this.tap(); this.closeModal(); }, true, 34));
     };

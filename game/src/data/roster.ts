@@ -1,6 +1,6 @@
 // Egg index -> biome -> species/variant mapping. STABLE: changing this file
 // changes which Mochi an existing egg index hatches, so it needs a migration.
-import { SPECIES } from './species.ts';
+import { CORE_SPECIES, EXTRA_SPECIES, SPECIES, type Species } from './species.ts';
 import eggIndex from './egg_index.json' with { type: 'json' };
 
 /**
@@ -15,16 +15,30 @@ export const INDEX_BIOME_SLOTS = [
 
 export const LEGACY_TIER_KEYS = eggIndex.tiers as string[];
 
-export function indicesFor(biome: string, tier: number): number[] {
+function legacyIndices(biome: string, tier: number): number[] {
   const slot = INDEX_BIOME_SLOTS.indexOf(biome as typeof INDEX_BIOME_SLOTS[number]);
   if (slot < 0) return [];
   return (eggIndex.byTier[tier] as number[]).filter((_, i) => i % INDEX_BIOME_SLOTS.length === slot);
 }
 
+/** Mochi added after the original 2222 eggs each get one egg number far above them, so no old egg ever changes. */
+const EXTRA_FROM = 10000, EXTRA_PER_BIOME = 10000, EXTRA_PER_TIER = 500;
+const extra = new Map<number, Species>(), pools = new Map<string, number[]>();
+for (const [n, b] of INDEX_BIOME_SLOTS.entries()) {
+  for (let t = 0; t < LEGACY_TIER_KEYS.length; t++) pools.set(`${b}:${t}`, legacyIndices(b, t));
+  for (const x of EXTRA_SPECIES[b] ?? []) {
+    const i = EXTRA_FROM + n * EXTRA_PER_BIOME + x.tier * EXTRA_PER_TIER + Number(x.concept.slice(4));
+    if (extra.has(i)) throw new Error(`Egg ${i} has two Mochi`);
+    extra.set(i, x); pools.get(`${b}:${x.tier}`)!.push(i);
+  }
+}
+/** Every egg number that can hatch in this biome at this rarity. */
+export const indicesFor = (biome: string, tier: number): number[] => pools.get(`${biome}:${tier}`) ?? [];
+
 export type SpeciesDef = { id: string; name: string; biome: string; tier: number; art: string; placeholder: boolean };
 
 /**
- * Which species an egg index hatches. A tier's indices are dealt in order across
+ * Which species an egg index hatches. A tier's original indices are dealt in order across
  * its three species, so the first three new eggs of a tier show all three.
  * Biomes whose roster is not drawn yet use the three pilot Mochi as stand-ins.
  */
@@ -33,16 +47,16 @@ const place = new Map<number, number>();
 for (const b of INDEX_BIOME_SLOTS) for (let t = 0; t < LEGACY_TIER_KEYS.length; t++) indicesFor(b, t).forEach((i, n) => place.set(i, n));
 
 export function speciesFor(biome: string, tier: number, index: number): SpeciesDef {
-  const drawn = SPECIES[biome]?.filter(x => x.tier === tier);
+  const drawn = CORE_SPECIES[biome]?.filter(x => x.tier === tier);
   if (drawn?.length) {
-    const sp = drawn[(place.get(index) ?? index) % drawn.length];
+    const sp = extra.get(index) ?? drawn[(place.get(index) ?? index) % drawn.length];
     return { id: `${biome}.t${String(tier).padStart(2, '0')}.${sp.id}`, name: sp.name, biome, tier, art: sp.id, placeholder: false };
   }
   const art = PILOTS[(tier + index) % PILOTS.length];
   return { id: `${biome}.t${String(tier).padStart(2, '0')}.placeholder`, name: art[0].toUpperCase() + art.slice(1), biome, tier, art, placeholder: true };
 }
 
-/** Every Mochi artwork a biome can show (what the world has to load). */
+/** Every Mochi artwork a biome can show. The world loads only the ones that live or are warming there. */
 export const artFor = (biome: string): string[] => SPECIES[biome]?.map(x => x.id) ?? PILOTS;
 
 /** Deterministic cosmetic variant (palette/markings/accessory) for an index. */

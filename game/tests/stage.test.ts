@@ -11,7 +11,7 @@ const src = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
 test('release assets: nothing is missing and every drawn Mochi ships both pictures', () => {
   const p = plan(); assert.deepEqual(p.missing, []);
   for (const [b, list] of Object.entries(SPECIES)) for (const x of list) if (x.front)
-    for (const f of ['front_128px', 'idle_4x2_128px']) assert.ok(p.files.includes(`assets/mochi_hollow/pets/${b}/${x.id}/${f}.png`), x.id);
+    for (const f of ['front_128px', x.front.cells ? 'idle_4x4_128px' : 'idle_4x2_128px']) assert.ok(p.files.includes(`assets/mochi_hollow/pets/${b}/${x.id}/${f}.png`), x.id);
 });
 test('release assets: every pack key written in the source is on the shipped list', () => {
   const pack = JSON.parse(readFileSync('public/assets/mochi_expansion/data/assets.json', 'utf8')), all = new Set(((pack.assets ?? pack) as { key: string }[]).map(a => a.key));

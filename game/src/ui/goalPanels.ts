@@ -12,13 +12,13 @@ import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
 import { applyFrameRate } from '../core/native.ts';
-import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
+import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
-export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string } | { kind: 'friend'; biome: string; art: string }
+export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number } | { kind: 'friend'; biome: string; art: string }
   | { kind: 'decor' } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
 /** What the HUD lends to a panel. */
 export interface Kit {
@@ -30,7 +30,8 @@ export interface Kit {
   open(sel: PanelSel | { kind: 'menu' }): void;
   redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
-  need(what: 'portraits' | 'props', keys: readonly string[]): boolean;
+  /** pets: front picture plus idle, ready to play. */
+  need(what: 'portraits' | 'pets' | 'props', keys: readonly string[]): boolean;
 }
 const GREEN = '#4d7a45', day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : ''].filter(Boolean).join(' + ');
@@ -69,9 +70,10 @@ function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number, draw: 
   }) });
 }
 const rarityHex = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
-function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number): void {
-  const im = k.scene.add.image(x, feet, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, h, 2.2));
+function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: number, alive = false): void {
+  const im = k.scene.add.sprite(x, feet, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, h, 2.2));
   if (!e.hatched) im.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.45);
+  else if (alive && !loadSettings().reduceMotion && k.scene.anims.exists(idleKey(e.art))) im.play(idleKey(e.art));
   k.put(im);
 }
 
@@ -116,19 +118,25 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return 'Awards';
   }
   if (sel.kind === 'pedia') {
-    const list = pediaFor(s, sel.biome), all = BIOMES.flatMap(b => pediaFor(s, b.id)).filter(e => e.hatched).length;
-    k.line(rows, `${biomeDef(sel.biome).name}: ${list.filter(e => e.hatched).length} of ${list.length} found  ·  all biomes: ${all} of 180`, 22, CSS.mochi);
+    const all = pediaFor(s, sel.biome), found = (l: PediaEntry[]) => l.filter(e => e.hatched).length, every = BIOMES.flatMap(b => pediaFor(s, b.id));
+    k.line(rows, `${biomeDef(sel.biome).name}: ${found(all)} of ${all.length} found  ·  all biomes: ${found(every)} of ${every.length}`, 22, CSS.mochi);
     k.buttons(rows, BIOMES.map(b => ({ label: b.name, fn: () => k.open({ kind: 'pedia', biome: b.id }), primary: b.id === sel.biome })));
+    // a big biome shows one rarity per page
+    const paged = all.length > 36, tier = sel.tier ?? 0, list = paged ? all.filter(e => e.tier === tier) : all, n = RARITIES.length;
+    if (paged) k.buttons(rows, [{ label: '‹ Prev', fn: () => k.open({ kind: 'pedia', biome: sel.biome, tier: (tier + n - 1) % n }), primary: false },
+      { label: `${RARITIES[tier].name} · ${found(list)}/${list.length}`, fn: () => {}, enabled: false, primary: false },
+      { label: 'Next ›', fn: () => k.open({ kind: 'pedia', biome: sel.biome, tier: (tier + 1) % n }), primary: false }]);
     if (!k.need('portraits', list.map(e => e.art))) { k.line(rows, 'Turning the page…', 24, CSS.shadow); return 'Mochipedia'; }
-    cards(k, rows, list, 6, 96, (e, x, y, w) => {
-      portrait(k, e, x, y + 66, 56);
-      k.put(fitText(k.txt(x, y + 81, e.hatched ? e.name : '???', 16, e.hatched ? CSS.plum : CSS.shadow).setOrigin(0.5), { w: w - 10, h: 22 }));
+    const [cols, h, art] = paged ? [5, 128, 84] : [6, 96, 56];
+    cards(k, rows, list, cols, h, (e, x, y, w) => {
+      portrait(k, e, x, y + h - 30, art);
+      k.put(fitText(k.txt(x, y + h - 15, e.hatched ? e.name : '???', 16, e.hatched ? CSS.plum : CSS.shadow).setOrigin(0.5), { w: w - 10, h: 22 }));
     }, e => k.open({ kind: 'friend', biome: e.biome, art: e.art }), e => ({ color: rarityHex(e.tier), on: e.hatched > 0 }));
     return 'Mochipedia';
   }
   if (sel.kind === 'friend') {
     const list = pediaFor(s, sel.biome), i = list.findIndex(x => x.art === sel.art), e = list[i], r = RARITIES[e.tier];
-    if (k.need('portraits', [e.art])) rows.push({ h: 236, draw: y => { k.put(k.scene.add.circle(0, y + 112, 108, rarityHex(e.tier), 0.35)); portrait(k, e, 0, y + 208, 190); } });
+    if (k.need(e.hatched ? 'pets' : 'portraits', [e.art])) rows.push({ h: 236, draw: y => { k.put(k.scene.add.circle(0, y + 112, 108, rarityHex(e.tier), 0.35)); portrait(k, e, 0, y + 208, 190, true); } });
     else k.line(rows, 'Turning the page…');
     k.line(rows, `${r.name} · ${biomeDef(e.biome).name} · ${fmt(r.production)}× coins`, 26);
     if (e.hatched) {
@@ -138,7 +146,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
       k.line(rows, st.loves.length ? `Favourite jobs: ${st.loves.join(', ')}` : 'None living with you right now.', 22, CSS.shadow);
     } else k.line(rows, `Not found yet. ${biomeDef(e.biome).name} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 22, CSS.shadow);
     const to = (j: number) => k.open({ kind: 'friend', biome: e.biome, art: list[j].art });
-    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open({ kind: 'pedia', biome: e.biome }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
+    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open({ kind: 'pedia', biome: e.biome, tier: e.tier }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
     return e.hatched ? e.name : 'Unknown Mochi';
   }
   if (sel.kind === 'decor') {

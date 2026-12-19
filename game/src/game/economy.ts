@@ -363,11 +363,13 @@ export const isQuickHatch = (s: GameState, inc: Incubation) => PITY.quickBonus >
 
 /** Which Mochi of this rarity the egg holds. Owned = living in the biome or already warming in another slot. */
 function pickIndex(s: GameState, biome: string, tier: number): number {
-  const species = (i: number) => speciesFor(biome, tier, i).id, pool = indicesFor(biome, tier);
+  // choose the Mochi first, then one of its egg numbers, so every Mochi of a rarity is equally likely
+  const kinds = new Map<string, number[]>();
+  for (const i of indicesFor(biome, tier)) { const k = speciesFor(biome, tier, i).id; kinds.set(k, [...(kinds.get(k) ?? []), i]); }
   const owned = new Set([...residents(s, biome), ...s.biomes[biome].hatchery.slots].map(x => x?.speciesId));
-  const fresh = pool.filter(i => !owned.has(species(i))), repeat = pool.filter(i => owned.has(species(i)));
+  const fresh = [...kinds.keys()].filter(k => !owned.has(k)), repeat = [...kinds.keys()].filter(k => owned.has(k));
   const from = !fresh.length ? repeat : !repeat.length ? fresh : rand(s) < REPEAT_CHANCE ? repeat : fresh;
-  const unseen = from.filter(i => !s.pedia[i]), pick = unseen.length ? unseen : from;
+  const all = kinds.get(from[Math.floor(rand(s) * from.length)])!, unseen = all.filter(i => !s.pedia[i]), pick = unseen.length ? unseen : all;
   return pick[Math.floor(rand(s) * pick.length)];
 }
 

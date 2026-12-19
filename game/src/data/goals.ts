@@ -36,7 +36,7 @@ export const AWARDS: Award[] = [
   a('species_18', 'Field Notes', 'Discover 18 Mochi', 'species', 18, 5),
   a('species_60', 'Seasoned Scout', 'Discover 60 Mochi', 'species', 60, 10),
   a('species_120', 'Wide World', 'Discover 120 Mochi', 'species', 120, 15),
-  a('species_180', 'Every Last One', 'Discover all 180 Mochi', 'species', 180, 50),
+  a('species_180', 'Great Naturalist', 'Discover 180 Mochi', 'species', 180, 50),
   a('tier_2', 'Something Rare', 'Find a Rare Mochi or better', 'tier', 2, 2),
   a('tier_4', 'Legend Found', 'Find a Legendary Mochi or better', 'tier', 4, 5),
   a('tier_8', 'Stargazer', 'Find a Celestial Mochi or better', 'tier', 8, 15),

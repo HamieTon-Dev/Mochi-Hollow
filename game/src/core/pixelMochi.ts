@@ -30,7 +30,7 @@ export const petFitScale = (id: string, maxH: number, max: number) => Math.min(m
 /** Free the art of drawn species that this world does not show (call before it loads). */
 export function dropOtherPets(scene: Phaser.Scene, keep: readonly string[]): void {
   for (const d of Object.values(PIXEL_PETS)) if (d.front && !keep.includes(d.id)) {
-    scene.anims.remove(sheetKey(d.id, 'south', 'idle'));
+    scene.anims.remove(sheetKey(d.id, 'south', 'idle')); scene.anims.remove(napKey(d.id));
     for (const k of [rotKey(d.id, 'south'), sheetKey(d.id, 'south', 'idle')]) if (scene.textures.exists(k)) scene.textures.remove(k);
   }
 }
@@ -43,6 +43,14 @@ export const PIXEL_EGGS = {
 
 const rotKey = (id: string, d: Dir) => `px_${id}_${d}`;
 const sheetKey = (id: string, d: Dir, s: string) => `px_${id}_${d}_${s}`;
+const napKey = (id: string) => `${sheetKey(id, 'south', 'idle')}_nap`;
+/** Texture and animation key of a Mochi's idle. */
+export const idleKey = (id: string) => sheetKey(id, 'south', 'idle');
+/** Is everything this Mochi needs to walk about loaded? */
+export const petReady = (scene: Phaser.Scene, id: string): boolean => {
+  const def = PIXEL_PETS[id];
+  return scene.textures.exists(rotKey(id, 'south')) && (def.front ? ['south'] as const : DIRS).every(d => (def.sheets?.[d] ?? []).every(s => scene.textures.exists(sheetKey(id, d, s))));
+};
 
 export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): void {
   for (const id of ids) {
@@ -52,7 +60,7 @@ export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): voi
       if (!scene.textures.exists(k)) scene.load.image(k, def.front ? `${ROOT}${def.folder}/front_128px.png` : `${ROOT}${def.folder}/${d}/rotation_128px.png`);
       for (const s of def.sheets?.[d] ?? []) {
         const sk = sheetKey(id, d, s);
-        if (!scene.textures.exists(sk)) scene.load.spritesheet(sk, `${ROOT}${def.folder}/${def.front ? '' : `${d}/`}${s}_4x2_128px.png`, { frameWidth: 128, frameHeight: 128 });
+        if (!scene.textures.exists(sk)) scene.load.spritesheet(sk, `${ROOT}${def.folder}/${def.front ? '' : `${d}/`}${s}_4x${def.front?.cells ? 4 : 2}_128px.png`, { frameWidth: 128, frameHeight: 128 });
       }
     }
   }
@@ -88,7 +96,8 @@ export function preparePixelArt(scene: Phaser.Scene, ids: readonly string[]): vo
         crisp(sk);
         if (!scene.anims.exists(sk) && scene.textures.exists(sk)) {
           const frames = def.front ? scene.anims.generateFrameNumbers(sk, { frames: def.front.frames }) : s === 'nap' && def.napFrames ? scene.anims.generateFrameNumbers(sk, { frames: def.napFrames }) : scene.anims.generateFrameNumbers(sk, { start: 0, end: 7 });
-          scene.anims.create({ key: sk, frames, frameRate: { idle: 6, walk: 10, work: 9, nap: 3, bath: 5 }[s], repeat: -1, yoyo: s === 'nap' });
+          scene.anims.create({ key: sk, frames, frameRate: { idle: def.front?.cells ? 8 : 6, walk: 10, work: 9, nap: 3, bath: 5 }[s], repeat: -1, yoyo: s === 'nap' });
+          if (def.front?.cells) scene.anims.create({ key: napKey(id), frames: scene.anims.generateFrameNumbers(sk, { start: 12, end: 15 }), frameRate: 3, repeat: -1 });
         }
       }
     }
@@ -135,7 +144,7 @@ export class PixelMochi extends Phaser.GameObjects.Container {
     this.breathe?.stop(); this.breathe = undefined;
     this.sprite.setScale(this.baseScale);
     if (front) {
-      if (this.motion && !this.walking) this.sprite.play(sheetKey(id, 'south', 'idle'), true);
+      if (this.motion && (!this.walking || front.cells)) this.sprite.play(sheetKey(id, 'south', 'idle'), true);   // animated textures never stop
       else { this.sprite.stop(); this.sprite.setTexture(rotKey(id, 'south')); }
       this.sprite.setFlipX(front.left ? d === 'east' : d === 'west');
       return;
@@ -162,7 +171,7 @@ export class PixelMochi extends Phaser.GameObjects.Container {
     if (!this.walking || !this.motion) return;
     this.t += dt / 1000;
     // procedural waddle: hop-bob + side tilt (no authored walk needed)
-    const animated = this.sprite.anims.isPlaying;
+    const animated = this.sprite.anims.isPlaying && !this.def.front;
     this.sprite.y = animated ? 0 : -Math.abs(Math.sin(this.t * 9)) * 7;
     this.sprite.angle = animated ? 0 : Math.sin(this.t * 9) * 4;
   }
@@ -212,6 +221,7 @@ export class PixelMochi extends Phaser.GameObjects.Container {
   /** Play a drawn action clip (front view). False if this species has none yet. */
   playAction(s: 'work' | 'nap' | 'bath'): boolean {
     // front-only species nap with their eyes-closed frame; the caller adds the sleepy squash
+    if (s === 'nap' && this.def.front?.cells && this.motion) { this.sprite.play(napKey(this.def.id), true); return false; }
     if (s === 'nap' && this.def.front) { this.sprite.stop(); this.sprite.setTexture(sheetKey(this.def.id, 'south', 'idle'), this.def.front.blink); return false; }
     if (!this.motion || !this.has('south', s)) return false;
     this.breathe?.stop(); this.breathe = undefined;

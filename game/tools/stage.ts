@@ -18,7 +18,7 @@ export function plan(root = 'public'): { files: string[]; list: Entry[]; missing
     ...list.map(a => PACK + a.path),
     ...BIOMES.flatMap(b => ['base', 'light', 'accent', 'path'].map(k => `${PACK}biomes/${b.tiles}/tile_${k}.png`)),
     // our own art: the exact sizes the game loads, not masters, review sheets or job logs
-    ...under(root, OWN + 'pets').filter(f => /\/(front_128px|rotation_128px|(idle|walk|work|nap|bath)_4x2_128px|icon_128)\.png$/.test(f)),
+    ...under(root, OWN + 'pets').filter(f => /\/(front_128px|rotation_128px|(idle|walk|work|nap|bath)_4x[24]_128px|icon_128)\.png$/.test(f)),
     ...under(root, OWN + 'world').filter(f => /\/stations\/[a-z_]+\.png$|\/egg_incubator\.png$/.test(f)),
     ...['00_COMMON/egg_0003', '02_RARE/egg_0006', '04_LEGENDARY/egg_0010'].map(e => `${OWN}eggs/128px/${e}.png`),
     ...under(root, 'assets/startup'),

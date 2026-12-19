@@ -19,9 +19,9 @@ const B = BIOMES[0].id, T0 = 20000 * DAY + 100;
 const fresh = () => { const s = newGame(T0, 7); refreshGoals(s); return s; };
 const hatchOne = (s: GameState) => { assert.ok(incubate(s, B, 0).ok); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); return claim(s, B, 0)!; };
 
-test('mochipedia: 180 entries; a hatch marks exactly one species as found and owned', () => {
+test('mochipedia: 384 entries; a hatch marks exactly one species as found and owned', () => {
   const s = fresh();
-  assert.equal(BIOMES.flatMap(b => pediaFor(s, b.id)).length, 180);
+  assert.equal(BIOMES.flatMap(b => pediaFor(s, b.id)).length, 384);
   assert.equal(pediaFor(s, B).filter(e => e.hatched).length, 0);
   const m = hatchOne(s), found = pediaFor(s, B).filter(e => e.hatched);
   assert.deepEqual(found.map(e => [e.name, e.tier, e.owned, e.hatched]), [[m.name, m.tier, 1, 1]]);
@@ -143,7 +143,7 @@ test('repeats: about 10% while a rarity still has an unowned Mochi, and eggs war
       s.ledger.wallet.coins = 1e9; assert.ok(incubate(s, B, 0).ok);
       const x = s.biomes[B].hatchery.slots[0]!, of = (t: number) => [...own].filter(id => id.includes(`.t${String(t).padStart(2, '0')}.`)).length;
       const had = of(x.tier);
-      if (had > 0 && had < 3) { eggs++; if (own.has(x.speciesId)) repeats++; } else if (!had) assert.ok(!own.has(x.speciesId));
+      if (had > 0 && had < 20) { eggs++; if (own.has(x.speciesId)) repeats++; } else if (!had) assert.ok(!own.has(x.speciesId));
       advance(s, x.readyAt); own.add(claim(s, B, 0)!.speciesId);
     }
   }

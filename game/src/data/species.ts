@@ -7,16 +7,26 @@ import petalCreek from './species_petal_creek.json' with { type: 'json' };
 import honeyOrchard from './species_honey_orchard.json' with { type: 'json' };
 import tideLagoon from './species_tide_lagoon.json' with { type: 'json' };
 import starlightGrotto from './species_starlight_grotto.json' with { type: 'json' };
+import sproutExtra from './species_sprout_meadow_extra.json' with { type: 'json' };
 
-/** Art facts for front-view species: feet line and height in px, on-screen scale, eyes-closed frame, idle frames, facing. */
-export type FrontArt = { feet: number; height: number; scale: number; blink: number; frames: number[]; left: boolean };
-export type Species = { id: string; name: string; concept: string; tier: number; front?: FrontArt };
+/** Art facts for front-view species: feet line and height in px, on-screen scale, eyes-closed frame, idle frames, facing.
+ * cells 16 = a special version: 12 animated-texture frames plus 4 eyes-closed frames (tools/make_sprout_extra.py). */
+export type FrontArt = { feet: number; height: number; scale: number; blink: number; frames: number[]; left: boolean; cells?: 16 };
+/** base: the Mochi a special version is a recolour of. */
+export type Species = { id: string; name: string; concept: string; tier: number; front?: FrontArt; base?: string };
 
-/** Installed rosters. A biome not listed here hatches pilot stand-ins (roster.ts). */
-export const SPECIES: Record<string, Species[]> = {
+/** The first 3 Mochi per rarity of each biome, hatched by the 2222 original egg numbers.
+ * A biome not listed here hatches pilot stand-ins (roster.ts). */
+export const CORE_SPECIES: Record<string, Species[]> = {
   sprout_meadow: sproutMeadow as Species[],
   petal_creek: petalCreek as Species[],
   honey_orchard: honeyOrchard as Species[],
   tide_lagoon: tideLagoon as Species[],
   starlight_grotto: starlightGrotto as Species[],
 };
+/** Mochi added later. Each has its own egg number, taken from its rarity and concept number (roster.ts). */
+export const EXTRA_SPECIES: Record<string, Species[]> = { sprout_meadow: sproutExtra as Species[] };
+
+/** Everything that can hatch in a biome, by rarity. */
+export const SPECIES: Record<string, Species[]> = Object.fromEntries(Object.entries(CORE_SPECIES)
+  .map(([b, list]) => [b, [...list, ...(EXTRA_SPECIES[b] ?? [])].sort((x, y) => x.tier - y.tier)]));
