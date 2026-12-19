@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { loadSettings } from '../core/settings';
+import { music } from '../core/music.ts';
+import { game as mochi } from '../game/service.ts';
 import { TITLE_KEYS, TITLE_PIXEL_PETS, queueKeys } from '../core/assets';
 import { queuePixelEggs, queuePixelPets } from '../core/pixelMochi';
 import { C, CSS, DESIGN_W, FONT, safeOrigin } from '../ui/theme';
@@ -25,6 +27,7 @@ export class SplashScene extends Phaser.Scene {
     const { width: w, height: h } = this.scale;
     const o = safeOrigin(this);
     this.skip = false; this.titleReady = false;
+    music.start(() => mochi.state.clock.simNow);
 
     // Start streaming title assets immediately; the studio card covers it.
     queueKeys(this, TITLE_KEYS);

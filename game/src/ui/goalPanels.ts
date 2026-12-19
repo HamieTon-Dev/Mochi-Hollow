@@ -15,6 +15,7 @@ import { applyFrameRate } from '../core/native.ts';
 import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
+import { music } from '../core/music.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
@@ -184,9 +185,9 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return slot.name;
   }
   const st = loadSettings();
-  const flip = (key: 'sound' | 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); k.scene.sound.mute = !n.sound; applyFrameRate(k.scene.game, n.saver); k.redraw(); };
-  k.buttons(rows, [{ label: `Sound: ${st.sound ? 'on' : 'off'}`, fn: () => flip('sound'), primary: st.sound }, { label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }]);
-  k.buttons(rows, [{ label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
+  const flip = (key: 'sound' | 'music' | 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); k.scene.sound.mute = !n.sound; music.apply(); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
+  k.buttons(rows, [{ label: `Sound: ${st.sound ? 'on' : 'off'}`, fn: () => flip('sound'), primary: st.sound }, { label: `Music: ${st.music ? 'on' : 'off'}`, fn: () => flip('music'), primary: st.music }]);
+  k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';

@@ -25,6 +25,8 @@ Saves are version 10. Since then: 240 Mochi in Sprout Meadow, the Lucky Mochi Ma
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. Soften the hard edges of the pale wash behind the Title logo (`makeWash` in `TitleScene.ts`).
 
+5. Music: the Starlight Grotto song is missing; ask the owner for the file (tracker section 13).
+
 No PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 
 ## 3. Known gaps
@@ -85,7 +87,7 @@ npm run build
 npm run dev
 ```
 
-Expected: type check clean, 101/101 tests, build reports "staged 909 assets, 26.2 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
+Expected: type check clean, 104/104 tests, build reports "staged 915 assets, 36.0 MB". Optional: `py -3.13 -m unittest discover -s tools -p "test_roster_progress.py"` (6 tests).
 If the type check crashes without naming a file, the folder path is too long for Windows: clone to a shorter path.
 In development, `hud.devAudit(name)` must return 0 hits for every screen at 375×740.
 

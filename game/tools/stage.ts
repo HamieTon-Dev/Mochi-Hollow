@@ -3,6 +3,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { shippedKeys } from '../src/data/shipped.ts';
+import { MUSIC, MUSIC_DIR } from '../src/data/music.ts';
 import { BIOMES } from '../src/data/biomes.ts';
 
 const PACK = 'assets/mochi_expansion/', OWN = 'assets/mochi_hollow/', LIST = `${PACK}data/assets.json`;
@@ -21,6 +22,7 @@ export function plan(root = 'public'): { files: string[]; list: Entry[]; missing
     ...under(root, OWN + 'pets').filter(f => /\/(front_128px|rotation_128px|(idle|walk|work|nap|bath)_4x[24]_128px|icon_128)\.png$/.test(f)),
     ...under(root, OWN + 'world').filter(f => /\/stations\/[a-z_]+\.png$|\/egg_incubator\.png$|\/machine\/[a-z]+\.png$/.test(f)),
     ...['00_COMMON/egg_0003', '02_RARE/egg_0006', '04_LEGENDARY/egg_0010'].map(e => `${OWN}eggs/128px/${e}.png`),
+    ...MUSIC.map(t => `${MUSIC_DIR}${t.id}.ogg`),
     ...under(root, 'assets/startup'),
   ];
   return { files: [...new Set(files)].sort(), list, missing: [...missing, ...files.filter(f => !existsSync(join(root, f)))] };

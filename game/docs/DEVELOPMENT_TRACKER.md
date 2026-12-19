@@ -230,3 +230,13 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Night sleep:** a nap that starts between 20:00 and 6:00 lasts 1.3x as long. Only what is shown changes: income uses the plain rhythm, and a test checks it.
 - In development, `devHour(23)` in the console previews an hour and `devHour(null)` returns to the real time.
 - Tests: 101/101.
+
+## 13. Music and clock, 2026-12-18
+- **Music** (`src/data/music.ts` rules, `src/core/music.ts` player, `tools/make_music.py` converter): six owner-supplied songs, cover art and tags removed, equal loudness, Opus 64 kbps, 9.8 MB in total (was 31 MB). Originals are not in the repository.
+  - Day (6:00-20:00), anywhere, menu and splash: `mochi_morning`, `link_cable`, `new_game_plus`. Night: `mochi_night_1`, `mochi_night_2`. `link_cable` and `new_game_plus` were put in the day group from their tempo and cover art, not by ear: owner to confirm.
+  - `sprout_meadow` plays only there: first on arrival, then in turn with the songs for the time of day.
+  - **Missing: the Starlight Grotto song.** The owner mentioned one, but it was not among the files ("Mochi Morning Loop" and "Mochi Morning Loop 2" were identical). Add the file to `SONGS` in the converter and one line with `biome: 'starlight_grotto'` in `MUSIC`.
+  - Songs are streamed, not unpacked into memory. 2.5 s crossfades; pauses in the background; own Music switch in both settings screens. Browsers hold sound back until the first tap.
+- **Clock** at the top centre: local time in the player's 12 or 24 hour style; face yellow by day, blue at night.
+- Night sparkles (fireflies) removed at the owner's request. All five biomes checked at night.
+- Tests: 104/104.

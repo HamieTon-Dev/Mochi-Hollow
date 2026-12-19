@@ -52,3 +52,9 @@ export function duration(sec: number): string {
 export const COIN = '\uE000';
 /** Every coin price and coin amount without the word "coins" goes through here (owner rule, 2026-12-18). */
 export const withCoin = (n: number): string => `${coins(n)} ${COIN}`;
+
+/** Clock text for an hour 0..24, in the player's own 12 or 24 hour style. */
+export function clockText(hour: number, locale?: string): string {
+  const min = Math.floor(hour * 60 + 1e-6) % 1440;
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, Math.floor(min / 60), min % 60)).replace(/\s/g, ' ');
+}

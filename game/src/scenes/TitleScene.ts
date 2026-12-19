@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { music } from '../core/music.ts';
 import { TITLE_PIXEL_PETS } from '../core/assets';
 import { PIXEL_EGGS, PixelMochi, preparePixelArt } from '../core/pixelMochi';
 import { Settings, loadSettings, saveSettings } from '../core/settings';
@@ -24,6 +25,7 @@ export class TitleScene extends Phaser.Scene {
     this.modal = undefined;
     this.settings = loadSettings();
     this.sound.mute = !this.settings.sound;
+    music.place(null);
     this.petals = [];
     preparePixelArt(this, TITLE_PIXEL_PETS);
 
@@ -182,18 +184,19 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private openSettings(): void {
-    const panel = this.openPanel('Settings', 470);
+    const panel = this.openPanel('Settings', 575);
     const row = (y: number, label: () => string, toggle: () => void) => {
       const b = makeButton(this, 0, y, 440, 84, label(), () => {
-        toggle(); saveSettings(this.settings);
+        toggle(); saveSettings(this.settings); music.apply();
         b.setLabel(label());
       }, false, 30);
       panel.add(b);
     };
-    row(-80, () => `Sound: ${this.settings.sound ? 'On' : 'Off'}`, () => {
+    row(-130, () => `Sound: ${this.settings.sound ? 'On' : 'Off'}`, () => {
       this.settings.sound = !this.settings.sound; this.sound.mute = !this.settings.sound;
     });
-    row(25, () => `Reduce motion: ${this.settings.reduceMotion ? 'On' : 'Off'}`, () => {
+    row(-25, () => `Music: ${this.settings.music ? 'On' : 'Off'}`, () => { this.settings.music = !this.settings.music; });
+    row(80, () => `Reduce motion: ${this.settings.reduceMotion ? 'On' : 'Off'}`, () => {
       this.settings.reduceMotion = !this.settings.reduceMotion;
     });
   }

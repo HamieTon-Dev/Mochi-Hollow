@@ -6,6 +6,7 @@ import { game } from '../game/service.ts';
 import { biomeLevel, crewCounts, eggSlots, residents, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../data/workstations.ts';
+import { music } from '../core/music.ts';
 import { hourAt } from '../game/daytime.ts';
 import { SkyView, type Lamp } from '../world/sky.ts';
 import { MACHINE } from '../data/machine.ts';
@@ -181,6 +182,7 @@ export class WorldScene extends Phaser.Scene {
     game.on('changed', this.onChanged, this);
     game.on('hatched', this.onHatched, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('hatched', this.onHatched, this); });
+    music.place(this.biome.id);
     if (!this.scene.isActive('Hud')) this.scene.launch('Hud'); else this.scene.get('Hud').events.emit('world-ready');
     this.cameras.main.fadeIn(300, 0xff, 0xf5, 0xdf);
   }

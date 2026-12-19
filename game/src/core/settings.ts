@@ -3,7 +3,7 @@
 const KEY = 'mh_settings_v1';
 
 export type WorldSizeId = 'compact' | 'expanded' | 'massive';
-export type Settings = { sound: boolean; reduceMotion: boolean; /** Battery saver: 30 frames per second. */ saver: boolean; worldSize: WorldSizeId; /** Last visited biome. */ biome: string };
+export type Settings = { sound: boolean; /** Background music; needs sound on too. */ music: boolean; reduceMotion: boolean; /** Battery saver: 30 frames per second. */ saver: boolean; worldSize: WorldSizeId; /** Last visited biome. */ biome: string };
 
 const systemReducedMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -13,10 +13,10 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw) as Partial<Settings>;
-      return { sound: s.sound ?? true, reduceMotion: s.reduceMotion ?? systemReducedMotion(), saver: s.saver ?? false, worldSize: s.worldSize ?? 'expanded', biome: s.biome ?? '' };
+      return { sound: s.sound ?? true, music: s.music ?? true, reduceMotion: s.reduceMotion ?? systemReducedMotion(), saver: s.saver ?? false, worldSize: s.worldSize ?? 'expanded', biome: s.biome ?? '' };
     }
   } catch { /* storage unavailable: fall through to defaults */ }
-  return { sound: true, reduceMotion: systemReducedMotion(), saver: false, worldSize: 'expanded', biome: '' };
+  return { sound: true, music: true, reduceMotion: systemReducedMotion(), saver: false, worldSize: 'expanded', biome: '' };
 }
 
 export function saveSettings(s: Settings): void {

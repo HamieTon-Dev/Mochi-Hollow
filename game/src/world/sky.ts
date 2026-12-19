@@ -1,11 +1,11 @@
 // Sunrise, day, sunset and moonlit night, drawn over the world and under the HUD.
 // One multiply layer colours the light. Lamps and moonlight brighten what is under them (picture + picture x light),
-// so lit things keep their own colours instead of getting a haze; the low sun and fireflies are plain glows.
+// so lit things keep their own colours instead of getting a haze; the low sun is a plain glow.
 import Phaser from 'phaser';
 import { skyAt } from '../game/daytime.ts';
 
 export type Lamp = { x: number; y: number; r: number; color?: number };
-const DEPTH = 1.5e6, GLOW = 'mh_soft_glow', SIZE = 256, WARM = 0xffb840, FIREFLIES = 16;
+const DEPTH = 1.5e6, GLOW = 'mh_soft_glow', SIZE = 256, WARM = 0xffb840;
 const rgb = (c: readonly number[]) => c.reduce((a, v) => a * 256 + Math.round(Math.min(1, v) * 255), 0);
 
 /** Custom blend: result = picture x (1 + light). Falls back to a plain glow without WebGL. */
@@ -30,7 +30,6 @@ export class SkyView {
   private sun: Phaser.GameObjects.Image;
   private moon: Phaser.GameObjects.Image;
   private lamps: Phaser.GameObjects.Image[] = [];
-  private flies: { im: Phaser.GameObjects.Image; u: number; v: number; phase: number }[] = [];
   private now = skyAt(12);
   private evening = false;
   private scene: Phaser.Scene;
@@ -41,7 +40,6 @@ export class SkyView {
     glowTexture(scene);
     this.shade = scene.add.rectangle(0, 0, size.w, size.h, 0xffffff).setOrigin(0).setDepth(DEPTH).setBlendMode(Phaser.BlendModes.MULTIPLY).setVisible(false);
     this.sun = this.glow(0xff9a4a); this.moon = this.glow(0xb4ccff).setBlendMode(brighten(scene));
-    for (let i = 0; i < FIREFLIES; i++) this.flies.push({ im: this.glow(0xf6ff9a).setDisplaySize(26, 26), u: (i * 0.618) % 1, v: (i * 0.377 + 0.1) % 1, phase: i * 1.7 });
   }
   private glow(color: number): Phaser.GameObjects.Image {
     return this.scene.add.image(0, 0, GLOW).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH + 1).setVisible(false);
@@ -71,9 +69,5 @@ export class SkyView {
       const r = l.displayWidth / 2;
       l.setVisible(lamps > 0.01 && l.x + r > view.x && l.x - r < view.right && l.y + r > view.y && l.y - r < view.bottom).setAlpha(lamps * (0.94 + Math.sin(t * 1.3 + (i >> 1) * 2.1) * 0.06));
     });
-    for (const f of this.flies) {
-      const a = moon * (0.5 + 0.5 * Math.sin(t * 1.1 + f.phase));
-      f.im.setVisible(a > 0.02).setAlpha(a * 0.9).setPosition(view.x + view.width * f.u + Math.sin(t * 0.37 + f.phase) * 46, view.y + view.height * f.v + Math.cos(t * 0.29 + f.phase * 2) * 34);
-    }
   }
 }

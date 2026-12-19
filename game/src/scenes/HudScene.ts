@@ -17,7 +17,7 @@ import { loadSettings, saveSettings, type WorldSizeId } from '../core/settings.t
 import { WORLD_SIZES } from '../world/mapgen.ts';
 import { petFitScale, petOriginY } from '../core/pixelMochi.ts';
 import { eggKeyForTier } from '../world/views.ts';
-import { coins as fmt, duration, withCoin } from '../ui/format.ts';
+import { clockText, coins as fmt, duration, withCoin } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
@@ -25,7 +25,7 @@ import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
-import { seenActivityAt } from '../game/daytime.ts';
+import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
 import { MACHINE } from '../data/machine.ts';
 import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
 import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
@@ -42,6 +42,9 @@ const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, 
 
 type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' } | { kind: 'bag'; slot: number } | PanelSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
 
+/** Top of the clock, measured from the top of the coin pills. */
+const CLOCK_Y = -48;
+
 export class HudScene extends Phaser.Scene {
   private top!: Phaser.GameObjects.Container;
   private coinsText!: Phaser.GameObjects.Text;
@@ -49,6 +52,9 @@ export class HudScene extends Phaser.Scene {
   private levelText!: Phaser.GameObjects.Text;
   private infoText!: Phaser.GameObjects.Text;
   private infoPill!: Phaser.GameObjects.Graphics;
+  private clockLabel!: Phaser.GameObjects.Text;
+  private clockFace!: Phaser.GameObjects.Graphics;
+  private clockShown = '';
   private levelBar!: Phaser.GameObjects.Graphics;
   private bottom!: Phaser.GameObjects.Container;
   private sheet?: Sheet;
@@ -135,8 +141,27 @@ export class HudScene extends Phaser.Scene {
     const cIcon = this.txt(-310, 29, '¢', 22, CSS.plum).setOrigin(0.5);
     const kIcon = this.txt(-70, 29, '◆', 18, CSS.plum).setOrigin(0.5);
     this.top.add([g1, g2, g3, cIcon, kIcon, lvIcon, this.coinsText, this.crystalText, this.levelText, this.levelBar, this.infoPill, this.infoText]);
+    // clock, top centre above the pills
+    const cg = this.add.graphics();
+    cg.fillStyle(C.plum, 0.3).fillRoundedRect(-88, CLOCK_Y + 4, 176, 40, 20);
+    cg.fillStyle(C.cream, 0.97).fillRoundedRect(-88, CLOCK_Y, 176, 40, 20).lineStyle(4, C.plum, 1).strokeRoundedRect(-88, CLOCK_Y, 176, 40, 20);
+    markFrame(cg, -86, CLOCK_Y, 172, 40);
+    this.clockFace = this.add.graphics({ x: -64, y: CLOCK_Y + 20 }); this.clockShown = '';
+    this.clockLabel = this.txt(14, CLOCK_Y + 20, '', 22).setOrigin(0.5);
+    this.top.add([cg, this.clockFace, this.clockLabel]);
+    cg.setInteractive(new Phaser.Geom.Rectangle(-88, CLOCK_Y, 176, 40), Phaser.Geom.Rectangle.Contains);
     this.fitTop();
     for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
+  }
+
+  /** Real hands on a small face: yellow by day, blue at night. */
+  private drawClock(hour: number): void {
+    const text = clockText(hour);
+    if (text === this.clockShown) return;
+    this.clockShown = text; setFitted(this.clockLabel, text, { w: 118, h: 30 });
+    const g = this.clockFace.clear(), hand = (turn: number, len: number, w: number) => { const a = (turn - 0.25) * Math.PI * 2; g.lineStyle(w, C.plum, 1).lineBetween(0, 0, Math.cos(a) * len, Math.sin(a) * len); };
+    g.fillStyle(isNight(hour) ? 0x9fd8ff : C.honey, 1).fillCircle(0, 0, 13).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 13);
+    hand(hour / 12, 6, 3); hand(hour % 1, 9, 2);
   }
 
   private fitTop(): void {
@@ -185,7 +210,7 @@ export class HudScene extends Phaser.Scene {
     const { width: w, height: h } = this.scale;
     const px = h / Math.max(1, this.scale.displaySize.height), safe = safeInsets();
     this.edge = { top: safe.top * px, bottom: safe.bottom * px };
-    this.top.setPosition(w / 2, 18 + this.edge.top);
+    this.top.setPosition(w / 2, 12 - CLOCK_Y + this.edge.top);
     this.bottom.setPosition(w / 2, h - 52 - this.edge.bottom);
     if (this.sheet) this.sheet.root.setPosition(w / 2, this.sheetY());
     this.coach?.setPosition(w / 2, this.coachY());
@@ -193,7 +218,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   private sheetY(): number { return this.scale.height - 100 - this.edge.bottom; }
-  private coachY(): number { return 184 + this.edge.top; }
+  private coachY(): number { return 178 - CLOCK_Y + this.edge.top; }
 
   // ---------------------------------------------------------------- tutorial banner and badges
   /** One short hint under the top bar until the tutorial is done or skipped. */
@@ -265,7 +290,7 @@ export class HudScene extends Phaser.Scene {
     const t = this.txt(this.scale.width / 2, 150, msg, 26, color).setOrigin(0.5, 0).setAlign('center').setStroke(CSS.cream, 8).setDepth(50);
     fitText(t, { w: Math.min(this.scale.width, 720) - 60, h: 70, wrap: true });
     this.toasts.push(t);
-    let ty = (this.coach ? 248 : 128) + this.edge.top;   // below the info line and the tutorial hint; newest on top, stacked by real height
+    let ty = (this.coach ? 242 : 122) - CLOCK_Y + this.edge.top;   // below the info line and the tutorial hint; newest on top, stacked by real height
     for (let i = this.toasts.length - 1; i >= 0; i--) { this.toasts[i].setY(ty); ty += this.toasts[i].height + 6; }
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 500, onComplete: () => { t.destroy(); this.toasts = this.toasts.filter(x => x !== t); } });
   }
@@ -286,6 +311,7 @@ export class HudScene extends Phaser.Scene {
     const f = lv.next > lv.prev ? (lv.score - lv.prev) / (lv.next - lv.prev) : 1;
     this.levelBar.clear().fillStyle(C.plumDeep, 0.25).fillRoundedRect(106, 38, 216, 10, 5).fillStyle(C.honey, 1).fillRoundedRect(106, 38, Math.max(10, 216 * Math.min(1, f)), 10, 5);
     setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: Math.min(this.scale.width, 720) - 64, h: 32 });
+    this.drawClock(hourAt(s.clock.simNow));
     const pw = this.infoText.displayWidth + 32;
     this.infoPill.clear().fillStyle(C.cream, 1).fillRoundedRect(-pw / 2, 73, pw, 38, 19);
     if (import.meta.env.DEV && this.devText) {
