@@ -282,7 +282,7 @@ export class HudScene extends Phaser.Scene {
     setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: Math.min(this.scale.width, 720) - 32, h: 32 });
     if (import.meta.env.DEV && this.devText) {
       const st = this.world?.stats;
-      this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · props ${st.visible}/${st.total} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.name}` : '');
+      this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.name}` : '');
     }
     if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.buildBottom(); this.refreshCoach(); this.refreshDots(); }
     if (time - this.lastLive > 250) { this.lastLive = time; this.sheet?.live.forEach(fn => fn()); if (this.sheet) this.renderSheet(false); }
