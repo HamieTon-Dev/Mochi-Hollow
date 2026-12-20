@@ -122,7 +122,7 @@ export const WORKSTATIONS: WorkstationDef[] = [
     build: { cost: 250, sec: 30 }, maxLevel: 30, jobSec: 1, baseIncome: 0, incomeGrowth: 1,
     workersByLevel: [0], upgrade: { costBase: 250, costGrowth: 1.55, secBase: 30, secGrowth: 1.45 },
     specialtyBonus: 0, footprint: { w: 130, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
-    housing: { base: 4, perLevel: 2 },
+    housing: { base: 4, perLevel: 4 },
     stages: STAGE_MILESTONES.map((m, i) => ({ ...m, texture: i === 0 ? 'mh_prop_leaf_cottage' : 'mh_b2_prop_mushroom_cottage', scale: 0.62 + Math.max(0, i - 1) * 0.03 })),
   },
   {

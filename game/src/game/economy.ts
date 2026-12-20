@@ -132,7 +132,7 @@ export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level)
 /** The lowest rarity a normal egg can still hold here. */
 export const lowestTier = (s: GameState, biome: string): number => { const done = finishedTiers(s, biome); let t = 0; while (t < TIER_COUNT - 1 && done.has(t)) t++; return t; };
 export const eggPrice = (s: GameState, biome: string) =>
-  sale(s, Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.pricePerTier, lowestTier(s, biome)) * Math.pow(1 + (counted(s, biome) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length) / EGGS.priceStep, EGGS.pricePow)));
+  sale(s, Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.pricePerTier, lowestTier(s, biome)) * Math.pow(1 + Math.min(EGGS.priceMaxCount, counted(s, biome) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length) / EGGS.priceStep, EGGS.pricePow)));
 export const incubationTime = (tier: number, hatcheryLevel: number, biome: string) => biomeHatchSec(biome,
   Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1))), tier, TIER_COUNT);
 

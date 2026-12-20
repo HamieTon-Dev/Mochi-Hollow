@@ -8,6 +8,11 @@ import honeyOrchard from './species_honey_orchard.json' with { type: 'json' };
 import tideLagoon from './species_tide_lagoon.json' with { type: 'json' };
 import starlightGrotto from './species_starlight_grotto.json' with { type: 'json' };
 import sproutExtra from './species_sprout_meadow_extra.json' with { type: 'json' };
+import sproutMore from './species_sprout_meadow_more.json' with { type: 'json' };
+import petalMore from './species_petal_creek_more.json' with { type: 'json' };
+import honeyMore from './species_honey_orchard_more.json' with { type: 'json' };
+import tideMore from './species_tide_lagoon_more.json' with { type: 'json' };
+import starMore from './species_starlight_grotto_more.json' with { type: 'json' };
 import winter from './species_winter.json' with { type: 'json' };
 
 /** Art facts for front-view species: feet line and height in px, on-screen scale, eyes-closed frame, idle frames, facing.
@@ -26,7 +31,13 @@ export const CORE_SPECIES: Record<string, Species[]> = {
   starlight_grotto: starlightGrotto as Species[],
 };
 /** Mochi added later. Each has its own egg number, taken from its rarity and concept number (roster.ts). */
-export const EXTRA_SPECIES: Record<string, Species[]> = { sprout_meadow: sproutExtra as Species[] };
+export const EXTRA_SPECIES: Record<string, Species[]> = {
+  sprout_meadow: [...sproutExtra, ...sproutMore] as Species[],
+  petal_creek: petalMore as Species[],
+  honey_orchard: honeyMore as Species[],
+  tide_lagoon: tideMore as Species[],
+  starlight_grotto: starMore as Species[],
+};
 
 /** Everything that can hatch in a biome, by rarity. */
 export const SPECIES: Record<string, Species[]> = Object.fromEntries(Object.entries(CORE_SPECIES)

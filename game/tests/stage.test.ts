@@ -20,7 +20,7 @@ test('release assets: every pack key written in the source is on the shipped lis
 });
 test('release assets: the development library stays out and the total stays small', () => {
   const p = plan(), size = p.files.reduce((n, f) => n + statSync(`public/${f}`).size, 0);
-  assert.ok(size < 40e6, `${(size / 1e6).toFixed(1)} MB`);
+  assert.ok(size < 80e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(!p.files.some(f => /concept|preview|review|manifests|third_party|master|256px|\.jsonl$/.test(f)));
 });
 test('coin prices: no build, upgrade, egg, land or decoration cost is shown as a bare number', () => {

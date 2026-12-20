@@ -8,6 +8,8 @@ export const EGGS = {
   /** Price of a normal biome egg = cost * (1 + n / priceStep)^pricePow, n = Mochi living there + eggs warming + bought eggs in the bag.
    * Owner, 2026-12-19: normal eggs must stay cheap. (Before: 1.2^n, which passed 21K at 37 Mochi and a billion at 97.) */
   cost: 25, priceStep: 10, pricePow: 2,
+  /** Mochi above this count no longer make eggs dearer. It is the number at home when Sprout Meadow had 240 kinds, so later kinds never raise the top price. */
+  priceMaxCount: 239,
   /** Once the lowest rarities are finished in a biome, its eggs only hold better ones: the price goes up by this per finished step. */
   pricePerTier: 12,
   /** Each hatchery level multiplies tier t's weight by (1 + luck*(level-1))^t. */

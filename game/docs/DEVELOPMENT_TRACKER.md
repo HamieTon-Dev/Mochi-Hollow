@@ -365,4 +365,13 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 
 ## 27. Shop reopens for new Mochi (2026-12-20)
 - "Sold out" and finished rarities are worked out from the Mochi lists each time and never saved, so an update that adds Mochi brings the merchant and the right eggs back. Three tests play this out for every rarity in every biome: keep them.
-- Before adding the next Mochi: homes hold 480 per biome at most. Sprout Meadow with 200 more has 440 normal and 36 winter Mochi, so homes must grow first (`housing` in `workstations.ts`; a test asks for 1.5x).
+
+## 28. 1,000 more Mochi (2026-12-20, test build 7)
+- **200 more in every biome** (owner's order and split): 60 new drawings plus 140 animated special versions each. Sprout Meadow now has 440, the other biomes 236 each, 1,384 in all (plus 180 Winter Mochi). Five drawings per rarity per biome.
+- Files: `src/data/species_<biome>_more.json`, made by `tools/make_more_mochi.py <biome>` from `work/raw/roster/more`. **The order and concept numbers are save data: never change a shipped entry.** Sprout Meadow's start at number 33 per rarity, the others at 16. A later batch needs its own file and higher numbers.
+- The owner disliked Pomegranowl; Blossomowl took its place. Do not bring it back. Caramelynx, Honeydrake and Scarfpanda are drawn and animated but unused.
+- **Homes:** each cottage level adds 4 places instead of 2 (owner approved), upgrade prices unchanged. A biome holds about 770 at most. A test asks for 1.5x the number of kinds.
+- **Egg price:** still rises with the Mochi at home, but stops rising at 239 (`priceMaxCount`), the most it could count before this update. Without this, eggs would have cost about three times as much at the end.
+- **Mochipedia:** a rarity with more than 20 Mochi gets several pages.
+- PixelLab: 1,376 generations (76 sheets of 4, 77 clips of 4 Mochi), 9,604 left. Build: 3,495 assets, 74.8 MB.
+- Animating four Mochi in one 256 px picture costs a quarter of the calls and the same per Mochi (2 generations). Ask for "all colors stay constant", or glowing parts switch off between frames.

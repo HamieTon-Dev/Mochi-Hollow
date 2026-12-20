@@ -9,6 +9,12 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
 **New in this build**
+- 1,000 more Mochi: 200 new ones in every biome, all animated
+- The Egg Merchant comes back and opens shop again whenever there are new Mochi to find
+- Cozy Cottages hold more Mochi: 4 more places per level instead of 2
+- The Mochipedia turns pages when a rarity has many Mochi
+
+**Also new since test 5**
 - The Egg Merchant shows the rarity of every egg and no longer sells rarities you have completed. Find every Mochi of a biome and the shop sells out
 - Living lights: lanterns, the Mushroom Grove, the Christmas tree and its star glow softly
 - The Shop, hatchery and building buttons wiggle and glow when they have something for you

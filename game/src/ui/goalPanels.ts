@@ -28,7 +28,9 @@ import { festGiftReady, claimFestGift } from '../game/winter.ts';
 import { sale } from '../game/economy.ts';
 import { WINTER } from '../data/winter.ts';
 
-export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number; winter?: boolean } | { kind: 'friend'; biome: string; art: string }
+/** Mochi on one Mochipedia page. */
+const PEDIA_PAGE = 20;
+export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number; part?: number; winter?: boolean } | { kind: 'friend'; biome: string; art: string }
   | { kind: 'decor' } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
 /** What the HUD lends to a panel. */
 export interface Kit {
@@ -148,10 +150,14 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     // a big biome shows one rarity per page
     const winter = winterPedia(s, sel.biome), snow = !!sel.winter;
     k.buttons(rows, [{ label: 'Mochi', fn: () => k.open({ kind: 'pedia', biome: sel.biome }), primary: !snow }, { label: `Winter Mochi · ${found(winter)}/${winter.length}`, fn: () => k.open({ kind: 'pedia', biome: sel.biome, winter: true }), primary: snow }]);
-    const paged = all.length > 36 && !snow, tier = sel.tier ?? 0, list = snow ? winter : paged ? all.filter(e => e.tier === tier) : all, n = RARITIES.length;
-    if (paged) k.buttons(rows, [{ label: '‹ Prev', fn: () => k.open({ kind: 'pedia', biome: sel.biome, tier: (tier + n - 1) % n }), primary: false },
-      { label: `${RARITIES[tier].name} · ${found(list)}/${list.length}`, fn: () => {}, enabled: false, primary: false },
-      { label: 'Next ›', fn: () => k.open({ kind: 'pedia', biome: sel.biome, tier: (tier + 1) % n }), primary: false }]);
+    const paged = all.length > 36 && !snow, tier = sel.tier ?? 0, ofTier = all.filter(e => e.tier === tier), n = RARITIES.length;
+    // a rarity with many Mochi gets several pages, so the pictures and names stay big enough to read
+    const parts = (t: number) => Math.max(1, Math.ceil(all.filter(e => e.tier === t).length / PEDIA_PAGE)), part = Math.min(sel.part ?? 0, parts(tier) - 1);
+    const list = snow ? winter : paged ? ofTier.slice(part * PEDIA_PAGE, (part + 1) * PEDIA_PAGE) : all, turn = (t: number, p: number) => () => k.open({ kind: 'pedia', biome: sel.biome, tier: t, part: p });
+    const back = (tier + n - 1) % n;
+    if (paged) k.buttons(rows, [{ label: '‹ Prev', fn: part > 0 ? turn(tier, part - 1) : turn(back, parts(back) - 1), primary: false },
+      { label: `${RARITIES[tier].name} · ${found(ofTier)}/${ofTier.length}${parts(tier) > 1 ? ` · ${part + 1} of ${parts(tier)}` : ''}`, fn: () => {}, enabled: false, primary: false },
+      { label: 'Next ›', fn: part < parts(tier) - 1 ? turn(tier, part + 1) : turn((tier + 1) % n, 0), primary: false }]);
     if (!k.need('portraits', list.map(e => e.art))) { k.line(rows, 'Turning the page…', 24, CSS.shadow); return 'Mochipedia'; }
     const [cols, h, art] = paged ? [5, 128, 84] : [6, 96, 56];
     cards(k, rows, list, cols, h, (e, x, y, w) => {
@@ -172,7 +178,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
       k.line(rows, st.loves.length ? `Favourite jobs: ${st.loves.join(', ')}` : 'None living with you right now.', 22, CSS.shadow);
     } else k.line(rows, snow ? `Not found yet. It hatches only from Winter eggs of ${biomeDef(e.biome).name} during the ${WINTER.name}.` : `Not found yet. ${biomeDef(e.biome).name} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 22, CSS.shadow);
     const to = (j: number) => k.open({ kind: 'friend', biome: e.biome, art: list[j].art });
-    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open(snow ? { kind: 'pedia', biome: e.biome, winter: true } : { kind: 'pedia', biome: e.biome, tier: e.tier }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
+    k.buttons(rows, [{ label: '‹ Prev', fn: () => to(i - 1), enabled: i > 0, primary: false }, { label: 'All Mochi', fn: () => k.open(snow ? { kind: 'pedia', biome: e.biome, winter: true } : { kind: 'pedia', biome: e.biome, tier: e.tier, part: Math.floor(list.filter(x => x.tier === e.tier).indexOf(e) / PEDIA_PAGE) }) }, { label: 'Next ›', fn: () => to(i + 1), enabled: i < list.length - 1, primary: false }]);
     return e.hatched || snow ? e.name : 'Unknown Mochi';
   }
   if (sel.kind === 'decor') {

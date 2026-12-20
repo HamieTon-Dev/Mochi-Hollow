@@ -290,7 +290,7 @@ test('homes raise population capacity per level', () => {
   advance(s, s.biomes[B].stations.p_home1.timer!.endsAt);
   assert.equal(capacity(s.biomes[B]), cap + 4);
   upgradeStation(s, B, 'p_home1'); advance(s, s.biomes[B].stations.p_home1.timer!.endsAt);
-  assert.equal(capacity(s.biomes[B]), cap + 6);
+  assert.equal(capacity(s.biomes[B]), cap + 8);
   assert.equal(stationWorkers(workstationDef('cozy_cottage'), 5), 0, 'homes have no job seats');
 });
 test('jobless Mochi build faster; speed is recorded at start', () => {
@@ -464,14 +464,14 @@ for (const [biome, list] of Object.entries(CORE_SPECIES)) test(`roster: ${biome}
     assert.ok(x.front.blink >= 1 && x.front.blink <= 7, x.id);
   }
 });
-test('roster: Sprout Meadow has 20 Mochi of every rarity, each with its own egg number and art on disk', () => {
+test('roster: Sprout Meadow has 36 or 37 Mochi of every rarity, each with its own egg number and art on disk', () => {
   for (let t = 0; t < RARITIES.length; t++) {
     const tier = SPECIES[B].filter(x => x.tier === t), pool = indicesFor(B, t);
-    assert.equal(tier.length, 20, `tier ${t}`);
+    assert.equal(tier.length, t < 4 ? 36 : 37, `tier ${t}`);
     assert.deepEqual(new Set(pool.map(i => speciesFor(B, t, i).art)), new Set(tier.map(x => x.id)));
     assert.equal(pool.filter(i => i >= 10000).length, EXTRA_SPECIES[B].filter(x => x.tier === t).length);
   }
-  assert.equal(new Set(SPECIES[B].map(x => x.name)).size, 240);
+  assert.equal(new Set(SPECIES[B].map(x => x.name)).size, 440);
   // egg numbers are save data: these must never move
   assert.deepEqual([[0, 10016], [3, 11516], [11, 15516], [11, 15532]].map(([t, i]) => speciesFor(B, t, i).art), EGG_SAMPLE);
   for (const x of EXTRA_SPECIES[B]) {
@@ -480,11 +480,24 @@ test('roster: Sprout Meadow has 20 Mochi of every rarity, each with its own egg 
     if (x.base) { const b = SPECIES[B].find(y => y.id === x.base); assert.ok(b && !b.base && b.tier !== x.tier, x.id); }
   }
 });
+test('roster: the second batch adds 200 Mochi to every biome, 60 drawn and 140 special, with art on disk', () => {
+  for (const b of BIOMES) {
+    const more = EXTRA_SPECIES[b.id].slice(-200), list = SPECIES[b.id];
+    assert.equal(list.length, b.id === B ? 440 : 236); assert.equal(more.filter(x => !x.base).length, 60); assert.equal(more.filter(x => x.base).length, 140);
+    assert.equal(new Set(list.map(x => x.name)).size, list.length); assert.ok(!list.some(x => x.id.includes('pomegranowl')), 'the owner did not like it');
+    for (const x of more) {
+      for (const f of ['front_128px', x.front!.cells ? 'idle_4x4_128px' : 'idle_4x2_128px']) assert.ok(existsSync(`public/assets/mochi_hollow/pets/${b.id}/${x.id}/${f}.png`), x.id);
+      assert.ok(x.front!.frames.length >= 5 && x.front!.frames[0] === 0, x.id); if (x.base) assert.ok(list.some(y => y.id === x.base && !y.base && y.tier !== x.tier), x.id);
+    }
+  }
+  // egg numbers are save data: these must never move
+  assert.deepEqual([[B, 0, 10033], ['petal_creek', 0, 20016], ['honey_orchard', 3, 31518], ['tide_lagoon', 4, 42016], ['starlight_grotto', 11, 55520]].map(([b, t, i]) => speciesFor(b as string, t as number, i as number).name), ['Wishlamb', 'Pansypup', 'Blossomowl', 'Goldshell', 'Crystaldrake']);
+});
 test('eggs: every Mochi of a rarity is equally likely', () => {
   const s = fresh(), n = new Map<string, number>(); s.biomes[B].hatchery.slots = [null];
   for (let i = 0; i < 6000; i++) { s.ledger.wallet.coins = 1e9; s.pedia = {}; warm(s, B, 0); const x = s.biomes[B].hatchery.slots[0]!; if (x.tier === 0) n.set(x.speciesId, (n.get(x.speciesId) ?? 0) + 1); s.biomes[B].hatchery.slots[0] = null; }
-  const c = [...n.values()], mean = c.reduce((a, b) => a + b, 0) / 20;
-  assert.equal(c.length, 20); assert.ok(Math.min(...c) > mean * 0.7 && Math.max(...c) < mean * 1.3, c.join());
+  const c = [...n.values()], mean = c.reduce((a, b) => a + b, 0) / 36;
+  assert.equal(c.length, 36); assert.ok(Math.min(...c) > mean * 0.6 && Math.max(...c) < mean * 1.4, c.join());
 });
 test('roster: species ids are unique across biomes; biomes not installed yet hatch stand-ins', () => {
   const ids = Object.values(SPECIES).flat().map(x => x.id);

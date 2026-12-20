@@ -1,6 +1,6 @@
 # Mochi Hollow™ development handoff
 
-HamieTon.dev · updated 2026-12-19 after the side buttons and the Winter Mochi Fest.
+HamieTon.dev · updated 2026-12-20 after 1,000 more Mochi (tracker section 28).
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
 Work happens on the branch `codex/phase5-stability`. Do not merge to `main` without the owner.
 
@@ -14,9 +14,9 @@ The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` secti
 | Phase | State |
 |---|---|
 | 0-4 | Done |
-| 5 Expanded Biomes | Done: five biomes, all 180 Mochi drawn, animated and hatchable; cloud travel |
+| 5 Expanded Biomes | Done: five biomes, 1,384 Mochi animated and hatchable (440 in Sprout Meadow, 236 in each other biome), plus 180 Winter Mochi; cloud travel |
 | 6 Mochipedia, awards, daily gift, goals, tutorial, decorations | Built and browser-tested. **Reward amounts and decoration prices are provisional** |
-| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v0.1.0-test.4`. **No phone test reported yet** |
+| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v0.1.0-test.7`. **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
 Saves are version 14 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
