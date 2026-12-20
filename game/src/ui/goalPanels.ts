@@ -18,6 +18,7 @@ import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMoch
 import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
 import { sizeSliders, soundSliders } from './slider.ts';
+import { onPC } from '../core/keys.ts';
 import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import type { KitchenSel } from './kitchenPanels.ts';
 import { C, CSS, makeButton } from './theme.ts';
@@ -211,6 +212,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   rows.push({ h: 92, draw: y => k.put(swatches(k.scene, 0, y + 40, k.width - 90, () => k.refit())) });
   k.buttons(rows, [{ label: 'Rearrange buttons on screen', fn: () => k.rearrange(), primary: false }]);
   if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
+  if (onPC()) k.line(rows, 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 5 open the menu, Esc closes a window.', 20, CSS.shadow);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';

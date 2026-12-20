@@ -384,3 +384,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   3. `py tools/game_guide/make.py <version>` writes `game-guide/Mochi Hollow Game Guide.docx` beside the repository. Numbers, Mochi and prices come from the game data by themselves. It needs LibreOffice for the page numbers (set `SOFFICE` if it is not found).
   4. Look through the pages, then give the owner the file.
 - **Open, for the owner:** building upgrade times grow so fast that the Master (level 40) and Legendary (level 50) looks take years. The guide says so; nothing was changed.
+
+## 30. Google Play Games on PC (2026-12-20, part of the next test build)
+- **Keyboard** (`src/core/keys.ts`): arrows / WASD move the map, + / - zoom, 1 to 5 press the menu buttons, Esc closes, Enter or Space presses Play. Dragging and wheel zoom already worked. Settings lists the keys when the device has a mouse.
+- **Android shell:** the manifest no longer asks for a touchscreen; on Google Play Games for Windows (`HPE_EXPERIENCE`) the window is always sideways and the Screen setting is hidden. The app has no native libraries, so it runs on x86 PCs as it is.
+- Checked in Edge at 1920x1080, 2560x1080, 1440x900, 1500x1000 and 1024x576: no overlaps. **Not tried in Google Play Games itself.**
+- Owner, in Play Console: make sure the PC form factor is on for the app, then try the test build in Google Play Games. Progress is saved per device: there is no sync between phone and PC yet.

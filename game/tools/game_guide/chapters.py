@@ -42,6 +42,7 @@ def features(d):
         Feature('Side buttons', ['arrange'], ['Shortcuts to the shop, building list, food cart, merchant, hatchery, Lucky Machine and bag show what is ready. They glow or wiggle when they need you.', 'In Settings both button groups can be moved to another place. Overlapping places are not allowed.']),
         Feature('Day and night', ['night'], ['The sky follows the real clock of the player: sunrise from about 5 to 9, sunset from about 17 to 20, moonlit night from 21 to 5.', 'Lamps light up the buildings at night, and Mochi take longer naps.']),
         Feature('Settings', ['settings'], ['Sliders for music, sounds, and gathering and coin sounds.', 'Button size, text size and six button colors.', 'Less motion, battery saver, and upright or sideways screen.']),
+        Feature('Playing on a PC', ['pc'], ['Made for Google Play Games on Windows, always sideways.', 'Mouse: click, drag the map, turn the wheel to zoom.', 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 5 press the menu buttons, Esc closes a window, Enter presses Play.', 'Settings shows the keys when a mouse is in use.'], added='0.1.0-test.8'),
     ]
 
 WAITING = [

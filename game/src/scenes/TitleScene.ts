@@ -29,7 +29,8 @@ export class TitleScene extends Phaser.Scene {
 
   /** `opening`: the first showing after the studio card plays the little story; coming back from the game does not. */
   create(data?: { opening?: boolean }): void {
-    this.starting = false;
+    for (const k of ['keydown-ENTER', 'keydown-SPACE']) this.input.keyboard?.on(k, this.playKey);
+    this.starting = false; this.skippedAt = -1;
     this.modal = undefined;
     this.settings = loadSettings();
     music.place(null);
@@ -95,7 +96,7 @@ export class TitleScene extends Phaser.Scene {
     const shield = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0, 0).setOrigin(0).setDepth(90).setInteractive();
     const finish = () => {
       if (!this.opening) return;
-      this.opening = false; shield.destroy(); this.tweens.killTweensOf([this.logo, this.menu]);
+      this.opening = false; this.skippedAt = this.time.now; shield.destroy(); this.tweens.killTweensOf([this.logo, this.menu]);
       this.meadow.settle(); this.layout(); this.meadow.live();
     };
     this.skipOpening = finish; shield.on('pointerdown', finish); this.input.keyboard?.once('keydown', finish);
@@ -158,6 +159,9 @@ export class TitleScene extends Phaser.Scene {
     }
   }
 
+  /** Enter or Space on a PC presses Play. */
+  private playKey = (e: KeyboardEvent): void => { if (!e.repeat && !this.opening && this.time.now > this.skippedAt) this.startGame(); };   // the press that skips the opening does not also press Play
+  private skippedAt = -1;
   private startGame(): void {
     if (this.modal || this.starting) return;
     this.starting = true;

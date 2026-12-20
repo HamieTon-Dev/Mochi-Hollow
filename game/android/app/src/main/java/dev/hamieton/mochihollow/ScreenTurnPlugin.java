@@ -3,6 +3,7 @@ package dev.hamieton.mochihollow;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -14,9 +15,14 @@ public class ScreenTurnPlugin extends Plugin {
 
     private static final String STORE = "mochi_hollow_screen";
 
+    /** Google Play Games on a Windows PC. Its window is wide, so the game always plays sideways there. */
+    static boolean onPC(Activity a) {
+        return a.getPackageManager().hasSystemFeature("com.google.android.play.feature.HPE_EXPERIENCE");
+    }
+
     static void apply(Activity a, String turn) {
         int want;
-        if ("sideways".equals(turn)) want = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        if (onPC(a) || "sideways".equals(turn)) want = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
         else if ("auto".equals(turn)) want = ActivityInfo.SCREEN_ORIENTATION_USER;   // follows the phone, and its own rotation lock
         else want = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
         a.setRequestedOrientation(want);
@@ -35,7 +41,7 @@ public class ScreenTurnPlugin extends Plugin {
         a.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit().putString("turn", turn).apply();
         a.runOnUiThread(() -> {
             apply(a, turn);
-            call.resolve();
+            call.resolve(new JSObject().put("pc", onPC(a)));
         });
     }
 }

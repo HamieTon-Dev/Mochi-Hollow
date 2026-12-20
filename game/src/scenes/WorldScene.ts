@@ -33,6 +33,7 @@ import { crispWinterArt, drifts, FestCorner, isSnowy, queueWinterArt, setSnowy, 
 import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
+import { heldKeys } from '../core/keys.ts';
 import { decorDef, decorIn, decorSlots, petMochi } from '../game/goals.ts';
 
 const MOCHI_SCALE = 0.72;
@@ -585,6 +586,12 @@ export class WorldScene extends Phaser.Scene {
     if (!this.drag.down && (Math.abs(this.drag.vx) > 0.05 || Math.abs(this.drag.vy) > 0.05)) {
       cam.scrollX -= this.drag.vx; cam.scrollY -= this.drag.vy;
       this.drag.vx *= 0.9; this.drag.vy *= 0.9;
+    }
+    const key = heldKeys();
+    if ((key.x || key.y || key.zoom) && (this.scene.get('Hud') as Phaser.Scene & { mapFree?: boolean }).mapFree) {
+      const s = Math.min(delta, 50) / 1000, step = 1100 * s / cam.zoom;
+      cam.stopFollow(); cam.panEffect.reset(); cam.scrollX += key.x * step; cam.scrollY += key.y * step;
+      if (key.zoom) { cam.zoomEffect.reset(); this.zoomAt(cam.zoom * (1 + key.zoom * 1.2 * s), cam.width / 2, cam.height / 2); }
     }
     if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); }
     if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.rewards(); }

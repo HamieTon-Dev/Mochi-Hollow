@@ -10,6 +10,7 @@ import { DESIGN_H, DESIGN_W } from './ui/theme';
 import { game as mochi, devSkip } from './game/service.ts';
 import { setDevHour } from './game/daytime.ts';
 import * as eco from './game/economy.ts';
+import { setupKeys } from './core/keys.ts';
 import { applyFrameRate, goBack, setupNative } from './core/native.ts';
 import { deviceStore } from './core/purchases.ts';
 import { loadSettings } from './core/settings.ts';
@@ -37,7 +38,7 @@ const game = new Phaser.Game({
   scene: [BootScene, SplashScene, TitleScene, WorldScene, SnowScene, HudScene, CloudScene],
 });
 
-setupNative(game);
+setupNative(game); setupKeys(game, () => goBack(game));
 game.events.once(Phaser.Core.Events.READY, () => {
   if (import.meta.env.DEV) void import('./core/testStore.ts').then(t => mochi.openShop(new t.TestStore()));
   else mochi.openShop(deviceStore());

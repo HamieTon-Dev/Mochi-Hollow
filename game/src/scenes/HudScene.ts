@@ -198,6 +198,11 @@ export class HudScene extends Phaser.Scene {
     return hits;
   }
 
+  private menuActs: (() => void)[] = [];
+  /** Number keys on a PC: the same as a click on that menu button. */
+  pressMenu(i: number): void { if (this.travelling || this.modal || this.arranging || !this.menuActs[i]) return; this.tap(); this.menuActs[i](); }
+  /** Keys may move the map: no window lies over it. */
+  get mapFree(): boolean { return !this.travelling && !this.modal && !this.arranging; }
   private buildBottom(): void {
     const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals') };
     const tall = this.frame().tall, at = this.docks.menu, key = JSON.stringify(open) + tall + at.row + Math.round(at.step * 10) + Math.round(at.w);
@@ -212,6 +217,7 @@ export class HudScene extends Phaser.Scene {
       ['Menu', () => this.openSheet({ kind: 'menu' })],
     ];
     const btns = all.filter(b => b[2] !== false);
+    this.menuActs = btns.map(b => b[1]);
     const w = at.w;
     // one shared label size for the whole bar: the largest that fits every label on one line
     const probe = this.txt(0, 0, '', 22); let size = 22 * view.text;
