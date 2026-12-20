@@ -43,6 +43,7 @@ def features(d):
         Feature('Day and night', ['night'], ['The sky follows the real clock of the player: sunrise from about 5 to 9, sunset from about 17 to 20, moonlit night from 21 to 5.', 'Lamps light up the buildings at night, and Mochi take longer naps.']),
         Feature('Settings', ['settings'], ['Sliders for music, sounds, and gathering and coin sounds.', 'Button size, text size and six button colors.', 'Less motion, battery saver, and upright or sideways screen.']),
         Feature('Playing on a PC', ['pc'], ['Made for Google Play Games on Windows, always sideways.', 'Mouse: click, drag the map, turn the wheel to zoom.', 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 5 press the menu buttons, Esc closes a window, Enter presses Play.', 'Settings shows the keys when a mouse is in use.'], added='0.1.0-test.8'),
+        Feature('Cloud saves', ['cloud'], ['One save for the phone and the PC, kept in the Google Play Games account of the player.', 'Built in, but switched off until the Play Games project number of the game is filled in.', 'Saves every 5 minutes, and whenever the game is left. The device keeps its own copy, so the game also works offline.', 'Newer progress from the other device loads by itself. After playing on two devices apart, the player chooses which save to keep.', 'Two saves are never mixed. Crystals bought with money are kept from both.'], added='0.1.0-test.8'),
     ]
 
 WAITING = [

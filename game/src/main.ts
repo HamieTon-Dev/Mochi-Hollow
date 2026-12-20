@@ -14,6 +14,7 @@ import { setupKeys } from './core/keys.ts';
 import { applyFrameRate, goBack, setupNative } from './core/native.ts';
 import { deviceStore } from './core/purchases.ts';
 import { loadSettings } from './core/settings.ts';
+import { deviceDrive } from './core/cloud.ts';
 
 // Portrait 720x1280 design frame. EXPAND grows the canvas to fill tall or wide
 // screens (phones, tablets, a future Steam window) while scenes keep their key
@@ -42,6 +43,8 @@ setupNative(game); setupKeys(game, () => goBack(game));
 game.events.once(Phaser.Core.Events.READY, () => {
   if (import.meta.env.DEV) void import('./core/testStore.ts').then(t => mochi.openShop(new t.TestStore()));
   else mochi.openShop(deviceStore());
+  if (import.meta.env.DEV && location.search.includes('cloud')) void import('./core/testDrive.ts').then(t => mochi.openCloud(new t.TestDrive()));
+  else mochi.openCloud(deviceDrive());
 });
 game.events.once(Phaser.Core.Events.READY, () => applyFrameRate(game, loadSettings().saver));
 

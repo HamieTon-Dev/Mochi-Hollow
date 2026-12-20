@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ScreenTurnPlugin.class);
         registerPlugin(PlayStorePlugin.class);
+        registerPlugin(CloudSavePlugin.class);
         ScreenTurnPlugin.applySaved(this);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);

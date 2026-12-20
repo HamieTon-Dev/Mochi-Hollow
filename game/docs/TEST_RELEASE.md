@@ -11,6 +11,7 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 **New in this build**
 - Hatchery: every slot has its own row with the egg in it, the time left, the fruit it ate, and its Finish and Feed buttons
 - Play on a PC: move the map with the arrow keys or W A S D, zoom with + and -, open the menu with 1 to 5, close with Esc. Made ready for Google Play Games on Windows, not tested there yet
+- Cloud saves for the Google Play version are built in, but not switched on yet
 
 **Also new since test 6**
 - 1,000 more Mochi: 200 new ones in every biome, all animated

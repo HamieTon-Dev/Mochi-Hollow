@@ -4,7 +4,7 @@ import {
   biomeLevel, capacity, claim, crewCounts, eggSlots, hatcheryUpgradeCost,
   hatcheryUpgradeSec, sale, incomePerHour, bagFor, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
-  adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type Mochi, type Result, type Incubation, type Timer,
+  adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type GameState, type Mochi, type Result, type Incubation, type Timer,
 } from '../game/economy.ts';
 import { credit } from '../game/ledger.ts';
 import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
@@ -352,7 +352,7 @@ export class HudScene extends Phaser.Scene {
     line: (...a) => this.line(...a), buttons: (...a) => this.buttons(...a),
     txt: (x, y, s, size, color) => this.txt(x, y, s, size, color),
     put: o => { this.sheet!.root.add(o); },
-    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
+    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
     need: (what, keys) => {
@@ -384,8 +384,49 @@ export class HudScene extends Phaser.Scene {
 
   private onChanged(): void { this.refreshCoach(); this.side.refresh(); this.placeDocks(); this.lastDots = 0; if (this.sheet) this.renderSheet(this.sheet.sel.kind !== 'settings'); }   // a slider in use stays put
 
+  // ---------------------------------------------------------------- cloud saves
+  private shownSave = game.saveNo;
+  private askCloudAt = 0;
+  /** Another device's save took over: draw the map again. Two different saves: ask, as soon as nothing else is open. */
+  private watchCloud(time: number): void {
+    if (this.travelling || !this.world?.sys.isActive()) return;
+    if (this.shownSave !== game.saveNo) {
+      this.shownSave = game.saveNo;
+      this.arranging?.close(); this.closeModal(); this.closeSheet(); this.barKey = '';
+      this.toast('Loaded your newer progress from Google Play.', '#4d7a45');
+      this.world.scene.restart(); return;
+    }
+    if (game.cloud?.choice && !this.modal && !this.arranging && time > this.askCloudAt) this.askCloud();
+  }
+  askCloud(): void {
+    const c = game.cloud?.choice; if (!c || this.modal) return;
+    this.closeSheet();
+    const p = this.openModal(880, () => { this.askCloudAt = this.time.now + 600_000; }), m = this.modal;   // closed without an answer: asked again later
+    const t = (x: number, y: number, str: string, size: number, color: string = CSS.plum, font: string = FONT.body, w = 520, h = size + 14) => p.add(fitText(this.txt(x, y, str, size, color, font).setOrigin(0.5).setAlign('center'), { w, h, wrap: h > size + 14 }));
+    t(0, -380, 'Which save?', 48, CSS.hollow, FONT.display, 520, 66);
+    t(0, -306, 'You played on two devices. Choose the one to keep. The other is replaced.', 24, CSS.shadow, FONT.body, 520, 70);
+    const card = (y: number, name: string, s: GameState, when: string, which: 'here' | 'cloud') => {
+      const open = BIOMES.filter(b => s.biomes[b.id]?.unlocked), best = open[open.length - 1] ?? BIOMES[0];
+      p.add(this.add.graphics().fillStyle(0xffffff, 0.6).fillRoundedRect(-264, y - 130, 528, 262, 26).lineStyle(3, C.honey, 1).strokeRoundedRect(-264, y - 130, 528, 262, 26));
+      t(0, y - 98, name, 30, CSS.plum, FONT.display, 490, 42);
+      t(0, y - 60, when, 20, CSS.shadow, FONT.body, 490, 30);
+      t(0, y - 22, `${best.name} level ${biomeLevel(s, best.id).level}  ·  ${fmt(Object.keys(s.mochi).length)} Mochi`, 25, CSS.plum, FONT.body, 490, 36);
+      t(0, y + 16, `${withCoin(s.ledger.wallet.coins)}  ·  ${fmt(s.ledger.wallet.crystals)} ◆`, 25, CSS.mochi, FONT.body, 490, 36);
+      p.add(makeButton(this, 0, y + 82, 330, 72, 'Keep this one', () => { this.tap(); if (this.modal === m) { this.closeModal(); this.askCloudAt = 0; void this.keepSave(which); } }, true, 28));
+    };
+    card(-120, 'This device', game.state, 'Playing now', 'here');
+    card(164, 'Google Play', c.cloud, `Saved ${duration(Math.max(0, Date.now() / 1000 - c.savedAt))} ago`, 'cloud');
+    p.add(makeButton(this, 0, 366, 240, 66, 'Later', () => { this.tap(); if (this.modal === m) this.closeModal(); }, false, 26));
+    if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('cloud'); });
+  }
+  private async keepSave(which: 'here' | 'cloud'): Promise<void> {
+    const r = await game.cloud?.choose(which);
+    if (this.sys.isActive() && which === 'here') this.toast(r === 'ok' ? 'Saved to Google Play.' : 'Google Play did not answer. It will be tried again.', r === 'ok' ? '#4d7a45' : CSS.short);
+  }
+
   // ---------------------------------------------------------------- per-frame
   update(time: number): void {
+    this.watchCloud(time);
     const s = game.state, lv = biomeLevel(s, game.biome), b = s.biomes[game.biome];
     setFitted(this.coinsText, fmt(s.ledger.wallet.coins), BOX.coins);
     setFitted(this.crystalText, fmt(s.ledger.wallet.crystals), BOX.crystals);

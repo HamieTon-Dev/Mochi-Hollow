@@ -208,12 +208,12 @@ function refreshPlaceholderSpecies(state: GameState): void {
   }
 }
 
-function read(store: Storage, key: string): GameState | null {
-  const text = store.get(key);
-  if (!text) return null;
+/** The state in a packed save. 'newer': written by a later version of the game. null: damaged. */
+export function unpackSave(text: string): GameState | 'newer' | null {
   try {
     const env = JSON.parse(text) as Envelope;
     if (checksum(env.data) !== env.sum) return null;
+    if (env.v > SAVE_VERSION) return 'newer';
     const state = migrate(JSON.parse(env.data));
     if (validate(state).length) return null;
     refreshPlaceholderSpecies(state); addPlots(state);
@@ -221,10 +221,18 @@ function read(store: Storage, key: string): GameState | null {
   } catch { return null; }
 }
 
+function read(store: Storage, key: string): GameState | null {
+  const text = store.get(key), s = text ? unpackSave(text) : null;
+  return s === 'newer' ? null : s;
+}
+
+export function packSave(s: GameState, wall: number): string {
+  const data = JSON.stringify(s), env: Envelope = { v: SAVE_VERSION, savedAt: wall, sum: checksum(data), data };
+  return JSON.stringify(env);
+}
+
 export function writeSave(store: Storage, s: GameState, wall: number): void {
-  const data = JSON.stringify(s);
-  const env: Envelope = { v: SAVE_VERSION, savedAt: wall, sum: checksum(data), data };
-  const text = JSON.stringify(env);
+  const text = packSave(s, wall);
   store.set(KEYS.temp, text);              // 1. if we crash now, temp is recoverable
   const prev = store.get(KEYS.main);
   if (prev && read(store, KEYS.main)) store.set(KEYS.backup, prev);   // 2. keep the last good main

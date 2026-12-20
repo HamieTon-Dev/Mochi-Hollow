@@ -52,6 +52,16 @@ Frame rate at 25/50/100/200 Mochi, memory, start time, pinch zoom, sound after s
 - Privacy policy: https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/ (source: the public repository `HamieTon-Dev/Mochi-Hollow-Privacy-Policy`, branch `gh-pages`; keep it public. The older copy on this repository's own `gh-pages` branch can go once Play Console uses the new link). Since 2026-12-19 it covers optional purchases and says there are no ads or analytics: update it BEFORE releasing ads, analytics or online features.
 - A real ad provider (Phase 8), store listing.
 
+## Turning on cloud saves (owner, in Play Console)
+Cloud saves (`src/game/cloudSync.ts`, `CloudSavePlugin.java`) stay off and hidden until the project number is filled in.
+1. Play Console > Mochi Hollow > Grow users > Play Games Services > Setup and management > Configuration. Choose that the game does not use Google APIs yet, and make a new project.
+2. Properties: turn **Saved Games** on and save.
+3. Add credentials: type Android, package `dev.hamieton.mochihollow`. Make the OAuth client with the **App signing key certificate** SHA-1 (Test and release > App integrity > App signing), not the upload key.
+4. While testing: add the testers' Google accounts under Testers. Publish the Play Games Services project before the public release.
+5. Put the number under the game's name (Project ID, digits only) in `android/app/src/main/res/values/games.xml` and make a new build.
+6. Before release: mention the cloud save in the privacy policy and the Data safety form.
+It only works in the app installed from Google Play. The tester APK has another id and key, so it is always off there.
+
 ## Turning on real purchases (owner, in Play Console)
 Until these steps are done the shop says that nothing is for sale.
 1. Set up a payments profile (Play Console asks for it under Monetize).

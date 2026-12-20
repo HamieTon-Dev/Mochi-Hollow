@@ -390,3 +390,11 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Android shell:** the manifest no longer asks for a touchscreen; on Google Play Games for Windows (`HPE_EXPERIENCE`) the window is always sideways and the Screen setting is hidden. The app has no native libraries, so it runs on x86 PCs as it is.
 - Checked in Edge at 1920x1080, 2560x1080, 1440x900, 1500x1000 and 1024x576: no overlaps. **Not tried in Google Play Games itself.**
 - Owner, in Play Console: make sure the PC form factor is on for the app, then try the test build in Google Play Games. Progress is saved per device: there is no sync between phone and PC yet.
+
+## 31. Cloud saves (2026-12-20, part of test build 8)
+- One save for phone and PC in the player's Google Play Games account (saved games, `play-services-games-v2`). No server, no cost. **Off until the owner fills in the project number**: steps in `docs/ANDROID.md`.
+- Rules (`src/game/cloudSync.ts`, tests in `tests/cloud.test.ts`): every upload has an id and knows the uploads before it. The other device's progress loads by itself when nothing was played here since the last sync. Played on both: the player chooses in a window, and nothing changes before that. Saves are never merged. `playMark` decides what counts as playing: add new kinds of player actions there.
+- Purchases are the exception: their tokens travel with the cloud save (`mh_paid_v1`), and are handed out again, once each, whichever save is kept.
+- A cloud save from a newer game version is never written over. The replaced save stays on the device as `mh_save_before_cloud`.
+- The save format did not change (still version 14).
+- Try it in a browser: development build with `?cloud` (`src/core/testDrive.ts`). **Not tried with a real Google account.** iPhone and other stores would need their own `CloudDrive`.

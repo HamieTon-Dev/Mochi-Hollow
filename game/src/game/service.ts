@@ -1,5 +1,6 @@
 import { Shopkeeper, type PurchaseProvider } from '../core/purchases.ts';
 import { grantPurchase } from './purchases.ts';
+import { CloudSync, type CloudDrive } from './cloudSync.ts';
 import Phaser from 'phaser';
 import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
 import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
@@ -13,6 +14,8 @@ import { AdRunner, type AdOutcome, type AdProvider } from '../core/ads.ts';
 
 /** Away at least this long without a restart: show the welcome-back report. */
 const RESUME_REPORT_SEC = 300;
+/** The cloud save is renewed this often while playing, and whenever the game is left. */
+const CLOUD_SEC = 300;
 
 /** Dev-only time travel: seconds added to the wall clock (always 0 in production). */
 let devOffset = 0;
@@ -59,10 +62,27 @@ class GameService extends Phaser.Events.EventEmitter {
     this.shop = store && new Shopkeeper(store, b => {
       const r = grantPurchase(this.state, b.id, b.token, b.quantity);
       if (r === 'unknown') return r;
+      this.cloud?.bought({ id: b.id, token: b.token, quantity: b.quantity });
       this.commit();
       return readSave(browserStorage, wallSeconds()).state.store.done.includes(b.token) ? r : 'unsaved';   // only what is really on the phone counts
-    }, id => this.emit('purchased', id));
+    }, id => { this.emit('purchased', id); void this.syncCloud(); });
     void this.shop?.open().then(() => this.emit('shop'));
+  }
+
+  /** The save in the player's cloud account; null where there is none. */
+  cloud: CloudSync | null = null;
+  private cloudAt = 0;
+  /** Goes up when another save took over: the map must be drawn again. */
+  saveNo = 0;
+  openCloud(drive: CloudDrive | null): void {
+    this.cloud = drive && new CloudSync(drive, browserStorage, { state: () => this.state, wall: wallSeconds, adopt: s => this.adopt(s), commit: () => this.commit() });
+    if (this.state) void this.syncCloud();
+  }
+  async syncCloud(): Promise<void> { if (!this.cloud) return; this.cloudAt = wallSeconds(); await this.cloud.sync(); }
+  private adopt(s: GameState): void {
+    this.state = s; this.saveNo++;
+    this.start();
+    this.emit('changed');
   }
 
   private known = new Set<string>();
@@ -82,16 +102,23 @@ class GameService extends Phaser.Events.EventEmitter {
   boot(): void {
     const { state, source } = readSave(browserStorage, wallSeconds());
     this.state = state; this.loadedFrom = source;
+    this.start();
+    void this.syncCloud();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else this.resume(); void this.syncCloud(); });
+      window.addEventListener('pagehide', () => this.save());
+    }
+  }
+
+  /** Begin playing the save in `state`: open its biome and catch up the time away. */
+  private start(): void {
+    this.known.clear();
     if (!this.visit(loadSettings().biome)) this.biome = BIOMES[0].id;
     for (const b of Object.values(this.state.biomes)) if (b.unlocked) this.known.add(b.id);
     syncToWall(this.state, wallSeconds(), true);   // offline catch-up -> state.pendingOffline
     finishCook(this.state, 0);                     // closed while cooking: the dish is waiting on the shelf
     this.goals();
     this.save();
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else this.resume(); });
-      window.addEventListener('pagehide', () => this.save());
-    }
   }
 
   /** Roll goals over at midnight and move the tutorial along. True if something changed. */
@@ -108,6 +135,7 @@ class GameService extends Phaser.Events.EventEmitter {
     this.announce();
     if (this.goals() || rep.finished.length || rep.unlocked.length || rep.drops) { this.emit('changed'); this.save(); }
     else if (wallSeconds() - this.lastSave > 10) this.save();
+    if (wallSeconds() - this.cloudAt > CLOUD_SEC) void this.syncCloud();
     return rep;
   }
 

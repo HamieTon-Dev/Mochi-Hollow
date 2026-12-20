@@ -43,6 +43,7 @@ export interface Kit {
   open(sel: PanelSel | { kind: 'menu' }): void;
   /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' } | { kind: 'shop'; tab?: ShopTab } | { kind: 'fest'; page?: number }): void;
   /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
+  /** Opens the window to choose between two saves. */ askCloud(): void;
   redraw(): void; /** Opens the screen where the button groups can be moved. */ rearrange(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
   /** pets: front picture plus idle, ready to play. */
@@ -213,6 +214,16 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   k.buttons(rows, [{ label: 'Rearrange buttons on screen', fn: () => k.rearrange(), primary: false }]);
   if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
   if (onPC()) k.line(rows, 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 5 open the menu, Esc closes a window.', 20, CSS.shadow);
+  const cloud = game.cloud, redraw = () => { if (k.scene.sys.isActive()) k.redraw(); };
+  if (cloud && cloud.state !== 'off') {
+    const ago = cloud.savedAt === null ? '' : duration(Math.max(0, Date.now() / 1000 - cloud.savedAt));
+    k.line(rows, cloud.state === 'ok' ? `Cloud save: on${ago ? `, saved ${ago} ago` : ''}. Play on your phone and PC with the same Google Play profile.`
+      : cloud.state === 'out' ? 'Cloud save: off. Sign in to play on your phone and PC with one save.'
+      : cloud.state === 'newer' ? 'Cloud save: waiting. Your other device has a newer game, so please update this one.'
+      : cloud.state === 'ask' ? 'Cloud save: waiting for you to choose between two saves.' : 'Cloud save: waiting for the internet.', 20, CSS.shadow);
+    if (cloud.state === 'out') k.buttons(rows, [{ label: 'Sign in to Google Play', fn: () => { void cloud.signIn().then(redraw); } }]);
+    else k.buttons(rows, [cloud.state === 'ask' ? { label: 'Choose a save', fn: () => k.askCloud() } : { label: 'Save to the cloud now', fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
+  }
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';
