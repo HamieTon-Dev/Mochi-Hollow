@@ -426,3 +426,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Machine map animations (capsule, Mochi Vending, bunny claw idle and talk) in `work/raw/machines/anim`; bunny claw redone with race lights and a steady lit prize door. Not in the game yet: owner approves each machine step first. The machine sketches will get the real eggs next.
 - PixelLab: 32 + 8 (machine animations) + 30 (eggs), logged in `pixellab_jobs.jsonl`.
 
+- Machine drawings and every animation frame now carry the game's real eggs (pasted by hand with a script, 0 generations): 7 on the capsule cabinet, 6 stickers on Mochi Vending, the whole prize pit of the bunny claw.
