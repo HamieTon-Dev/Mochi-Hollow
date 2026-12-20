@@ -427,3 +427,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - PixelLab: 32 + 8 (machine animations) + 30 (eggs), logged in `pixellab_jobs.jsonl`.
 
 - Machine drawings and every animation frame now carry the game's real eggs (pasted by hand with a script, 0 generations): 7 on the capsule cabinet, 6 stickers on Mochi Vending, the whole prize pit of the bunny claw.
+- Bunny claw: joystick ball restored (the egg paste had clipped it); its 9 bulbs now blink one by one on their own random schedule instead of together. In the game the bulbs should be driven by code for true randomness.
