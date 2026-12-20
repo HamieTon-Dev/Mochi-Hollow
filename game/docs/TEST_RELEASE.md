@@ -9,6 +9,10 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
 **New in this build**
+- Hatchery: every slot has its own row with the egg in it, the time left, the fruit it ate, and its Finish and Feed buttons
+- Play on a PC: move the map with the arrow keys or W A S D, zoom with + and -, open the menu with 1 to 5, close with Esc. Made ready for Google Play Games on Windows, not tested there yet
+
+**Also new since test 6**
 - 1,000 more Mochi: 200 new ones in every biome, all animated
 - The Egg Merchant comes back and opens shop again whenever there are new Mochi to find
 - Cozy Cottages hold more Mochi: 4 more places per level instead of 2

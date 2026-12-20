@@ -376,7 +376,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - PixelLab: 1,376 generations (76 sheets of 4, 77 clips of 4 Mochi), 9,604 left. Build: 3,495 assets, 74.8 MB.
 - Animating four Mochi in one 256 px picture costs a quarter of the calls and the same per Mochi (2 generations). Ask for "all colors stay constant", or glowing parts switch off between frames.
 
-## 29. Hatchery rows and the game guide (2026-12-20, part of the next test build)
+## 29. Hatchery rows and the game guide (2026-12-20, part of test build 8)
 - **Hatchery window** (layout set by the owner): one spaced row per slot. Left: slot number, time left and the fruit it ate. Middle: the actual egg on its spot, or the bare spot. Right: Finish and Feed / Fed. A ready egg wiggles next to Hatch!. An empty row has one button: choose an egg, warm an egg, or visit the Egg Merchant. Code: `slotLine` in `HudScene.ts`.
 - **Game guide:** a Word file with every feature, biome, building, recipe, price, song and Mochi. The owner wants it current, with the game version in the header. With every update or build:
   1. Retake the pictures of windows that changed: `node tools/game_guide/pictures.mjs <url of a development build> <debug port of a headless browser> hatchery,merchant` (names optional).
@@ -385,7 +385,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   4. Look through the pages, then give the owner the file.
 - **Open, for the owner:** building upgrade times grow so fast that the Master (level 40) and Legendary (level 50) looks take years. The guide says so; nothing was changed.
 
-## 30. Google Play Games on PC (2026-12-20, part of the next test build)
+## 30. Google Play Games on PC (2026-12-20, part of test build 8)
 - **Keyboard** (`src/core/keys.ts`): arrows / WASD move the map, + / - zoom, 1 to 5 press the menu buttons, Esc closes, Enter or Space presses Play. Dragging and wheel zoom already worked. Settings lists the keys when the device has a mouse.
 - **Android shell:** the manifest no longer asks for a touchscreen; on Google Play Games for Windows (`HPE_EXPERIENCE`) the window is always sideways and the Screen setting is hidden. The app has no native libraries, so it runs on x86 PCs as it is.
 - Checked in Edge at 1920x1080, 2560x1080, 1440x900, 1500x1000 and 1024x576: no overlaps. **Not tried in Google Play Games itself.**
