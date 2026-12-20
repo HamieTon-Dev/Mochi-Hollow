@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   capacity, claim, eggOdds, eggPrice, eggsLeft, finishedTiers, housingOf, incubate, kindsOf, newGame, nextEggOdds, openOdds, residents, tierComplete, type GameState,
 } from '../src/game/economy.ts';
-import { buyEgg, offers } from '../src/game/eggShop.ts';
+import { buyEgg, offers, soldOut } from '../src/game/eggShop.ts';
 import { feedEgg } from '../src/game/journey.ts';
 import { prizes } from '../src/game/machine.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
@@ -37,7 +37,7 @@ test('normal eggs stay cheap, even with every Mochi at home; better eggs cost cl
   fill(s, B, [0], 1); assert.equal(residents(s, B).length, 239); assert.ok(eggPrice(s, B) < 21200, `${eggPrice(s, B)}`);   // the price the owner called too high: never while a Common is missing
   const before = eggPrice(s, B); s.mochi = {}; fill(s, B, [0]); assert.equal(eggPrice(s, B), EGGS.cost * EGGS.pricePerTier * 9, 'all 20 Commons home: eggs start at Uncommon and cost more'); assert.ok(before > 0);
   const at = (k: number) => Math.round(EGGS.cost * (1 + k / EGGS.priceStep) ** EGGS.pricePow); assert.deepEqual([0, 5, 10, 20, 37, 100].map(at), [25, 56, 100, 225, 552, 3025]);
-  assert.ok(EGG_SHOP.kinds.rare.price >= 5 && EGG_SHOP.kinds.legendary.price > EGG_SHOP.kinds.rare.price);
+  assert.ok(EGG_SHOP.tiers[2].price >= 5 && EGG_SHOP.tiers[4].price > EGG_SHOP.tiers[2].price);
 });
 test('every biome can house all its Mochi, with room to spare for repeats', () => {
   for (const d of BIOMES) {
@@ -66,7 +66,7 @@ test('the last missing Mochi completes the rarity when it hatches, not while it 
 test('nothing left to hatch: no sale, no lost egg, and other biomes go on', () => {
   const s = roomy(1), coins = s.ledger.wallet.coins; fill(s, B, [0, 1, 2]);
   s.eggs = [{ id: 'e', biome: B, source: 'drop', at: T0 }]; const r = incubate(s, B, 0); assert.ok(!r.ok && r.why.includes('Upgrade')); assert.equal(s.eggs.length, 1);
-  assert.equal(buyEgg(s, B, 0).ok, false); assert.equal(s.ledger.wallet.coins, coins); assert.ok(offers(s, B).every(o => o.kind === 'plain'));
+  assert.equal(buyEgg(s, B, 0).ok, false); assert.equal(s.ledger.wallet.coins, coins); assert.ok(offers(s, B).length === 0 && !soldOut(s, B), 'a small hatchery is not sold out');
   s.biomes[B].hatchery.level = 2; assert.ok(incubate(s, B, 0).ok); assert.equal(s.biomes[B].hatchery.slots[0]!.tier, 3);
   fill(s, B, all.slice(3)); const done = incubate(s, B, 1, 'none'); assert.equal(done.ok, false); assert.equal(eggsLeft(s, B), false); assert.equal(prizes(s, B).length, 10, 'the machine still pays, with repeats');
   s.biomes.petal_creek.unlocked = true; assert.ok(eggsLeft(s, 'petal_creek')); assert.ok(buyEgg(s, 'petal_creek', 0).ok); assert.equal(eggPrice(s, 'petal_creek') > 25 * biomeScale('petal_creek'), true);
@@ -77,4 +77,14 @@ test('a player can really collect all 240, inside the limit', () => {
     while (eggsLeft(s, B) && eggs < 600) { s.eggs = [{ id: 'e', biome: B, source: 'drop', at: s.clock.simNow }]; s.biomes[B].hatchery.slots = [null]; assert.ok(incubate(s, B, 0).ok); s.clock.simNow += 1e7; assert.ok(claim(s, B, 0)); eggs++; }
     assert.ok(all.every(t => tierComplete(s, B, t))); assert.ok(eggs < 320, `${eggs} eggs`); assert.ok(residents(s, B).length <= capacity(s.biomes[B]));
   }
+});
+test('the egg shop never shows a finished rarity, and sells out only when every Mochi of the biome is found', () => {
+  const s = roomy(), look = () => { const seen = new Set<number>(); for (let i = 0; i < 3000; i++) { s.clock.simNow = T0 + i * EGG_SHOP.rotateSec; for (const o of offers(s, B)) seen.add(o.tier); } return [...seen].sort((a, b) => a - b); };
+  assert.equal(look()[0], 0); fill(s, B, [0]); assert.equal(look()[0], 1, 'no Common eggs once all Commons are home');
+  fill(s, B, [2]); const now = look(); assert.ok(!now.includes(0) && !now.includes(2) && now.includes(1) && now.includes(3));
+  fill(s, B, [1, 3, 4, 5]); const high = look(); assert.ok(high.every(t => t > 5), 'everything up to Glitched is home: only rarer eggs'); assert.ok(high.includes(6) && high.includes(7));
+  const o = offers(s, B)[0]; s.ledger.wallet.coins = 1e30; assert.ok(buyEgg(s, B, 0, o.tier).ok); assert.ok(incubate(s, B, 0).ok); assert.ok(s.biomes[B].hatchery.slots[0]!.tier >= o.tier); s.biomes[B].hatchery.slots[0] = null;
+  fill(s, B, [6, 7, 8, 9, 10]); assert.deepEqual(look(), [11]); assert.equal(soldOut(s, B), false);
+  fill(s, B, [11]); assert.deepEqual(offers(s, B), []); assert.ok(soldOut(s, B)); assert.equal(buyEgg(s, B, 0).ok, false);
+  s.biomes.petal_creek.unlocked = true; assert.equal(soldOut(s, 'petal_creek'), false); assert.equal(offers(s, 'petal_creek').length, EGG_SHOP.spots);
 });

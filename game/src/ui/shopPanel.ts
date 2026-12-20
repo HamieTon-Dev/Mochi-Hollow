@@ -107,5 +107,5 @@ export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
   ({ t, at }) => ({ color: sel.sure === `tier${t}` ? C.honey : rarityHex(t), on: at === 'open' }));
   if (sel.sure === 'winter' && fest(s) !== null) sure(k, rows, sel, `${W.eggs} Winter eggs for ${fmt(W.crystals)} ◆? They hatch only during the fest.`, W.crystals, () => buyWinterPack(s, biome), 'Winter eggs are in your bag!');
   const t = RARITIES.findIndex((_, i) => sel.sure === `tier${i}`);
-  if (t >= 0) sure(k, rows, sel, `${EGG_PACK.eggs} ${RARITIES[t].name} eggs for ${fmt(EGG_PACK.crystals[t])} ◆?`, EGG_PACK.crystals[t], () => buyEggPack(s, biome, t), 'Your eggs are in your bag!');
+  if (t >= 0) sure(k, rows, sel, `${EGG_PACK.eggs} ${RARITIES[t].name} eggs of ${biomeDef(biome).name} for ${fmt(EGG_PACK.crystals[t])} ◆?`, EGG_PACK.crystals[t], () => buyEggPack(s, biome, t), 'Your eggs are in your bag!');
 }

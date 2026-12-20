@@ -9,9 +9,11 @@ import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
 import type { Obstacle } from './mapgen.ts';
 import { EGG_SCALE, eggSpots, EXTRAS, PROP_OY, STATUS_DEPTH, STATUS_Y, WORLD_SCALE } from './layout.ts';
-import { idleKey, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
+import { idleKey, PixelMochi, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { festKey, roofLights, snowed } from './winter.ts';
+import { bees, bubbles, lightOf } from './life.ts';
+import type { Lamp } from './sky.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
@@ -87,6 +89,9 @@ export class StationView extends Phaser.GameObjects.Container {
     return { x: this.x + a[0] * WORLD_SCALE, y: this.y + a[1] * WORLD_SCALE };
   }
 
+  /** Lanterns and glowing things that stand here now, in world space. */
+  lights(): Lamp[] { return [this.main, ...this.bits].flatMap(o => o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Sprite ? [lightOf(o.texture.key, this.x + o.x, this.y + o.y, o.scaleX)] : []).filter(l => l !== null); }
+
   refresh(st: StationState, now: number, buildable: BuildState, unlockLevel: number, reduceMotion: boolean): void {
     const g = this.gfx; g.clear();
     const stage = visualStage(this.def, Math.max(1, st.level));
@@ -111,6 +116,9 @@ export class StationView extends Phaser.GameObjects.Container {
           .setScale(px ? stage.scale : stage.scale * WORLD_SCALE * 1.35);
         this.addAt(this.main, this.list.length - 2);
         if (px?.frames && !reduceMotion) { this.main.play(`a_${look}`); this.main.anims.setProgress(Math.abs(Math.sin(this.x + this.y))); }   // patches sway, not all in step
+        const k = this.main.scaleX;
+        if (!reduceMotion && stage.texture === 'mh_prop_honey_beehive') this.bits.push(bees(this.scene, this, 0, -89 * k, 150 * k));
+        if (!reduceMotion && stage.texture === 'px_st_laundry') this.bits.push(bubbles(this.scene, this, -10 * k, -42 * k, 20 * k));
         if (this.def.housing) this.bits.push(...roofLights(this.scene, this, this.main, stage.texture));
         for (const [lv, k, x, y, s] of EXTRAS) if (L >= lv) add(k, x, y, s, false, false);
         if (L >= 40 && !reduceMotion) {
@@ -266,29 +274,57 @@ export class CartView extends Phaser.GameObjects.Container {
   }
 }
 
-/** The Mochi Egg Merchant: open from the start, with a Mochi behind the counter. */
+/** The Mochi Egg Merchant: open from the start, with a Mochi behind the counter. Sold out: a sign swings in the window and the Mochi has gone home. */
 export class EggCartView extends Phaser.GameObjects.Container {
   private note: Phaser.GameObjects.Text;
   private key = '';
+  private pet?: Phaser.GameObjects.Sprite;
+  private front?: Phaser.GameObjects.Image;
+  private sign?: Phaser.GameObjects.Container;
+  private readonly seller: string;
   constructor(scene: Phaser.Scene, x: number, y: number, seller: string) {
     super(scene, x, y);
     scene.add.existing(this);
+    this.seller = seller;
     const pic = iconKey('cart_eggs'), snowy = snowed(scene, pic), cart = () => scene.add.image(0, 0, snowy).setOrigin(129 / 256, 0.97), top = -0.97 * 256;
     const stall = cart(); this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), stall]);
     if (petReady(scene, seller)) {   // stands between the dark window and the nests on the counter
       const pet = scene.add.sprite(10, top + 157, idleKey(seller)).setOrigin(0.5, petOriginY(seller)).setScale(petFitScale(seller, 56, 0.8));
       if (!loadSettings().reduceMotion && scene.anims.exists(idleKey(seller))) pet.play(idleKey(seller));
-      this.add([pet, cart().setCrop(0, 143, 256, 113)]);
+      this.pet = pet; this.front = cart().setCrop(0, 143, 256, 113); this.add([pet, this.front]);
     }
     roofLights(scene, this, stall, pic);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
     this.add([label(scene, 34, 'Egg Merchant', 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
-  /** `best`: name of the best special egg on sale, or ''. */
-  refresh(best: string, reduceMotion: boolean): void {
-    if (best === this.key) return;
-    this.key = best; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1).setText(best ? `${best} for sale!` : '');
-    if (best && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  /** `best`: name of the best special egg on sale, or ''. `walkHome` takes the seller over when the last Mochi was found while the player is here. */
+  refresh(best: string, gone: boolean, reduceMotion: boolean, walkHome: (seller: PixelMochi) => void): void {
+    if (gone !== !!this.sign) {
+      const live = this.key !== '';   // the first look at this map: the seller left long ago
+      this.sign?.destroy(); this.sign = undefined; this.pet?.setVisible(!gone);
+      if (gone) {
+        this.hang(live, reduceMotion);
+        if (live && this.pet) { const m = new PixelMochi(this.scene, this.x + 10, this.y + 14, this.seller, 0.62, !reduceMotion); m.cheer(); walkHome(m); }
+      }
+    }
+    const key = `${gone}:${best}`;
+    if (key === this.key) return;
+    this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1).setText(gone ? 'Every Mochi found!' : best ? `${best} for sale!` : '');
+    if (best && !gone && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+  /** A wooden sign on two ropes: drops in, then sways in the wind. */
+  private hang(drop: boolean, reduceMotion: boolean): void {
+    const s = this.scene, g = s.add.graphics(), W = 124, H = 54, top = 16, words = s.add.text(0, top + H / 2 - 1, 'SOLD OUT', { fontFamily: FONT.display, fontSize: '23px', fontStyle: 'bold', color: '#fff5df', stroke: '#5a3a2c', strokeThickness: 4 }).setOrigin(0.5);
+    g.lineStyle(4, 0x8a6a45, 1).lineBetween(-44, -6, -44, top + 4).lineBetween(44, -6, 44, top + 4);
+    g.fillStyle(0x5a3a2c, 1).fillRoundedRect(-W / 2, top, W, H, 8).fillStyle(0xb07a4c, 1).fillRoundedRect(-W / 2 + 4, top + 4, W - 8, H - 8, 6);
+    g.lineStyle(2, 0x93613a, 1).lineBetween(-W / 2 + 8, top + 19, W / 2 - 8, top + 19).lineBetween(-W / 2 + 8, top + 36, W / 2 - 8, top + 36);
+    g.fillStyle(0xffd24a, 1).fillCircle(-44, top + 8, 3).fillCircle(44, top + 8, 3);
+    const sign = this.sign = s.add.container(12, -156, [g, words]); this.add(sign);
+    if (reduceMotion) return;
+    const sway = () => { if (sign.active) s.tweens.add({ targets: sign, angle: { from: -3.5, to: 3.5 }, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); };
+    if (!drop) { sway(); return; }
+    sign.setScale(1, 0); s.tweens.add({ targets: sign, scaleY: 1, duration: 700, ease: 'Bounce.Out' });
+    s.tweens.chain({ targets: sign, tweens: [{ angle: 13, duration: 260, ease: 'Sine.Out' }, { angle: -10, duration: 420, ease: 'Sine.InOut' }, { angle: 7, duration: 420, ease: 'Sine.InOut' }, { angle: -3.5, duration: 480, ease: 'Sine.InOut' }], onComplete: sway });
   }
 }

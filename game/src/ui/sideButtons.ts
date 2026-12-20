@@ -2,8 +2,8 @@
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { bagFor, capacity, eggSlots, fest, residents } from '../game/economy.ts';
-import { offers } from '../game/eggShop.ts';
-import { EGG_SHOP } from '../data/eggShop.ts';
+import { bestOffer, soldOut } from '../game/eggShop.ts';
+import { RARITIES } from '../data/rarity.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { machineStage, spinsLeft } from '../game/machine.ts';
 import { secondsToNextDay } from '../game/goals.ts';
@@ -38,8 +38,8 @@ export function sideSays(kind: SideKind): Says {
       : canCookSomething(s, biome) ? { text: 'Cook!', ready: true } : { text: 'Food' };
   }
   if (kind === 'eggs') {
-    const best = Math.max(0, ...offers(s, biome).filter(o => !o.wait).map(o => EGG_SHOP.kinds[o.kind].atLeast));
-    return best >= 4 ? { text: 'Legendary', ready: true } : best >= 2 ? { text: 'Rare egg', ready: true } : { text: 'Eggs' };
+    const best = bestOffer(s, biome);
+    return soldOut(s, biome) ? { text: 'Sold out' } : best !== null ? { text: best === 2 ? 'Rare egg' : RARITIES[best].name, ready: true } : { text: 'Eggs' };
   }
   if (kind === 'hatchery') {
     const slots = b.hatchery.slots, ready = slots.filter(x => x && x.readyAt <= now).length, next = Math.min(...slots.map(x => x ? x.readyAt : Infinity)), busy = slots.filter(Boolean).length;

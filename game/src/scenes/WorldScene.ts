@@ -9,12 +9,14 @@ import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/work
 import { music } from '../core/music.ts';
 import { hourAt } from '../game/daytime.ts';
 import { SkyView, type Lamp } from '../world/sky.ts';
+import { lightOf } from '../world/life.ts';
+import type { PixelMochi } from '../core/pixelMochi.ts';
 import { MACHINE } from '../data/machine.ts';
 import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
 import { sfx } from '../core/sfx.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
-import { offers } from '../game/eggShop.ts';
+import { bestOffer, eggName, soldOut } from '../game/eggShop.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { queueMachineArt } from '../ui/machineWindow.ts';
@@ -76,7 +78,7 @@ export class WorldScene extends Phaser.Scene {
   private stationGround = new Map<string, Obstacle[]>();
   private machine!: MachineView;
   private cart?: CartView;
-  private merchant!: EggCartView;
+  private merchant!: EggCartView; private corner?: FestCorner;
   private sky!: SkyView;
   private sceneLamps: Lamp[] = [];
   /** Clouds over locked land end above the carts that stand just below it, so the whole cart and its smoke can be seen. */
@@ -158,7 +160,7 @@ export class WorldScene extends Phaser.Scene {
     built.obstacles.filter(o => !inClearing(o.x, o.y + 12) && !gone.some(g => Math.abs(g.x - o.x) < 30 && Math.abs(g.y - o.y) < 40)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
-    this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? [{ x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }] : []; });
+    this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? [lightOf(im.texture.key, im.x, im.y, im.scaleX, im.flipX) ?? { x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }] : []; });
 
     // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
     for (const sp of spots) {
@@ -179,8 +181,9 @@ export class WorldScene extends Phaser.Scene {
       this.stationGround.set(p.id, []);
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'station', plot: p.id }));
     }
+    this.corner = undefined;
     if (tree) {
-      const c = this.toWorld(tree.u, tree.v), corner = new FestCorner(this, c.x, c.y);
+      const c = this.toWorld(tree.u, tree.v), corner = this.corner = new FestCorner(this, c.x, c.y, this.reduce);
       for (const [dx, r] of [[0, 90], [-128, 42], [124, 46]]) this.nav.mark(footprint(c.x + dx, c.y, r));
       corner.on('pointerup', () => this.wasTap() && this.select({ kind: 'fest' }));
     }
@@ -389,10 +392,11 @@ export class WorldScene extends Phaser.Scene {
   /** Everything that shines at night: the incubator, built stations, the pool, the machine and lanterns on open land. */
   private lampList(): Lamp[] {
     const s = game.state, b = s.biomes[this.biome.id], out: Lamp[] = [{ x: this.hatchery.x, y: this.hatchery.y - 90, r: 300 }];
-    for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: 250 });
-    for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 });
+    for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: v.def.id === 'mushroom_grove' ? 170 : 250, night: v.def.id === 'mushroom_grove' ? 0.45 : 1 }, ...v.lights());
+    for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...[lightOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE)].filter(l => l !== null));
     if (machineStage(s) === 'ready') out.push({ x: this.machine.x, y: this.machine.y - 90, r: 240, color: 0xffa0c8 });
-    for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push({ x: d.im.x, y: d.im.y - 70, r: 200 });
+    for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push(lightOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX) ?? { x: d.im.x, y: d.im.y - 70, r: 200 });
+    if (this.corner) out.push({ x: this.corner.x, y: this.corner.y - 165, r: 250, day: 0.12, night: 0.9, sway: 0.1 });
     return [...out, ...this.sceneLamps].filter(l => this.landOpen(l.x, l.y));
   }
 
@@ -409,8 +413,8 @@ export class WorldScene extends Phaser.Scene {
     this.hatchery.refresh(b.hatchery, now, this.reduce);
     this.machine.refresh(machineStage(s), Math.min(MACHINE.needMochi, mochiCount(s)), MACHINE.needMochi, 1 - ((s.machine.readyAt ?? now) - now) / MACHINE.buildSec, spinsLeft(s), this.reduce);
     const stall = cartStage(s, this.biome.id);
-    const special = offers(s, this.biome.id).filter(o => !o.wait).map(o => EGG_SHOP.kinds[o.kind]).filter(x => x.atLeast).sort((x, y) => y.atLeast - x.atLeast)[0];
-    this.merchant.refresh(special?.name ?? '', this.reduce);
+    const special = bestOffer(s, this.biome.id);
+    this.merchant.refresh(special === null ? '' : eggName(special), soldOut(s, this.biome.id), this.reduce, m => void this.walkHome(m));
     if (stall !== 'none') this.cart?.refresh(stall, CART.level, 1 - ((s.kitchen.carts[this.biome.id] ?? now) - now) / CART.buildSec, canCookSomething(s, this.biome.id), this.reduce);
     this.sky.setHour(hourAt(now));
     if (full) {
@@ -423,6 +427,16 @@ export class WorldScene extends Phaser.Scene {
       for (const [uid, a] of this.agents) if (!a.info.ghost && (!s.mochi[uid] || isAway(s, uid))) { a.destroy(); this.agents.delete(uid); }
       for (const a of this.agents.values()) if (a.activity === 'work' || a.activity === 'wander') a.replan();
     }
+  }
+
+  /** The Egg Merchant walks to the nearer side of the map and is gone. */
+  private async walkHome(m: PixelMochi): Promise<void> {
+    const right = m.x > this.size.w / 2, out = right ? this.size.w + 140 : -140, from = this.nav.nearestOpen({ x: m.x, y: m.y + 60 }), to = this.nav.nearestOpen({ x: right ? this.size.w - 270 : 270, y: from.y });
+    await new Promise(r => this.time.delayedCall(1500, r));
+    if (!m.active) return;
+    const path = this.nav.find(from, to), last = path[path.length - 1] ?? from;
+    await m.walkPath([from, ...path, { x: out, y: last.y }], this.reduce ? 60 : 85);
+    if (m.active) m.destroy();
   }
 
   // ---------------------------------------------------------------- decorations

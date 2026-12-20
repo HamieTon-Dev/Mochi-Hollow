@@ -1,4 +1,4 @@
-// What Crystals buy in the Mochi Crystal Shop. PROVISIONAL: every price and amount here waits for the owner's approval. Engine-free.
+// What Crystals buy in the Mochi Crystal Shop. Every price and amount here was approved by the owner on 2026-12-19: ask before changing them. Eggs are always for the biome the player is in. Engine-free.
 /** Coins: what all your Mochi earn in `hours`, and never less than `least` (grows with the best biome). */
 export type CoinPack = { id: string; name: string; hours: number; least: number; crystals: number; art: string };
 export const COIN_PACKS: CoinPack[] = [

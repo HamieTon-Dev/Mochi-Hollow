@@ -65,7 +65,7 @@ export function snowed(scene: Phaser.Scene, key: string): string {
 
 // ------------------------------------------------------------------ lights
 const COLORS = [0xff5a5a, 0xffd24a, 0x5ad47a, 0x62b4ff, 0xff8ad8], BULB = 'mh_w_bulb', SHINE = 'mh_soft_glow';
-type Bulb = { im: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; n: number };
+type Bulb = { im: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; n: number; /** Lights on the tree shine stronger. */ strong: boolean };
 const strings = new WeakMap<Phaser.Scene, Set<Bulb[]>>();
 function bulbTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(BULB)) return;
@@ -77,13 +77,13 @@ export function startLights(scene: Phaser.Scene, still: boolean): void {
   strings.set(scene, new Set()); bulbTexture(scene); let beat = 0;
   if (!still) scene.time.addEvent({ delay: 620, loop: true, callback: () => { beat++; for (const s of strings.get(scene) ?? []) for (const b of s) shine(b, beat); } });
 }
-const shine = (b: Bulb, beat: number) => { const lit = (b.n + beat) % 2 === 0; b.im.setAlpha(lit ? 1 : 0.72); b.glow.setAlpha(lit ? 0.62 : 0.12); };
-function bulbs(scene: Phaser.Scene, into: Phaser.GameObjects.Container, at: { x: number; y: number }[], size: number): Phaser.GameObjects.GameObject[] {
+const shine = (b: Bulb, beat: number) => { const lit = (b.n + beat) % 2 === 0; b.im.setAlpha(lit ? 1 : 0.72); b.glow.setAlpha(b.strong ? (lit ? 1 : 0.42) : lit ? 0.62 : 0.12); };
+function bulbs(scene: Phaser.Scene, into: Phaser.GameObjects.Container, at: { x: number; y: number }[], size: number, strong = false): Phaser.GameObjects.GameObject[] {
   const list: Bulb[] = at.map((p, n) => {
     const color = COLORS[n % COLORS.length], im = scene.add.image(p.x, p.y, BULB).setTint(color).setScale(size);
     // the glow lies above the night, so lights shine in the dark
-    const glow = scene.add.image(into.x + p.x, into.y + p.y, SHINE).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(ABOVE_SKY).setDisplaySize(46 * size, 46 * size);
-    into.add(im); const b = { im, glow, n }; shine(b, 0); return b;
+    const glow = scene.add.image(into.x + p.x, into.y + p.y, SHINE).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(ABOVE_SKY).setDisplaySize((strong ? 72 : 46) * size, (strong ? 72 : 46) * size);
+    into.add(im); const b = { im, glow, n, strong }; shine(b, 0); return b;
   });
   strings.get(scene)?.add(list);
   if (list[0]) list[0].im.once(Phaser.GameObjects.Events.DESTROY, () => { strings.get(scene)?.delete(list); list.forEach(b => b.glow.destroy()); });
@@ -132,13 +132,21 @@ export function drifts(scene: Phaser.Scene, x: number, y: number, half: number):
 }
 /** The Christmas tree with presents and a snowman. Tap it to open the fest window. */
 export class FestCorner extends Phaser.GameObjects.Container {
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, still: boolean) {
     super(scene, x, y);
     scene.add.existing(this);
     const K = 1.2, at = (id: 'tree' | 'presents' | 'snowman', dx: number, dy: number, k: number, oy: number) => scene.add.image(dx, dy, festKey(id)).setOrigin(0.5, oy).setScale(k);
     this.add([scene.add.ellipse(0, -6, 300, 64, 0x4a3350, 0.18), at('tree', 0, 0, K, 250 / 256), at('snowman', -128, 8, 0.75, 113 / 128), at('presents', 124, 14, 0.75, 115 / 128)]);
     const spots = [[0.3, 0.1], [0.42, 0.16], [0.54, 0.22], [0.66, 0.28]].flatMap(([v, half], row) => Array.from({ length: row + 3 }, (_, i) => { const f = row + 2 ? i / (row + 2) : 0.5; return { x: (f * 2 - 1) * half * 256 * K, y: (v - 250 / 256 + Math.sin(f * Math.PI) * 0.045) * 256 * K }; }));
-    bulbs(scene, this, spots, 0.9);
+    bulbs(scene, this, spots, 0.95, true);
+    // the star: a wide soft halo, a bright heart and slow rays, day and night
+    const star = (size: number, color: number, alpha: number) => scene.add.image(x - 1, y - 225 * K, SHINE).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(ABOVE_SKY).setDisplaySize(size, size).setAlpha(alpha);
+    const halo = star(210, 0xffc84a, 0.6), heart = star(74, 0xfff0b0, 0.9), rays = [0, 90].map(a => star(1, 0xffe9a0, 0.55).setDisplaySize(150, 9).setAngle(a));
+    if (!still) {
+      scene.tweens.add({ targets: halo, alpha: 0.85, scale: halo.scaleX * 1.14, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      scene.tweens.add({ targets: rays, alpha: 0.95, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+    this.once(Phaser.GameObjects.Events.DESTROY, () => [halo, heart, ...rays].forEach(o => o.destroy()));
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-170, -295, 340, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
 }

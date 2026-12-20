@@ -38,6 +38,11 @@ test('egg packs hold exactly the rarity shown and always hatch', () => {
   const top = s.eggs.find(e => e.prize?.tier === 11)!; assert.ok(incubate(s, B, 0, top.id).ok);
   s.biomes[B].hatchery.slots[0]!.readyAt = s.clock.simNow; assert.equal(claim(s, B, 0)!.tier, 11);
 });
+test('packs hold eggs of the biome the player is in, at the prices the owner approved', () => {
+  const s = rich(winter); s.biomes.petal_creek.unlocked = true; s.eggs = [];
+  assert.ok(buyEggPack(s, 'petal_creek', 0).ok); assert.ok(buyWinterPack(s, 'petal_creek').ok); assert.equal(s.eggs.length, 6); assert.ok(s.eggs.every(e => e.biome === 'petal_creek'));
+  assert.deepEqual(EGG_PACK.crystals, [30, 60, 120, 240, 450, 800, 1400, 2400, 4000, 6500, 10000, 16000]); assert.equal(EGG_PACK.winter.crystals, 300); assert.deepEqual(COIN_PACKS.map(p => [p.hours, p.crystals]), [[2, 25], [8, 90], [24, 240]]);
+});
 test('the holiday pack is sold only during the fest: three Winter eggs, Rare or better', () => {
   assert.equal(buyWinterPack(rich(), B).ok, false);
   const s = rich(winter); s.eggs = []; assert.ok(buyWinterPack(s, B).ok); assert.equal(s.eggs.length, 3); assert.deepEqual(validate(s), []);

@@ -33,7 +33,7 @@ import { pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSe
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
 import { MACHINE } from '../data/machine.ts';
-import { EGG_SHOP } from '../data/eggShop.ts';
+import { eggName } from '../game/eggShop.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
 import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
@@ -685,7 +685,7 @@ export class HudScene extends Phaser.Scene {
       const warm = (id: string) => { if (this.act(incubate(s, game.biome, sel.slot, id), 'Egg is warming up…')) this.openSheet({ kind: 'hatchery' }); };
       const snowy = [WINTER.gift.atLeast, 0].flatMap(n => { const of = cold.filter(e => (e.atLeast ?? 0) === n), x = of.length > 1 ? ` ×${of.length}` : ''; return of.length ? [{ id: of[0].id, art: '', name: `${n ? 'Legendary Winter egg' : 'Winter egg'}${x}`, sub: n ? `${RARITIES[n].name} or better` : 'A Winter Mochi', tier: n, winter: true }] : []; });
       const list = [...snowy, ...(plain.length ? [{ id: plain[0].id, art: '', name: `Surprise egg${plain.length > 1 ? ` ×${plain.length}` : ''}`, sub: 'Could be anyone', tier: 0 }] : []),
-        ...[EGG_SHOP.kinds.legendary, EGG_SHOP.kinds.rare].flatMap(x => { const of = eggs.filter(e => e.atLeast === x.atLeast && !e.winter); return of.length ? [{ id: of[0].id, art: '', name: `${x.name}${of.length > 1 ? ` ×${of.length}` : ''}`, sub: `${RARITIES[x.atLeast].name} or better`, tier: x.atLeast }] : []; }),
+        ...RARITIES.map((_, i) => RARITIES.length - 1 - i).flatMap(x => { const of = x ? eggs.filter(e => e.atLeast === x && !e.winter) : []; return of.length ? [{ id: of[0].id, art: '', name: `${eggName(x)}${of.length > 1 ? ` ×${of.length}` : ''}`, sub: `${RARITIES[x].name} or better`, tier: x }] : []; }),
         ...eggs.flatMap(e => e.prize ? [{ e, sp: speciesFor(e.biome, e.prize.tier, e.prize.index) }] : []).sort((x, y) => y.sp.tier - x.sp.tier)
           .map(({ e, sp }) => ({ id: e.id, art: sp.art, name: sp.name, sub: `${RARITIES[sp.tier].name} · ${duration(incubationTime(sp.tier, b.hatchery.level, game.biome))}`, tier: sp.tier }))];
       this.line(rows, `Which egg should warm up in slot ${sel.slot + 1}?`, 24);
