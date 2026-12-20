@@ -1,4 +1,4 @@
-// Talks to an app store. Google Play today; another store needs only its own PurchaseProvider.
+// Talks to an app store. Google Play and the App Store; another store needs only its own PurchaseProvider.
 // The rules in game/purchases.ts decide what is handed out. Engine-free.
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { productDef, PRODUCTS } from '../data/products.ts';
@@ -18,15 +18,17 @@ export interface PurchaseProvider {
   watch(fn: (items: Bought[]) => void): void;
 }
 
-interface PlayPlugin {
+interface StorePlugin {
   offers(o: { ids: string[] }): Promise<{ items: Offer[] }>;
   buy(o: { id: string }): Promise<{ answer: BuyAnswer; items: Bought[] }>;
   owned(): Promise<{ items: Bought[] }>;
   finish(o: { token: string; consume: boolean }): Promise<void>;
   addListener(event: 'purchases', fn: (d: { items: Bought[] }) => void): Promise<unknown>;
 }
-class PlayStore implements PurchaseProvider {
-  private play = registerPlugin<PlayPlugin>('PlayStore');
+/** Both app shells answer the same messages (PlayStorePlugin.java, AppleStorePlugin.swift). */
+class AppStore implements PurchaseProvider {
+  private play: StorePlugin;
+  constructor(name: 'PlayStore' | 'AppleStore') { this.play = registerPlugin<StorePlugin>(name); }
   async offers(ids: string[]) { return (await this.play.offers({ ids })).items; }
   buy(id: string) { return this.play.buy({ id }); }
   async owned() { return (await this.play.owned()).items; }
@@ -34,7 +36,7 @@ class PlayStore implements PurchaseProvider {
   watch(fn: (items: Bought[]) => void) { void this.play.addListener('purchases', d => fn(d.items)); }
 }
 /** The store of this device, or null where nothing can be sold (a browser, or an app store not supported yet). */
-export const deviceStore = (): PurchaseProvider | null => Capacitor.getPlatform() === 'android' ? new PlayStore() : null;
+export const deviceStore = (): PurchaseProvider | null => ({ android: () => new AppStore('PlayStore'), ios: () => new AppStore('AppleStore') } as Record<string, () => PurchaseProvider>)[Capacitor.getPlatform()]?.() ?? null;
 
 /** 'granted' and 'known' mean the purchase is safely in the save. */
 export type Grant = (b: Bought) => 'granted' | 'known' | 'unknown' | 'unsaved';

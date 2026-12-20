@@ -335,3 +335,11 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Warming eggs** stand in two short rows from the fourth slot on (`eggSpots`). Scenery and Mochi stay out of `EGG_ZONE` / `EGG_NO_WALK`. The Lucky Machine moved down to v 0.51, the toy ball to u 0.37, Sprout Meadow's pool to v 0.61.
 - `src/world/layout.ts` holds these positions without the engine. `tests/layout.test.ts` measures every real drawing in all biomes and levels: nothing on the eggs, no two bars on each other. Run it after adding art, plots, spots or decorations.
 - **Mochi panel:** shows what the Mochi is doing (`src/data/tasks.ts`, one line per workplace, tested) and its moving picture. The Pin button is gone (owner). A Mochi pinned earlier gets "Let it choose its own job". Station panels no longer say that Mochi also play, bathe and nap.
+
+## 24. iPhone and iPad (2026-12-19)
+- `ios/` is the Xcode project (Capacitor 9, Swift packages, iOS 16+, id `dev.hamieton.mochihollow`, shared scheme `App`). `npm run ios:sync` builds the game and fills it.
+- `AppleStorePlugin.swift` (StoreKit 2) answers the same messages as the Android one; product ids are the same as in `docs/ANDROID.md`. `ScreenTurnPlugin.swift` is the "Screen" setting.
+- Sounds: iOS gets `.m4a` copies from `ios/audio` (`tools/ios_audio.ts`, runs after every sync and stops if a copy is missing). Add one there for every new `.ogg`.
+- Music volume on iOS runs through Web Audio, because iPhones ignore an audio element's own volume.
+- `.github/workflows/ios-check.yml` builds without signing and starts the app in a simulator. It publishes nothing.
+- Not tested yet: a real iPhone, and a purchase with an Apple sandbox account.

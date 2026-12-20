@@ -3,5 +3,6 @@
   "appName": "Mochi Hollow",
   "webDir": "dist",
   "backgroundColor": "#111822",
+  "ios": { "scrollEnabled": false, "contentInset": "never", "allowsLinkPreview": false },
   "android": { "allowMixedContent": false }
 }

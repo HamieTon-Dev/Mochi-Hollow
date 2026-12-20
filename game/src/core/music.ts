@@ -3,11 +3,14 @@
 import { allowed, MUSIC, MUSIC_DIR, MUSIC_MIX, nextTrack } from '../data/music.ts';
 import { hourAt, isNight } from '../game/daytime.ts';
 import { loadSettings } from './settings.ts';
+import { onApple, playable } from './sound.ts';
 
 const STEP = 100;
-type Player = { el: HTMLAudioElement; id: string; level: number; leaving: boolean };
+type Player = { el: HTMLAudioElement; id: string; level: number; leaving: boolean; /** iPhones ignore an <audio> element's own volume, so there the song runs through this. */ gain?: GainNode };
 
 class Music {
+  private ctx?: AudioContext;
+  private loudness(p: Player, v: number): void { if (p.gain) p.gain.gain.value = v; else p.el.volume = v; }
   private players: Player[] = [];
   private biome: string | null = null;
   private now: () => number = () => Date.now() / 1000;
@@ -36,6 +39,7 @@ class Music {
   }
   /** Read the sound settings again. */
   apply(): void {
+    if (this.ctx && this.on && this.ctx.state !== 'running') void this.ctx.resume().catch(() => { /* the next touch tries again */ });
     for (const p of this.players) {
       if (!this.on) p.el.pause();
       else if (p.el.paused && !p.el.ended) void p.el.play().catch(() => { /* not allowed yet: the next touch tries again */ });
@@ -55,9 +59,14 @@ class Music {
     const t = nextTrack(this.current?.id ?? this.last, this.biome, this.night);
     for (const p of this.players) p.leaving = true;
     this.last = t.id;
-    const el = new Audio(`${MUSIC_DIR}${t.id}.ogg`);
-    el.preload = 'auto'; el.volume = 0;
+    const el = new Audio(playable(`${MUSIC_DIR}${t.id}.ogg`));
+    el.preload = 'auto';
     const p: Player = { el, id: t.id, level: 0, leaving: false };
+    if (onApple()) {
+      this.ctx ??= new AudioContext(); p.gain = this.ctx.createGain();
+      this.ctx.createMediaElementSource(el).connect(p.gain).connect(this.ctx.destination);
+    }
+    this.loudness(p, 0);
     const next = () => { if (!p.leaving) this.change(); };
     el.addEventListener('ended', next);
     this.players.push(p);
@@ -68,9 +77,9 @@ class Music {
     for (const p of this.players) {
       if (p.el.paused && !p.leaving) continue;   // waiting for the first touch: start the fade when it really plays
       p.level = Math.min(1, Math.max(0, p.level + (p.leaving ? -d : d)));
-      p.el.volume = p.level * p.level * MUSIC_MIX.volume * loud;
+      this.loudness(p, p.level * p.level * MUSIC_MIX.volume * loud);
     }
-    for (const p of this.players.filter(x => x.leaving && x.level <= 0)) { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); }
+    for (const p of this.players.filter(x => x.leaving && x.level <= 0)) { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); p.gain?.disconnect(); }
     this.players = this.players.filter(x => !(x.leaving && x.level <= 0));
     // morning and evening: hand over to the songs of that time
     if (++this.checked % 50 === 0 && this.on && !this.fits(this.night)) this.change();

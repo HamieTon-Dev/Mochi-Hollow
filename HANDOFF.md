@@ -6,6 +6,9 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 
 **Start here:** run the checks in section 6, then read sections 2 and 4. `game/docs/DEVELOPMENT_TRACKER.md` is the long-form log.
 
+## iPhone version
+The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` section 24.
+
 ## 1. Status
 
 | Phase | State |

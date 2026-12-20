@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playable } from '../core/sound.ts';
 
 // Resolve this URL relative to the deployed app, including Capacitor's web root.
 export const EXPANSION_ROOT = './assets/mochi_expansion/';
@@ -51,7 +52,7 @@ export function queueExpansionAssets(
     if (!wantedGroups.has(asset.group) && !wantedKeys.has(asset.key)) continue;
     const url = root + asset.path;
     if (asset.type === 'audio') {
-      if (!scene.cache.audio.exists(asset.key)) scene.load.audio(asset.key, [url]);
+      if (!scene.cache.audio.exists(asset.key)) scene.load.audio(asset.key, [playable(url)]);
     } else if (!scene.textures.exists(asset.key)) {
       if (asset.type === 'spritesheet' && asset.frameConfig)
         scene.load.spritesheet(asset.key, url, asset.frameConfig);

@@ -1,0 +1,38 @@
+# Builds the iPhone app without signing and starts it in a simulator, to catch mistakes. It publishes nothing.
+name: iOS check
+on:
+  push:
+    branches: ['codex/phase5-stability']
+    paths: ['.github/workflows/ios-check.yml', 'game/ios/**', 'game/capacitor.config.json', 'game/package.json']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: game } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Build for phones and for the simulator
+        run: |
+          for SDK in iphoneos iphonesimulator; do
+            if ! xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk $SDK -destination "generic/platform=$([ $SDK = iphoneos ] && echo iOS || echo 'iOS Simulator')" -derivedDataPath build/$SDK CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
+              echo "::error title=$SDK::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
+            fi
+          done
+      - name: Start it
+        run: |
+          APP=$(find build/iphonesimulator -name App.app -path '*Products*' | head -1)
+          ls "$APP/PrivacyInfo.xcprivacy" "$APP/public/assets/mochi_hollow/music/mochi_morning.m4a"
+          ID=$(xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot $ID && xcrun simctl bootstatus $ID
+          xcrun simctl install $ID "$APP"
+          PID=$(xcrun simctl launch $ID dev.hamieton.mochihollow | awk '{print $2}')
+          sleep 40
+          kill -0 $PID || { echo "::error::The app closed by itself"; exit 1; }
+          xcrun simctl io $ID screenshot "$RUNNER_TEMP/start.png"
+      - uses: actions/upload-artifact@v4
+        with: { name: start, path: '${{ runner.temp }}/start.png' }
