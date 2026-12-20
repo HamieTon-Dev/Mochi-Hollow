@@ -1,10 +1,13 @@
 # Mochi Hollow™ development handoff
 
-HamieTon.dev · updated 2026-12-20 after 1,000 more Mochi (tracker section 28).
+HamieTon.dev · updated 2026-12-20 after the hatchery rows and the game guide (tracker section 29).
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
 Work happens on the branch `codex/phase5-stability`. Do not merge to `main` without the owner.
 
 **Start here:** run the checks in section 6, then read sections 2 and 4. `game/docs/DEVELOPMENT_TRACKER.md` is the long-form log.
+
+## Game guide (Word file for the owner)
+`Mochi Hollow Game Guide.docx` lives in the folder `game-guide` beside this repository, always under the same name. Remake it with every update: tracker section 29.
 
 ## iPhone version
 The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` section 24.

@@ -375,3 +375,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Mochipedia:** a rarity with more than 20 Mochi gets several pages.
 - PixelLab: 1,376 generations (76 sheets of 4, 77 clips of 4 Mochi), 9,604 left. Build: 3,495 assets, 74.8 MB.
 - Animating four Mochi in one 256 px picture costs a quarter of the calls and the same per Mochi (2 generations). Ask for "all colors stay constant", or glowing parts switch off between frames.
+
+## 29. Hatchery rows and the game guide (2026-12-20, part of the next test build)
+- **Hatchery window** (layout set by the owner): one spaced row per slot. Left: slot number, time left and the fruit it ate. Middle: the actual egg on its spot, or the bare spot. Right: Finish and Feed / Fed. A ready egg wiggles next to Hatch!. An empty row has one button: choose an egg, warm an egg, or visit the Egg Merchant. Code: `slotLine` in `HudScene.ts`.
+- **Game guide:** a Word file with every feature, biome, building, recipe, price, song and Mochi. The owner wants it current, with the game version in the header. With every update or build:
+  1. Retake the pictures of windows that changed: `node tools/game_guide/pictures.mjs <url of a development build> <debug port of a headless browser> hatchery,merchant` (names optional).
+  2. Add new features to `tools/game_guide/chapters.py` with `added='<version>'`. The guide prints it under the picture. Add titles of new songs there too.
+  3. `py tools/game_guide/make.py <version>` writes `game-guide/Mochi Hollow Game Guide.docx` beside the repository. Numbers, Mochi and prices come from the game data by themselves. It needs LibreOffice for the page numbers (set `SOFFICE` if it is not found).
+  4. Look through the pages, then give the owner the file.
+- **Open, for the owner:** building upgrade times grow so fast that the Master (level 40) and Legendary (level 50) looks take years. The guide says so; nothing was changed.

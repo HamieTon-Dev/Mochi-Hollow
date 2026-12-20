@@ -4,7 +4,7 @@ import {
   biomeLevel, capacity, claim, crewCounts, eggSlots, hatcheryUpgradeCost,
   hatcheryUpgradeSec, sale, incomePerHour, bagFor, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
-  adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type Mochi, type Result, type Timer,
+  adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type Mochi, type Result, type Incubation, type Timer,
 } from '../game/economy.ts';
 import { credit } from '../game/ledger.ts';
 import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
@@ -28,7 +28,7 @@ import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { CloudScene } from './CloudScene.ts';
-import { drawEggs, drawPanel, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
+import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
@@ -648,26 +648,23 @@ export class HudScene extends Phaser.Scene {
       for (let i = 0; i < n; i++) {
         const inc = h.slots[i];
         if (!inc) {
-          const eggs = bagFor(s, game.biome), bag = eggs.length > 0;
-          if (!any && !full && !eggs.some(e => e.prize || e.winter)) { this.buttons(rows, [{ label: `Slot ${i + 1}: nothing new to hatch`, fn: () => {}, enabled: false }]); continue; }
-          if (eggs.some(e => e.prize || e.atLeast || e.winter) && !full) { this.buttons(rows, [{ label: `Slot ${i + 1}: choose an egg · ${eggs.length} in your bag`, fn: () => { this.bagPage = 0; this.openSheet({ kind: 'bag', slot: i }); } }]); continue; }
-          this.buttons(rows, [full ? { label: `Slot ${i + 1}: biome full`, fn: () => {}, enabled: false } : bag
-            ? { label: `Slot ${i + 1}: warm an egg · ${eggs.length} in your bag`, fn: () => this.act(incubate(s, game.biome, i), 'Egg is warming up…') }
-            : { label: `Slot ${i + 1}: empty · visit the Egg Merchant`, fn: () => this.world.select({ kind: 'eggs' }), primary: false }]);
+          const eggs = bagFor(s, game.biome), special = eggs.some(e => e.prize || e.winter), nothing = !any && !special, pick = special || eggs.some(e => e.atLeast), bag = `${eggs.length} in bag`;
+          const [label, go, primary]: [string, (() => void) | null, boolean] = full ? ['Biome full', null, false] : nothing ? ['Nothing new to hatch', null, false]
+            : pick ? [`Choose an egg · ${bag}`, () => { this.bagPage = 0; this.openSheet({ kind: 'bag', slot: i }); }, true]
+            : eggs.length ? [`Warm an egg · ${bag}`, () => this.act(incubate(s, game.biome, i), 'Egg is warming up…'), true]
+            : ['Visit the Egg Merchant', () => this.world.select({ kind: 'eggs' }), false];
+          this.slotLine(rows, i, null, '', '', live, () => { const b = makeButton(this, 88, 0, 432, 68, label, () => { this.tap(); go?.(); }, primary, 23); b.setEnabled(!!go); return [b]; });
         } else if (inc.readyAt <= now()) {
-          this.buttons(rows, [{ label: `Slot ${i + 1}: Hatch!`, fn: () => this.hatch(i) }]);
+          this.slotLine(rows, i, inc, 'Ready!', inc.fed ? `Ate ${FRUIT[inc.fed].name}` : 'Wants to come out', live, () => [makeButton(this, 174, 0, 260, 68, 'Hatch!', () => { this.tap(); this.hatch(i); }, true, 25)]);
         } else {
           const egg: Timer = { startedAt: inc.startedAt, get endsAt() { return inc.readyAt; }, set endsAt(v: number) { inc.readyAt = v; } };
           if (this.confirmSkip === `slot${i}`) { this.skipRow(rows, `slot${i}`, egg, true); continue; }
-          rows.push({ h: 84, draw: y => {   // one line per egg, so six of them still fit a phone
-            const X = -SHEET_W / 2 + 36, w = { w: 250, h: 30 }, t = fitText(this.txt(X, y + 20, '', 23, CSS.mochi).setOrigin(0, 0.5), w), say = () => setFitted(t, `Slot ${i + 1} · ${duration(Math.max(0, inc.readyAt - now()))} left`, w);
-            say(); live.push(say);
-            const sub = fitText(this.txt(X, y + 50, inc.fed ? `Ate ${FRUIT[inc.fed].name}` : 'Egg is warming up', 18, CSS.shadow).setOrigin(0, 0.5), { w: 250, h: 26 });
-            const skip = makeButton(this, 120, y + 36, 160, 66, `Finish · ${skipCost(s, egg, true)} ◆`, () => { this.tap(); this.confirmSkip = `slot${i}`; this.renderSheet(true); }, false, 21);
-            const feed = makeButton(this, 258, y + 36, 100, 66, inc.fed ? 'Fed ✓' : 'Feed', () => { this.tap(); this.openSheet({ kind: 'feed', slot: i }); }, true, 21);
+          this.slotLine(rows, i, inc, () => `${duration(Math.max(0, inc.readyAt - now()))} left`, inc.fed ? `Ate ${FRUIT[inc.fed].name}` : 'Egg is warming up', live, () => {
+            const skip = makeButton(this, 118, 0, 154, 68, `Finish · ${skipCost(s, egg, true)}\u00a0◆`, () => { this.tap(); this.confirmSkip = `slot${i}`; this.renderSheet(true); }, false, 21);
+            const feed = makeButton(this, 254, 0, 100, 68, inc.fed ? 'Fed ✓' : 'Feed', () => { this.tap(); this.openSheet({ kind: 'feed', slot: i }); }, true, 21);
             feed.setEnabled(!inc.fed && FRUIT_IDS.some(k => s.fruit[k] > 0));
-            this.sheet!.root.add([t, sub, skip, feed]);
-          } });
+            return [skip, feed];
+          });
         }
       }
       const trip = journeyStage(s, game.biome);
@@ -848,6 +845,28 @@ export class HudScene extends Phaser.Scene {
     const wide = this.frame().side, p = wide ? this.openModal(KITCHEN_WIDE.h, undefined, false, KITCHEN_WIDE.w) : this.openModal(KITCHEN_WINDOW_H), m = this.modal;
     new CookWindow(this, p, { wide, txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key), toast: t => this.cartNote(t),
       close: () => { if (this.modal === m) this.closeModal(); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+  }
+  /** One line of the hatchery page (owner's layout, 2026-12-20): slot and time with the fruit under it, the egg itself, then the buttons.
+   * An empty slot shows the bare spot from the map right after its number. */
+  private slotLine(rows: { h: number; draw: (y: number) => void }[], i: number, inc: Incubation | null, time: string | (() => string), sub: string, live: (() => void)[], buttons: () => Phaser.GameObjects.GameObject[]): void {
+    const h = 96;   // a card per slot, with air between them; a menu with six slots shrinks to fit a small screen
+    rows.push({ h: h + 14, draw: y => {
+      const X = -SHEET_W / 2 + 36, at = inc ? -16 : X + 118, mid = y + h / 2, foot = mid + (inc ? 30 : 4), root = this.sheet!.root, box = { w: inc ? 240 : 76, h: 32 }, says = () => `Slot ${i + 1}${time ? ` · ${typeof time === 'string' ? time : time()}` : ''}`;
+      const card = this.add.graphics(); card.fillStyle(inc ? 0xffffff : C.creamDim, inc ? 0.75 : 0.6).fillRoundedRect(-SHEET_W / 2 + 18, y, SHEET_W - 36, h, 22).lineStyle(3, inc ? rarityHex(inc.tier) : C.plum, inc ? 1 : 0.25).strokeRoundedRect(-SHEET_W / 2 + 18, y, SHEET_W - 36, h, 22);
+      markFrame(card, -SHEET_W / 2 + 18, y, SHEET_W - 36, h, 3); root.add(card);
+      const t = fitText(this.txt(X, mid - (inc ? 16 : 0), says(), 25, inc ? CSS.mochi : CSS.plum).setOrigin(0, 0.5), box); root.add(t);
+      if (typeof time !== 'string') live.push(() => setFitted(t, says(), box));
+      if (sub) root.add(fitText(this.txt(X, mid + 17, sub, 19, CSS.shadow).setOrigin(0, 0.5), { w: 240, h: 26 }));
+      const spot = this.add.graphics(); spot.fillStyle(inc ? C.honey : 0xffffff, inc ? 0.5 : 0.9).fillEllipse(at, foot, 66, 21).lineStyle(3, C.plum, 0.5).strokeEllipse(at, foot, 66, 21); root.add(spot);
+      if (inc) {
+        const egg = this.add.image(at, foot + 4, isWinter(inc.index) ? winterEggKey(inc.tier) : eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(0.7); root.add(egg);
+        if (inc.readyAt <= game.state.clock.simNow && !loadSettings().reduceMotion) {
+          this.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, loop: -1, loopDelay: 1400 });
+          egg.once('destroy', () => this.tweens.killTweensOf(egg));
+        }
+      }
+      root.add(buttons().map(b => (b as Phaser.GameObjects.Container).setY(mid)));
+    } });
   }
   /** Toasts sit under an open window, so lift this one above it. */
   private cartNote(t: string): void { this.toast(t, '#4d7a45'); this.toasts[this.toasts.length - 1]?.setDepth(120); }
