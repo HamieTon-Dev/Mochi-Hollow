@@ -417,3 +417,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Custapuff is gone** (owner: "awful, don't make one like this again"). Its place is taken by **Bruleekit**, a crème brûlée kitten, under the same id `custapuff`, so saves keep it. Ampy Bruleekit and Prismatic Bruleekit were repainted from it by `mochi_fx` (same colours and seeds as before). 18 PixelLab generations; three spare drawings (Tartbun, Puddinham, Blossomfawn) are animated and kept in `work/raw/roster/more`.
 - Lesson for new Mochi: always a clear animal or character with a face in the middle and a readable shape, never a shapeless food blob.
 - The owner's three machine photos are in `inputs/machines` (toy vending kiosk, claw and capsule prize machine, neon cotton candy machine). Use them for shape, lights and mood only: no brand names, logos or characters from them.
+
+## 35. An egg for every rarity, machine animations (2026-12-20)
+- Owner asked for eggs that match each rarity. Nine new pixel eggs (Uncommon clover, Epic blossom, Glitched, Forged ember, Voltaic lightning, Celestial moon, Abyssal deep sea, Encrypted circuit, Glitched Encrypted galaxy, owner's pick) in `public/assets/mochi_hollow/eggs/128px/<tier>/egg_<tier>.png`, bottoms lined up at y 114 like the first three. Sources and other choices in `work/raw/eggs`.
+- `PIXEL_EGGS` + `EGG_BY_TIER` in `src/core/pixelMochi.ts`; `eggKeyForTier` now picks one egg per rarity, so hatchery, Egg Merchant, bag, shop packs and goals all follow. `tools/stage.ts` ships the nine files. No save change.
+- Egg Merchant note now reads "Sometimes the vendor will sell eggs of higher rarity." (owner wording).
+- Checked in a test build: all 12 eggs load and show in the hatchery and merchant, 0 text overlaps. Types OK, 190 tests pass, build and release check OK.
+- Machine map animations (capsule, Mochi Vending, bunny claw idle and talk) in `work/raw/machines/anim`; bunny claw redone with race lights and a steady lit prize door. Not in the game yet: owner approves each machine step first. The machine sketches will get the real eggs next.
+- PixelLab: 32 + 8 (machine animations) + 30 (eggs), logged in `pixellab_jobs.jsonl`.
+

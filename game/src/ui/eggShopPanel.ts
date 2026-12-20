@@ -31,7 +31,7 @@ export function drawEggShop(k: Kit, rows: Rows, live: (() => void)[]): string {
       if (o.wait > 0) { k.toast('A fresh egg is on its way!'); return; }
       if (k.act(buyEgg(s, biome, o.spot, o.tier), `${eggName(o.tier)} is in your bag!`)) k.chime('mh_k_coin');
     }, o => ({ color: o.wait > 0 ? C.plum : s.ledger.wallet.coins < o.price ? 0xc4122f : rarityHex(o.tier), on: o.wait <= 0 }));
-    k.line(rows, 'Every egg holds the rarity shown or a better one. Rarer eggs turn up less often.', 19, CSS.shadow);
+    k.line(rows, 'Sometimes the vendor will sell eggs of higher rarity.', 19, CSS.shadow);
     k.line(rows, () => `All eggs are swapped for fresh ones in ${timer(rotateLeft(s))}`, 19, CSS.shadow, live);
   }
   if (fest(s) !== null) k.buttons(rows, [{ label: `${WINTER.name}: ${WINTER.coinsOff * 100}% off · Winter eggs`, fn: () => k.go({ kind: 'fest' }) }]);

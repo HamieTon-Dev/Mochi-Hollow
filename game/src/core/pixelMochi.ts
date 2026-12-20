@@ -39,7 +39,19 @@ export const PIXEL_EGGS = {
   sprout: { key: 'px_egg_0003', path: 'assets/mochi_hollow/eggs/128px/00_COMMON/egg_0003.png' },
   tide: { key: 'px_egg_0006', path: 'assets/mochi_hollow/eggs/128px/02_RARE/egg_0006.png' },
   honey: { key: 'px_egg_0010', path: 'assets/mochi_hollow/eggs/128px/04_LEGENDARY/egg_0010.png' },
+  // one egg per rarity (owner, 2026-12-20): the nine rarities that shared a look got their own
+  uncommon: { key: 'px_egg_uncommon', path: 'assets/mochi_hollow/eggs/128px/01_UNCOMMON/egg_uncommon.png' },
+  epic: { key: 'px_egg_epic', path: 'assets/mochi_hollow/eggs/128px/03_EPIC/egg_epic.png' },
+  glitched: { key: 'px_egg_glitched', path: 'assets/mochi_hollow/eggs/128px/05_GLITCHED/egg_glitched.png' },
+  forged: { key: 'px_egg_forged', path: 'assets/mochi_hollow/eggs/128px/06_FORGED/egg_forged.png' },
+  voltaic: { key: 'px_egg_voltaic', path: 'assets/mochi_hollow/eggs/128px/07_VOLTAIC/egg_voltaic.png' },
+  celestial: { key: 'px_egg_celestial', path: 'assets/mochi_hollow/eggs/128px/08_CELESTIAL/egg_celestial.png' },
+  abyssal: { key: 'px_egg_abyssal', path: 'assets/mochi_hollow/eggs/128px/09_ABYSSAL/egg_abyssal.png' },
+  encrypted: { key: 'px_egg_encrypted', path: 'assets/mochi_hollow/eggs/128px/10_ENCRYPTED/egg_encrypted.png' },
+  glitched_encrypted: { key: 'px_egg_glitched_encrypted', path: 'assets/mochi_hollow/eggs/128px/11_GLITCHED_ENCRYPTED/egg_glitched_encrypted.png' },
 } as const;
+/** The egg of each rarity, Common first. */
+export const EGG_BY_TIER = ['sprout', 'uncommon', 'tide', 'epic', 'honey', 'glitched', 'forged', 'voltaic', 'celestial', 'abyssal', 'encrypted', 'glitched_encrypted'] as const satisfies readonly (keyof typeof PIXEL_EGGS)[];
 
 const rotKey = (id: string, d: Dir) => `px_${id}_${d}`;
 const sheetKey = (id: string, d: Dir, s: string) => `px_${id}_${d}_${s}`;

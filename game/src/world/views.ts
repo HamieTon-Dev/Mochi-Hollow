@@ -9,7 +9,7 @@ import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
 import type { Obstacle } from './mapgen.ts';
 import { EGG_SCALE, eggSpots, EXTRAS, PROP_OY, STATUS_DEPTH, STATUS_Y, WORLD_SCALE } from './layout.ts';
-import { idleKey, PixelMochi, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
+import { EGG_BY_TIER, idleKey, PixelMochi, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { festKey, roofLights, snowed } from './winter.ts';
 import { bees, bubbles, lightsOf } from './life.ts';
@@ -20,7 +20,7 @@ import { addWater } from './water.ts';
 // they are redrawn from economy state and never change it.
 
 export function eggKeyForTier(tier: number): string {
-  return tier >= 4 ? PIXEL_EGGS.honey.key : tier >= 2 ? PIXEL_EGGS.tide.key : PIXEL_EGGS.sprout.key;
+  return PIXEL_EGGS[EGG_BY_TIER[Math.max(0, Math.min(EGG_BY_TIER.length - 1, tier))]].key;
 }
 export const winterEggKey = (tier: number) => festKey(tier >= 4 ? 'egg_gold' : 'egg');
 export const tierColor = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
