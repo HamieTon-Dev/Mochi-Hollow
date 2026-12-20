@@ -57,7 +57,7 @@ def body():
     total, snow = sum(len(b['mochi']) for b in B), sum(len(b['winter']) for b in B)
 
     add(head('The game in short'))
-    add(para('Mochi Hollow is a cozy single-player idle game by HamieTon.dev. You hatch eggs, the Mochi inside find work by themselves, and the coins they earn pay for better buildings, new lands and new biomes.'))
+    add(para('Mochi Hollow is a cozy single-player idle game made by Melissa Hamilton. You hatch eggs, the Mochi inside find work by themselves, and the coins they earn pay for better buildings, new lands and new biomes.'))
     add(table([32, 68], [['In the game now', 'Count'], *[[bold(a), c] for a, c in [('Biomes', f'{len(B)}: {", ".join(bn)}'), ('Mochi', f'{total:,}, plus {snow} Winter Mochi'), ('Rarities', str(len(R))), ('Kinds of buildings', f'{sum(len(b["stations"]) for b in B)}: {len(B[0]["stations"])} in {bn[0]} and {len(B[1]["stations"])} in each other biome'),
         ('Recipes', str(sum(len(b['recipes']) for b in B))), ('Ingredients', str(sum(len(b['ingredients']) for b in B))), ('Decorations', str(len(D['decor']))), ('Awards', str(len(D['awards']))), ('Songs', str(len(D['music']))), ('Runs on', 'Android test builds. An iPhone and iPad version is prepared but not released.')]]]))
     add(head('How the numbers work', 2))

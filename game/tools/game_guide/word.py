@@ -133,7 +133,7 @@ def field(c): return f'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:inst
 def save(path, main, pages, version, cover):
     today = date.today()
     front = (para(picture(cover, 3.1, 'The main menu of Mochi Hollow'), align='center', late='<w:spacing w:before="360" w:after="240"/>') + para('Mochi Hollow™', 'Title', 'center') + para('Game guide: everything in the game right now', 'Subtitle', 'center')
-             + para(run(f'Version {version}', b=True, color=GREEN, size=14), align='center') + para(run(f'Updated {today:%B} {today.day}, {today.year} · HamieTon.dev', color=SOFT), align='center'))
+             + para(run(f'Version {version}', b=True, color=GREEN, size=14), align='center') + para(run(f'Updated {today:%B} {today.day}, {today.year} · Melissa Hamilton', color=SOFT), align='center'))
     sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdHead"/><w:footerReference w:type="default" r:id="rIdFoot"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1250" w:right="1152" w:bottom="1100" w:left="1152" w:header="560" w:footer="500" w:gutter="0"/></w:sectPr>'
     rel, pack = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'http://schemas.openxmlformats.org/package/2006'
     kinds = [('word/document.xml', 'officedocument.wordprocessingml.document.main'), *[(f'word/{f}.xml', f'officedocument.wordprocessingml.{t}') for f, t in [('styles', 'styles'), ('numbering', 'numbering'), ('header1', 'header'), ('footer1', 'footer')]], ('docProps/core.xml', 'package.core-properties')]
@@ -141,7 +141,7 @@ def save(path, main, pages, version, cover):
         '[Content_Types].xml': f'<Types xmlns="{pack}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>'
             + ''.join(f'<Override PartName="/{p}" ContentType="application/vnd.openxmlformats-{t}+xml"/>' for p, t in kinds) + '</Types>',
         '_rels/.rels': f'<Relationships xmlns="{pack}/relationships"><Relationship Id="rId1" Type="{rel}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="{pack}/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>',
-        'docProps/core.xml': f'<cp:coreProperties xmlns:cp="{pack}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Mochi Hollow game guide, version {version}</dc:title><dc:creator>HamieTon.dev</dc:creator></cp:coreProperties>',
+        'docProps/core.xml': f'<cp:coreProperties xmlns:cp="{pack}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Mochi Hollow game guide, version {version}</dc:title><dc:creator>Melissa Hamilton</dc:creator></cp:coreProperties>',
         'word/document.xml': f'<w:document {NS}><w:body>{front}{contents(pages)}{main}{sect}</w:body></w:document>',
         'word/styles.xml': STYLES, 'word/numbering.xml': NUMBERS,
         'word/header1.xml': f'<w:hdr {NS}>{para(run("Mochi Hollow™ game guide") + "<w:r><w:tab/></w:r>" + run(f"Game version {version}", b=True), "Header")}</w:hdr>',

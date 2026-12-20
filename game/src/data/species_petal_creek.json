@@ -18,7 +18,7 @@
 {"id": "violetwing", "name": "Violetwing", "concept": "T05-00", "tier": 5, "front": {"feet": 112, "height": 105, "scale": 0.82, "blink": 2, "frames": [0, 1, 2, 5, 6, 7], "left": false}},
 {"id": "teacuplet", "name": "Teacuplet", "concept": "T05-06", "tier": 5, "front": {"feet": 126, "height": 124, "scale": 0.8, "blink": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
 {"id": "steepot", "name": "Steepot", "concept": "T06-06", "tier": 6, "front": {"feet": 116, "height": 100, "scale": 0.83, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
-{"id": "custapuff", "name": "Custapuff", "concept": "T06-14", "tier": 6, "front": {"feet": 113, "height": 82, "scale": 0.91, "blink": 3, "frames": [0, 1, 2, 3, 6, 7], "left": true}},
+{"id": "custapuff", "name": "Bruleekit", "concept": "T06-14", "tier": 6, "front": {"feet": 114, "height": 86, "scale": 0.95, "blink": 6, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},
 {"id": "paprikeet", "name": "Paprikeet", "concept": "T06-09", "tier": 6, "front": {"feet": 126, "height": 121, "scale": 0.8, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
 {"id": "prismhoof", "name": "Prismhoof", "concept": "T07-05", "tier": 7, "front": {"feet": 116, "height": 109, "scale": 0.89, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},
 {"id": "sunnyhop", "name": "Sunnyhop", "concept": "T07-06", "tier": 7, "front": {"feet": 127, "height": 124, "scale": 0.8, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},

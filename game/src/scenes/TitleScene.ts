@@ -57,7 +57,7 @@ export class TitleScene extends Phaser.Scene {
     const play = makeButton(this, 0, 1104, 420, 104, 'Play', () => this.startGame(), true, 44);
     const settingsBtn = makeButton(this, -112, 1202, 208, 68, 'Settings', () => this.openSettings(), false);
     const credits = makeButton(this, 112, 1202, 208, 68, 'Credits', () => this.openCredits(), false);
-    const footer = this.add.text(0, 1257, `${VERSION}  ·  © 2026 HamieTon.dev`, {
+    const footer = this.add.text(0, 1257, `${VERSION}  ·  © 2026 Melissa Hamilton`, {
       fontFamily: FONT.body, fontSize: '19px', color: CSS.cream, fontStyle: 'bold', stroke: CSS.plum, strokeThickness: 5,
     }).setOrigin(0.5);
     this.menu.add([play, settingsBtn, credits, footer]);
@@ -227,7 +227,7 @@ export class TitleScene extends Phaser.Scene {
   private openCredits(): void {
     const panel = this.openPanel('Credits', 700);
     const body = [
-      'A HamieTon.dev game',
+      'A game made by Melissa Hamilton',
       '',
       'Pixel Mochi: PixelLab  ·  Painted world: illustrated pack',
       'Fonts: Fraunces, Nunito, DM Mono (SIL OFL 1.1)',

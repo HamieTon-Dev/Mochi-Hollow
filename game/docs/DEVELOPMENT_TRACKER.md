@@ -411,3 +411,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 ## 33. Shop tabs show the money symbols (2026-12-20)
 - The Crystal Shop tabs "Crystals" and "Coin packs" carry the same round badges as the top bar (blue ◆, gold ¢), so Crystals are not mistaken for something else (owner's request). Sheet buttons take `icon: 'coin' | 'crystal'` (`HudScene.buttons`). Checked at 390x844, 320x568 and 1280x720: no overlaps.
 - Measured for the next update (vending machines, fruit trees, Egg Merchant odds): with the current odds a Glitched Encrypted egg reaches the shelf about once in 834 days, Encrypted once in 334, and rarities above the hatchery level never appear (Celestial needs hatchery level 12, Glitched Encrypted 22). Proposal waiting for the owner.
+
+## 34. Melissa Hamilton credits, Bruleekit (2026-12-20)
+- Everything players see says Melissa Hamilton instead of HamieTon.dev: title footer, Credits ("A game made by Melissa Hamilton") and the game guide. The app id `dev.hamieton.mochihollow` stays: Google Play and the App Store never allow changing it.
+- **Custapuff is gone** (owner: "awful, don't make one like this again"). Its place is taken by **Bruleekit**, a crème brûlée kitten, under the same id `custapuff`, so saves keep it. Ampy Bruleekit and Prismatic Bruleekit were repainted from it by `mochi_fx` (same colours and seeds as before). 18 PixelLab generations; three spare drawings (Tartbun, Puddinham, Blossomfawn) are animated and kept in `work/raw/roster/more`.
+- Lesson for new Mochi: always a clear animal or character with a face in the middle and a readable shape, never a shapeless food blob.
+- The owner's three machine photos are in `inputs/machines` (toy vending kiosk, claw and capsule prize machine, neon cotton candy machine). Use them for shape, lights and mood only: no brand names, logos or characters from them.
