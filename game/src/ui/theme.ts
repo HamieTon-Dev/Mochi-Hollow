@@ -13,7 +13,15 @@ export const C = {
 export const CSS = {
   plum: '#534456', cream: '#fff5df', night: '#111822', mint: '#9be7c2', gold: '#f4cc82',
   mochi: '#68965f', hollow: '#bc7b50', shadow: '#70516b', mist: '#91b7ad', paper: '#eaf8f2',
+  /** Not enough: a strong red that cannot be taken for the green. */ short: '#c4122f',
 } as const;
+/** Colours a player can pick for the plain buttons. The green Buy, Build and Cook buttons never change. No green here, so the two stay apart. */
+export const TINTS = [
+  { name: 'Cream', fill: 0xfff5df, hover: 0xffffff, down: 0xf0dfbf }, { name: 'Peach', fill: 0xfbdcc6, hover: 0xfde8d9, down: 0xeec5a9 },
+  { name: 'Blush', fill: 0xf8d5da, hover: 0xfce5e8, down: 0xe9bcc3 }, { name: 'Lilac', fill: 0xe3d7f1, hover: 0xeee6f8, down: 0xcdbde1 },
+  { name: 'Sky', fill: 0xcfe3f3, hover: 0xe0eef8, down: 0xb4cee3 }, { name: 'Butter', fill: 0xf8e9b4, hover: 0xfcf2cd, down: 0xe8d595 },
+] as const;
+export const tint = () => TINTS[view.tint] ?? TINTS[0];
 export const FONT = {
   display: "'Fraunces', 'MochiIcons', Georgia, serif",
   body: "'Nunito', 'MochiIcons', 'Trebuchet MS', sans-serif",
@@ -25,7 +33,7 @@ export function safeOrigin(scene: Phaser.Scene): { x: number; y: number } {
   return { x: Math.round((scene.scale.width - DESIGN_W) / 2), y: Math.round((scene.scale.height - DESIGN_H) / 2) };
 }
 
-export type Button = Phaser.GameObjects.Container & { setEnabled(on: boolean): void; setLabel(s: string): void };
+export type Button = Phaser.GameObjects.Container & { setEnabled(on: boolean, /** Off because the player cannot pay yet: red and readable instead of faded. */ short?: boolean): void; setLabel(s: string): void };
 
 /** Rounded pill button: plum outline, cream or leaf fill, press squish. */
 export function makeButton(
@@ -34,9 +42,10 @@ export function makeButton(
 ): Button {
   const c = scene.add.container(x, y) as Button;
   const g = scene.add.graphics();
-  const fill = primary ? C.leaf : C.cream;
-  const hover = primary ? C.leafHover : 0xffffff;
-  const down = primary ? C.leafDown : C.creamDim;
+  let fill: number = primary ? C.leaf : tint().fill;
+  const full = fill;
+  const hover = primary ? C.leafHover : tint().hover;
+  const down = primary ? C.leafDown : tint().down;
   const r = h / 2;
   const draw = (col: number) => {
     g.clear();
@@ -65,7 +74,10 @@ export function makeButton(
     scene.tweens.add({ targets: c, scale: { from: 1.06, to: 1 }, duration: 180, ease: 'Back.Out' });
     onTap();
   });
-  c.setEnabled = (on: boolean) => { enabled = on; c.setAlpha(on ? 1 : 0.5); };
+  c.setEnabled = (on, short = false) => {
+    enabled = on; const red = !on && short; c.setAlpha(on || red ? 1 : 0.5);
+    fill = red ? 0xffe3df : full; draw(fill); t.setColor(red ? CSS.short : CSS.plum);
+  };
   c.setSize(w, h);
   return c;
 }

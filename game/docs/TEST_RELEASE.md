@@ -6,9 +6,13 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 
 **Good to know**
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
-- Nothing can be bought, and there are no ads.
+- Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
 **New in this build**
+- Mochi Crystal Shop: coin packs and egg packs for Crystals
+- Hammer button: every building you can upgrade in one list, with a quick way there
+- Settings: move the buttons to any side of the screen, space them out, and pick a pastel color
+- Prices you cannot pay yet are clearly red
 - Upgrade bars are always visible in front of buildings
 - Warming eggs have their own clear space beside the hatchery
 - Tap a Mochi to see its moving picture and what it is doing right now
@@ -21,6 +25,7 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Sliders for button size and text size
 
 **Please try**
+- Settings, then "Rearrange buttons on screen": drag both groups around
 - Open the tree button, take the gift and hatch your Winter egg
 - Does the snow look good, and does the game stay smooth while it falls?
 - Turn the phone sideways and open a few panels

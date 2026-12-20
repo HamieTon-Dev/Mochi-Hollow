@@ -343,3 +343,13 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Music volume on iOS runs through Web Audio, because iPhones ignore an audio element's own volume.
 - `.github/workflows/ios-check.yml` builds without signing and starts the app in a simulator. It publishes nothing.
 - Not tested yet: a real iPhone, and a purchase with an Apple sandbox account.
+
+## 25. Crystal shop, building list, movable buttons (2026-12-19, part of test build 6)
+- **Mochi Crystal Shop** (`src/ui/shopPanel.ts`): tabs Crystals, Coin packs, Egg packs. Real-money packs are the owner's six tiers (150 to 18,000 Crystals, $0.99 to $49.99), with half-price `winter_crystals_*` twins. A pack shows "Soon" until the store sells its product, then opens by itself. **The owner must create the products** (`docs/ANDROID.md`). The old ids (100/550/1200/2600) are hidden but still delivered.
+- **Coin packs and egg packs** cost Crystals (`src/data/packs.ts`, `src/game/packs.ts`) and always ask first. Egg packs hold 3 eggs of exactly the rarity shown, need the hatchery level of that rarity, and close when it is complete. The holiday pack holds 3 Winter eggs, Rare or better, with its chances shown, only during the fest. **All Crystal prices and amounts here are PROVISIONAL: owner to approve.** Not simulated.
+- **Content rating:** random eggs can now be bought with Crystals that cost money. The owner must say so in the store questionnaires.
+- **Side buttons:** Shop (pictures change every 2 s), Build (soft glow every 5 to 15 s while something can be upgraded) and Bag joined the group; all slightly smaller.
+- **Building list:** `src/game/builds.ts`, `src/ui/buildPanel.ts`.
+- **Moving buttons:** `src/ui/dock.ts` decides where a group may lie (no overlap, on screen, not in the middle third); `src/ui/arrange.ts` is the screen. A saved place that does not fit, for example after turning the phone, falls back to the usual one until it fits again.
+- **Colors:** `TINTS` in `src/ui/theme.ts` for plain buttons only; green buttons never change. `CSS.short` is the one red for "not enough"; use `setEnabled(false, true)` for a price the player cannot pay.
+- Checked in the real game on 390x844, 320x568, 844x390, 820x1180 and at 140% sizes: 456 button layouts and every shop and building page, 0 overlaps. Tests: 176/176. Not tried on a phone.

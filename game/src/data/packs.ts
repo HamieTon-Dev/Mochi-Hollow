@@ -1,0 +1,16 @@
+// What Crystals buy in the Mochi Crystal Shop. PROVISIONAL: every price and amount here waits for the owner's approval. Engine-free.
+/** Coins: what all your Mochi earn in `hours`, and never less than `least` (grows with the best biome). */
+export type CoinPack = { id: string; name: string; hours: number; least: number; crystals: number; art: string };
+export const COIN_PACKS: CoinPack[] = [
+  { id: 'coins_small', name: 'Coin pouch', hours: 2, least: 500, crystals: 25, art: 'shop_coins_a' },
+  { id: 'coins_medium', name: 'Coin stacks', hours: 8, least: 2500, crystals: 90, art: 'shop_coins_b' },
+  { id: 'coins_large', name: 'Coin mountain', hours: 24, least: 9000, crystals: 240, art: 'shop_coins_c' },
+];
+/** Egg packs: this many eggs of exactly one rarity. Sold once the hatchery can hatch that rarity, like at the Egg Merchant. */
+export const EGG_PACK = {
+  eggs: 3,
+  /** Crystals per rarity, Common first. */
+  crystals: [30, 60, 120, 240, 450, 800, 1400, 2400, 4000, 6500, 10000, 16000],
+  /** Only during the Winter Mochi Fest: Winter eggs, each this rarity or better. */
+  winter: { eggs: 3, atLeast: 2, crystals: 300 },
+} as const;

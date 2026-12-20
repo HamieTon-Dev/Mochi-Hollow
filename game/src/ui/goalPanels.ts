@@ -11,6 +11,8 @@ import { DECOR, GIFTS } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
+import { swatches } from './arrange.ts';
+import type { ShopTab } from './shopPanel.ts';
 import { applyFrameRate } from '../core/native.ts';
 import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration, withCoin } from './format.ts';
@@ -32,13 +34,13 @@ export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { 
 export interface Kit {
   scene: Phaser.Scene; width: number;
   line(rows: Rows, text: string | (() => string), size?: number, color?: string, live?: (() => void)[]): void;
-  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean }[]): void;
+  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean }[]): void;
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
-  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' } | { kind: 'shop' } | { kind: 'fest'; page?: number }): void;
+  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' } | { kind: 'shop'; tab?: ShopTab } | { kind: 'fest'; page?: number }): void;
   /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
-  redraw(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
+  redraw(): void; /** Opens the screen where the button groups can be moved. */ rearrange(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
   /** pets: front picture plus idle, ready to play. */
   need(what: 'portraits' | 'pets' | 'props', keys: readonly string[]): boolean;
@@ -189,7 +191,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     cards(k, rows, [...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
       k.put(k.scene.add.image(cx, y + 52, x.prop).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
-      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, CSS.mochi).setOrigin(0.5), { w: w - 10, h: 20 }));
+      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, afford(x.id) ? CSS.mochi : CSS.short).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
     k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor' }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
@@ -200,6 +202,8 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
   rows.push({ h: 178, draw: y => k.put(k.scene.add.container(0, 0, sizeSliders(k.scene, 0, y + 42, k.width - 90, () => k.refit()))) });
+  rows.push({ h: 92, draw: y => k.put(swatches(k.scene, 0, y + 40, k.width - 90, () => k.refit())) });
+  k.buttons(rows, [{ label: 'Rearrange buttons on screen', fn: () => k.rearrange(), primary: false }]);
   if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);

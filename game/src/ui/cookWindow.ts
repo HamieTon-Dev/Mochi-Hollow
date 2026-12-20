@@ -225,7 +225,7 @@ export class CookWindow {
     this.text(-200, y - 19, open ? r.name : '???', 20, CSS.plum, open ? 198 : 320, 30, FONT.body, true);
     if (!open) { this.text(-200, y + 17, `Opens at biome level ${r.level}`, 19, CSS.shadow, 320, 26, FONT.body, true); return; }
     const ids = Object.entries(r.needs), w = Math.min(90, 330 / ids.length);
-    ids.forEach(([id, n], i) => { const x = -200 + i * w; this.icon(id, x + 13, y + 18, 30); this.text(x + 31, y + 18, fmt(n), 18, stock(s, id) >= n ? CSS.mochi : '#a8434f', w - 34, 24, FONT.body, true); });
+    ids.forEach(([id, n], i) => { const x = -200 + i * w; this.icon(id, x + 13, y + 18, 30); const have = stock(s, id); this.text(x + 31, y + 18, have >= n ? fmt(n) : `${fmt(have)}/${fmt(n)}`, 18, have >= n ? CSS.mochi : CSS.short, w - 34, 24, FONT.body, true); });
     this.text(66, y - 19, `Sells for ${withCoin(dishPrice(r, this.cook, 0))}`, 18, '#8a5a14', 132, 28);
     const b = makeButton(this.scene, 206, y, 136, 64, 'Cook', () => { this.host.tap(); this.start(r); }, true, 26);
     b.setEnabled(can); this.area.add(b);

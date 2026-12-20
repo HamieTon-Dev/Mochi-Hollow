@@ -67,6 +67,6 @@ test('a save from before the fest loads', () => {
 });
 test('half-price Crystal packs: same Crystals as the pack they stand in for', () => {
   const list = PRODUCTS.filter(p => p.season === 'winter'), usd = (x: string) => Number(x.slice(1));
-  assert.equal(list.length, PRODUCTS.filter(p => p.kind === 'pack' && !p.season).length);
+  assert.equal(list.length, PRODUCTS.filter(p => p.kind === 'pack' && !p.season && !p.hidden).length);
   for (const p of list) { const was = productDef(p.was!)!; assert.equal(p.crystals, was.crystals); assert.ok(Math.abs(usd(p.guide) - usd(was.guide) / 2) < 0.01); }
 });

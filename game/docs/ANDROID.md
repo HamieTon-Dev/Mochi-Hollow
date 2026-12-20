@@ -61,14 +61,18 @@ Until these steps are done the shop says that nothing is for sale.
 | Product id | Name | Suggested price | Contents |
 |---|---|---:|---|
 | `starter_pack` | Starter Pack | $2.99 | 300 Crystals, Blossom Basket; once |
-| `crystals_100` | 100 Crystals | $0.99 | |
-| `crystals_550` | 550 Crystals | $4.99 | |
-| `crystals_1200` | 1,200 Crystals | $9.99 | |
-| `crystals_2600` | 2,600 Crystals | $19.99 | |
-| `winter_crystals_100` | 100 Crystals | $0.49 | Shown only during the Winter Mochi Fest |
-| `winter_crystals_550` | 550 Crystals | $2.49 | same |
-| `winter_crystals_1200` | 1,200 Crystals | $4.99 | same |
-| `winter_crystals_2600` | 2,600 Crystals | $9.99 | same |
+| `crystals_150` | 150 Crystals | $0.99 | |
+| `crystals_500` | 500 Crystals | $2.99 | |
+| `crystals_1000` | 1,000 Crystals | $4.99 | |
+| `crystals_2500` | 2,500 Crystals | $9.99 | |
+| `crystals_6000` | 6,000 Crystals | $19.99 | |
+| `crystals_18000` | 18,000 Crystals | $49.99 | |
+| `winter_crystals_150` | 150 Crystals | $0.49 | Shown only during the Winter Mochi Fest |
+| `winter_crystals_500` | 500 Crystals | $1.49 | Shown only during the Winter Mochi Fest |
+| `winter_crystals_1000` | 1,000 Crystals | $2.49 | Shown only during the Winter Mochi Fest |
+| `winter_crystals_2500` | 2,500 Crystals | $4.99 | Shown only during the Winter Mochi Fest |
+| `winter_crystals_6000` | 6,000 Crystals | $9.99 | Shown only during the Winter Mochi Fest |
+| `winter_crystals_18000` | 18,000 Crystals | $24.99 | Shown only during the Winter Mochi Fest |
 | `supporter_pack` | Supporter Pack | $4.99 | Golden Dome, Crystal Dome, thank-you line; once, looks only |
 
    Leave "multi-quantity" off. `remove_ads` waits until the game has real ads.

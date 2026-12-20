@@ -38,7 +38,7 @@ export type BiomeState = {
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (Lucky Mochi Machine). Every other egg is a surprise decided when it is warmed. */
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
 /** Lucky Mochi Machine. readyAt: null = not built. day/used: last day a free spin was taken, and how many. bought: paid spins not pulled yet. */
 export type MachineState = { readyAt: number | null; day: number; used: number; bought: number; spins: number };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */

@@ -65,7 +65,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
     const stage = cartStage(s, biome), cost = sale(s, cartCost(biome));
     k.line(rows, 'Your Mochi cook here. Drag in ingredients, stir, bake, and sell what you make.');
     if (stage === 'locked') k.line(rows, `Opens at biome level ${CART.level} (now ${biomeLevel(s, biome).level}).`, 24, CSS.shadow);
-    else if (stage === 'open') k.buttons(rows, [{ label: `Build · ${withCoin(cost)} · ${duration(CART.buildSec)}`, fn: () => k.act(buildCart(s, biome), 'The food cart is on its way!'), enabled: s.ledger.wallet.coins >= cost }]);
+    else if (stage === 'open') k.buttons(rows, [{ label: `Build · ${withCoin(cost)} · ${duration(CART.buildSec)}`, fn: () => k.act(buildCart(s, biome), 'The food cart is on its way!'), enabled: s.ledger.wallet.coins >= cost, short: true }]);
     else if (stage === 'building') k.line(rows, () => `Building… ${duration(Math.max(0, (s.kitchen.carts[biome] ?? 0) - now()))} left`, 26, CSS.mochi, live);
     else if (stage === 'ready') k.buttons(rows, [{ label: 'Cook', fn: () => k.go({ kind: 'cart' }) }]);
     else k.line(rows, `${biomeDef(biome).name} has no food cart yet.`, 24, CSS.shadow);
@@ -100,7 +100,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
       k.put(fitText(k.txt(x, y + 97, m.name, 16).setOrigin(0.5), { w: w - 10, h: 22 }));
       if (!o.picked) return;
       const box = { w: w - 10, h: 24 }, say = () => { const r = restLeft(game.state, m); return r ? timer(r) : going(m) ? 'Going' : 'Ready'; };
-      const t = fitText(k.txt(x, y + 124, say(), 18, rest ? '#a8434f' : CSS.mochi).setOrigin(0.5), box);
+      const t = fitText(k.txt(x, y + 124, say(), 18, rest ? CSS.short : CSS.mochi).setOrigin(0.5), box);
       k.put(t); live.push(() => setFitted(t, say(), box));
     }, ({ m }) => o.tap?.(m), ({ m, rest }) => ({ color: o.picked && going(m) ? C.plumDeep : rest ? C.plum : rarityHex(m.tier), on: !rest }));
   };

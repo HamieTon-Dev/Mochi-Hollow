@@ -24,13 +24,13 @@ export function drawEggShop(k: Kit, rows: Rows, live: (() => void)[]): string {
     const sold = o.wait > 0 || !some, rich = s.ledger.wallet.coins >= o.price;
     k.put(k.scene.add.image(x, y + 98, eggKeyForTier(K[o.kind].atLeast)).setOrigin(0.5, 114 / 128).setScale(0.8).setAlpha(sold ? 0.2 : rich ? 1 : 0.6));
     k.put(fitText(k.txt(x, y + 115, !some ? 'All found' : sold ? 'Next egg in' : K[o.kind].name, 17).setOrigin(0.5), { w: w - 12, h: 22 }));
-    const box = { w: w - 12, h: 28 }, t = fitText(k.txt(x, y + 140, !some ? '✓' : sold ? '0:00' : withCoin(o.price), 21, sold ? CSS.shadow : rich ? CSS.mochi : '#a8434f').setOrigin(0.5), box);
+    const box = { w: w - 12, h: 28 }, t = fitText(k.txt(x, y + 140, !some ? '✓' : sold ? '0:00' : withCoin(o.price), 21, sold ? CSS.shadow : rich ? CSS.mochi : CSS.short).setOrigin(0.5), box);
     if (sold && some) { const left = () => setFitted(t, timer(Math.max(0, (s.shop[biome]?.[o.spot]?.readyAt ?? 0) - s.clock.simNow)), box); left(); live.push(left); }
     k.put(t);
   }, o => {
     if (o.wait > 0) { k.toast('A fresh egg is on its way!'); return; }
     if (k.act(buyEgg(s, biome, o.spot, o.kind), `${K[o.kind].name} is in your bag!`)) k.chime('mh_k_coin');
-  }, o => ({ color: o.wait > 0 ? C.plum : o.kind === 'plain' ? C.honey : rarityHex(K[o.kind].atLeast), on: o.wait <= 0 && some }));
+  }, o => ({ color: o.wait > 0 ? C.plum : s.ledger.wallet.coins < o.price ? 0xc4122f : o.kind === 'plain' ? C.honey : rarityHex(K[o.kind].atLeast), on: o.wait <= 0 && some }));
   k.line(rows, `${K.rare.name}: always ${RARITIES[K.rare.atLeast].name} or better. ${K.legendary.name}: always ${RARITIES[K.legendary.atLeast].name} or better.`, 19, CSS.shadow);
   k.line(rows, () => `All eggs are swapped for fresh ones in ${timer(rotateLeft(s))}`, 19, CSS.shadow, live);
   if (fest(s) !== null) k.buttons(rows, [{ label: `${WINTER.name}: ${WINTER.coinsOff * 100}% off · Winter eggs`, fn: () => k.go({ kind: 'fest' }) }]);

@@ -31,7 +31,7 @@ Saves are version 14 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 5. Owner to confirm the new egg prices (asked for cheap normal eggs on 2026-12-19; tracker section 21): curve `25 x (1 + n/10)^2`, 12x per finished lowest rarity, Rare egg 10x, Legendary egg 40x. Merchant chances and countdowns are approved.
 6. Test build `v0.1.0-test.4` was tagged 2026-12-19 (cooking in all biomes, egg merchant, new home screen icon): collect feedback from a real phone.
 
-7. Winter Mochi Fest (tracker section 22): the owner creates the four `winter_crystals_*` products in Play Console, and tries it on a phone.
+7. Winter Mochi Fest (tracker section 22): the owner creates the six `winter_crystals_*` products (list: `game/docs/ANDROID.md`) in Play Console, and tries it on a phone.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 

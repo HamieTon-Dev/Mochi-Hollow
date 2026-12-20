@@ -13,7 +13,10 @@ import { workstationDef } from '../data/workstations.ts';
 import { isWinter, speciesFor } from '../data/roster.ts';
 import { WINTER, setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
-import { SideButtons, SIDE_STEP, SIDE_W } from '../ui/sideButtons.ts';
+import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
+import { arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
+import { ArrangeScreen } from '../ui/arrange.ts';
+import { buildsSig, drawBuilds } from '../ui/buildPanel.ts';
 import { ADS, HATCHERY, PITY } from '../data/economy.ts';
 import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
 import { loadSettings, saveSettings, view, type WorldSizeId } from '../core/settings.ts';
@@ -38,7 +41,7 @@ import { taskWords } from '../data/tasks.ts';
 import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { sfx } from '../core/sfx.ts';
 import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitchenPanels.ts';
-import { drawShop, shopSig } from '../ui/shopPanel.ts';
+import { drawShop, shopSig, shopTitle, type ShopTab } from '../ui/shopPanel.ts';
 import { productDef } from '../data/products.ts';
 import { owns } from '../game/purchases.ts';
 import { CookWindow, KITCHEN_WIDE, KITCHEN_WINDOW_H } from '../ui/cookWindow.ts';
@@ -55,7 +58,7 @@ const SHEET_W = 680;
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
-type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop' } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
 
 /** Top of the clock, measured from the top of the coin pills. */
 const CLOCK_Y = -48;
@@ -72,7 +75,7 @@ export class HudScene extends Phaser.Scene {
   private clockShown = '';
   private levelBar!: Phaser.GameObjects.Graphics;
   private bottom!: Phaser.GameObjects.Container;
-  private bagButton!: Phaser.GameObjects.Container;
+  private docks!: Pair; private arranging?: ArrangeScreen; private sheetBox?: Rect;
   private side!: SideButtons;
   private sheet?: Sheet;
   private modal?: Phaser.GameObjects.Container;
@@ -88,7 +91,7 @@ export class HudScene extends Phaser.Scene {
   private tripTimer?: number;
   private coach?: Phaser.GameObjects.Container;
   private coachStep = -1;
-  private barKey = ''; private tall = 1;
+  private barKey = '';
   private dots = new Map<string, Phaser.GameObjects.Arc>();
   private lastDots = 0;
   private edge = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -98,17 +101,17 @@ export class HudScene extends Phaser.Scene {
   get world(): WorldScene { return this.scene.get('World') as WorldScene; }
 
   /** World asks this before starting a drag/zoom: is the pointer over HUD UI? */
-  hitsUI(p: Phaser.Input.Pointer): boolean { return this.travelling || !!this.modal || this.input.hitTestPointer(p).length > 0; }
+  hitsUI(p: Phaser.Input.Pointer): boolean { return this.travelling || !!this.modal || !!this.arranging || this.input.hitTestPointer(p).length > 0; }
 
   create(): void {
     this.travelling = this.tripEnding = false;
     this.sheet = this.modal = undefined;
     this.toasts = [];
     this.coach = undefined; this.coachStep = -1; this.barKey = '';
+    this.arranging = undefined; this.sheetBox = undefined;
     this.buildTop();
     this.bottom = this.add.container(0, 0).setDepth(10);
-    this.buildBottom();
-    this.buildBag(); this.buildSide();
+    this.buildSide();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.on('select', this.openSheet, this);
     this.events.on('deselect', this.closeSheet, this);
@@ -197,7 +200,7 @@ export class HudScene extends Phaser.Scene {
 
   private buildBottom(): void {
     const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals') };
-    const tall = this.tall = this.frame().tall, key = JSON.stringify(open) + tall;
+    const tall = this.frame().tall, at = this.docks.menu, key = JSON.stringify(open) + tall + at.row + Math.round(at.step * 10) + Math.round(at.w);
     if (key === this.barKey) return;
     this.barKey = key;
     this.bottom.removeAll(true); this.dots.clear();
@@ -209,38 +212,62 @@ export class HudScene extends Phaser.Scene {
       ['Menu', () => this.openSheet({ kind: 'menu' })],
     ];
     const btns = all.filter(b => b[2] !== false);
-    const w = Math.min(160, 680 / btns.length - 8);
+    const w = at.w;
     // one shared label size for the whole bar: the largest that fits every label on one line
     const probe = this.txt(0, 0, '', 22); let size = 22 * view.text;
     for (; size > 12; size--) { probe.setFontSize(size); if (btns.every(([l]) => probe.setText(l).width <= w - 34)) break; }
     probe.destroy();
     btns.forEach(([label, fn], i) => {
-      const x = (i - (btns.length - 1) / 2) * (w + 8);
-      this.bottom.add(makeButton(this, x, 0, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size / view.text));
-      const dot = this.add.circle(x + w / 2 - 12, -30 * tall, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
+      const off = (i - (btns.length - 1) / 2) * at.step, x = at.row ? off : 0, y = at.row ? 0 : off;
+      this.bottom.add(makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size / view.text));
+      const dot = this.add.circle(x + w / 2 - 12, y - 30 * tall, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
       this.bottom.add(dot); this.dots.set(label, dot);
     });
     this.lastDots = 0;
-    this.devText = this.txt(0, -27 - 33 * tall, '', 16, CSS.plum, FONT.mono).setOrigin(0.5).setStroke(CSS.cream, 4);
+    this.devText = this.txt(0, -27 - 33 * tall, '', 16, CSS.plum, FONT.mono).setOrigin(0.5).setStroke(CSS.cream, 4).setVisible(at.row);
     this.bottom.add(this.devText);
   }
 
-  /** One backpack button keeps ingredients, food and fruit off the main screen. */
-  private buildBag(): void {
-    const c = this.bagButton = this.add.container(0, 0).setDepth(10), b = makeButton(this, 0, 0, 84, 84, '', () => { if (!this.travelling) { this.tap(); this.openSheet({ kind: 'items', tab: 'ingredients' }); } }, false, 20);
-    c.add(b);
-    const show = () => { if (c.active && this.textures.exists(iconKey('backpack'))) c.add(this.add.image(0, -2, iconKey('backpack'))); };
-    if (this.textures.exists(iconKey('backpack'))) show();
-    else { queueKitchenArt(this); this.load.once(Phaser.Loader.Events.COMPLETE, () => { crispKitchenArt(this); show(); }); if (!this.load.isLoading()) this.load.start(); }
-  }
   private buildSide(): void {
+    if (!this.textures.exists(iconKey('backpack'))) { queueKitchenArt(this); this.load.once(Phaser.Loader.Events.COMPLETE, () => crispKitchenArt(this)); if (!this.load.isLoading()) this.load.start(); }
     this.side?.destroy();
-    this.side = new SideButtons(this, kind => { if (this.travelling) return; if (kind === 'fest') { this.tap(); this.openSheet({ kind: 'fest' }); } else this.world.select({ kind }); });
+    this.side = new SideButtons(this, kind => {
+      if (this.travelling) return;
+      if (kind === 'fest' || kind === 'shop' || kind === 'builds') { this.tap(); this.openSheet({ kind }); }
+      else if (kind === 'bag') { this.tap(); this.openSheet({ kind: 'items', tab: 'ingredients' }); }
+      else this.world.select({ kind });
+    });
   }
-  private placeSide(): void {
-    const f = this.frame(), z = f.k * f.tall, right = f.side ? this.scale.width - this.edge.right - 12 : this.bagButton.x + 42 * z, low = f.side ? this.scale.height - this.edge.bottom - 14 : this.bagButton.y - 42 * z - 12;
-    const high = f.side ? this.edge.top + 12 : this.topY() + (this.coach ? 236 : 122) * f.k, n = Math.max(1, this.side.shown), s = Math.min(z, (low - high) / (n * SIDE_STEP));
-    this.side.setScale(s).setPosition(right - SIDE_W / 2 * s, low - 47 * s);
+  /** Buttons in the menu bar right now. */
+  private menuCount(): number { return 3 + (['mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
+  private usual(): { menu: Dock; side: Dock } { return { menu: { edge: 'bottom', along: this.frame().side ? 0 : 0.5, gap: 0.1 }, side: { edge: 'right', along: 1, gap: 0.1 } }; }
+  /** Works out both groups. A wish that does not fit this screen (the phone was turned, say) falls back to the usual place. */
+  private planDocks(wish: { menu?: Dock; side?: Dock } = loadSettings().docks, strict = false): Pair {
+    const f = this.frame(), { width: w, height: h } = this.scale, half = 345 * f.k, usual = this.usual(), n = this.menuCount();
+    const screen = { w, h, inset: this.edge, taken: [{ x0: f.bar - half, x1: f.bar + half, y0: 0, y1: this.topY() + (this.coach ? 224 : 112) * f.k }] };
+    const plan = (d: { menu: Dock; side: Dock }) => arrange(screen, { n, w: 154, h: 66 * f.tall, slim: 112, scale: f.k, dock: d.menu }, { n: this.side.shown, w: SIDE_W, h: SIDE_H, scale: f.k * f.tall, dock: d.side });
+    const first = plan({ menu: wish.menu ?? usual.menu, side: wish.side ?? usual.side });
+    return strict || first.ok ? first : plan(usual);
+  }
+  private placeDocks(plan = this.planDocks()): void {
+    this.docks = plan; this.buildBottom();
+    const { menu, side } = plan;
+    this.bottom.setPosition(menu.x, menu.y).setScale(menu.scale);
+    this.side.lay(side.row, side.step).setPosition(side.x, side.y).setScale(side.scale);
+    this.arranging?.follow(plan);
+  }
+  private rearrange(): void {
+    if (this.arranging || this.modal || this.travelling) return;
+    this.closeSheet();
+    const high = (d: number) => { this.bottom.setDepth(d); this.side.setDepth(d); };
+    this.arranging = new ArrangeScreen(this, {
+      screen: () => ({ w: this.scale.width, h: this.scale.height, inset: this.edge, taken: [{ x0: 0, x1: 0, y0: 0, y1: this.topY() + (this.coach ? 224 : 112) * this.frame().k }] }),
+      usual: () => this.usual(), plan: d => this.planDocks(d, true), show: p => this.placeDocks(p), tap: () => this.tap(), scale: () => this.frame().k,
+      recolor: () => { this.refit(); high(70); },
+      done: () => { this.arranging?.destroy(); this.arranging = undefined; high(10); this.layout(); this.openSheet({ kind: 'settings' }); },
+    });
+    high(70); this.placeDocks();
+    if (import.meta.env.DEV) this.time.delayedCall(0, () => this.devAudit('arrange buttons'));
   }
   /** Where things go on this screen. Held sideways, the bars stand left and the sheets right, at full height. `k` scales them, `tall` makes buttons higher where there is no room to widen. */
   private frame(): { side: boolean; k: number; tall: number; bar: number; sheet: number } {
@@ -252,23 +279,18 @@ export class HudScene extends Phaser.Scene {
     const h = this.scale.height;
     const px = h / Math.max(1, this.scale.displaySize.height), safe = safeInsets();
     this.edge = { top: safe.top * px, bottom: safe.bottom * px, left: safe.left * px, right: safe.right * px };
-    const f = this.frame(), bar = h - this.edge.bottom - (19 + 33 * f.tall) * f.k;
-    if (this.tall !== f.tall) { this.barKey = ''; this.buildBottom(); }
+    const f = this.frame();
     this.top.setPosition(f.bar, this.topY()).setScale(f.k);
-    this.bottom.setPosition(f.bar, bar).setScale(f.k);
-    this.bagButton.setPosition(f.bar + 296 * f.k, bar - (33 * f.tall + 35 + 42 * f.tall) * f.k).setScale(f.k * f.tall);
-    if (f.tall > 1) this.bagButton.x -= 42 * (f.tall - 1) * f.k;
-    if (!f.side) this.bagButton.x = Math.max(this.bagButton.x, this.scale.width - this.edge.right - 16 - 42 * f.k * f.tall);   // wide screens: at the real edge
-    this.placeSide();
+    this.placeDocks();
     if (this.sheet) { this.sheet.root.setPosition(f.sheet, this.sheetY()); this.renderSheet(true); }
     this.coach?.setPosition(f.bar, this.coachY()).setScale(f.k);
     this.fitModal();
   }
   /** Sizes or the screen changed: draw the bars and the open sheet again. */
-  private refit(): void { this.top.destroy(); this.buildTop(); this.barKey = ''; this.buildBottom(); this.buildSide(); this.coachStep = -1; this.refreshCoach(); this.layout(); }
+  private refit(): void { this.top.destroy(); this.buildTop(); this.barKey = ''; this.buildSide(); this.coachStep = -1; this.refreshCoach(); this.layout(); }
 
   private topY(): number { return 12 + this.edge.top - CLOCK_Y * this.frame().k; }
-  private sheetY(): number { const f = this.frame(); return this.scale.height - this.edge.bottom - (f.side ? 16 : (19 + 66 * f.tall) * f.k + 15); }
+  private sheetY(): number { const f = this.frame(); return this.scale.height - this.edge.bottom - (f.side || !this.docks.menu.row || this.docks.menu.y < this.scale.height / 2 ? 16 : this.scale.height - this.edge.bottom - this.docks.menu.rect.y0 + 15); }
   private coachY(): number { return this.topY() + 166 * this.frame().k; }
 
   // ---------------------------------------------------------------- tutorial banner and badges
@@ -312,6 +334,7 @@ export class HudScene extends Phaser.Scene {
   handleBack(): boolean {
     if (this.travelling) return true;
     if (this.modal) { this.closeModal(); return true; }
+    if (this.arranging) { this.arranging.close(); return true; }
     if (this.sheet) { this.closeSheet(); return true; }
     return false;
   }
@@ -323,7 +346,7 @@ export class HudScene extends Phaser.Scene {
     line: (...a) => this.line(...a), buttons: (...a) => this.buttons(...a),
     txt: (x, y, s, size, color) => this.txt(x, y, s, size, color),
     put: o => { this.sheet!.root.add(o); },
-    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
+    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
     need: (what, keys) => {
@@ -343,17 +366,17 @@ export class HudScene extends Phaser.Scene {
     const at = this.frame(), t = this.txt(at.bar, 150, msg, 26, color).setOrigin(0.5, 0).setAlign('center').setStroke(CSS.cream, 8).setDepth(50);
     fitText(t, { w: Math.min(this.scale.width, 720) - 60, h: 70, wrap: true });
     this.toasts.push(t);
-    let ty = this.topY() + (this.coach ? 230 : 110) * at.k;   // below the info line and the tutorial hint; newest on top, stacked by real height
+    let ty = Math.max(this.topY() + (this.coach ? 230 : 110) * at.k, ...[this.docks.menu, this.docks.side].filter(d => d.row && d.y < this.scale.height / 2).map(d => d.rect.y1 + 10));   // below the info line and the tutorial hint; newest on top, stacked by real height
     for (let i = this.toasts.length - 1; i >= 0; i--) { this.toasts[i].setY(ty); ty += this.toasts[i].height + 6; }
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 500, onComplete: () => { t.destroy(); this.toasts = this.toasts.filter(x => x !== t); } });
   }
 
   private act(r: Result, okMsg?: string): boolean {
     if (r.ok) { game.commit(); if (okMsg) this.toast(okMsg, '#4d7a45'); return true; }
-    this.toast(r.why, '#a8434f'); return false;
+    this.toast(r.why, CSS.short); return false;
   }
 
-  private onChanged(): void { this.buildBottom(); this.refreshCoach(); this.lastDots = 0; if (this.sheet) this.renderSheet(this.sheet.sel.kind !== 'settings'); }   // a slider in use stays put
+  private onChanged(): void { this.refreshCoach(); this.side.refresh(); this.placeDocks(); this.lastDots = 0; if (this.sheet) this.renderSheet(this.sheet.sel.kind !== 'settings'); }   // a slider in use stays put
 
   // ---------------------------------------------------------------- per-frame
   update(time: number): void {
@@ -371,8 +394,9 @@ export class HudScene extends Phaser.Scene {
       const st = this.world?.stats;
       this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.name}` : '');
     }
-    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.buildBottom(); this.refreshCoach(); this.refreshDots(); this.side.refresh(); this.placeSide(); }
-    this.side.setVisible(!this.sheet);
+    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.refreshCoach(); this.side.refresh(); this.placeDocks(); this.refreshDots(); }
+    this.side.setVisible(!this.sheet); this.side.live(time, loadSettings().reduceMotion);
+    this.bottom.setVisible(!this.sheet || !this.sheetBox || !touch(this.sheetBox, this.docks.menu.rect));   // a sheet never lies over the menu
     if (time - this.lastLive > 250) { this.lastLive = time; this.sheet?.live.forEach(fn => fn()); if (this.sheet) this.renderSheet(false); }
   }
 
@@ -421,7 +445,7 @@ export class HudScene extends Phaser.Scene {
     sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16, h: 50 }));
     const x = makeButton(this, SHEET_W / 2 - 50, -H + 46, 64, 56, '✕', () => { this.tap(); this.closeSheet(); }, false, 26);
     sh.root.add(x);
-    sh.root.setScale(Math.min(this.frame().k, (this.sheetY() - this.edge.top - 12) / H));   // a very full menu shrinks a little instead of leaving the screen
+    const z = Math.min(this.frame().k, (this.sheetY() - this.edge.top - 12) / H), sx = this.frame().sheet; sh.root.setScale(z); this.sheetBox = { x0: sx - SHEET_W / 2 * z, x1: sx + SHEET_W / 2 * z, y0: this.sheetY() - H * z, y1: this.sheetY() };   // a very full menu shrinks a little instead of leaving the screen
     let y = -H + 92;
     for (const r of rows) { r.draw(y); y += r.h; }
     if (import.meta.env.DEV) this.time.delayedCall(0, () => { if (this.sheet?.root === sh.root) this.devAudit(`sheet ${sh.sel.kind}`); });
@@ -447,7 +471,8 @@ export class HudScene extends Phaser.Scene {
       case 'hatchery': return `${b.hatchery.level}:${!!b.hatchery.timer}:${b.hatchery.slots.map(x => x ? `${x.id}${x.readyAt <= now}${x.fed}` : '-').join()}:${s.eggs.length}:${coinsBucket}:${residents(s, game.biome).length}:${this.confirmSkip}:${journeyStage(s, game.biome)}`;
       case 'roster': return `${residents(s, game.biome).map(m => m.uid + m.home + m.pinned).join()}:${this.rosterPage}`;
       case 'biomes': return BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
-      case 'shop': { const shop = shopSig(), r = adReward(s); return `${shop}:${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
+      case 'builds': return buildsSig(sel);
+      case 'shop': { const shop = shopSig(sel), r = adReward(s); return `${shop}:${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
       case 'eggs': return eggShopSig();
       case 'fest': return festSig(sel.page);
@@ -469,13 +494,13 @@ export class HudScene extends Phaser.Scene {
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
     } });
   }
-  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean }[]) {
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean }[]) {
     const tall = Math.min(view.ui, 1) * this.frame().tall / Math.min(1, this.frame().k), high = 70 * Math.max(0.86, tall);
     rows.push({ h: high + 22, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
       defs.forEach((d, i) => {
         const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 3 + high / 2, w, high, d.label, () => { if (!this.travelling) { this.tap(); d.fn(); } }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
-        b.setEnabled(d.enabled ?? true);
+        b.setEnabled(d.enabled ?? true, d.short);
         this.sheet!.root.add(b);
       });
     } });
@@ -499,7 +524,7 @@ export class HudScene extends Phaser.Scene {
     if (this.confirmSkip === key) {
       this.line(rows, `Spend ${fmt(cost)} ${cost === 1 ? 'Crystal' : 'Crystals'} to finish now? You have ${fmt(s.ledger.wallet.crystals)}.`, 22, CSS.shadow);
       this.buttons(rows, [
-        { label: `Yes, spend ${fmt(cost)} ◆`, fn: () => { this.confirmSkip = null; this.act(skipWithCrystals(s, timer, cost, egg), 'Finished!'); }, enabled: s.ledger.wallet.crystals >= cost },
+        { label: `Yes, spend ${fmt(cost)} ◆`, fn: () => { this.confirmSkip = null; this.act(skipWithCrystals(s, timer, cost, egg), 'Finished!'); }, enabled: s.ledger.wallet.crystals >= cost, short: true },
         { label: 'Cancel', fn: () => { this.confirmSkip = null; this.renderSheet(true); }, primary: false },
       ]);
     } else {
@@ -529,7 +554,7 @@ export class HudScene extends Phaser.Scene {
           : `${d.name}: Mochi ${d.action} here for coins. ${stationWorkers(d, 1)} worker seat(s), one job every ${d.jobSec}s.`);
         if (st.timer) { this.line(rows, () => `Building… ${duration(st.timer!.endsAt - now())} left`, 26, CSS.mochi, live); this.line(rows, builderLine(st.timer), 20, CSS.shadow); this.skipRow(rows, sel.plot, st.timer); }
         else if (lv < d.unlock.biomeLevel) this.line(rows, `Unlocks at biome level ${d.unlock.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
-        else this.buttons(rows, [{ label: `Build · ${withCoin(sale(s, stationUpgradeCost(d, 0)))} · ${timeWith(stationUpgradeSec(d, 0))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), `${d.name} construction started`), enabled: s.ledger.wallet.coins >= sale(s, stationUpgradeCost(d, 0)) }]);
+        else this.buttons(rows, [{ label: `Build · ${withCoin(sale(s, stationUpgradeCost(d, 0)))} · ${timeWith(stationUpgradeSec(d, 0))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), `${d.name} construction started`), enabled: s.ledger.wallet.coins >= sale(s, stationUpgradeCost(d, 0)), short: true }]);
         return d.name;
       }
       if (home) {
@@ -549,7 +574,7 @@ export class HudScene extends Phaser.Scene {
         const cost = sale(s, stationUpgradeCost(d, st.level));
         const gain = home ? `+${d.housing!.perLevel} homes` : `+${Math.round((d.incomeGrowth - 1) * 100)}% pay${stationWorkers(d, st.level + 1) > stationWorkers(d, st.level) ? ', +1 seat' : ''}`;
         this.line(rows, `Next: ${gain}. Looks improve at 5, 10, 20, 40 and 50.`, 20, CSS.shadow);
-        this.buttons(rows, [{ label: `Upgrade · ${withCoin(cost)} · ${timeWith(stationUpgradeSec(d, st.level))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), 'Upgrade started'), enabled: s.ledger.wallet.coins >= cost }]);
+        this.buttons(rows, [{ label: `Upgrade · ${withCoin(cost)} · ${timeWith(stationUpgradeSec(d, st.level))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), 'Upgrade started'), enabled: s.ledger.wallet.coins >= cost, short: true }]);
       }
       return d.name;
     }
@@ -579,15 +604,15 @@ export class HudScene extends Phaser.Scene {
       return 'Menu';
     }
     if (sel.kind === 'shop') {
-      drawShop(this.kit, rows);
-      if (!import.meta.env.DEV) return 'Shop';
+      drawShop(this.kit, rows, sel);
+      if (!import.meta.env.DEV || (sel.tab ?? 'crystals') !== 'crystals') return shopTitle;
       const r = adReward(s), left = adStatus(s).left;
       this.line(rows, 'Watch an ad', 28);
       this.line(rows, `You get ${fmt(r.coins)} coins and ${fmt(r.crystals)} Crystal${r.crystals === 1 ? '' : 's'}.`, 24, CSS.mochi);
       if (left) this.line(rows, `Ads left: ${left} of ${ADS.perRound}`, 22, CSS.shadow);
       else this.line(rows, () => `More ads in ${countdown(adStatus(game.state).wait)}`, 22, CSS.shadow, live);
       this.buttons(rows, [{ label: 'Watch', fn: () => void this.watchAd(), enabled: left > 0 && !game.adPlaying }]);
-      return 'Shop';
+      return shopTitle;
     }
     if (sel.kind === 'roster') {
       const all = residents(s, game.biome).sort((x, y) => y.tier - x.tier || x.uid.localeCompare(y.uid));
@@ -651,7 +676,7 @@ export class HudScene extends Phaser.Scene {
       else if (h.level < HATCHERY.maxLevel) {
         const cost = sale(s, hatcheryUpgradeCost(h.level, game.biome));
         this.line(rows, `Next level: better odds, faster eggs (${duration(incubationTime(0, h.level + 1, game.biome))} for Common)${eggSlots(h.level + 1) > n ? ', +1 slot' : ''}.`, 20, CSS.shadow);
-        this.buttons(rows, [{ label: `Upgrade hatchery · ${withCoin(cost)} · ${timeWith(hatcheryUpgradeSec(h.level, game.biome))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, primary: false }]);
+        this.buttons(rows, [{ label: `Upgrade hatchery · ${withCoin(cost)} · ${timeWith(hatcheryUpgradeSec(h.level, game.biome))}`, fn: () => this.act(upgradeHatchery(s, game.biome), 'Hatchery upgrade started'), enabled: s.ledger.wallet.coins >= cost, short: true, primary: false }]);
       }
       return 'Hatchery';
     }
@@ -673,13 +698,14 @@ export class HudScene extends Phaser.Scene {
       this.buttons(rows, [{ label: 'Egg Merchant', fn: () => this.world.select({ kind: 'eggs' }), primary: false }, { label: 'Back', fn: () => this.openSheet({ kind: 'hatchery' }), primary: false }]);
       return 'Choose an egg';
     }
+    if (sel.kind === 'builds') return drawBuilds(this.kit, rows, live, sel, plot => this.world.select(plot === null ? { kind: 'hatchery' } : { kind: 'station', plot }));
     if (sel.kind === 'fest') return drawFest(this.kit, rows, live, sel.page);
     if (sel.kind === 'eggs') return drawEggShop(this.kit, rows, live);
     if (sel.kind === 'machine') {
       const stage = machineStage(s);
       this.line(rows, 'Spin once a day for free. Every spin wins the egg of a Rare or better Mochi.');
       if (stage === 'locked') this.line(rows, `You can build it when you have ${MACHINE.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
-      else if (stage === 'open') this.buttons(rows, [{ label: `Build · ${withCoin(sale(s, MACHINE.cost))} · ${duration(MACHINE.buildSec)}`, fn: () => this.act(buildMachine(s), 'The Lucky Machine is on its way!'), enabled: s.ledger.wallet.coins >= sale(s, MACHINE.cost) }]);
+      else if (stage === 'open') this.buttons(rows, [{ label: `Build · ${withCoin(sale(s, MACHINE.cost))} · ${duration(MACHINE.buildSec)}`, fn: () => this.act(buildMachine(s), 'The Lucky Machine is on its way!'), enabled: s.ledger.wallet.coins >= sale(s, MACHINE.cost), short: true }]);
       else if (stage === 'building') this.line(rows, () => `Building… ${duration(Math.max(0, (s.machine.readyAt ?? 0) - now()))} left`, 26, CSS.mochi, live);
       else this.buttons(rows, [{ label: 'Play', fn: () => this.openSheet({ kind: 'machine' }) }]);
       return 'Lucky Mochi Machine';
@@ -689,7 +715,7 @@ export class HudScene extends Phaser.Scene {
       if (b.territories.includes(t.id)) { this.line(rows, 'Already yours!'); return t.name; }
       this.line(rows, `New land: +${t.population} Mochi homes, ${t.plots.length} build plot(s) (${t.plots.map(p => workstationDef(p.station).name).join(', ')}), and ${t.spots.length} play/rest spot(s).`);
       if (lv < t.biomeLevel) this.line(rows, `Needs biome level ${t.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
-      this.buttons(rows, [{ label: `Unlock · ${withCoin(sale(s, t.cost))}`, fn: () => { if (this.act(unlockTerritory(s, game.biome, t.id), `${t.name} unlocked!`)) { this.closeSheet(); this.world.scene.restart(); } }, enabled: lv >= t.biomeLevel && s.ledger.wallet.coins >= sale(s, t.cost) }]);
+      this.buttons(rows, [{ label: `Unlock · ${withCoin(sale(s, t.cost))}`, fn: () => { if (this.act(unlockTerritory(s, game.biome, t.id), `${t.name} unlocked!`)) { this.closeSheet(); this.world.scene.restart(); } }, enabled: lv >= t.biomeLevel && s.ledger.wallet.coins >= sale(s, t.cost), short: lv >= t.biomeLevel }]);
       return t.name;
     }
     if (sel.kind === 'mochi') {
@@ -868,7 +894,7 @@ export class HudScene extends Phaser.Scene {
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (this.sheet) this.renderSheet(true);
     if (out.result === 'granted') this.toast(kind === 'home' ? 'Your Mochi hurried home!' : 'Everyone is rested and ready!', '#4d7a45');
-    else this.toast(out.result === 'closed' ? 'Ad closed early, so nothing changed.' : 'That ad did not play. Please try again.', '#a8434f');
+    else this.toast(out.result === 'closed' ? 'Ad closed early, so nothing changed.' : 'That ad did not play. Please try again.', CSS.short);
   }
   private modalClosed?: () => void;
   private closeModal(): void {
@@ -902,9 +928,9 @@ export class HudScene extends Phaser.Scene {
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (this.sheet) this.renderSheet(true);
     if (out.result === 'granted') this.toast(`Thank you! +${fmt(out.offer.coins)} coins, +${fmt(out.offer.crystals)} ◆`, '#4d7a45');
-    else if (out.result === 'closed') this.toast('Ad closed early, so no reward this time.', '#a8434f');
-    else if (out.result === 'failed') this.toast('That ad did not play. Please try again.', '#a8434f');
-    else this.toast('No ads left right now.', '#a8434f');
+    else if (out.result === 'closed') this.toast('Ad closed early, so no reward this time.', CSS.short);
+    else if (out.result === 'failed') this.toast('That ad did not play. Please try again.', CSS.short);
+    else this.toast('No ads left right now.', CSS.short);
   }
 
   /** Stand-in ad: a plain modal with a short count. Being destroyed for any reason counts as closed. */

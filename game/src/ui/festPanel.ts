@@ -19,14 +19,14 @@ export function festSig(page = 0): string {
   return `${fest(s)}:${page}:${festGiftReady(s)}:${winterEggWait(s, b) > 0}:${s.ledger.wallet.coins >= winterEggPrice(s, b)}:${winterEggPrice(s, b)}:${winterFound(s, b).have}:${crystalSale()}`;
 }
 /** A picture, two lines and one button. */
-function eggRow(k: Kit, rows: Rows, o: { art: 'egg' | 'egg_gold'; title: string; sub: string; label: string; enabled: boolean; fn: () => void; left?: () => string }, live: (() => void)[]): void {
+function eggRow(k: Kit, rows: Rows, o: { art: 'egg' | 'egg_gold'; title: string; sub: string; label: string; enabled: boolean; short?: boolean; fn: () => void; left?: () => string }, live: (() => void)[]): void {
   rows.push({ h: 104, draw: y => {
     const x = -k.width / 2 + 28, w = k.width - 56, g = k.scene.add.graphics();
     g.fillStyle(0xffffff, 0.9).fillRoundedRect(x, y, w, 94, 18).lineStyle(4, o.art === 'egg' ? 0x7fb4e6 : C.honey, 1).strokeRoundedRect(x, y, w, 94, 18); markFrame(g, x, y, w, 94, 2); k.put(g);
     if (k.scene.textures.exists(festKey(o.art))) k.put(k.scene.add.image(x + 52, y + 88, festKey(o.art)).setOrigin(0.5, 116 / 128).setScale(0.74));
     k.put(fitText(k.txt(x + 104, y + 31, o.title, 24).setOrigin(0, 0.5), { w: w - 104 - 208, h: 32 }));
     k.put(fitText(k.txt(x + 104, y + 63, o.sub, 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 104 - 208, h: 26 }));
-    const b = makeButton(k.scene, x + w - 104, y + 47, 180, 64, o.label, () => { k.tap(); o.fn(); }, o.enabled, 24); b.setEnabled(o.enabled); k.put(b);
+    const b = makeButton(k.scene, x + w - 104, y + 47, 180, 64, o.label, () => { k.tap(); o.fn(); }, o.enabled, 24); b.setEnabled(o.enabled, o.short); k.put(b);
     if (o.left) { const t = b.list.find(c => c.type === 'Text') as Phaser.GameObjects.Text, say = () => setFitted(t, o.left!(), { w: 150, h: 32 }); say(); live.push(say); }
   } });
 }
@@ -43,7 +43,7 @@ export function drawFest(k: Kit, rows: Rows, live: (() => void)[], page = 0): st
   if (festGiftReady(s)) eggRow(k, rows, { art: 'egg_gold', title: 'A gift for your visit', sub: `1 egg, always ${RARITIES[WINTER.gift.atLeast].name} or better`, label: 'Open gift', enabled: true,
     fn: () => { if (k.act(claimFestGift(s, biome), 'Legendary Winter egg: it is in your bag!')) k.chime('mh_sfx_discover'); } }, live);
   const wait = winterEggWait(s, biome) > 0, price = winterEggPrice(s, biome);
-  eggRow(k, rows, { art: 'egg', title: 'Winter egg', sub: 'Always a Winter Mochi', label: withCoin(price), enabled: !wait && s.ledger.wallet.coins >= price,
+  eggRow(k, rows, { art: 'egg', title: 'Winter egg', sub: 'Always a Winter Mochi', label: withCoin(price), enabled: !wait && s.ledger.wallet.coins >= price, short: !wait,
     fn: () => { if (k.act(buyWinterEgg(s, biome), 'A Winter egg is in your bag!')) k.chime('mh_k_coin'); }, ...(wait ? { left: () => timer(winterEggWait(game.state, biome)) } : {}) }, live);
   const all = winterPedia(s, biome), found = all.filter(e => e.hatched).length, list = all.slice(page * PER, (page + 1) * PER), pages = Math.ceil(all.length / PER);
   k.line(rows, `Winter Mochi of ${place}: ${found} of ${all.length} found. They hatch only during the fest.`, 20, CSS.mochi);

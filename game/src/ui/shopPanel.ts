@@ -1,40 +1,111 @@
-// The shop's real-money part. Prices and payment belong to the app store; this only lists what it offers.
+// The Mochi Crystal Shop. Crystals are bought from the app store, which sets the price and takes the payment; coins and eggs are bought with Crystals.
+// Until the store sells a pack, it is shown with "Soon" and cannot be bought.
 import { game } from '../game/service.ts';
 import { PRODUCTS, type Product } from '../data/products.ts';
+import { COIN_PACKS, EGG_PACK } from '../data/packs.ts';
+import { RARITIES } from '../data/rarity.ts';
 import { PACK_DECOR } from '../data/goals.ts';
-import { fest } from '../game/economy.ts';
+import { biomeDef } from '../data/biomes.ts';
+import { fest, finishedTiers, winterOdds, type Result } from '../game/economy.ts';
+import { buyCoinPack, buyEggPack, buyWinterPack, coinPackAmount, eggPackState } from '../game/packs.ts';
 import { owns } from '../game/purchases.ts';
 import type { Outcome } from '../core/purchases.ts';
-import { num as fmt } from './format.ts';
+import { eggKeyForTier, winterEggKey } from '../world/views.ts';
+import { num as fmt, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
+import { iconKey } from './kitchenArt.ts';
 import { C, CSS, makeButton } from './theme.ts';
-import type { Kit, Rows } from './goalPanels.ts';
+import { cards, rarityHex, type Kit, type Rows } from './goalPanels.ts';
 
+export type ShopTab = 'crystals' | 'coins' | 'eggs';
+type Sel = { kind: 'shop'; tab?: ShopTab; /** The pack waiting for a yes. */ sure?: string };
+export const shopTitle = 'Mochi Crystal Shop';
 const SAYS: Partial<Record<Outcome, string>> = { pending: 'Payment is on its way. Your items arrive when it goes through.', cancelled: 'Nothing was bought.', failed: 'That did not work. You were not given anything; please try again.', owned: 'You already own this.' };
+const SOON = 'Not for sale yet. It opens when the game is out in the store.';
 const onSale = (p: Product) => !p.hidden && !!game.shop?.offers.has(p.id);
-/** In the fest a half-price twin takes the place of its pack, if the store sells it. */
-const offered = () => PRODUCTS.filter(p => !p.season && onSale(p)).map(p => (fest(game.state) !== null && PRODUCTS.find(x => x.was === p.id && onSale(x))) || p);
+/** Everything on the shelf. In the fest a half-price twin takes the place of its pack, if the store sells it. */
+const shelf = () => PRODUCTS.filter(p => !p.season && !p.hidden).map(p => (fest(game.state) !== null && PRODUCTS.find(x => x.was === p.id && onSale(x))) || p);
 /** True only when half-price Crystals can really be bought now. */
-export const crystalSale = (): boolean => offered().some(p => p.season);
-export const shopSig = (): string => `${offered().map(p => p.id + owns(game.state, p.id))}:${game.shop?.busy}`;
+export const crystalSale = (): boolean => shelf().some(p => p.season);
+export function shopSig(sel: Sel): string {
+  const s = game.state, tab = sel.tab ?? 'crystals', c = s.ledger.wallet.crystals;
+  return `${tab}:${sel.sure}:${c}:${fest(s)}:` + (tab === 'crystals' ? `${shelf().map(p => p.id + owns(s, p.id) + onSale(p)).join()}:${game.shop?.busy}`
+    : tab === 'coins' ? COIN_PACKS.map(p => fmt(coinPackAmount(s, p.id))).join() : `${s.biomes[game.biome].hatchery.level}:${[...finishedTiers(s, game.biome)]}`);
+}
 const inside = (p: Product) => [p.crystals && p.kind === 'once' ? `${fmt(p.crystals)} ◆` : '', ...p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name)].filter(Boolean).join(' + ') || p.note;
+const percent = (x: number) => `${(x * 100).toFixed(x < 0.01 ? 2 : 1)}%`;
 
-export function drawShop(k: Kit, rows: Rows): void {
-  const list = offered(), shop = game.shop;
-  if (!shop || !list.length) { k.line(rows, 'Nothing is for sale here right now.', 24, CSS.shadow); return; }
-  const left = -k.width / 2 + 36, w = k.width - 72;
-  for (const p of list) rows.push({ h: 86, draw: y => {
-    const mine = p.kind === 'once' && owns(game.state, p.id), g = k.scene.add.graphics();
-    g.fillStyle(0xfffbef, 1).fillRoundedRect(left, y, w, 76, 18).lineStyle(3, p.kind === 'once' ? C.honey : C.plum, p.kind === 'once' ? 1 : 0.35).strokeRoundedRect(left, y, w, 76, 18);
-    markFrame(g, left, y, w, 76, 2); k.put(g);
-    k.put(fitText(k.txt(left + 20, y + 25, p.name, 24).setOrigin(0, 0.5), { w: w - 220, h: 34 }));
-    k.put(fitText(k.txt(left + 20, y + 55, p.was ? `Half price for the Winter Mochi Fest, before ${shop.offers.get(p.was)?.price ?? ''}` : p.kind === 'once' ? inside(p) : p.note, 18, p.was ? '#a8434f' : CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
-    const b = makeButton(k.scene, left + w - 96, y + 36, 168, 56, mine ? 'Yours' : shop.offers.get(p.id)!.price, () => {
-      k.tap(); const go = shop.buy(p.id); k.redraw();
-      void go.then(r => { if (!k.scene.sys.isActive()) return; const say = SAYS[r]; if (say) k.toast(say, r === 'pending' ? '#8a5a14' : '#a8434f'); game.emit('shop'); });
-    }, true, 24);
-    b.setEnabled(!mine && !shop.busy); k.put(b);
-  } });
-  k.line(rows, 'Bought Crystals finish timers. They cannot pay for Lucky Machine spins.', 18, CSS.shadow);
-  k.buttons(rows, [{ label: 'Restore purchases', fn: () => void shop.restore().then(n => { if (k.scene.sys.isActive() && !n) k.toast(n === null ? 'The store cannot be reached right now.' : 'Everything you bought is already here.'); }), primary: false }]);
+function buy(k: Kit, p: Product): void {
+  const shop = game.shop;
+  if (!shop || !onSale(p)) { k.toast(SOON, '#8a5a14'); return; }
+  const go = shop.buy(p.id); k.redraw();
+  void go.then(r => { if (!k.scene.sys.isActive()) return; const say = SAYS[r]; if (say) k.toast(say, r === 'pending' ? '#8a5a14' : CSS.short); game.emit('shop'); });
+}
+/** Asks before any Crystal is spent. */
+function sure(k: Kit, rows: Rows, sel: Sel, text: string, cost: number, act: () => Result, ok: string): void {
+  k.line(rows, `${text} You have ${fmt(game.state.ledger.wallet.crystals)} ◆.`, 22, CSS.plum);
+  k.buttons(rows, [{ label: `Yes, spend ${fmt(cost)} ◆`, fn: () => { sel.sure = undefined; if (k.act(act(), ok)) k.chime('mh_k_coin'); k.redraw(); } }, { label: 'Cancel', fn: () => { sel.sure = undefined; k.redraw(); }, primary: false }]);
+}
+export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
+  const s = game.state, tab = sel.tab ??= 'crystals', shop = game.shop, have = s.ledger.wallet.crystals, pic = (id: string) => k.scene.textures.exists(iconKey(id));
+  const to = (t: ShopTab, label: string) => ({ label, fn: () => { sel.tab = t; sel.sure = undefined; k.redraw(); }, primary: tab === t });
+  k.buttons(rows, [to('crystals', 'Crystals'), to('coins', 'Coin packs'), to('eggs', 'Egg packs')]);
+  const ask = (id: string, cost: number) => { const more = cost - have; if (more > 0) { k.toast(`You need ${fmt(more)} more ◆`, CSS.short); return; } sel.sure = id; k.redraw(); };
+  const price = (cost: number) => ({ text: `${fmt(cost)} ◆`, color: have >= cost ? CSS.mochi : CSS.short });
+
+  if (tab === 'crystals') {
+    const packs = shelf().filter(p => p.kind === 'pack');
+    cards(k, rows, packs, 3, 170, (p, x, y, w) => {
+      const id = `shop_crystals_${'abcdef'[packs.indexOf(p)]}`;
+      if (pic(id)) k.put(k.scene.add.image(x, y + 47, iconKey(id)).setScale(0.95));
+      k.put(fitText(k.txt(x, y + 102, p.name, 21).setOrigin(0.5), { w: w - 14, h: 28 }));
+      k.put(fitText(k.txt(x, y + 126, p.was ? `Half price, was ${shop?.offers.get(p.was)?.price ?? ''}` : p.note, 15, p.was ? CSS.short : CSS.shadow).setOrigin(0.5), { w: w - 14, h: 20 }));
+      k.put(fitText(k.txt(x, y + 150, onSale(p) ? shop!.offers.get(p.id)!.price : 'Soon', 21, onSale(p) ? CSS.mochi : CSS.shadow).setOrigin(0.5), { w: w - 14, h: 28 }));
+    }, p => buy(k, p), p => ({ color: p.crystals >= 18000 ? C.honey : 0x9fc4ea, on: !shop?.busy }));
+    const left = -k.width / 2 + 28, w = k.width - 56;
+    for (const p of shelf().filter(x => x.kind === 'once')) rows.push({ h: 86, draw: y => {
+      const mine = owns(s, p.id), g = k.scene.add.graphics();
+      g.fillStyle(0xfffbef, 1).fillRoundedRect(left, y, w, 76, 18).lineStyle(3, C.honey, 1).strokeRoundedRect(left, y, w, 76, 18); markFrame(g, left, y, w, 76, 2); k.put(g);
+      k.put(fitText(k.txt(left + 20, y + 25, p.name, 24).setOrigin(0, 0.5), { w: w - 220, h: 34 }));
+      k.put(fitText(k.txt(left + 20, y + 55, inside(p), 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
+      const b = makeButton(k.scene, left + w - 96, y + 36, 168, 56, mine ? 'Yours' : onSale(p) ? shop!.offers.get(p.id)!.price : 'Soon', () => { k.tap(); buy(k, p); }, onSale(p), 24);
+      b.setEnabled(!mine && !shop?.busy); k.put(b);
+    } });
+    k.line(rows, 'Bought Crystals cannot pay for Lucky Machine spins.', 18, CSS.shadow);
+    if (shop) k.buttons(rows, [{ label: 'Restore purchases', fn: () => void shop.restore().then(n => { if (k.scene.sys.isActive() && !n) k.toast(n === null ? 'The store cannot be reached right now.' : 'Everything you bought is already here.'); }), primary: false }]);
+    return;
+  }
+  if (tab === 'coins') {
+    k.line(rows, 'The more your Mochi earn, the more coins are inside.', 20, CSS.shadow);
+    cards(k, rows, COIN_PACKS, 3, 190, (p, x, y, w) => {
+      const at = price(p.crystals); if (pic(p.art)) k.put(k.scene.add.image(x, y + 50, iconKey(p.art)).setScale(0.95));
+      k.put(fitText(k.txt(x, y + 110, p.name, 19, CSS.shadow).setOrigin(0.5), { w: w - 14, h: 26 }));
+      k.put(fitText(k.txt(x, y + 138, withCoin(coinPackAmount(s, p.id)), 23).setOrigin(0.5), { w: w - 14, h: 30 }));
+      k.put(fitText(k.txt(x, y + 168, at.text, 22, at.color).setOrigin(0.5), { w: w - 14, h: 28 }));
+    }, p => ask(p.id, p.crystals), p => ({ color: sel.sure === p.id ? C.honey : C.plum, on: true }));
+    const p = COIN_PACKS.find(x => x.id === sel.sure);
+    if (p) sure(k, rows, sel, `${p.name}: ${withCoin(coinPackAmount(s, p.id))} for ${fmt(p.crystals)} ◆?`, p.crystals, () => buyCoinPack(s, p.id), 'Coins added!');
+    return;
+  }
+  const biome = game.biome, done = finishedTiers(s, biome), W = EGG_PACK.winter;
+  const trio = (x: number, y: number, key: string) => { if (k.scene.textures.exists(key)) for (const d of [-25, 25, 0]) k.put(k.scene.add.image(x + d, y + (d ? -3 : 3), key).setOrigin(0.5, 114 / 128).setScale(d ? 0.46 : 0.56)); };
+  if (fest(s) !== null) {
+    const at = price(W.crystals), odds = winterOdds(s, biome, W.atLeast).map((p, t) => [p, t] as const).filter(([p]) => p > 0.00005);
+    cards(k, rows, [W], 1, 112, (_, x, y, w) => {
+      const l = x - w / 2; trio(l + 74, y + 90, winterEggKey(0));
+      k.put(fitText(k.txt(l + 142, y + 26, `${W.eggs} Winter eggs`, 24).setOrigin(0, 0.5), { w: w - 300, h: 32 }));
+      k.put(fitText(k.txt(l + 142, y + 74, `Each egg: ${odds.map(([p, t]) => `${RARITIES[t].name} ${percent(p)}`).join(' · ')}`, 16, CSS.shadow).setOrigin(0, 0.5), { w: w - 300, h: 56, wrap: true }));
+      k.put(fitText(k.txt(l + w - 78, y + 56, at.text, 26, at.color).setOrigin(0.5), { w: 130, h: 36 }));
+    }, () => ask('winter', W.crystals), () => ({ color: sel.sure === 'winter' ? C.honey : 0xd9606c, on: true }));
+  }
+  k.line(rows, `${EGG_PACK.eggs} eggs for ${biomeDef(biome).name}, each exactly the rarity shown (100%). Which Mochi is a surprise, mostly ones you do not have yet.`, 18, CSS.shadow);
+  cards(k, rows, RARITIES.map((r, t) => ({ r, t, at: eggPackState(s, biome, t, done) })), 4, 132, ({ r, t, at }, x, y, w) => {
+    const p = price(EGG_PACK.crystals[t]); trio(x, y + 66, eggKeyForTier(t));
+    k.put(fitText(k.txt(x, y + 88, r.name, 17).setOrigin(0.5), { w: w - 10, h: 22 }));
+    k.put(fitText(k.txt(x, y + 113, at === 'done' ? 'All found ✓' : at === 'locked' ? `Hatchery Lv ${r.unlockHatcheryLevel}` : p.text, at === 'open' ? 20 : 16, at === 'open' ? p.color : CSS.shadow).setOrigin(0.5), { w: w - 10, h: 26 }));
+  }, ({ r, t, at }) => at === 'locked' ? k.toast(`Upgrade your hatchery to level ${r.unlockHatcheryLevel} first.`) : at === 'done' ? k.toast(`You have every ${r.name} Mochi here!`) : ask(`tier${t}`, EGG_PACK.crystals[t]),
+  ({ t, at }) => ({ color: sel.sure === `tier${t}` ? C.honey : rarityHex(t), on: at === 'open' }));
+  if (sel.sure === 'winter' && fest(s) !== null) sure(k, rows, sel, `${W.eggs} Winter eggs for ${fmt(W.crystals)} ◆? They hatch only during the fest.`, W.crystals, () => buyWinterPack(s, biome), 'Winter eggs are in your bag!');
+  const t = RARITIES.findIndex((_, i) => sel.sure === `tier${i}`);
+  if (t >= 0) sure(k, rows, sel, `${EGG_PACK.eggs} ${RARITIES[t].name} eggs for ${fmt(EGG_PACK.crystals[t])} ◆?`, EGG_PACK.crystals[t], () => buyEggPack(s, biome, t), 'Your eggs are in your bag!');
 }

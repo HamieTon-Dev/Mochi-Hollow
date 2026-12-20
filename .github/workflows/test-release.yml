@@ -61,4 +61,12 @@ jobs:
       - name: Publish
         if: github.ref_type == 'tag'
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/MochiHollow-$VERSION.apk" "$RUNNER_TEMP/MochiHollow-$VERSION-google-play-unsigned.aab" --verify-tag --prerelease --title "Mochi Hollow $VERSION" --notes-file docs/TEST_RELEASE.md
+        run: |
+          FILES=("$RUNNER_TEMP/MochiHollow-$VERSION.apk" "$RUNNER_TEMP/MochiHollow-$VERSION-google-play-unsigned.aab")
+          # a test build that is made again replaces its own files
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${FILES[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --prerelease --title "Mochi Hollow $VERSION" --notes-file docs/TEST_RELEASE.md
+          else
+            gh release create "$GITHUB_REF_NAME" "${FILES[@]}" --verify-tag --prerelease --title "Mochi Hollow $VERSION" --notes-file docs/TEST_RELEASE.md
+          fi

@@ -51,27 +51,27 @@ test('buying: saved first, then finished; packs can be bought again', async () =
   const s = fresh(), store = new TestStore(), steps: string[] = [], told: string[] = [];
   const finish = store.finish.bind(store); store.finish = async (t, c) => { steps.push(`finish ${c}`); await finish(t, c); };
   const keeper = new Shopkeeper(store, b => { steps.push('save'); return grantTo(s)(b); }, id => told.push(id));
-  assert.equal(await keeper.buy('crystals_100'), 'failed');   // no price from the store yet
+  assert.equal(await keeper.buy('crystals_150'), 'failed');   // no price from the store yet
   assert.equal(await keeper.open(), true); assert.equal(keeper.offers.has('remove_ads'), false);
-  assert.equal(await keeper.buy('crystals_100'), 'bought'); assert.deepEqual(steps, ['save', 'finish true']); assert.equal(store.open.length, 0);
-  assert.equal(await keeper.buy('crystals_100'), 'bought'); assert.equal(s.ledger.bought, 200);
+  assert.equal(await keeper.buy('crystals_150'), 'bought'); assert.deepEqual(steps, ['save', 'finish true']); assert.equal(store.open.length, 0);
+  assert.equal(await keeper.buy('crystals_150'), 'bought'); assert.equal(s.ledger.bought, 300);
   assert.equal(await keeper.buy('starter_pack'), 'bought'); assert.equal(await keeper.buy('starter_pack'), 'owned');
-  assert.equal(s.ledger.bought, 500); assert.deepEqual(told, ['crystals_100', 'crystals_100', 'starter_pack']);
-  const two = await Promise.all([keeper.buy('crystals_100'), keeper.buy('crystals_100')]); assert.deepEqual(two, ['bought', 'busy']);
+  assert.equal(s.ledger.bought, 600); assert.deepEqual(told, ['crystals_150', 'crystals_150', 'starter_pack']);
+  const two = await Promise.all([keeper.buy('crystals_150'), keeper.buy('crystals_150')]); assert.deepEqual(two, ['bought', 'busy']);
 });
 test('crashes, slow payments and refusals never lose or double a purchase', async () => {
   const s = fresh(), store = new TestStore(); let disk = true;
   const keeper = new Shopkeeper(store, b => { if (!disk) return 'unsaved'; return grantTo(s)(b); }, () => {}); await keeper.open();
-  disk = false; await keeper.buy('crystals_100'); assert.equal(s.ledger.bought, 0); assert.equal(store.open.length, 1);   // not saved: stays open
-  disk = true; assert.equal(await keeper.restore(), 1); assert.equal(s.ledger.bought, 100); assert.equal(store.open.length, 0);
+  disk = false; await keeper.buy('crystals_150'); assert.equal(s.ledger.bought, 0); assert.equal(store.open.length, 1);   // not saved: stays open
+  disk = true; assert.equal(await keeper.restore(), 1); assert.equal(s.ledger.bought, 150); assert.equal(store.open.length, 0);
   const finish = store.finish; store.finish = async () => { throw new Error('offline'); };   // handed out, but the store never heard
-  await keeper.buy('crystals_100'); assert.equal(s.ledger.bought, 200); assert.equal(store.open.length, 1);
-  store.finish = finish; assert.equal(await keeper.restore(), 0); assert.equal(s.ledger.bought, 200); assert.equal(store.open.length, 0);
-  store.next = 'pending'; assert.equal(await keeper.buy('crystals_550'), 'pending'); assert.equal(s.ledger.bought, 200);
-  store.pay(); assert.equal(await keeper.restore(), 0); assert.equal(s.ledger.bought, 750);
-  store.next = 'cancelled'; assert.equal(await keeper.buy('crystals_550'), 'cancelled'); assert.equal(s.ledger.bought, 750);
+  await keeper.buy('crystals_150'); assert.equal(s.ledger.bought, 300); assert.equal(store.open.length, 1);
+  store.finish = finish; assert.equal(await keeper.restore(), 0); assert.equal(s.ledger.bought, 300); assert.equal(store.open.length, 0);
+  store.next = 'pending'; assert.equal(await keeper.buy('crystals_500'), 'pending'); assert.equal(s.ledger.bought, 300);
+  store.pay(); assert.equal(await keeper.restore(), 0); assert.equal(s.ledger.bought, 800);
+  store.next = 'cancelled'; assert.equal(await keeper.buy('crystals_500'), 'cancelled'); assert.equal(s.ledger.bought, 800);
   const strict = new Shopkeeper(store, grantTo(s), () => {}, async () => false); await strict.open(); store.next = 'bought';
-  await strict.buy('crystals_100'); assert.equal(s.ledger.bought, 750);   // a failed check hands out nothing
+  await strict.buy('crystals_150'); assert.equal(s.ledger.bought, 800);   // a failed check hands out nothing
   store.offers = async () => { throw new Error('offline'); }; assert.equal(await new Shopkeeper(store, grantTo(s), () => {}).open(), false);
 });
 test('save v12 -> v13 keeps everything and counts all Crystals as earned', () => {
