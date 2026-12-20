@@ -49,6 +49,9 @@ box = (60, 109, 116, 152); cut = Image.fromarray(a.astype('uint8')).crop(box); m
 from PIL import ImageDraw
 ImageDraw.Draw(m).ellipse((8, 22, 552, 520), fill=255); m = m.resize(cut.size, 1); g = np.array(cut); g[..., 3] = np.minimum(g[..., 3], np.array(m)); g[..., 3][(g[..., 1] > g[..., 0] * 1.02)] = 0
 back = Image.new('RGBA', (256, 256)); rock = Image.fromarray(g).transpose(0).resize((50, 36), 1); back.paste(rock, (107, 117)); back.alpha_composite(Image.fromarray(np.clip(still, 0, 255).astype('uint8'))); still = np.array(back).astype(float)
+still[..., 3][(X < 161) & (X > 150) & (Y > 104) & (Y < 118)] = 0   # what is left of the steam beside the lantern
+d = np.hypot((X - 163) / 12.0, (Y - 132) / 13.0); corner = (X > 150) & (X < 161) & (Y > 116) & (Y < 131)
+still[..., 3][corner & (d > 1)] = 0; still[corner & (d <= 1) & (d > 0.87), :3] = (112, 84, 80)
 l, n = nd.label(still[..., 3] > 0); still[..., 3][np.isin(l, 1 + np.flatnonzero(nd.sum(still[..., 3] > 0, l, range(1, n + 1)) < 12))] = 0   # crumbs
 still[water, 3] = 255
 still[water, :3] = base[water] * 0.85 + a[water, :3] * 0.15

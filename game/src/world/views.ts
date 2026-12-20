@@ -12,8 +12,9 @@ import { EGG_SCALE, eggSpots, EXTRAS, PROP_OY, STATUS_DEPTH, STATUS_Y, WORLD_SCA
 import { idleKey, PixelMochi, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { festKey, roofLights, snowed } from './winter.ts';
-import { bees, bubbles, lightOf } from './life.ts';
+import { bees, bubbles, lightsOf } from './life.ts';
 import type { Lamp } from './sky.ts';
+import { addWater } from './water.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
@@ -90,7 +91,7 @@ export class StationView extends Phaser.GameObjects.Container {
   }
 
   /** Lanterns and glowing things that stand here now, in world space. */
-  lights(): Lamp[] { return [this.main, ...this.bits].flatMap(o => o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Sprite ? [lightOf(o.texture.key, this.x + o.x, this.y + o.y, o.scaleX)] : []).filter(l => l !== null); }
+  lights(): Lamp[] { return [this.main, ...this.bits].flatMap(o => o instanceof Phaser.GameObjects.Image || o instanceof Phaser.GameObjects.Sprite ? lightsOf(o.texture.key, this.x + o.x, this.y + o.y, Math.abs(o.scaleX), o.flipX) : []); }
 
   refresh(st: StationState, now: number, buildable: BuildState, unlockLevel: number, reduceMotion: boolean): void {
     const g = this.gfx; g.clear();
@@ -116,13 +117,14 @@ export class StationView extends Phaser.GameObjects.Container {
           .setScale(px ? stage.scale : stage.scale * WORLD_SCALE * 1.35);
         this.addAt(this.main, this.list.length - 2);
         if (px?.frames && !reduceMotion) { this.main.play(`a_${look}`); this.main.anims.setProgress(Math.abs(Math.sin(this.x + this.y))); }   // patches sway, not all in step
-        const k = this.main.scaleX;
+        const k = this.main.scaleX, water = addWater(this.scene, this.main, stage.texture, reduceMotion);
+        if (water) { this.addAt(water, this.getIndex(this.main) + 1); this.bits.push(water); }
         if (!reduceMotion && stage.texture === 'mh_prop_honey_beehive') this.bits.push(bees(this.scene, this, 0, -89 * k, 150 * k));
         if (!reduceMotion && stage.texture === 'px_st_laundry') this.bits.push(bubbles(this.scene, this, -10 * k, -42 * k, 20 * k));
         if (this.def.housing) this.bits.push(...roofLights(this.scene, this, this.main, stage.texture));
         for (const [lv, k, x, y, s] of EXTRAS) if (L >= lv) add(k, x, y, s, false, false);
         if (L >= 40 && !reduceMotion) {
-          this.glowTween = this.scene.tweens.add({ targets: this.main, scale: { from: this.main.scale, to: this.main.scale * 1.035 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+          this.glowTween = this.scene.tweens.add({ targets: water ? [this.main, water] : this.main, scale: { from: this.main.scale, to: this.main.scale * 1.035 }, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
         }
         if (L >= 50) this.main.setTint(0xfff1c4);
       } else {

@@ -9,7 +9,8 @@ import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/work
 import { music } from '../core/music.ts';
 import { hourAt } from '../game/daytime.ts';
 import { SkyView, type Lamp } from '../world/sky.ts';
-import { lightOf } from '../world/life.ts';
+import { lightsOf } from '../world/life.ts';
+import { addWater, queueWater } from '../world/water.ts';
 import type { PixelMochi } from '../core/pixelMochi.ts';
 import { MACHINE } from '../data/machine.ts';
 import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
@@ -42,6 +43,7 @@ export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' }
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
+const orPlain = (own: Lamp[], plain: Lamp): Lamp[] => own.length ? own : [plain];
 
 /** Height of a cart picture with room for its smoke. */
 const CART_TOP = 250 + 45;
@@ -59,7 +61,7 @@ export class WorldScene extends Phaser.Scene {
   private lastTick = 0;
   private lastRefresh = 0;
   private navDebug?: Phaser.GameObjects.Graphics;
-  private decor = new Map<string, { id: string; im: Phaser.GameObjects.Image }>();
+  private decor = new Map<string, { id: string; im: Phaser.GameObjects.Image; water: Phaser.GameObjects.Sprite | null }>();
   private marker?: Phaser.GameObjects.Graphics;
   // camera gesture state
   private drag = { down: false, moved: 0, vx: 0, vy: 0, startT: 0, pinch: 0, uiCapture: false };
@@ -96,7 +98,7 @@ export class WorldScene extends Phaser.Scene {
     this.biome = biomeDef(game.biome);
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    queueWinterArt(this);
+    queueWinterArt(this); queueWater(this);
     const art = this.stationArt();
     for (const k of Object.keys(PIXEL_STATION_ART)) if (!art.has(k) && this.textures.exists(k)) { this.anims.remove(`a_${k}`); this.textures.remove(k); }   // another biome's stations
     for (const [k, a] of art) if (!this.textures.exists(k)) {
@@ -160,7 +162,7 @@ export class WorldScene extends Phaser.Scene {
     built.obstacles.filter(o => !inClearing(o.x, o.y + 12) && !gone.some(g => Math.abs(g.x - o.x) < 30 && Math.abs(g.y - o.y) < 40)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
 
-    this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? [lightOf(im.texture.key, im.x, im.y, im.scaleX, im.flipX) ?? { x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }] : []; });
+    this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? orPlain(lightsOf(im.texture.key, im.x, im.y, im.scaleX, im.flipX), { x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }) : []; });
 
     // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
     for (const sp of spots) {
@@ -168,7 +170,8 @@ export class WorldScene extends Phaser.Scene {
       const im = this.add.image(p.x, p.y, snowed(this, sp.prop)).setOrigin(0.5, 232 / 256).setDepth(p.y);
       const big = sp.prop.includes('hot_spring') ? 0.85 : 0.5;
       im.setScale(big * WORLD_SCALE); drifts(this, p.x, p.y, 110 * big * WORLD_SCALE);
-      this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
+      const water = addWater(this, im, sp.prop, this.reduce);
+      for (const obj of water ? [im, water] : [im]) this.culler.add({ obj, x: p.x, y: p.y - 60, r: 160, detail: false });
       this.nav.mark(footprint(p.x, p.y, PROP_BASE * big * WORLD_SCALE));
       this.spots.push({ id: `${sp.t.id}:${sp.i}`, kind: sp.kind as Activity, x: p.x, y: p.y, taken: new Set() });
     }
@@ -393,9 +396,9 @@ export class WorldScene extends Phaser.Scene {
   private lampList(): Lamp[] {
     const s = game.state, b = s.biomes[this.biome.id], out: Lamp[] = [{ x: this.hatchery.x, y: this.hatchery.y - 90, r: 300 }];
     for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: v.def.id === 'mushroom_grove' ? 170 : 250, night: v.def.id === 'mushroom_grove' ? 0.45 : 1 }, ...v.lights());
-    for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...[lightOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE)].filter(l => l !== null));
+    for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...lightsOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE));
     if (machineStage(s) === 'ready') out.push({ x: this.machine.x, y: this.machine.y - 90, r: 240, color: 0xffa0c8 });
-    for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push(lightOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX) ?? { x: d.im.x, y: d.im.y - 70, r: 200 });
+    for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push(...orPlain(lightsOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX), { x: d.im.x, y: d.im.y - 70, r: 200 }));
     if (this.corner) out.push({ x: this.corner.x, y: this.corner.y - 165, r: 250, day: 0.12, night: 0.9, sway: 0.1 });
     return [...out, ...this.sceneLamps].filter(l => this.landOpen(l.x, l.y));
   }
@@ -447,11 +450,11 @@ export class WorldScene extends Phaser.Scene {
       const have = this.decor.get(slot.id), id = want[slot.id], def = id ? decorDef(id) : undefined;
       if (have?.id === id) continue;
       const p = this.toWorld(slot.u, slot.v), size = (d?: { scale: number }) => footprint(p.x, p.y, PROP_BASE * (d?.scale ?? 0) * WORLD_SCALE);
-      if (have) { this.culler.remove(have.im); have.im.destroy(); this.decor.delete(slot.id); this.nav.unmark(size(decorDef(have.id))); }
+      if (have) { this.culler.remove(have.im); if (have.water) this.culler.remove(have.water); have.im.destroy(); this.decor.delete(slot.id); this.nav.unmark(size(decorDef(have.id))); }
       if (!def || !this.textures.exists(def.prop)) continue;
-      const im = this.add.image(p.x, p.y, snowed(this, def.prop)).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y);
-      this.culler.add({ obj: im, x: p.x, y: p.y - 60, r: 160, detail: false });
-      this.nav.mark(size(def)); this.decor.set(slot.id, { id: id!, im });
+      const im = this.add.image(p.x, p.y, snowed(this, def.prop)).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y), water = addWater(this, im, def.prop, this.reduce);
+      for (const obj of water ? [im, water] : [im]) this.culler.add({ obj, x: p.x, y: p.y - 60, r: 160, detail: false });
+      this.nav.mark(size(def)); this.decor.set(slot.id, { id: id!, im, water });
     }
   }
   /** Ring around the spot being decorated (null hides it). */

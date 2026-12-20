@@ -11,6 +11,8 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 **New in this build**
 - The Egg Merchant shows the rarity of every egg and no longer sells rarities you have completed. Find every Mochi of a biome and the shop sells out
 - Living lights: lanterns, the Mushroom Grove, the Christmas tree and its star glow softly
+- The Shop, hatchery and building buttons wiggle and glow when they have something for you
+- Moving water and steam at the hot spring and the cat fountain
 - Bees around the Honey Hive and bubbles at the Bubble Laundry
 - Mochi Crystal Shop: coin packs and egg packs for Crystals
 - Hammer button: every building you can upgrade in one list, with a quick way there

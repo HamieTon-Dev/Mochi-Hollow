@@ -23,6 +23,9 @@ const ORDER: SideKind[] = ['shop', 'builds', 'fest', 'cart', 'eggs', 'hatchery',
 export const SIDE_W = 84, SIDE_H = 82;
 /** One picture of the Shop button stays this long; a button that calls glows this long. */
 const SHOW_MS = 2000, GLOW_MS = 2400;
+/** How often buttons call for attention (owner's numbers), in ms. Shop: a bright glow and a small wiggle now and then. Hatchery: while an egg is ready. Building list: softly, while something can be upgraded. */
+const CALL = { shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] } } as const;
+type Caller = keyof typeof CALL;
 type Says = { text: string; ready?: boolean } | null;
 
 /** What each button says now; null hides it (not unlocked yet, or out of season). */
@@ -60,19 +63,31 @@ export class SideButtons extends Phaser.GameObjects.Container {
   private tiles = new Map<SideKind, { box: Phaser.GameObjects.Container; icon: Phaser.GameObjects.Image; plate: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; glow: Phaser.GameObjects.Graphics; green?: boolean }>();
   /** Buttons showing now, and the height they take. */
   shown = 0;
-  private row = false; private step = SIDE_H + 8; private show = 0; private nextShow = 0; private nextGlow = 0;
+  private row = false; private step = SIDE_H + 8; private show = 0; private nextShow = 0; 
+  private calls: Record<Caller, { glow: number; wiggle: number }> = { shop: { glow: 0, wiggle: 0 }, hatchery: { glow: 0, wiggle: 0 }, builds: { glow: 0, wiggle: 0 } };
+  /** The Shop's small sparkle waits while its bright glow runs. */
+  private bright = 0;
   constructor(scene: Phaser.Scene, tap: (kind: SideKind) => void) {
     super(scene, 0, 0); scene.add.existing(this); this.setDepth(10);
     for (const kind of ORDER) {
       const box = makeButton(scene, 0, 0, SIDE_W, SIDE_H, '', () => tap(kind), false, 16), icon = scene.add.image(0, -13, '__DEFAULT').setVisible(false).setScale(0.88), glow = scene.add.graphics().setAlpha(0), plate = scene.add.graphics();
       const text = scene.add.text(0, 28, '', { fontFamily: FONT.body, fontSize: `${16 * view.text}px`, fontStyle: 'bold', color: CSS.plum }).setOrigin(0.5);
-      for (let i = 6; i >= 1; i--) glow.fillStyle(0xffdf8a, 0.2).fillRoundedRect(-SIDE_W / 2 - i * 3, -SIDE_H / 2 - i * 3, SIDE_W + i * 6, SIDE_H + i * 6, SIDE_H / 2 + i * 3);
-      box.addAt(glow, 0); box.add([icon, plate, text]); this.add(box); this.tiles.set(kind, { box, icon, plate, text, glow });
+      box.add(glow); box.add([icon, plate, text]); this.add(box); this.tiles.set(kind, { box, icon, plate, text, glow });
     }
-    this.refresh();
+    this.drawGlows(); this.refresh();
+  }
+  /** Gold light on the button itself and a halo that ends halfway to the next button, so it never lies on a neighbour. */
+  private drawGlows(): void {
+    const reach = Phaser.Math.Clamp((this.step - (this.row ? SIDE_W : SIDE_H)) / 2, 1, 14), box = (o: number): [number, number, number, number, number] => [-SIDE_W / 2 - o, -SIDE_H / 2 - o, SIDE_W + o * 2, SIDE_H + o * 2, Math.min(SIDE_W, SIDE_H) / 2 + o];
+    for (const { glow: g } of this.tiles.values()) {
+      g.clear();
+      for (let i = 4; i >= 1; i--) g.fillStyle(0xffd257, 0.3).fillRoundedRect(...box(reach * i / 4));
+      g.fillStyle(0xffe071, 0.75).fillRoundedRect(...box(-2)).fillStyle(0xfff6c8, 0.8).fillRoundedRect(...box(-15));
+      g.lineStyle(6, 0xffc21f, 1).strokeRoundedRect(...box(-2)).lineStyle(2, 0xfffbe0, 1).strokeRoundedRect(...box(-3));
+    }
   }
   /** A row or a column, buttons `step` apart, centred on this container. */
-  lay(row: boolean, step: number): this { if (row !== this.row || step !== this.step) { this.row = row; this.step = step; this.refresh(); } return this; }
+  lay(row: boolean, step: number): this { if (row !== this.row || step !== this.step) { this.row = row; this.step = step; this.drawGlows(); this.refresh(); } return this; }
   /** Runs every frame: the Shop button's little show and the soft glows. */
   live(time: number, calm: boolean): void {
     if (!this.visible) return;
@@ -81,17 +96,25 @@ export class SideButtons extends Phaser.GameObjects.Container {
       if (this.scene.textures.exists(key)) {
         shop.icon.setTexture(key).setVisible(true).setScale(0.75);
         if (!calm) this.scene.tweens.add({ targets: shop.icon, scale: { from: 0.55, to: 0.75 }, duration: 220, ease: 'Back.Out' });
-        if (key === iconKey('shop_crystals_f')) this.glow('shop', 0.6);
+        if (key === iconKey('shop_crystals_f') && time >= this.bright) this.glow('shop', 0.3);
       }
     }
-    // something can be upgraded: a soft glow, then 5 to 15 seconds of rest
-    if (!this.tiles.get('builds')!.green) this.nextGlow = 0;
-    else if (!this.nextGlow) this.nextGlow = time + 1500;
-    else if (time >= this.nextGlow) { this.glow('builds', 1); this.nextGlow = time + GLOW_MS + Phaser.Math.Between(5000, 15000); }
+    this.call('shop', true, time, calm); for (const kind of ['hatchery', 'builds'] as const) this.call(kind, !!this.tiles.get(kind)!.green, time, calm);
   }
-  private glow(kind: SideKind, strength: number): void {
+  /** Bright glows and wiggles at their own times; `on` false starts the waiting afresh. */
+  private call(kind: Caller, on: boolean, time: number, calm: boolean): void {
+    const c = CALL[kind], at = this.calls[kind], R = (r: readonly [number, number]) => Phaser.Math.Between(r[0], r[1]);
+    if (!on) { if (at.glow) { at.glow = at.wiggle = 0; const { box, glow } = this.tiles.get(kind)!; this.scene.tweens.killTweensOf([box, glow]); box.setAngle(0); glow.setAlpha(0); } return; }
+    if (!at.glow) { at.glow = time + (kind === 'shop' ? R(c.glow) : 400); at.wiggle = time + R(c.wiggle); return; }
+    if (time >= at.glow) { at.glow = time + R(c.glow); if (kind === 'shop') this.bright = time + c.glowMs; this.glow(kind, c.strength, c.glowMs); }
+    if (time >= at.wiggle) {
+      at.wiggle = time + R(c.wiggle);
+      if (!calm) this.scene.tweens.chain({ targets: this.tiles.get(kind)!.box, tweens: [6, -6, 5, -4, 2, 0].map(angle => ({ angle, duration: 95, ease: 'Sine.InOut' })) });
+    }
+  }
+  private glow(kind: SideKind, strength: number, ms = GLOW_MS): void {
     const g = this.tiles.get(kind)!.glow; this.scene.tweens.killTweensOf(g); g.setAlpha(0);
-    this.scene.tweens.add({ targets: g, alpha: strength, duration: GLOW_MS / 2, yoyo: true, ease: 'Sine.InOut', onComplete: () => g.setAlpha(0) });
+    this.scene.tweens.add({ targets: g, alpha: strength, duration: ms / 4, hold: ms / 2, yoyo: true, ease: 'Sine.InOut', onComplete: () => g.setAlpha(0) });
   }
   /** True when the number of buttons changed. */
   refresh(): boolean {

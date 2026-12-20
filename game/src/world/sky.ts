@@ -4,7 +4,10 @@
 import Phaser from 'phaser';
 import { skyAt } from '../game/daytime.ts';
 
-export type Lamp = { x: number; y: number; r: number; color?: number; /** How bright in daylight and at night (0..1), and how far the light softly swells and fades. Without them: night only. */ day?: number; night?: number; sway?: number };
+export type Lamp = { x: number; y: number; r: number; color?: number; /** How bright in daylight and at night (0..1), and how far the light softly swells and fades. Without them: night only. */ day?: number; night?: number; sway?: number; /** Once every so many seconds (random between the two) it swells clearly brighter, sinks softer, and settles. */ pulse?: [number, number] };
+/** One swell: up to +1, down to -0.6, back to 0, for f from 0 to 1. */
+const swell = (f: number) => f < 0.5 ? Math.sin(f * 2 * Math.PI) ** 2 : -0.6 * Math.sin((f - 0.5) * 2 * Math.PI) ** 2;
+const SWELL_MS = 5000;
 const DEPTH = 1.5e6, GLOW = 'mh_soft_glow', SIZE = 256, WARM = 0xffb840;
 const rgb = (c: readonly number[]) => c.reduce((a, v) => a * 256 + Math.round(Math.min(1, v) * 255), 0);
 
@@ -31,6 +34,16 @@ export class SkyView {
   private moon: Phaser.GameObjects.Image;
   private lamps: Phaser.GameObjects.Image[] = [];
   private list: Lamp[] = [];
+  /** Start of the swell of each pulsing lamp, by place: the list is rebuilt often. */
+  private swells = new Map<string, number>();
+  private surge(l: Lamp, time: number): number {
+    if (!l.pulse || this.still) return 0;
+    const id = `${l.x},${l.y}`, wait = () => Phaser.Math.Between(l.pulse![0] * 1000, l.pulse![1] * 1000); let at = this.swells.get(id);
+    if (at === undefined) this.swells.set(id, at = time + wait() / 2);
+    if (time < at) return 0;
+    if (time > at + SWELL_MS) { this.swells.set(id, Math.max(time, at + wait())); return 0; }
+    return swell((time - at) / SWELL_MS);
+  }
   private now = skyAt(12);
   private evening = false;
   private scene: Phaser.Scene;
@@ -67,10 +80,12 @@ export class SkyView {
     this.sun.setVisible(sun > 0.01).setAlpha(sun * 0.5).setDisplaySize(big * 1.7, big * 1.7).setPosition(this.evening ? view.x : view.right, view.y + view.height * 0.05);
     this.moon.setVisible(moon > 0.01).setAlpha(moon * 0.75).setDisplaySize(big * 1.3, big * 1.1).setPosition(view.x + view.width * 0.68, view.y + view.height * 0.12);
     this.lamps.forEach((l, i) => {
+      const up = this.surge(this.list[i], time);
+      if (this.list[i].pulse) l.setDisplaySize(this.list[i].r * (2 + up * 0.9), this.list[i].r * (2 + up * 0.9));
       const r = l.displayWidth / 2, { day = 0, night = 1, sway = 0.06 } = this.list[i], on = day + (night - day) * lamps, n = (i >> 1) * 2.1;
       // two slow waves that never quite meet: sometimes a little brighter, sometimes a little dimmer
       const breath = 1 - sway + (Math.sin(t * 1.3 + n) * 0.6 + Math.sin(t * 0.47 + n * 1.7) * 0.4) * sway;
-      l.setVisible(on > 0.01 && l.x + r > view.x && l.x - r < view.right && l.y + r > view.y && l.y - r < view.bottom).setAlpha(on * breath);
+      l.setVisible(on > 0.01 && l.x + r > view.x && l.x - r < view.right && l.y + r > view.y && l.y - r < view.bottom).setAlpha(Math.min(1, on * breath * (1 + up * (up > 0 ? 1.1 : 0.9))));
     });
   }
 }

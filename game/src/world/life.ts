@@ -3,20 +3,27 @@ import Phaser from 'phaser';
 import type { Lamp } from './sky.ts';
 
 /** Where light comes from, in pixels of the 256 px picture measured from its foot. `day`: how much of it shows in daylight, `night`: at night. */
-type Light = { x: number; y: number; r: number; day: number; night: number; sway: number; color?: number };
-const LIGHTS: Record<string, Light> = {
-  mh_prop_garden_lantern: { x: -3, y: -102, r: 250, day: 0.2, night: 1, sway: 0.24 },
-  mh_b2_prop_firefly_lantern: { x: 49, y: -105, r: 250, day: 0.2, night: 1, sway: 0.24 },
-  mh_b2_prop_hot_spring_pool: { x: 63, y: -112, r: 110, day: 0.2, night: 1, sway: 0.24 },
+type Light = { x: number; y: number; r: number; day: number; night: number; sway: number; color?: number; pulse?: [number, number] };
+/** Every lantern: softer by day, and each on its own swells brighter, then softer, every 8 to 12 seconds. */
+const LANTERN = { day: 0.22, night: 0.7, sway: 0.08, pulse: [8, 12] as [number, number] }, GROVE = { x: 0, y: -108, r: 215, day: 0.07, night: 0.58, sway: 0.3, color: 0xffb066 };
+/** Small lanterns painted into a 168 px station picture: places from its top left corner, `foot` is its ground line. */
+const small = (foot: number, ...at: [number, number][]): Light[] => at.map(([x, y]) => ({ x: x - 84, y: y - foot * 168, r: 46, ...LANTERN }));
+const LIGHTS: Record<string, Light[]> = {
+  mh_prop_garden_lantern: [{ x: -3, y: -102, r: 250, ...LANTERN }],
+  mh_b2_prop_firefly_lantern: [{ x: 49, y: -105, r: 250, ...LANTERN }],
+  mh_b2_prop_hot_spring_pool: [{ x: 63, y: -112, r: 110, ...LANTERN }],
   // cozy and warm, never bright
-  mh_prop_glow_mushroom_cluster: { x: 0, y: -108, r: 215, day: 0.07, night: 0.58, sway: 0.3, color: 0xffb066 },
-  mh_prop_glow_mushroom_tree: { x: 0, y: -108, r: 215, day: 0.07, night: 0.58, sway: 0.3, color: 0xffb066 },
-  px_st_lanterns: { x: 0, y: -78, r: 130, day: 0.2, night: 0.9, sway: 0.24 },
+  mh_prop_glow_mushroom_cluster: [GROVE], mh_prop_glow_mushroom_tree: [GROVE],
+  px_st_lanterns: small(0.85, [58, 57], [82, 45], [108, 47], [130, 55]),
+  px_st_wheat_grand: small(0.83, [21, 75], [145, 75], [83, 109]), px_st_sugar_grand: small(0.8, [22, 73], [148, 69], [85, 102]),
+  px_st_rice_grand: small(0.86, [71, 25], [37, 49], [133, 50]), px_st_peach_grand: small(0.83, [75, 76], [148, 78], [90, 100]),
+  px_st_corn_grand: small(0.83, [26, 68], [147, 68], [85, 100]), px_st_apple_grand: small(0.83, [67, 84], [107, 84]),
+  px_st_pineapple_grand: small(0.8, [30, 58], [142, 58], [82, 32]), px_st_mango_grand: small(0.82, [39, 85], [79, 72], [106, 86], [127, 69], [137, 85]),
+  px_st_moonmelon_grand: small(0.8, [13, 90], [155, 90]), px_st_gems: small(0.8, [119, 69]), px_st_comets: small(0.82, [35, 107], [137, 100]),
 };
-/** The light of a picture standing at (x, y) at this scale; null if it has none. */
-export function lightOf(key: string, x: number, y: number, scale: number, flip = false): Lamp | null {
-  const l = LIGHTS[key.replace(/~snow$/, '')]; if (!l) return null;
-  return { x: x + l.x * scale * (flip ? -1 : 1), y: y + l.y * scale, r: Math.max(60, l.r * scale), day: l.day, night: l.night, sway: l.sway, color: l.color };
+/** The lights of a picture standing at (x, y) at this scale. */
+export function lightsOf(key: string, x: number, y: number, scale: number, flip = false): Lamp[] {
+  return (LIGHTS[key.replace(/~snow$/, '')] ?? []).map(l => ({ ...l, x: x + l.x * scale * (flip ? -1 : 1), y: y + l.y * scale, r: Math.max(60, l.r * scale) }));
 }
 
 const BEE = 'mh_bee', BUBBLE = 'mh_bubble_px';
