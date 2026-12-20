@@ -428,3 +428,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 
 - Machine drawings and every animation frame now carry the game's real eggs (pasted by hand with a script, 0 generations): 7 on the capsule cabinet, 6 stickers on Mochi Vending, the whole prize pit of the bunny claw.
 - Bunny claw: joystick ball restored (the egg paste had clipped it); its 9 bulbs now blink one by one on their own random schedule instead of together. In the game the bulbs should be driven by code for true randomness.
+- Mini game design, first mock (`work/raw/machines/mock/minigames_v1.png`, drawn by script from the sketches, 0 generations): capsule (turn the handle, capsule rolls out, tap to open), Mochi Vending (tap a slot, info card, pay with coins or Crystals, FREE tag, sold-out sign with timer), bunny claw (move, drop, always grabs one egg). Waiting for the owner's changes; no prices, odds or item lists set.
