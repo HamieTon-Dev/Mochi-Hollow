@@ -7,6 +7,4 @@ class GameViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ScreenTurnPlugin())
         bridge?.registerPluginInstance(AppleStorePlugin())
     }
-
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
