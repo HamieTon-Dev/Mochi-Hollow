@@ -238,7 +238,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Tests: 104/104.
 
 ## 14. Test release, store page and new menu, 2026-12-19
-- **Test releases:** pushing a tag `v*-test.*` makes GitHub build, check and publish the APK and an unsigned Google Play bundle (`docs/ANDROID.md`). Latest: `v0.1.0-test.5` (2026-12-19): Winter Mochi Fest, side buttons, cheaper eggs, sideways screen, shop code.
+- **Test releases:** pushing a tag `v*-test.*` makes GitHub build, check and publish the APK and an unsigned Google Play bundle (`docs/ANDROID.md`). Latest: `v0.1.0-test.6` (2026-12-19): visible upgrade bars, clear egg space, new Mochi panel. Test 5: Winter Mochi Fest, side buttons, cheaper eggs, sideways screen, shop code.
 - **Store page:** icon, feature graphic and listing text in `store/`; privacy policy in its own public repository.
 - **New splash and main menu** (owner request: match the feature graphic). The start-screen illustration is cut into 22 layers (`tools/store_art/`, source `art/mochi_hollow_intro.png`, no longer shipped; about 340 KB instead of 2.3 MB) and rebuilt as a moving scene: the studio card melts away, the name drops in, the eggs shake, the Mochi leap out, the buttons rise. About 4 s, a tap skips it; it does not replay when returning from the game. Reduced motion shows the finished scene, still. Mochi and eggs react to taps.
 - The title now shows only painted Mochi; the pixel ones start in the game.

@@ -9,6 +9,11 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought, and there are no ads.
 
 **New in this build**
+- Upgrade bars are always visible in front of buildings
+- Warming eggs have their own clear space beside the hatchery
+- Tap a Mochi to see its moving picture and what it is doing right now
+
+**Also new since test 4**
 - Winter Mochi Fest until January 31: snow, lights and a Christmas tree in every biome, 180 Winter Mochi, a free Legendary Winter egg and 25% off everything bought with coins
 - Small buttons on the right show what is ready: food cart, eggs, hatchery and Lucky Machine
 - Normal eggs cost much less, and a rarity you have completed no longer fills your eggs
