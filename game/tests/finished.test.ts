@@ -88,3 +88,31 @@ test('the egg shop never shows a finished rarity, and sells out only when every 
   fill(s, B, [11]); assert.deepEqual(offers(s, B), []); assert.ok(soldOut(s, B)); assert.equal(buyEgg(s, B, 0).ok, false);
   s.biomes.petal_creek.unlocked = true; assert.equal(soldOut(s, 'petal_creek'), false); assert.equal(offers(s, 'petal_creek').length, EGG_SHOP.spots);
 });
+
+test('an update that adds Mochi opens a sold-out shop again, for every rarity and in every biome', () => {
+  for (const d of BIOMES) for (const t of all) {
+    const s = newGame(T0, 5); s.eggs = []; s.ledger.wallet.coins = 1e60; for (const x of BIOMES) s.biomes[x.id].unlocked = true;
+    const b = s.biomes[d.id]; b.hatchery.level = 30; b.hatchery.slots = [null]; b.territories = d.territories.map(x => x.id);
+    for (const x of d.territories) for (const p of x.plots) b.stations[p.id] = { id: `${d.id}:${p.id}`, plot: p.id, type: p.station, level: workstationDef(p.station).housing ? 30 : 0, timer: null };
+    fill(s, d.id, all); assert.ok(soldOut(s, d.id)); assert.deepEqual(offers(s, d.id), []);
+    // an older save knows nothing of a new Mochi: exactly as if this one had just been added by an update
+    const fresh = kindsOf(d.id, t)[0], old: GameState = JSON.parse(JSON.stringify(s));
+    for (const [u, m] of Object.entries(old.mochi)) if (m.speciesId === fresh) delete old.mochi[u];
+    assert.equal(soldOut(old, d.id), false, `${d.id} ${t}: the merchant is back`);
+    const list = offers(old, d.id); assert.equal(list.length, EGG_SHOP.spots); assert.ok(list.every(o => o.tier === t && o.normal && o.wait === 0), 'only the rarity with something new, at the normal price');
+    assert.ok(buyEgg(old, d.id, 0).ok); let found = false;
+    for (let i = 0; i < 400 && !found; i++) {
+      old.biomes[d.id].hatchery.slots = [null]; if (!old.eggs.length) old.eggs.push({ id: `e${i}`, biome: d.id, source: 'shop', at: T0 });
+      assert.ok(incubate(old, d.id, 0).ok); const got = old.biomes[d.id].hatchery.slots[0]!; assert.equal(got.tier, t); found = got.speciesId === fresh;
+    }
+    assert.ok(found, `${d.id} ${t}: the new Mochi hatches`);
+  }
+});
+test('new Common Mochi are sold even when only rarer ones were still missing', () => {
+  const s = roomy(30); fill(s, B, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); assert.ok(offers(s, B).every(o => o.tier === 11));
+  const gone = Object.entries(s.mochi).filter(([, m]) => m.tier === 0).slice(0, 2); for (const [u] of gone) delete s.mochi[u];
+  const list = offers(s, B); assert.ok(list.some(o => o.tier === 0 && o.normal)); assert.ok(list.every(o => [0, 11].includes(o.tier))); assert.ok(openOdds(s, B)[0] > 0 && openOdds(s, B)[11] > 0);
+});
+test('"sold out" and finished rarities are never written into the save', () => {
+  const s = roomy(); fill(s, B, all); offers(s, B); soldOut(s, B); buyEgg(s, B, 0); assert.doesNotMatch(JSON.stringify(s), /sold.?out|finished|gone/i);
+});

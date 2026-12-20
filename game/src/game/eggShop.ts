@@ -12,7 +12,8 @@ const spotOf = (s: GameState, biome: string, i: number) => s.shop[biome]?.[i] ??
 /** Seconds until unsold eggs are swapped. */
 export const rotateLeft = (s: GameState) => EGG_SHOP.rotateSec - s.clock.simNow % EGG_SHOP.rotateSec;
 export const eggName = (tier: number): string => `${RARITIES[tier].name} egg`;
-/** Every Mochi of the biome is found: the merchant has nothing left to sell and goes home. */
+/** Every Mochi of the biome is found: the merchant has nothing left to sell and goes home.
+ * NEVER store this (or a finished rarity) in the save. It is worked out from the Mochi lists every time, so Mochi added by an update bring the merchant and the right eggs back by themselves. */
 export const soldOut = (s: GameState, biome: string): boolean => finishedTiers(s, biome).size === RARITIES.length;
 /** What stands on each spot. Only rarities that this hatchery can hatch and that still have a Mochi the player misses. Empty when there are none. */
 export function offers(s: GameState, biome: string): Offer[] {

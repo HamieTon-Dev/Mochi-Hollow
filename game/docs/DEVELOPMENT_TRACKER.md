@@ -362,3 +362,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Bees and bubbles** are drawn in code and only run while on screen. "Less motion" switches them off.
 - **Water and steam** for the hot spring and the cat fountain: `tools/make_water.py` makes them from our own pictures, `src/world/water.ts` shows them (also at the Tide Pool station, which uses the cat). Owner approved the preview on 2026-12-19. No PixelLab used. The pool's lantern swells brighter, then softer, every 8 to 12 s (`pulse`).
 - **Calling buttons** (`CALL` in `src/ui/sideButtons.ts`, owner's numbers): Shop glows brightly every 20 to 45 s and wiggles every 45 to 90 s; Hatchery, while an egg is ready, glows 3 s out of every 5 and wiggles every 8 to 15 s; the building list glows softly and wiggles every 8 to 15 s while something can be upgraded. The halo ends halfway to the next button. "Less motion" stops the wiggles.
+
+## 27. Shop reopens for new Mochi (2026-12-20)
+- "Sold out" and finished rarities are worked out from the Mochi lists each time and never saved, so an update that adds Mochi brings the merchant and the right eggs back. Three tests play this out for every rarity in every biome: keep them.
+- Before adding the next Mochi: homes hold 480 per biome at most. Sprout Meadow with 200 more has 440 normal and 36 winter Mochi, so homes must grow first (`housing` in `workstations.ts`; a test asks for 1.5x).
