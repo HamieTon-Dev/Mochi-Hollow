@@ -4,9 +4,9 @@ import { queueMeadow } from '../ui/meadow.ts';
 import { music } from '../core/music.ts';
 import { game as mochi } from '../game/service.ts';
 import { TITLE_KEYS, queueKeys } from '../core/assets';
-import { CSS, DESIGN_W, FONT, safeOrigin } from '../ui/theme';
+import { CSS, FONT, SPLASH_BLUE } from '../ui/theme';
 
-// HamieTon.dev studio card -> the painted meadow is started underneath -> the
+// Maker's card ("A game made by: Melissa Hamilton" on pastel blue) -> the painted meadow is started underneath -> the
 // card melts away in liquid scallops (a plain fade when reduced motion is on)
 // and the Title scene plays its opening. Tap/Space/Enter/Esc skips the hold.
 const T = { studioHold: 1300, melt: 1050 };
@@ -48,18 +48,32 @@ export class SplashScene extends Phaser.Scene {
     void this.run(card, tex, src);
   }
 
-  /** The studio card as one picture, so it can melt. */
+  /** The maker's card as one picture, so it can melt: pastel sky blue, "A game made by:" and the name in the logo's style. */
   private drawStudio(w: number, h: number): HTMLCanvasElement {
-    const o = safeOrigin(this), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const c = cv.getContext('2d')!; c.fillStyle = CSS.night; c.fillRect(0, 0, w, h);
-    c.translate(o.x + 270, o.y + 414); c.lineJoin = c.lineCap = 'round';
-    c.beginPath(); c.roundRect(0, 0, 180, 180, 44); c.fillStyle = '#192932'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#35574f'; c.stroke();
-    c.lineWidth = 11; c.strokeStyle = CSS.mint; c.beginPath(); c.moveTo(47, 61); c.lineTo(83, 90); c.lineTo(47, 119); c.stroke();
-    c.strokeStyle = CSS.gold; c.beginPath(); c.moveTo(101, 119); c.lineTo(139, 119); c.stroke();
-    c.fillStyle = CSS.gold; c.beginPath(); c.arc(139, 45, 5, 0, Math.PI * 2); c.fill();
-    c.textAlign = 'center'; c.textBaseline = 'middle'; const x = DESIGN_W / 2 - 270;
-    c.fillStyle = CSS.paper; c.font = `56px ${FONT.mono}`; c.fillText('HamieTon.dev', x, 254);
-    c.fillStyle = CSS.mist; c.font = `700 18px ${FONT.body}`; c.fillText('P R E S E N T S', x, 334);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d')!, sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, SPLASH_BLUE.top); sky.addColorStop(1, SPLASH_BLUE.bottom); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    // soft light, a few pastel bubbles and sparkles, spread over any screen shape
+    const glow = c.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.45, Math.max(w, h) * 0.6);
+    glow.addColorStop(0, 'rgba(255,255,255,0.55)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = glow; c.fillRect(0, 0, w, h);
+    const r0 = Math.min(w, h) / 720, bubbles: [number, number, number][] = [[0.13, 0.2, 70], [0.86, 0.26, 46], [0.2, 0.76, 54], [0.82, 0.82, 84], [0.06, 0.5, 28], [0.94, 0.6, 34]];
+    for (const [x, y, r] of bubbles) { c.beginPath(); c.arc(w * x, h * y, r * r0, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.32)'; c.fill(); }
+    // the words: centred, a little larger where the screen has room
+    const k = Math.min(1.45, w / 620, h / 900);
+    c.translate(w / 2, h / 2); c.scale(k, k);
+    const spark = (x: number, y: number, r: number) => { c.save(); c.translate(x, y); c.fillStyle = '#ffffff'; c.beginPath();
+      for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4, d = n % 2 ? r * 0.28 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.closePath(); c.fill(); c.restore(); };
+    spark(-220, -200, 16); spark(230, -150, 11); spark(-180, 230, 10); spark(210, 200, 18);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.font = `700 34px ${FONT.body}`; c.fillStyle = CSS.shadow; c.fillText('A game made by:', 0, -160);
+    // the name like the Mochi Hollow logo: warm letters, a cream outline and a soft drop shadow
+    for (const [line, y] of [['Melissa', -38], ['Hamilton', 82]] as const) {
+      c.font = `700 104px ${FONT.display}`;
+      c.lineWidth = 22; c.strokeStyle = 'rgba(83,68,86,0.35)'; c.strokeText(line, 0, y + 8);
+      c.lineWidth = 16; c.strokeStyle = CSS.cream; c.strokeText(line, 0, y);
+      c.fillStyle = CSS.hollow; c.fillText(line, 0, y);
+    }
+    c.beginPath(); c.moveTo(-90, 172); c.lineTo(90, 172); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,0.85)'; c.stroke();
     return cv;
   }
 

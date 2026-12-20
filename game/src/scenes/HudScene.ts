@@ -14,6 +14,7 @@ import { isWinter, speciesFor } from '../data/roster.ts';
 import { WINTER, setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
 import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
+import { VERSION_LABEL } from '../core/version';
 import { arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
 import { ArrangeScreen } from '../ui/arrange.ts';
 import { buildsSig, drawBuilds } from '../ui/buildPanel.ts';
@@ -63,6 +64,9 @@ type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'ro
 /** Top of the clock, measured from the top of the coin pills. */
 const CLOCK_Y = -48;
 
+/** Height kept free at the bottom for the version line. */
+const VERSION_STRIP = 36;
+
 export class HudScene extends Phaser.Scene {
   private top!: Phaser.GameObjects.Container;
   private coinsText!: Phaser.GameObjects.Text;
@@ -75,6 +79,7 @@ export class HudScene extends Phaser.Scene {
   private clockShown = '';
   private levelBar!: Phaser.GameObjects.Graphics;
   private bottom!: Phaser.GameObjects.Container;
+  private versionText!: Phaser.GameObjects.Text;
   private docks!: Pair; private arranging?: ArrangeScreen; private sheetBox?: Rect;
   private side!: SideButtons;
   private sheet?: Sheet;
@@ -110,6 +115,8 @@ export class HudScene extends Phaser.Scene {
     this.coach = undefined; this.coachStep = -1; this.barKey = '';
     this.arranging = undefined; this.sheetBox = undefined;
     this.buildTop();
+    // the version, always shown at the bottom centre in a strip of its own (VERSION_STRIP), so nothing ever lies on it
+    this.versionText = this.txt(0, 0, VERSION_LABEL, 25, CSS.plum).setOrigin(0.5).setStroke(CSS.cream, 4).setDepth(10000);
     this.bottom = this.add.container(0, 0).setDepth(10);
     this.buildSide();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -284,7 +291,8 @@ export class HudScene extends Phaser.Scene {
   private layout(): void {
     const h = this.scale.height;
     const px = h / Math.max(1, this.scale.displaySize.height), safe = safeInsets();
-    this.edge = { top: safe.top * px, bottom: safe.bottom * px, left: safe.left * px, right: safe.right * px };
+    this.edge = { top: safe.top * px, bottom: safe.bottom * px + VERSION_STRIP, left: safe.left * px, right: safe.right * px };
+    this.versionText.setPosition(this.scale.width / 2, h - safe.bottom * px - VERSION_STRIP / 2);
     const f = this.frame();
     this.top.setPosition(f.bar, this.topY()).setScale(f.k);
     this.placeDocks();

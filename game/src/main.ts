@@ -27,7 +27,7 @@ window.addEventListener('resize', reframe, true); window.addEventListener('orien
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  backgroundColor: '#111822',
+  backgroundColor: '#bfe2f7',   // SPLASH_BLUE.flat: what shows while the fonts load
   scale: {
     mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,

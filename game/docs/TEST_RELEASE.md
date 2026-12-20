@@ -1,4 +1,4 @@
-Test build for Android 8 or newer. It is not the finished game.
+Mochi Hollow for Android 8 or newer. A test version: it is not the finished game.
 
 **Install:** download the `.apk` file below on your phone and open it. Android will ask you to allow installs from your browser.
 
@@ -9,6 +9,10 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
 **New in this build**
+- New start screen in pastel blue: "A game made by: Melissa Hamilton"
+- The version (v1.9.0) always shows at the bottom of the screen
+
+**Also new since test 7**
 - Hatchery: every slot has its own row with the egg in it, the time left, the fruit it ate, and its Finish and Feed buttons
 - Play on a PC: move the map with the arrow keys or W A S D, zoom with + and -, open the menu with 1 to 5, close with Esc. Made ready for Google Play Games on Windows, not tested there yet
 - Cloud saves for the Google Play version are built in, but not switched on yet

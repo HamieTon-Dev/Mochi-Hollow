@@ -398,3 +398,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - A cloud save from a newer game version is never written over. The replaced save stays on the device as `mh_save_before_cloud`.
 - The save format did not change (still version 14).
 - Try it in a browser: development build with `?cloud` (`src/core/testDrive.ts`). **Not tried with a real Google account.** iPhone and other stores would need their own `CloudDrive`.
+
+## 32. Version 1.9.0: maker's card and version line (2026-12-20)
+- The first card now reads "A game made by:" and "Melissa Hamilton" (owner's wording), the name in the logo's style (Fraunces, warm brown, cream outline, soft shadow), on pastel sky blue with soft bubbles and sparkles. The old dark studio card with the HamieTon.dev mark is gone. It still melts into the meadow and a tap skips it.
+- Pastel blue (`SPLASH_BLUE` in `src/ui/theme.ts`) is also the colour before the game draws: `index.html`, `src/main.ts`, `capacitor.config.json` and the Android launch screen (`styles.xml`), so no dark screen shows any more.
+- The words are centred and scale with the screen: checked at 390x844, 320x568, 820x1180 and 1280x720.
+- The title screen footer and Credits still say HamieTon.dev (not part of this change).
+- **Version 1.9.0** (owner's choice; the test builds were 0.1.0-test.N). One place: `version` in `package.json`; vite puts it in the game (`src/core/version.ts`, `VERSION_LABEL`). Android gets it from the tag: push `v1.9.0` (the release workflow now also runs on tags like `v1.9.0`, versionCode is still the GitHub run number). iPhone: `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`. Change all three together for the next version.
+- **Version line:** `v1.9.0` always shows at the bottom centre during play (`versionText` in `HudScene`), in a strip of its own (`VERSION_STRIP`, added to the bottom screen edge, so buttons, sheets and toasts never lie on it). Checked with `devAudit` at 390x844, 320x568, 844x390, 820x1180 and 1280x720, with and without Settings open: no overlaps. The title screen shows it in its footer.
+- iPhone launch picture (`Splash.imageset`) is now the same pastel blue instead of dark.

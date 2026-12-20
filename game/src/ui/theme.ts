@@ -22,6 +22,9 @@ export const TINTS = [
   { name: 'Sky', fill: 0xcfe3f3, hover: 0xe0eef8, down: 0xb4cee3 }, { name: 'Butter', fill: 0xf8e9b4, hover: 0xfcf2cd, down: 0xe8d595 },
 ] as const;
 export const tint = () => TINTS[view.tint] ?? TINTS[0];
+/** The first screens, before the meadow: pastel sky blue (owner's choice, 2026-12-20). Also in index.html, styles.xml and capacitor.config.json. */
+export const SPLASH_BLUE = { top: '#cfeafb', bottom: '#a9d8f2', flat: '#bfe2f7' } as const;
+
 export const FONT = {
   display: "'Fraunces', 'MochiIcons', Georgia, serif",
   body: "'Nunito', 'MochiIcons', 'Trebuchet MS', sans-serif",

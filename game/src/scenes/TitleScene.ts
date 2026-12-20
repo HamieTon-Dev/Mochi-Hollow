@@ -9,8 +9,9 @@ import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import { C, CSS, DESIGN_H, DESIGN_W, FONT, makeButton, safeOrigin } from '../ui/theme';
 import { fitText, markFrame } from '../ui/fit';
 import { ensureWordmarkTexture } from '../ui/wordmark';
+import { VERSION_LABEL } from '../core/version';
 
-const VERSION = 'v0.1.0';
+const VERSION = VERSION_LABEL;
 type Petal = { img: Phaser.GameObjects.Image; vx: number; vy: number; spin: number; phase: number };
 
 export class TitleScene extends Phaser.Scene {
