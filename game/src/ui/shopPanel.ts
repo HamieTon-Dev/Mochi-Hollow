@@ -49,7 +49,7 @@ function sure(k: Kit, rows: Rows, sel: Sel, text: string, cost: number, act: () 
 export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
   const s = game.state, tab = sel.tab ??= 'crystals', shop = game.shop, have = s.ledger.wallet.crystals, pic = (id: string) => k.scene.textures.exists(iconKey(id));
   const to = (t: ShopTab, label: string) => ({ label, fn: () => { sel.tab = t; sel.sure = undefined; k.redraw(); }, primary: tab === t });
-  k.buttons(rows, [to('crystals', 'Crystals'), to('coins', 'Coin packs'), to('eggs', 'Egg packs')]);
+  k.buttons(rows, [{ ...to('crystals', 'Crystals'), icon: 'crystal' }, { ...to('coins', 'Coin packs'), icon: 'coin' }, to('eggs', 'Egg packs')]);
   const ask = (id: string, cost: number) => { const more = cost - have; if (more > 0) { k.toast(`You need ${fmt(more)} more ◆`, CSS.short); return; } sel.sure = id; k.redraw(); };
   const price = (cost: number) => ({ text: `${fmt(cost)} ◆`, color: have >= cost ? CSS.mochi : CSS.short });
 

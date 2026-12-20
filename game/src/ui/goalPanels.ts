@@ -37,7 +37,7 @@ export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { 
 export interface Kit {
   scene: Phaser.Scene; width: number;
   line(rows: Rows, text: string | (() => string), size?: number, color?: string, live?: (() => void)[]): void;
-  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean }[]): void;
+  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]): void;
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;

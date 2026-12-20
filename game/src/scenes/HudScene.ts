@@ -549,13 +549,19 @@ export class HudScene extends Phaser.Scene {
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
     } });
   }
-  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean }[]) {
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]) {
     const tall = Math.min(view.ui, 1) * this.frame().tall / Math.min(1, this.frame().k), high = 70 * Math.max(0.86, tall);
     rows.push({ h: high + 22, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
       defs.forEach((d, i) => {
         const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 3 + high / 2, w, high, d.label, () => { if (!this.travelling) { this.tap(); d.fn(); } }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
         b.setEnabled(d.enabled ?? true, d.short);
+        if (d.icon) {   // the same round badge as in the top bar, so Crystals and coins are never mixed up
+          const t = b.list[1] as Phaser.GameObjects.Text, r = Math.min(16, high * 0.24), half = t.displayWidth / 2, gap = 8;
+          t.x = r + gap / 2;
+          const at = t.x - half - gap - r, badge = this.add.graphics().fillStyle(d.icon === 'crystal' ? 0x9fd8ff : C.honey, 1).fillCircle(at, -2, r).lineStyle(3, C.plum, 1).strokeCircle(at, -2, r);
+          b.addAt([badge, this.txt(at, -2, d.icon === 'crystal' ? '◆' : '¢', d.icon === 'crystal' ? r * 1.05 : r * 1.3, CSS.plum).setOrigin(0.5)], 2);
+        }
         this.sheet!.root.add(b);
       });
     } });
