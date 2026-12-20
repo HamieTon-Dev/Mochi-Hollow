@@ -50,8 +50,8 @@ const SPROUT_MEADOW: BiomeDef = {
         { id: 'p_home2', station: 'cozy_cottage', u: 0.9, v: 0.35 },
       ],
       spots: [
-        { kind: 'play', prop: 'mh_b2_prop_wooden_toy_ball', u: 0.42, v: 0.56 },
-        { kind: 'rest', prop: 'mh_b2_prop_hot_spring_pool', u: 0.62, v: 0.6 },
+        { kind: 'play', prop: 'mh_b2_prop_wooden_toy_ball', u: 0.37, v: 0.56 },
+        { kind: 'rest', prop: 'mh_b2_prop_hot_spring_pool', u: 0.62, v: 0.61 },
         { kind: 'sleep', prop: 'mh_b2_prop_wicker_pet_bed', u: 0.25, v: 0.6 },
       ] },
     { id: 'east_glade', name: 'East Glade', region: [0.5, 0.64, 1, 1], cost: 2500, biomeLevel: 5, population: 25,
@@ -105,7 +105,7 @@ const expansion = (x: Expansion): BiomeDef => {
       { id: 'core', name: `${x.name} Heart`, region: [0, 0.24, 1, 0.64], cost: 0, biomeLevel: 1, population: 0,
         plots: [at('p_1', x.stations[0], c1), at('p_2', x.stations[1], c2), at('p_home1', x.home, h1), at('p_home2', x.home, h2),
           at('p_crop1', x.extras[0], CROPS[x.core][0]), at('p_crop2', x.extras[1], CROPS[x.core][1])],
-        spots: [{ kind: 'play', prop: x.play, u: 0.42, v: 0.57 }, { kind: 'rest', prop: POOL, u: 0.62, v: 0.61 }, { kind: 'sleep', prop: x.sleep, u: 0.2, v: 0.61 }] },
+        spots: [{ kind: 'play', prop: x.play, u: 0.37, v: 0.57 }, { kind: 'rest', prop: POOL, u: 0.62, v: 0.61 }, { kind: 'sleep', prop: x.sleep, u: 0.2, v: 0.61 }] },
       ...x.lands.map(([side, name], i): Territory => {
         const S = SIDES[side], r = rules[i];
         return { id: `land${i + 1}`, name, region: S.region, cost: r.cost * k, biomeLevel: r.level, population: r.pop,

@@ -329,3 +329,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Overlap audit, 24 panels: 0 hits on 390x844, 844x390, 360x640, 1024x768 and 768x1024, and at the largest and mixed size settings. Not tried on a phone.
 - `tools/get_winter_fronts.py` downloads missing fronts from the first sheets; icelock, santapaws, pixelflake and giftglitch were changed afterwards, so never run it over the files in `work/raw/roster/winter/front/`.
 - Save v14 (`winter`). Tests: 149/149. Build: 1479 assets, 38.6 MB. PixelLab: 836 generations, 1,948 left.
+
+## 23. Clear bars, eggs and Mochi panel (2026-12-19)
+- **Progress bars** of building and upgrading have their own layer above the whole map (`BuildStatus` in `src/world/views.ts`, `STATUS_DEPTH`). Never draw a bar inside a building: it ends up behind the picture.
+- **Warming eggs** stand in two short rows from the fourth slot on (`eggSpots`). Scenery and Mochi stay out of `EGG_ZONE` / `EGG_NO_WALK`. The Lucky Machine moved down to v 0.51, the toy ball to u 0.37, Sprout Meadow's pool to v 0.61.
+- `src/world/layout.ts` holds these positions without the engine. `tests/layout.test.ts` measures every real drawing in all biomes and levels: nothing on the eggs, no two bars on each other. Run it after adding art, plots, spots or decorations.
+- **Mochi panel:** shows what the Mochi is doing (`src/data/tasks.ts`, one line per workplace, tested) and its moving picture. The Pin button is gone (owner). A Mochi pinned earlier gets "Let it choose its own job". Station panels no longer say that Mochi also play, bathe and nap.

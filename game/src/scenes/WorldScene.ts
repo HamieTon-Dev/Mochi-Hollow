@@ -3,7 +3,7 @@ import { queueKeys } from '../core/assets.ts';
 import { loadSettings } from '../core/settings.ts';
 import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
 import { game } from '../game/service.ts';
-import { biomeLevel, crewCounts, eggSlots, fest, gatherRate, isAway, residents, sale, workRate, type Activity, type Mochi } from '../game/economy.ts';
+import { biomeLevel, crewCounts, fest, gatherRate, isAway, residents, sale, workRate, type Activity, type Mochi } from '../game/economy.ts';
 import { biomeDef, type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/workstations.ts';
 import { music } from '../core/music.ts';
@@ -24,8 +24,9 @@ import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
-import { CartView, EggCartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor, WORLD_SCALE } from '../world/views.ts';
-import { crispWinterArt, drifts, FestCorner, festSpot, isSnowy, queueWinterArt, setSnowy, snowed, startLights } from '../world/winter.ts';
+import { CartView, EggCartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor } from '../world/views.ts';
+import { boxesTouch, EGG_NO_WALK, EGG_ZONE, festSpot, HATCHERY_SEATS, WORLD_SCALE, worldPoint } from '../world/layout.ts';
+import { crispWinterArt, drifts, FestCorner, isSnowy, queueWinterArt, setSnowy, snowed, startLights } from '../world/winter.ts';
 import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
@@ -65,8 +66,7 @@ export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
 
   // ---------------------------------------------------------------- coordinates
-  private inner() { const { w, h } = this.size; return { x0: 330, y0: 470, x1: w - 330, y1: h - 330 }; }
-  toWorld(u: number, v: number): Pt { const r = this.inner(); return { x: r.x0 + u * (r.x1 - r.x0), y: r.y0 + v * (r.y1 - r.y0) }; }
+  toWorld(u: number, v: number): Pt { return worldPoint(this.size, u, v); }
   /** Territory rectangle in world space; edges on the content border extend to the map edge. */
   regionRect(reg: [number, number, number, number]) {
     const a = this.toWorld(reg[0], reg[1]), b = this.toWorld(reg[2], reg[3]);
@@ -74,7 +74,6 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private stationGround = new Map<string, Obstacle[]>();
-  private eggRow = 0;
   private machine!: MachineView;
   private cart?: CartView;
   private merchant!: EggCartView;
@@ -149,9 +148,11 @@ export class WorldScene extends Phaser.Scene {
     // and off the names under stations, carts and the machine
     const names = [...plots, MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
     const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
+    // and away from the warming eggs
+    const onEggs = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return boxesTouch({ x0: r.x, y0: r.y, x1: r.right, y1: r.bottom }, { x0: hub.x + EGG_ZONE.x0, y0: hub.y + EGG_ZONE.y0, x1: hub.x + EGG_ZONE.x1, y1: hub.y + EGG_ZONE.y1 }); };
     for (const p of built.placed) {
       const o = p.obj as Phaser.GameObjects.Image;
-      if (o.depth > 0 && (inClearing(o.x, o.y) || onName(o))) { gone.push({ x: o.x, y: o.y }); o.destroy(); } else this.culler.add(p);
+      if (o.depth > 0 && (inClearing(o.x, o.y) || onName(o) || onEggs(o))) { gone.push({ x: o.x, y: o.y }); o.destroy(); } else this.culler.add(p);
     }
     this.nav = new NavGrid(this.size.w, this.size.h);
     built.obstacles.filter(o => !inClearing(o.x, o.y + 12) && !gone.some(g => Math.abs(g.x - o.x) < 30 && Math.abs(g.y - o.y) < 40)).forEach(o => this.nav.mark(o));
@@ -185,7 +186,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.hatchery = new HatcheryView(this, hub.x, hub.y);
     this.nav.mark(footprint(hub.x, hub.y, 80));
-    this.eggRow = 0;
+    this.nav.blockRect(hub.x + EGG_NO_WALK.x0, hub.y + EGG_NO_WALK.y0, hub.x + EGG_NO_WALK.x1, hub.y + EGG_NO_WALK.y1);
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
     const lucky = this.toWorld(MACHINE.at.u, MACHINE.at.v);
     this.machine = new MachineView(this, lucky.x, lucky.y);
@@ -300,7 +301,7 @@ export class WorldScene extends Phaser.Scene {
         const b = s.biomes[this.biome.id];
         if (b.hatchery.timer?.builders?.includes(a.info.uid)) {
           const i = b.hatchery.timer.builders.indexOf(a.info.uid);
-          return { x: this.hatchery.x + (i - 1) * 70, y: this.hatchery.y + 70, action: 'craft' };
+          const [dx, dy] = HATCHERY_SEATS[i % HATCHERY_SEATS.length]; return { x: this.hatchery.x + dx, y: this.hatchery.y + dy, action: 'craft' };
         }
         for (const [plot, v] of this.stations) {
           const t = b.stations[plot]?.timer;
@@ -374,7 +375,7 @@ export class WorldScene extends Phaser.Scene {
     this.fx('mh_fx_hatch_ring', a.x, a.y - 50, { scale: 2, rise: 0 });
   }
 
-  /** Keep the walk grid in step with station levels and egg slots, which grow while the map is open. */
+  /** Keep the walk grid in step with station levels, which grow while the map is open. */
   private refreshGround(): void {
     const b = game.state.biomes[this.biome.id];
     for (const [plot, v] of this.stations) {
@@ -383,8 +384,6 @@ export class WorldScene extends Phaser.Scene {
       have.forEach(o => this.nav.unmark(o)); want.forEach(o => this.nav.mark(o));
       this.stationGround.set(plot, want);
     }
-    for (const n = eggSlots(b.hatchery.level); this.eggRow < n; this.eggRow++)
-      for (const side of this.eggRow ? [-1, 1] : [0]) this.nav.mark({ x: this.hatchery.x + side * this.eggRow * 29, y: this.hatchery.y + 48, rx: 42, ry: 18 });
   }
 
   /** Everything that shines at night: the incubator, built stations, the pool, the machine and lanterns on open land. */

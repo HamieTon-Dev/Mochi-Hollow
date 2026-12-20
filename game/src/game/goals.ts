@@ -3,6 +3,7 @@
 import { festGiftReady } from './winter.ts';
 import { PRODUCTS } from '../data/products.ts';
 import { owns } from './purchases.ts';
+import { MACHINE } from '../data/machine.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
 import { AWARDS, DECOR, PACK_DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
@@ -194,7 +195,7 @@ const slotCache = new Map<string, DecorSlot[]>();
 export function decorSlots(biome: string): DecorSlot[] {
   const hit = slotCache.get(biome); if (hit) return hit;
   const d = biomeDef(biome), W = 1500, H = 3040;   // Expanded map's content area: u and v are not square
-  const busy = [d.hatchery, ...(CART.at[biome] ? [CART.at[biome]] : []), ...(EGG_SHOP.at[biome] ? [EGG_SHOP.at[biome]] : []), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
+  const busy = [d.hatchery, MACHINE.at, ...(CART.at[biome] ? [CART.at[biome]] : []), ...(EGG_SHOP.at[biome] ? [EGG_SHOP.at[biome]] : []), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
   const gap = (u: number, v: number) => Math.min(...busy.map(p => Math.hypot((p.u - u) * W, (p.v - v) * H)));
   const out: DecorSlot[] = [];
   for (const t of d.territories) {

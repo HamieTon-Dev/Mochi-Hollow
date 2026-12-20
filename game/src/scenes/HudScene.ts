@@ -34,6 +34,7 @@ import { EGG_SHOP } from '../data/eggShop.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
 import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
+import { taskWords } from '../data/tasks.ts';
 import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { sfx } from '../core/sfx.ts';
 import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitchenPanels.ts';
@@ -48,7 +49,6 @@ import { FRUIT, FRUIT_IDS, itemName } from '../data/kitchen.ts';
 import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
 
-const ACT_LABEL = { work: 'Working', play: 'Playing', rest: 'Soaking in the hot spring', sleep: 'Napping' } as const;
 const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings']);
 const isPanel = (sel: Sheet['sel']): sel is PanelSel => PANELS.has(sel.kind);
 const SHEET_W = 680;
@@ -416,13 +416,25 @@ export class HudScene extends Phaser.Scene {
     g.setInteractive(new Phaser.Geom.Rectangle(-SHEET_W / 2, -H, SHEET_W, H), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -SHEET_W / 2, -H, SHEET_W, H, 8);
     sh.root.add(g);
-    sh.root.add(fitText(this.txt(-SHEET_W / 2 + 34, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - 34 - 82 - 16, h: 50 }));
+    const who = sh.sel.kind === 'mochi' ? game.state.mochi[sh.sel.uid] : undefined, pic = who ? this.mochiPicture(-SHEET_W / 2 + 62, -H + 49, speciesFor(who.biome, who.tier, who.index).art) : [], left = pic.length ? 112 : 34;
+    sh.root.add(pic);
+    sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16, h: 50 }));
     const x = makeButton(this, SHEET_W / 2 - 50, -H + 46, 64, 56, '✕', () => { this.tap(); this.closeSheet(); }, false, 26);
     sh.root.add(x);
     sh.root.setScale(Math.min(this.frame().k, (this.sheetY() - this.edge.top - 12) / H));   // a very full menu shrinks a little instead of leaving the screen
     let y = -H + 92;
     for (const r of rows) { r.draw(y); y += r.h; }
     if (import.meta.env.DEV) this.time.delayedCall(0, () => { if (this.sheet?.root === sh.root) this.devAudit(`sheet ${sh.sel.kind}`); });
+  }
+
+  /** The chosen Mochi, moving, in a small frame beside its name. */
+  private mochiPicture(x: number, y: number, art: string): Phaser.GameObjects.GameObject[] {
+    if (!petReady(this, art)) return [];
+    const S = 76, g = this.add.graphics();
+    g.fillStyle(C.mint, 0.35).fillRoundedRect(x - S / 2, y - S / 2, S, S, 18).lineStyle(4, C.plum, 1).strokeRoundedRect(x - S / 2, y - S / 2, S, S, 18);
+    const pet = this.add.sprite(x, y + S / 2 - 9, idleKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, 50, 0.55));
+    if (!loadSettings().reduceMotion && this.anims.exists(idleKey(art))) pet.play(idleKey(art));
+    return [g, pet];
   }
 
   private sheetSig(sel: Sheet['sel']): string {
@@ -466,6 +478,18 @@ export class HudScene extends Phaser.Scene {
         b.setEnabled(d.enabled ?? true);
         this.sheet!.root.add(b);
       });
+    } });
+  }
+
+  /** What a Mochi is doing now. Looks like a label, not a button: nothing happens on a tap. */
+  private taskRow(rows: { h: number; draw: (y: number) => void }[], text: () => string, live: (() => void)[]) {
+    const W = SHEET_W - 72, h = 64;
+    rows.push({ h: h + 18, draw: y => {
+      const g = this.add.graphics(), box = { w: W - 48, h: h - 14, min: 14 };
+      g.fillStyle(C.mint, 0.28).fillRoundedRect(-W / 2, y, W, h, 18).lineStyle(3, C.mint, 1).strokeRoundedRect(-W / 2, y, W, h, 18);
+      markFrame(g, -W / 2, y, W, h, 4);
+      const t = fitText(this.txt(0, y + h / 2, text(), 27, CSS.plum).setOrigin(0.5), box);
+      this.sheet!.root.add([g, t]); live.push(() => setFitted(t, text(), box));
     } });
   }
 
@@ -514,7 +538,7 @@ export class HudScene extends Phaser.Scene {
         const seats = stationWorkers(d, st.level);
         this.line(rows, `Level ${st.level} of ${d.maxLevel}  ·  ${seats} seat(s)  ·  job every ${d.jobSec}s`);
         this.line(rows, crew.length ? `Crew: ${crew.map(m => `${m.name} (${RARITIES[m.tier].name})${m.pinned ? ' 📌' : ''}`).join(', ')}` : 'No workers yet: hatch more Mochi.', 22, CSS.shadow);
-        this.line(rows, `Earns about ${fmt(perHour)} coins/hour (Mochi also play, bathe and nap).`, 22, CSS.mochi);
+        this.line(rows, `Earns about ${fmt(perHour)} coins/hour.`, 22, CSS.mochi);
         if (d.yields) {
           const item = d.yields, rate = crew.reduce((a, m) => { const rh = rhythmOf(m.seed); return a + (gatherRate(s, m)?.perSec ?? 0) * 3600 * rh.workPerCycle / rh.cycle; }, 0);
           this.line(rows, () => `Gathers about ${fmt(rate)} ${itemName(item)} an hour · ${fmt(stock(s, item))} in your bag`, 22, '#8a5a14', live);
@@ -674,19 +698,17 @@ export class HudScene extends Phaser.Scene {
       const r = RARITIES[m.tier], rh = rhythmOf(m.seed);
       this.line(rows, `${r.name} · ${biomeDef(m.biome).name} · ${fmt(r.production)}× coins`, 24, r.color);
       const away = () => isAway(s, m.uid);
-      this.line(rows, () => { if (away()) return 'Away on a journey'; const a = seenActivityAt(m.seed, now()); const st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type).name : null;
-        const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
-        return `${a.act === 'work' ? (st ? `Working at ${st}` : building ? 'Helping build' : 'No free seat: waiting to help build') : ACT_LABEL[a.act]} · ${duration(a.end - now())} more`; }, 22, CSS.mochi, live);
       this.line(rows, () => { const r = restLeft(game.state, m); return away() ? 'Exploring right now' : r ? `Can go on a journey again in ${timer(r)}` : 'Rested: can go on a journey'; }, 20, '#8a5a14', live);
       this.line(rows, `Traits: productivity ${m.attrs.productivity.toFixed(2)} · building ${m.attrs.construction.toFixed(2)} · speed ${m.attrs.speed.toFixed(2)} · luck ${m.attrs.luck.toFixed(2)} · loves ${m.specialty}`, 18, CSS.shadow);
       this.line(rows, `Earns about ${fmt(workRate(s, m) * 3600 * rh.workPerCycle / rh.cycle)} coins/hour · works ${Math.round(rh.workPerCycle / rh.cycle * 100)}% of the day`, 20, CSS.plum);
-      const built = Object.values(b.stations).filter(st => st.level > 0);
-      const cur = m.pinned ? built.findIndex(st => st.id === m.home) : -1;
-      const next = built[(cur + 1) % Math.max(1, built.length)];
-      this.buttons(rows, [
-        { label: next ? `Pin to ${workstationDef(next.type).name}` : 'No stations', fn: () => { if (this.act(pinMochi(s, m.uid, next.id), 'Pinned')) this.world.agents.get(m.uid)?.replan(); }, enabled: !!next && !away() },
-        { label: m.pinned ? 'Auto job' : 'Auto job ✓', fn: () => { this.act(pinMochi(s, m.uid, null)); this.world.agents.get(m.uid)?.replan(); }, enabled: m.pinned && !away(), primary: false },
-      ]);
+      this.taskRow(rows, () => {
+        const a = seenActivityAt(m.seed, now()), st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type) : null;
+        const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
+        const walking = this.world.agents.get(m.uid)?.activity === 'travel', words = taskWords({ act: a.act, station: st?.id ?? null, stationName: st?.name, building, away: away(), walking });
+        return away() || walking ? words : `${words} · ${duration(a.end - now())} more`;
+      }, live);
+      // pinning is gone from the panel; a Mochi pinned in an older version can still be set free
+      if (m.pinned) this.buttons(rows, [{ label: 'Let it choose its own job', fn: () => { this.act(pinMochi(s, m.uid, null)); this.world.agents.get(m.uid)?.replan(); }, enabled: !away(), primary: false }]);
       return m.name;
     }
     if (import.meta.env.DEV && sel.kind === 'dev') {

@@ -1,11 +1,6 @@
 // Winter looks for the whole world: snow painted onto any picture when it is first needed, roof lights, and the fest corner.
 // Pure presentation. Nothing here ships as extra art: snowy pictures are made from the normal ones and kept under their own keys.
 import Phaser from 'phaser';
-import { biomeDef } from '../data/biomes.ts';
-import { CART } from '../data/kitchen.ts';
-import { EGG_SHOP } from '../data/eggShop.ts';
-import { MACHINE } from '../data/machine.ts';
-import { decorSlots } from '../game/goals.ts';
 
 const END = '~snow', DIR = 'assets/mochi_hollow/winter/', ABOVE_SKY = 1.5e6 + 5;
 export const WINTER_ART = ['tree', 'presents', 'snowman', 'egg', 'egg_gold', 'side_fest'] as const;
@@ -134,18 +129,6 @@ export function drifts(scene: Phaser.Scene, x: number, y: number, half: number):
   const g = scene.add.graphics({ x, y: y - half * 0.16 }).setDepth(y - 400), lumps = [[-0.92, -0.06, 0.62], [-0.62, 0.08, 0.6], [0.95, -0.04, 0.58], [0.62, 0.1, 0.52]] as const;
   g.fillStyle(0xbfd3ee, 0.85); for (const [dx, dy, w] of lumps) g.fillEllipse(dx * half, dy * half + 5, half * w * 1.06, half * w * 0.44);
   g.fillStyle(0xf8fbff, 1); for (const [dx, dy, w] of lumps) g.fillEllipse(dx * half, dy * half, half * w, half * w * 0.4);
-}
-/** The emptiest place on the land every player has from the start. */
-export function festSpot(biome: string): { u: number; v: number } {
-  const d = biomeDef(biome), land = d.territories[0], [u0, v0, u1, v1] = land.region, busy = [d.hatchery, MACHINE.at, CART.at[biome], EGG_SHOP.at[biome], ...decorSlots(biome), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].filter(Boolean);
-  let best = { u: d.hatchery.u, v: d.hatchery.v }, far = -1;
-  for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) {
-    const u = u0 + (u1 - u0) * (0.12 + 0.76 * i / 24), v = v0 + (v1 - v0) * (0.14 + 0.74 * j / 24), gap = Math.min(...busy.map(p => {   // the tree is tall: names under things behind it must stay readable
-      const dx = (p.u - u) * 1500, dy = (p.v - v) * 3040; return Math.hypot(dx * 1.15, Math.max(0, dy > 0 ? dy - 150 : -dy - 230));
-    }));
-    if (gap > far) { far = gap; best = { u, v }; }
-  }
-  return best;
 }
 /** The Christmas tree with presents and a snowman. Tap it to open the fest window. */
 export class FestCorner extends Phaser.GameObjects.Container {

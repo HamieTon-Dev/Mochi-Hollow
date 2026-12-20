@@ -9,5 +9,5 @@ export const MACHINE = {
   /** Chance of each prize, by rarity. One Mochi per rarity is on the prize list, so the list shows the exact odds. Adds up to 1. */
   odds: [0, 0, 0.45, 0.27, 0.14, 0.07, 0.035, 0.02, 0.009, 0.004, 0.0015, 0.0005],
   /** Where it stands in every biome. */
-  at: { u: 0.5, v: 0.5 },
+  at: { u: 0.5, v: 0.51 },
 } as const;

@@ -8,16 +8,13 @@ import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
 import type { Obstacle } from './mapgen.ts';
+import { EGG_SCALE, eggSpots, EXTRAS, PROP_OY, STATUS_DEPTH, STATUS_Y, WORLD_SCALE } from './layout.ts';
 import { idleKey, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { festKey, roofLights, snowed } from './winter.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
-
-const PROP_OY = 232 / 256;
-/** Stand-in add-ons that make a station look better between milestones (0 generations). */
-export const WORLD_SCALE = 1.25;
 
 export function eggKeyForTier(tier: number): string {
   return tier >= 4 ? PIXEL_EGGS.honey.key : tier >= 2 ? PIXEL_EGGS.tide.key : PIXEL_EGGS.sprout.key;
@@ -35,13 +32,21 @@ function bar(g: Phaser.GameObjects.Graphics, y: number, w: number, frac: number,
   if (frac > 0) g.fillStyle(col, 1).fillRoundedRect(-w / 2, y, Math.max(12, w * Math.min(1, frac)), 12, 6);
 }
 
+/** Progress bar of a building site or upgrade, with its words above it. It has its own layer on top of the map: never add a bar to a building. */
+class BuildStatus {
+  private readonly box: Phaser.GameObjects.Container;
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly words: Phaser.GameObjects.Text;
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    this.g = scene.add.graphics(); this.words = label(scene, -20, '', 21);
+    this.box = scene.add.container(x, y, [this.g, this.words]).setDepth(STATUS_DEPTH).setVisible(false);
+  }
+  show(frac: number, words = ''): void { this.g.clear(); bar(this.g, 0, 130, frac, C.mint); this.words.setText(words); this.box.setVisible(true); }
+  hide(): void { this.box.setVisible(false); }
+}
+
 export type BuildState = 'ready' | 'locked';
 
-/** Small props in front of a station: [from level, picture, x, y, scale]. */
-const EXTRAS: [number, string, number, number, number][] = [
-  [2, 'mh_prop_daisy_cluster', -78, 18, 0.3], [3, 'mh_prop_garden_lantern', 82, 10, 0.34], [10, 'mh_b2_prop_supply_crate', -96, 30, 0.3],
-  [15, 'mh_b2_prop_firefly_lantern', 104, 34, 0.32], [30, 'mh_prop_tulip_cluster', 60, 40, 0.3],
-];
 /** Ground a station covers at a level; grows with its fences and extras. */
 export const stationObstacles = (x: number, y: number, level: number): Obstacle[] => [
   footprint(x, y, 95),
@@ -58,6 +63,7 @@ export class StationView extends Phaser.GameObjects.Container {
   private badge: Phaser.GameObjects.Text;
   private key = '';
   private glowTween?: Phaser.Tweens.Tween;
+  private status: BuildStatus;
 
   readonly plot: string;
   constructor(scene: Phaser.Scene, x: number, y: number, plot: string, type: string) {
@@ -65,6 +71,7 @@ export class StationView extends Phaser.GameObjects.Container {
     this.plot = plot;
     this.def = workstationDef(type);
     this.gfx = scene.add.graphics();
+    this.status = new BuildStatus(scene, x, y + STATUS_Y.station);
     this.title = label(scene, 40, this.def.name, 22);
     this.badge = label(scene, -10, '', 20);
     this.add([this.gfx, this.title, this.badge]);
@@ -129,11 +136,11 @@ export class StationView extends Phaser.GameObjects.Container {
       }
       g.fillStyle(buildable === 'ready' ? C.honey : C.plum, 0.14).fillEllipse(0, -6, w, h);
     }
+    if (!st.timer) this.status.hide();
     this.title.setText(this.def.name).setY(48 * WORLD_SCALE);
     if (st.timer) {
       const f = (now - st.timer.startedAt) / Math.max(1, st.timer.endsAt - st.timer.startedAt);
-      bar(g, -170 * WORLD_SCALE, 120, f, C.mint);
-      this.badge.setText(st.level === 0 ? 'Building…' : `Upgrading → ${st.level + 1}`).setY(-188 * WORLD_SCALE);
+      this.status.show(f, st.level === 0 ? 'Building…' : `Upgrading → ${st.level + 1}`); this.badge.setText('');
     } else if (st.level === 0) {
       this.badge.setText(buildable === 'ready' ? `Build · ${this.def.build.cost ? '' : 'free'}`.replace(' · ', this.def.build.cost ? '' : ' · ') : `Unlocks at Lv ${unlockLevel}`).setY(-70);
       if (buildable === 'ready' && this.def.build.cost) this.badge.setText('Tap to build');
@@ -145,7 +152,7 @@ export class StationView extends Phaser.GameObjects.Container {
 
 export class HatcheryView extends Phaser.GameObjects.Container {
   private eggs: Phaser.GameObjects.Image[] = [];
-  private gfx: Phaser.GameObjects.Graphics;
+  private status: BuildStatus;
   private badge: Phaser.GameObjects.Text;
   private key = '';
   private ready: Phaser.GameObjects.Text;
@@ -155,12 +162,12 @@ export class HatcheryView extends Phaser.GameObjects.Container {
     scene.add.existing(this);
     const shadow = scene.add.ellipse(0, -4, 200, 50, C.plumDeep, 0.2);
     const inc = scene.add.image(0, 0, snowed(scene, 'px_incubator')).setOrigin(0.5, 114 / 128).setScale(1.7);
-    this.gfx = scene.add.graphics();
+    this.status = new BuildStatus(scene, x, y + STATUS_Y.hatchery);
     this.badge = label(scene, -230, 'Hatchery', 24);
     this.ready = label(scene, -270, '', 26).setColor('#bc7b50');
-    this.add([shadow, inc]); roofLights(scene, this, inc, 'px_incubator'); this.add([this.gfx, this.badge, this.ready]);
+    this.add([shadow, inc]); roofLights(scene, this, inc, 'px_incubator'); this.add([this.badge, this.ready]);
     this.setDepth(y);
-    this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-150, -240, 300, 300), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-150, -240, 300, 360), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
 
   refresh(h: HatcheryState, now: number, reduceMotion: boolean): void {
@@ -169,41 +176,40 @@ export class HatcheryView extends Phaser.GameObjects.Container {
     if (key !== this.key) {
       this.key = key;
       this.eggs.forEach(e => e.destroy()); this.eggs = [];
-      for (let i = 0; i < n; i++) {
-        const x = (i - (n - 1) / 2) * 58, y = 46 + (i % 2) * 10, inc = h.slots[i];
+      for (const [i, { x, y }] of eggSpots(n).entries()) {
+        const inc = h.slots[i];
         const base = this.scene.add.ellipse(x, y, 50, 16, inc ? C.honey : C.cream, inc ? 0.5 : 0.7).setStrokeStyle(2, C.plum, 0.5);
         this.add(base); this.eggs.push(base as unknown as Phaser.GameObjects.Image);
         if (!inc) continue;
-        const egg = this.scene.add.image(x, y + 4, isWinter(inc.index) ? winterEggKey(inc.tier) : eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(0.6);
+        const egg = this.scene.add.image(x, y + 4, isWinter(inc.index) ? winterEggKey(inc.tier) : eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(EGG_SCALE);
         this.add(egg); this.eggs.push(egg);
         if (inc.readyAt <= now && !reduceMotion) this.scene.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, repeatDelay: 0, loop: -1, loopDelay: 1400 });
       }
     }
     const ready = h.slots.filter(s => s && s.readyAt <= now).length;
     this.ready.setText(ready ? `${ready} ready to hatch!` : '');
-    const g = this.gfx; g.clear();
-    if (h.timer) bar(g, -205, 130, (now - h.timer.startedAt) / Math.max(1, h.timer.endsAt - h.timer.startedAt), C.mint);
-    this.badge.setText(h.timer ? `Hatchery · upgrading` : `Hatchery · Lv ${h.level}`);
+    if (h.timer) this.status.show((now - h.timer.startedAt) / Math.max(1, h.timer.endsAt - h.timer.startedAt), 'Hatchery · upgrading'); else this.status.hide();
+    this.badge.setText(h.timer ? '' : `Hatchery · Lv ${h.level}`);
   }
 }
 
 /** The Lucky Mochi Machine: a sign until 20 Mochi, then a building site, then the machine. One machine, shown in every biome. */
 export class MachineView extends Phaser.GameObjects.Container {
   private art: Phaser.GameObjects.Image;
-  private gfx: Phaser.GameObjects.Graphics;
+  private status: BuildStatus;
   private note: Phaser.GameObjects.Text;
   private key = '';
   private lights: Phaser.GameObjects.GameObject[] = [];
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
     scene.add.existing(this);
-    this.art = scene.add.image(0, 0, 'px_machine_world'); this.gfx = scene.add.graphics();
+    this.art = scene.add.image(0, 0, 'px_machine_world'); this.status = new BuildStatus(scene, x, y + STATUS_Y.machine);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -4, 170, 40, C.plumDeep, 0.2), this.art, this.gfx, label(scene, 34, 'Lucky Machine', 24), this.note]);
+    this.add([scene.add.ellipse(0, -4, 170, 40, C.plumDeep, 0.2), this.art, label(scene, 34, 'Lucky Machine', 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-110, -230, 220, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(stage: 'locked' | 'open' | 'building' | 'ready', have: number, need: number, frac: number, spins: number, reduceMotion: boolean): void {
-    this.gfx.clear(); if (stage === 'building') bar(this.gfx, -190, 130, frac, C.mint);
+    if (stage === 'building') this.status.show(frac); else this.status.hide();
     const key = `${stage}:${have}:${spins}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
@@ -218,7 +224,7 @@ export class MachineView extends Phaser.GameObjects.Container {
 /** The food cart: a sign, then a building site, then the same cart the cooking game opens with. */
 export class CartView extends Phaser.GameObjects.Container {
   private art: Phaser.GameObjects.Image;
-  private gfx: Phaser.GameObjects.Graphics;
+  private status: BuildStatus;
   private note: Phaser.GameObjects.Text;
   private warm: Phaser.GameObjects.Graphics;
   private alive?: Phaser.Time.TimerEvent[];
@@ -232,13 +238,13 @@ export class CartView extends Phaser.GameObjects.Container {
     this.warm = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     softGlow(this.warm, CART_SPOT.oven.x - 125, CART_SPOT.oven.y - 248, 38, 33, 0xff9a3a, 0.16);
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.alive?.forEach(e => e.remove()));
-    this.art = scene.add.image(0, 0, this.pic); this.gfx = scene.add.graphics();
+    this.art = scene.add.image(0, 0, this.pic); this.status = new BuildStatus(scene, x, y + STATUS_Y.cart);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, this.gfx, label(scene, 34, 'Food Cart', 24), this.note]);
+    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, label(scene, 34, 'Food Cart', 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(stage: 'locked' | 'open' | 'building' | 'ready', level: number, frac: number, canCook: boolean, reduceMotion: boolean): void {
-    this.gfx.clear(); if (stage === 'building') bar(this.gfx, -190, 130, frac, C.mint);
+    if (stage === 'building') this.status.show(frac); else this.status.hide();
     const key = `${stage}:${canCook}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
