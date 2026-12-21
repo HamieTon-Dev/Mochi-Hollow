@@ -25,6 +25,12 @@ import { vendGives } from '../../src/game/vending.ts';
 import { COIN_PACKS, EGG_PACK } from '../../src/data/packs.ts';
 import { PRODUCTS } from '../../src/data/products.ts';
 import { MUSIC } from '../../src/data/music.ts';
+import { TOWN } from '../../src/game/town.ts';
+import { DISPLAY, SMALL, LARGE } from '../../src/data/venues.ts';
+import { CARDS, PACK as CARD_PACK } from '../../src/data/cards.ts';
+import { BAND_NAME, MEMBERS, CONCERT_EVERY, SONGS } from '../../src/data/concert.ts';
+import { NIGHT } from '../../src/game/daytime.ts';
+import { TIPS } from '../../src/data/tips.ts';
 import { WINTER } from '../../src/data/winter.ts';
 import { eggOdds, eggSlots, hatcheryUpgradeCost, hatcheryUpgradeSec, housingOf, incubationTime, jobIncome, scoreForLevel, SAVE_VERSION, stationUpgradeCost, stationUpgradeSec, stationWorkers } from '../../src/game/economy.ts';
 import { decorCost, decorSlots } from '../../src/game/goals.ts';
@@ -78,9 +84,12 @@ const out = {
   decor: [...DECOR.map(d => ({ name: d.name, ...art(d.prop), costs: BIOMES.map(b => n(decorCost(b.id, d.id))), pack: '' })), ...PACK_DECOR.map(d => ({ name: d.name, ...art(d.prop), costs: [], pack: PRODUCTS.find(p => p.decor.includes(d.id))?.name ?? '' }))],
   awards: AWARDS.map(a => ({ name: a.name, text: a.text, crystals: a.crystals })), gifts: GIFTS, goals: GOALS, tutorial: TUTORIAL.map(x => x.text), tutorialCrystals: TUTORIAL_REWARD.crystals, decorPerLand: DECOR_PER_LAND,
   shop: EGG_SHOP.tiers.map((x, i) => ({ name: RARITIES[i].name, chance: x.chance, price: x.price, again: t(x.restockSec) })), shopSpots: EGG_SHOP.spots, rotate: t(EGG_SHOP.rotateSec), adventures: { ...ADV, visitors: VISITORS.length, villages: VILLAGES, kinds: Object.values(TASKS).map(x => x.make ?? x.find) }, isle: { ...ISLE, places: PLACES, fish: FISH, storyHearts: COCO.reduce((a, s) => a + (s.hearts ?? 0), 0), chapters: Math.max(...COCO.map(s => s.ch)) }, machines: { needMochi: MACHINES.needMochi, names: MACHINES.names, capsules: CAPSULES, claw: CLAW, pusher: PUSHER, vending: VENDING.items.map(i => ({ name: i.name, gives: vendGives(i), minutes: i.minutes, crystals: i.crystals, stock: i.stock, again: t(i.restockSec) })) },
-  lands: { ...LAND, tiers: LAND_TIERS, goals: eggGoals(newGame(0, 1), 'forest').map(g => g.text), list: LANDS.map(l => ({ id: l.id, name: l.name, hearts: l.hearts, egg: l.egg, mochi: LAND_SPECIES[l.id].map(mochi), areas: AREAS.filter(a => a.land === l.id).map(a => ({ id: a.id, name: a.name, hearts: a.hearts ?? 0, game: a.gameName, people: a.people.map(p => ({ name: p.name, gift: p.gift, say: p.giftSay })), chapters: a.steps.filter(x => x.do === 'talk' && !x.ends).map(x => x.list) })) })) },
+  lands: { ...LAND, tiers: LAND_TIERS, goals: eggGoals(newGame(0, 1), 'forest').map(g => g.text), list: LANDS.map(l => ({ id: l.id, name: l.name, hearts: l.hearts, egg: l.egg, home: BIOMES.find(b => b.id === l.home)?.name ?? '', mochi: LAND_SPECIES[l.id].map(mochi), areas: AREAS.filter(a => a.land === l.id).map(a => ({ id: a.id, name: a.name, hearts: a.hearts ?? 0, game: a.gameName, people: a.people.map(p => ({ name: p.name, gift: p.gift, say: p.giftSay })), chapters: a.steps.filter(x => x.do === 'talk' && !x.ends).map(x => x.list) })) })) },
   coinPacks: COIN_PACKS, eggPack: EGG_PACK, products: PRODUCTS.filter(p => !p.hidden && !p.season).map(p => ({ name: p.name, note: p.note, crystals: p.crystals, price: p.guide, sale: PRODUCTS.find(x => x.was === p.id)?.guide ?? '', decor: p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name) })),
   fruit: Object.entries(FRUIT).map(([id, f]) => ({ ...f, pic: `${OWN}world/kitchen/fruit_${id}.png` })), journey: JOURNEY, gather: GATHER, cart: CART, gold: GOLD, winter: WINTER, pity: PITY, eggs: EGGS, repeat: REPEAT_CHANCE, build: BUILD, attrs: MOCHI_ATTRS, ads: ADS, crystal: CRYSTAL, offline: OFFLINE, start: START, levelMax: BIOME_LEVEL.maxLevel, score: BIOME_LEVEL.score, level20: scoreForLevel(20),
   music: MUSIC,
+  town: { ...TOWN, small: SMALL.w, large: LARGE.w }, display: { level: DISPLAY.level, slots: DISPLAY.slots }, tips: Object.keys(TIPS).length,
+  cards: { total: Object.values(CARDS).reduce((a, l) => a + l.length, 0), pack: CARD_PACK.cards, below: CARD_PACK.below, pushEvery: PUSHER.packEvery },
+  concert: { band: BAND_NAME, members: Object.values(MEMBERS), every: CONCERT_EVERY.map(x => x.label), night: [NIGHT.from, NIGHT.to], songs: SONGS.map(x => x.name) },
 };
 process.stdout.write(JSON.stringify(out));

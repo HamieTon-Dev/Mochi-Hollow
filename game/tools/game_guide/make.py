@@ -46,10 +46,10 @@ def biome(b, first):
     add(para(f'The {next(s["name"] for s in b["stations"] if s["home"])} can stand in {b["cottages"]} places. Every other building stands once. Upgrade prices are in the chapter Buildings and upgrades.'))
     add(head('Trees, plants and places to rest', 3))
     add(grid([(a, a['name'].capitalize(), False, '') for a in b['scenery']] + [(a, a['name'].capitalize(), False, {'play': 'to play', 'rest': 'to bathe', 'sleep': 'to nap'}[a['kind']]) for a in b['spots']]))
-    add(head('Music', 3)); day, night = [[song(m['id']) for m in D['music'] if m.get('when') == w] for w in ('day', 'night')]; own = [song(x) for x in b['songs']]
+    add(head('Music', 3)); day, night = [[song(m['id']) for m in D['music'] if m.get('when') == w] for w in ('day', 'night')]; own = [song(x) for x in b['songs']]; free = [song(m['id']) for m in D['music'] if not m.get('when') and not m.get('biome')]
     any_hour = 'None. The song of this biome plays by day and by night.'
     add(table([30, 70], [['Music', 'Songs'], [bold('Own song of this biome'), ', '.join(own) or f'None yet. {b["name"]} has only the shared songs.'], [bold('Own day music'), any_hour if own else 'None. The shared day songs play.'], [bold('Own night music'), any_hour if own else 'None. The shared night songs play.'],
-        [bold('Plays by day'), ', '.join(own + day)], [bold('Plays at night'), ', '.join(own + night)]]))
+        [bold('Plays by day'), ', '.join(own + day + free)], [bold('Plays at night'), ', '.join(own + night + free)]]))
     return ''.join(o)
 
 def body():
@@ -149,6 +149,16 @@ def body():
 
 def news(version):
     """Only what came with this version, for the owner to look through."""
+    if version != '1.9.2':
+        since = sorted(chapters.NEWS, key=test_number)[-1]; o = [head('What is new, at a glance')]; add = o.append
+        if since != version: add(para(f'Version {version} is the same game as {since}, numbered up for Google Play.'))
+        for t in chapters.NEWS[since]: add(bullet(t))
+        add(head('Numbers I chose, for you to check', 2))
+        for t in ['Names of the band members other than Snow Baby', 'Concerts are on and come every 2 hours unless the player changes it', 'Card displays cost nothing to build', 'The wording of the first-time tips', 'Chances of each rarity in a card pack, and how often packs are won', 'Thank-you gifts for helping again']: add(bullet(t))
+        add(head('The new features'))
+        for f in chapters.features(D):
+            if f.added == since: add(feature(f))
+        return ''.join(o)
     o = [head('What is new, at a glance')]; add = o.append; L = D['lands']['list']; fam = [x for b in B for x in b['mochi'] if x.get('family')]
     for t in [f'Paradise Island is complete: Palm Village, Lagoon, Jungle and Volcano Hot Spring join the Beach.', 'Five new lands on the Adventure map: Mystical Forest, Snowglobe Valley, Sugarplum Fair, Cloudsong Heights and Coral Deep.', 'Nine new mini games with 10 levels each, 18 new friends, 27 story chapters and daily wishes.',
               f'{len(L) * 4} Mochi that hatch only from the eggs of these lands.', f'{len(fam):,} new Angel, Fairy and Elemental Mochi, about 20 of each family in every rarity of every biome. All of them move.', 'Snow no longer jumps when you drag against the edge of the map.', 'Mochi Push shows its own gold coin symbol wherever its coins are meant.', 'Cottages above level 10 give more homes, so the new Mochi have room.']: add(bullet(t))
@@ -195,6 +205,6 @@ if __name__ == '__main__':
     if os.environ.get('NEWS'):
         word.heads.clear(); word.media.clear(); word.rels.clear(); word.cache.clear(); main = news(version); opt = dict(sub="What's new: only the new things", top="What's new in Mochi Hollow™")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            draft = Path(tmp) / 'guide.docx'; word.save(draft, main, {}, version, PICS / 'adventure_map.jpg', **opt); pages, _ = page_numbers(draft, tmp); word.save(draft, main, pages, version, PICS / 'adventure_map.jpg', **opt); again, n = page_numbers(draft, tmp)
+            draft = Path(tmp) / 'guide.docx'; word.save(draft, main, {}, version, PICS / ('adventure_map.jpg' if version == '1.9.2' else 'concert_lights.jpg'), **opt); pages, _ = page_numbers(draft, tmp); word.save(draft, main, pages, version, PICS / ('adventure_map.jpg' if version == '1.9.2' else 'concert_lights.jpg'), **opt); again, n = page_numbers(draft, tmp)
             shutil.copyfile(Path(tmp) / 'guide.pdf', out / f"Mochi Hollow What's New {version}.pdf"); print(f"What's New: {n} pages, {(out / f"Mochi Hollow What's New {version}.pdf").stat().st_size / 1e6:.1f} MB")
     print(f'{NAME}: {count} pages, {(out / NAME).stat().st_size / 1e6:.1f} MB, {len(word.media)} pictures')
