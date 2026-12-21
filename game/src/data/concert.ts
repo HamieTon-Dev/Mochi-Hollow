@@ -13,19 +13,42 @@ export const BAND: Record<Role, { outfits: string[]; /** Where the feet are in t
  * (owner, 2026-12-21; made by tools/concert_singer_faces.py). */
 export const SINGER = { bodies: 9, mouths: 3, moves: ['arm', 'dance', 'walk', 'twirl', 'jump'] } as const;
 export type Move = typeof SINGER.moves[number];
-/** Her round of the stage during a song (owner: "She could walk the stage and dance and look so free like a real K pop star"). Eight beats a line:
- * where she is (x: -1 left of her spot, 1 right; front 1: at the edge by the crowd; at the sides she stands half a step forward, in front of the guitar and the keys) and what she does there, as [beats, move]. 'walk' takes her there.
- * Rounds, twirls and jumps last an even number of beats, so every move ends in the pose the next one begins with. */
-export const ROAM: readonly { x: number; front: number; acts: readonly (readonly [number, Move])[] }[] = [
-  { x: 0, front: 0, acts: [[8, 'arm']] },
-  { x: -1, front: 0.5, acts: [[2, 'walk'], [6, 'dance']] },
-  { x: -1, front: 0.5, acts: [[2, 'twirl'], [4, 'arm'], [2, 'jump']] },
-  { x: 1, front: 0.5, acts: [[4, 'walk'], [4, 'dance']] },
-  { x: 1, front: 0.5, acts: [[4, 'arm'], [2, 'twirl'], [2, 'arm']] },
-  { x: 0, front: 1, acts: [[2, 'walk'], [4, 'dance'], [2, 'jump']] },
-  { x: 0, front: 1, acts: [[6, 'arm'], [2, 'twirl']] },
-  { x: 0, front: 0, acts: [[2, 'walk'], [6, 'dance']] },
+/** Where Snow Baby may stand during a song (x: -1 left of her spot, 1 right; front 1: at the edge by the crowd). At the sides she stands
+ * half a step forward, in front of the guitar and the keys. The first one is her own spot. */
+export const SPOTS: readonly { x: number; front: number }[] = [
+  { x: 0, front: 0 }, { x: -1, front: 0.5 }, { x: 1, front: 0.5 }, { x: 0, front: 1 }, { x: -0.55, front: 1 }, { x: 0.55, front: 1 }, { x: -0.45, front: 0.45 }, { x: 0.45, front: 0.45 },
 ];
+/** One thing she does: from beat `from` for `len` beats, at spot `to` (a walk takes her there from spot `at`). */
+export type Act = { from: number; len: number; move: Move; at: number; to: number };
+/** What she does through a whole song (owner, 2026-12-21: "She could walk the stage and dance and look so free like a real K pop star",
+ * then "Let her freely use all of her animations to be more life like" and "a mix of her different animations so she can do a variaty
+ * of poses and dances"). No fixed round: every song of every concert gets its own order, drawn from `seed`.
+ *  - She begins at her own spot. After a while at one place (6 to 14 beats) she walks to another, 2 beats for a short way, 4 for a long one.
+ *  - Where she stands she mixes arm, dance, twirl and jump. While somebody sings (`sung`) she mostly sings with her arm or dances; the
+ *    twirls and jumps come mostly where the voice rests. Never the same move three times in a row.
+ *  - Every move starts and ends in the same pose, and everything stays on a grid of two beats (a twirl or jump takes one beat and is
+ *    followed by one more one-beat move), so one move flows into the next without a jump in the picture. */
+export function roamPlan(seed: number, beats: number, sung: (beat: number) => boolean = () => true): Act[] {
+  let v = (seed | 0) + 0x6d2b79f5;
+  const rnd = () => { v = Math.imul(v ^ (v >>> 15), v | 1) + 0x6d2b79f5 | 0; let t = v ^ (v >>> 7); t = Math.imul(t ^ (t >>> 12), t | 61) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = <T,>(list: readonly (readonly [T, number])[]): T => { let r = rnd() * list.reduce((a, x) => a + x[1], 0); for (const [x, w] of list) { r -= w; if (r < 0) return x; } return list[0][0]; };
+  const acts: Act[] = [{ from: 0, len: 4, move: 'arm', at: 0, to: 0 }]; let here = 0, stay = 4, until = 6 + Math.floor(rnd() * 5) * 2;
+  const add = (len: number, move: Move, to = here) => { const last = acts[acts.length - 1]; acts.push({ from: last.from + last.len, len, move, at: here, to }); here = to; };
+  while (acts[acts.length - 1].from + acts[acts.length - 1].len < beats) {
+    const last = acts[acts.length - 1], now = last.from + last.len, voice = sung(now) || sung(now + 1);
+    if (stay >= until) {
+      const to = pick(SPOTS.map((p, i) => [i, i === here ? 0 : i === 0 ? 1.6 : Math.abs(p.x - SPOTS[here].x) > 1.2 ? 0.6 : 1] as const));
+      add(Math.abs(SPOTS[to].x - SPOTS[here].x) > 1.1 ? 4 : 2, 'walk', to); stay = 0; until = 6 + Math.floor(rnd() * 5) * 2; continue;
+    }
+    const twice = acts.length > 1 && acts[acts.length - 2].move === last.move, less = (m: Move, w: number) => [m, last.move === m ? (twice ? 0 : w * 0.45) : w] as const;
+    const special = last.move === 'twirl' || last.move === 'jump' || (acts.length > 1 && (acts[acts.length - 2].move === 'twirl' || acts[acts.length - 2].move === 'jump'));
+    const kind = pick<Move | 'show'>([less('arm', voice ? 5 : 1.5), less('dance', 4), ['show', special ? 0 : voice ? 1.2 : 4.5]]);
+    if (kind === 'show') {   // a beat of show, then one more beat to land on the grid
+      const first = pick<Move>([['twirl', 1], ['jump', 1.2]]); add(1, first); add(1, pick<Move>([['arm', 2], ['jump', first === 'jump' ? 0.5 : 1.5], ['twirl', first === 'twirl' ? 0 : 0.8]])); stay += 2;
+    } else { const len = kind === 'arm' ? pick([[2, 3], [4, 2]]) : pick([[2, 2], [4, 3]]); add(len, kind); stay += len; }
+  }
+  return acts;
+}
 /** The cat at the keys and the fox with the guitar have eight more pictures after the first nine: a round of smooth playing with a calm
  * face, for the songs (owner: "piano cat is tweaking out too", "guitarist on left tweaks out too"; in the first nine the eyes and mouth
  * change with every picture). A strip without them plays the first nine as before. */

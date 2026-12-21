@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { music } from '../core/music.ts';
 import { sfx } from '../core/sfx.ts';
-import { BAND, BAND_FRAMES, bandFile, bandKey, CONCERT_PLAN, DIR, encoreSteps, outfitOf, PROPS, ROAM, ROLES, ROUND, SFX, SINGER, WINK, winking, type Cue, type Role, type Step } from '../data/concert.ts';
+import { BAND, BAND_FRAMES, bandFile, bandKey, CONCERT_PLAN, DIR, encoreSteps, outfitOf, PROPS, roamPlan, ROLES, ROUND, SFX, SINGER, SPOTS, WINK, winking, type Act, type Cue, type Role, type Step } from '../data/concert.ts';
 import { glitchPet } from '../ui/cardHolo.ts';
 import type { MochiAgent } from './agent.ts';
 import type { NavGrid, Pt } from './nav.ts';
@@ -11,10 +11,11 @@ import { STAGE, stageKey } from './stage.ts';
 
 const LIT = 1.5e6 + 6, K = STAGE.scale, sKey = (n: string) => `mh_show_${n}`, propKey = (p: string) => `mh_show_prop_${p}`;
 /** Per stage picture, in its own pixels (x from its middle, heights above its lower edge): the row of lights (height in the middle, half its width, how much lower its ends hang), the floor (where the front row stands, half its width) and the tops of the speaker towers, where the lasers sit. */
-/** Where the crowd stands, measured from the front foot of the stage: the first row, the gap between rows and between neighbours, how far
- * beyond the stage floor the first row reaches to each side, how much wider a row gets per step back, the widest row, and the patch around
- * the words "Concert Stage" that stays free. */
-export const CROWD = { first: 66, row: 42, slot: 58, side: 55, spread: 0.85, max: 640, words: { x: 152, d: 165 } };
+/** Where the crowd stands, measured from the front foot of the stage (owner's drawings, 2026-12-21: right up to the stage between the
+ * two speakers, widening towards the back, nothing beside the stage): the first row, the gap between rows and between neighbours, how
+ * far beyond the stage floor the first row reaches to each side, how much wider a row gets per step back, and the widest row. During a
+ * concert the crowd may stand on the words "Concert Stage", and is drawn in front of the stage. */
+export const CROWD = { first: 34, row: 42, slot: 58, side: -8, spread: 0.8, max: 640 };
 const RIG: Record<string, { top: number; half: number; sag: number; floor: number; wide: number; tx: number; ty: number }> = {
   sprout_meadow: { top: 244, half: 72, sag: 8, floor: 58, wide: 140, tx: 230, ty: 335 }, petal_creek: { top: 318, half: 150, sag: 90, floor: 62, wide: 150, tx: 215, ty: 335 },
   honey_orchard: { top: 215, half: 80, sag: 25, floor: 48, wide: 122, tx: 215, ty: 305 }, tide_lagoon: { top: 380, half: 130, sag: 85, floor: 98, wide: 160, tx: 235, ty: 335 }, starlight_grotto: { top: 322, half: 120, sag: 40, floor: 70, wide: 140, tx: 215, ty: 335 },
@@ -143,6 +144,9 @@ export class ConcertShow {
   private startSong(s: Extract<Step, { kind: 'song' }>): void {
     this.songNo++; this.songT = 0; this.slot = -1; this.mouth = 0; this.heard = 0; this.host.toast(`♪ ${s.name}`); const no = this.at;
     this.song = music.song(s.song, () => { if (this.at === no && !this.over) this.next(); });
+    // her own order of moves for this song of this concert; twirls and jumps go mostly where the voice rests
+    const env = this.songs[s.song], bpm = env?.bpm ?? 100, pace = 60 / bpm < 0.55 ? 0.5 : 1, sing = env?.sing ?? '';
+    this.acts = roamPlan(this.played * 97 + this.songNo * 13 + 1, Math.ceil((env?.sec ?? 240) * bpm / 60 * pace) + 8, b => (sing[Math.floor(b / pace * 60 / bpm * 20)] ?? '0') !== '0'); this.act = 0;
   }
   private floor(role: Role): Pt { const p = SPOT[role], r = this.rig; return { x: this.x + p.x * r.wide * K, y: this.y - (r.floor + p.back) * K }; }
   private deep(y: number): number { return LIT - 2 + 0.3 + (y - this.y) / 1000; }
@@ -195,13 +199,12 @@ export class ConcertShow {
   /** Everybody on the map comes to watch (owner). Rows of 7, 9, 11... below the name of the stage, which stays readable. */
   /** The crowd stands in front of the stage only, in rows that grow wider the further back they are (owner's drawing, 2026-12-21: the
    * ground beside the stage and its speakers stays empty). While the band arrives the crowd waits a little further back, so the band can
-   * line up in front; when the first song starts it pushes close to the stage. Every row fills from the middle outwards; the words
-   * "Concert Stage" on the ground stay free. */
+   * line up in front; when the first song starts it pushes right up to the stage. Every row fills from the middle outwards. */
   private place(n: number): Pt {
     const back = this.close ? 0 : 90;
     for (let k = 0; ; k++) {
       const d = CROWD.first + k * CROWD.row, half = Math.min(CROWD.max, this.rig.wide * K + CROWD.side + CROWD.spread * (d - CROWD.first)), shift = k % 2 ? CROWD.slot / 2 : 0;
-      const xs: number[] = []; for (let x = shift; x <= half; x += CROWD.slot) { for (const sx of x ? [x, -x] : [0]) if (d >= CROWD.words.d || Math.abs(sx) >= CROWD.words.x) xs.push(sx); }
+      const xs: number[] = []; for (let x = shift; x <= half; x += CROWD.slot) xs.push(...(x ? [x, -x] : [0]));
       if (n >= xs.length) { n -= xs.length; continue; }
       return { x: this.x + xs[n], y: this.y + d + back };
     }
@@ -292,15 +295,19 @@ export class ConcertShow {
       this.fogLit[i].setPosition(f.x, f.y).setDisplaySize(f.displayWidth * 0.9, f.displayHeight * 0.9).setTint(WARM[by % WARM.length]).setAlpha(Math.min(0.85, f.alpha * best * 1.6 * this.light));
     });
   }
-  /** Where Snow Baby is and which picture of which move she shows, `at` beats into the song. */
-  private roam(at: number): { x: number; y: number; move: number; body: number } {
-    const home = this.floor('singer'), n = ROAM.length, ph = Math.floor(at / 8), line = ROAM[ph % n], before = ROAM[(ph + n - 1) % n];
-    const spot = (r: { x: number; front: number }): Pt => ({ x: home.x + r.x * this.rig.wide * K * 0.5, y: home.y + r.front * 16 * K });
-    let u = at - ph * 8, k = 0; while (k < line.acts.length - 1 && u >= line.acts[k][0]) { u -= line.acts[k][0]; k++; }
-    const [len, name] = line.acts[k], to = spot(line), from = spot(before), last = SINGER.bodies - 1;
-    const p = name === 'walk' ? Phaser.Math.Easing.Sine.InOut(Phaser.Math.Clamp(u / len, 0, 1)) : 1;
-    const body = name === 'arm' ? Math.round((1 - Math.cos(u * Math.PI * 2)) / 2 * last) : name === 'twirl' || name === 'jump' ? Math.min(last, Math.floor(u / len * SINGER.bodies)) : Math.floor((u / 2 % 1) * SINGER.bodies) % SINGER.bodies;
-    return { x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p, move: SINGER.moves.indexOf(name), body };
+  /** Where Snow Baby is, which picture of which move she shows and how high she is off the floor, `at` beats into the song. */
+  private acts: Act[] = []; private act = 0;
+  private roam(at: number): { x: number; y: number; move: number; body: number; lift: number; lean: number } {
+    const home = this.floor('singer'), last = SINGER.bodies - 1;
+    const spot = (i: number): Pt => ({ x: home.x + SPOTS[i].x * this.rig.wide * K * 0.5, y: home.y + SPOTS[i].front * 16 * K });
+    if (this.act >= this.acts.length || at < this.acts[this.act].from) this.act = 0;
+    while (this.act < this.acts.length - 1 && at >= this.acts[this.act].from + this.acts[this.act].len) this.act++;
+    const a = this.acts[this.act] ?? { from: 0, len: 4, move: 'arm' as const, at: 0, to: 0 }, u = Math.max(0, at - a.from), f = Math.min(1, u / a.len), to = spot(a.to), from = spot(a.at);
+    const p = a.move === 'walk' ? Phaser.Math.Easing.Sine.InOut(f) : 1, once = Math.min(last, Math.floor(f * SINGER.bodies));
+    const body = a.move === 'arm' ? Math.round((1 - Math.cos(u * Math.PI * 2)) / 2 * last) : a.move === 'twirl' || a.move === 'jump' ? once : Math.floor((u / 2 % 1) * SINGER.bodies) % SINGER.bodies;
+    // a jump really leaves the floor, steps and dance beats give a small bob, and she leans a little into her walk
+    const lift = a.move === 'jump' ? Math.sin(f * Math.PI) * 13 : a.move === 'walk' ? Math.abs(Math.sin(u * Math.PI * 2)) * 2.5 : a.move === 'dance' ? Math.abs(Math.sin(u * Math.PI)) * 2 : 0;
+    return { x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p, move: SINGER.moves.indexOf(a.move), body, lift, lean: a.move === 'walk' ? Math.sign(to.x - from.x) * Math.sin(f * Math.PI) * 3 : 0 };
   }
   private moveBand(dt: number, s: Step, beat: number, bass: number): void {
     const song = s.kind === 'song', still = this.host.still, env = song ? this.songs[s.song] : undefined, pace = 60 / (env?.bpm ?? 100) < 0.55 ? 0.5 : 1;   // a fast song: one move every two beats
@@ -320,7 +327,8 @@ export class ConcertShow {
       if (singer) {
         // During a song she walks the stage and dances (ROAM); her mouth moves only while somebody sings, and her eyes stay open
         m.pic.y = 0;
-        if (song && !still) { const r = this.roam(beat * pace); m.setPosition(r.x, r.y).setDepth(this.deep(r.y)); m.pic.setFrame((r.move * SINGER.mouths + this.mouth) * SINGER.bodies + r.body); }
+        m.pic.angle = 0;
+        if (song && !still) { const r = this.roam(beat * pace); m.setPosition(r.x, r.y).setDepth(this.deep(r.y)); m.pic.setFrame((r.move * SINGER.mouths + this.mouth) * SINGER.bodies + r.body); m.pic.y = -r.lift; m.pic.angle = r.lean; }
         else m.pic.setFrame((song ? this.mouth : 0) * SINGER.bodies + (still ? 0 : Math.round((1 - Math.cos(this.clock * 4)) / 2 * (SINGER.bodies - 1))));
       } else if (song && m.role !== 'drums' && m.pic.texture.frameTotal > ROUND.first + ROUND.count) {
           // the keys go round every two beats; the guitar is strummed once a beat and rests until the next one (owner: "he can strum less frequent and follow rythm of song")

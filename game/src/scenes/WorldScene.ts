@@ -144,7 +144,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     this.size = { id: this.places.wide ? 'large' : 'small', ...this.places.size };
-    this.show = null; this.stageAt = null; this.showComing = false; this.showNight = 0; this.bornAt = this.time.now;
+    this.show = null; this.stageView = undefined; this.stageAt = null; this.showComing = false; this.showNight = 0; this.bornAt = this.time.now;
     this.cardArt = false;
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
     preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this);
@@ -235,12 +235,12 @@ export class WorldScene extends Phaser.Scene {
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'display', no })); return v;
     });
     // the concert stage: Mochi walk around it, the ground in front stays open for the crowd
-    if (stage && this.textures.exists(stageKey(this.biome.id))) { const sv = new StageView(this, stage.x, stage.y, this.biome.id), pw = sv.pic.width, ph = sv.pic.height;
+    if (stage && this.textures.exists(stageKey(this.biome.id))) { const sv = this.stageView = new StageView(this, stage.x, stage.y, this.biome.id), pw = sv.pic.width, ph = sv.pic.height;
       // a tap on the stage shows the band's poster (owner, 2026-12-21); the Mochi in front of it are tapped first
       sv.pic.setInteractive({ hitArea: new Phaser.Geom.Rectangle(pw * 0.12, ph * 0.22, pw * 0.76, ph * 0.76), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true }).on('pointerup', () => this.wasTap() && this.select({ kind: 'poster' }));
       this.stageAt = { x: stage.x, y: stage.y + STAGE.feet };
       // nobody walks where the stage and its speakers stand, in any biome and at any time: a Mochi there looked as if it stood under a speaker (owner, 2026-12-21)
-      const half = sv.pic.displayWidth / 2 + STAGE.keep; this.nav.blockRect(stage.x - half, this.stageAt.y - sv.pic.displayHeight, stage.x + half, this.stageAt.y + STAGE.keep / 2); }
+      const half = sv.pic.displayWidth / 2 + STAGE.keep.side; this.nav.blockRect(stage.x - half, this.stageAt.y - sv.pic.displayHeight - STAGE.keep.back, stage.x + half, this.stageAt.y + STAGE.keep.front); }
     this.sign = undefined;
     if (L.sign) { const at = this.toWorld(L.sign.u, L.sign.v), v = this.sign = new TownSign(this, at.x, at.y); this.nav.mark(footprint(at.x, at.y, 70)); v.on('pointerup', () => this.wasTap() && this.select({ kind: 'town' })); }
     this.cart = undefined;
@@ -637,7 +637,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------------------------------------------------------------- the concert
   /** The show on the stage of this town, while there is one. */
   show: ConcertShow | null = null;
-  private stageAt: Pt | null = null; private showComing = false; private showNight = 0; private bornAt = 0;
+  private stageAt: Pt | null = null; private stageView?: StageView; private showComing = false; private showNight = 0; private bornAt = 0;
   /** During a concert the sky turns to night, whatever the hour: the clock at the top still tells the real time. */
   private skyHour(h: number): number { const f = this.showNight, e = f * f * (3 - 2 * f); return f <= 0 ? h : h + ((h >= 12 ? 24 : 0) - h) * e; }
   /** The band is on its way. False where there is no stage: a town that has not been made larger never has a concert. */
@@ -650,7 +650,7 @@ export class WorldScene extends Phaser.Scene {
       night: f => { if (f === this.showNight) return; this.showNight = f; this.sky.setHour(this.skyHour(hourAt(game.state.clock.simNow))); },
       phase: step => { if (step?.kind === 'announce') hud.toast?.(`A concert is starting at the ${STAGE_NAMES[this.biome.id] ?? 'Concert Stage'}!`); },
     };
-    const go = () => { this.showComing = false; this.show = new ConcertShow(this, host, this.biome.id, at.x, at.y, played, concertScript(), () => { this.show = null; }); };
+    const go = () => { this.showComing = false; this.show = new ConcertShow(this, host, this.biome.id, at.x, at.y, played, concertScript(), () => { this.show = null; this.stageView?.front(false); }); this.stageView?.front(true); };
     this.showComing = true;
     if (queueShow(this, played)) { this.load.once(Phaser.Loader.Events.COMPLETE, go); if (!this.load.isLoading()) this.load.start(); } else go();
     return true;

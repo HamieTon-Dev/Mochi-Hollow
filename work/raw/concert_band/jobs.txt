@@ -80,3 +80,7 @@ move guitar_0_r 28973d41-4b78-4756-839f-aa015b675563
 move guitar_1_r 7b6641a4-7e3a-4d56-833e-ce1c3aab149b
 move guitar_2_r 533f3fed-97e9-4cb2-ba7a-49db1f80fcd3
 move guitar_3_r 198644d9-bb8f-45ab-b2cc-634d201ed14c
+move dj_0_r aaeac2b9-40b8-48f2-8139-01c0d19dab4b
+move dj_1_r 2cba8ce9-6128-42c9-90ec-9327faf61569
+move dj_2_r 3e4724d5-30b5-4130-8762-f3f427222be2
+move dj_3_r 6afa650e-b47a-4ca3-b294-fde105e4cc74

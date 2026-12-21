@@ -1,7 +1,7 @@
 // The concert: when it comes, and the order of the evening.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND, BAND_NAME, bandFile, CONCERT_EVERY, CONCERT_PLAN, MEMBERS, WINK, winking, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
+import { BAND, BAND_NAME, bandFile, CONCERT_EVERY, CONCERT_PLAN, MEMBERS, WINK, winking, concertScript, encoreSteps, outfitOf, roamPlan, ROLES, SFX_SEC, SINGER, SONGS, SPOTS, type Step } from '../src/data/concert.ts';
 import { beginConcert, concertDue, concertOf, concertWait, retime } from '../src/game/concert.ts';
 import { newGame } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
@@ -79,17 +79,27 @@ test('concert: its songs, pictures and sounds are in the release, and the songs 
   }
 });
 
-test('Snow Baby walks the stage: every line of her round is eight beats and every move ends where the next begins', () => {
-  assert.deepEqual(ROAM[0], { x: 0, front: 0, acts: [[8, 'arm']] }, 'a song begins at her own spot');
-  ROAM.forEach((line, i) => {
-    const before = ROAM[(i + ROAM.length - 1) % ROAM.length], moved = before.x !== line.x || before.front !== line.front;
-    assert.equal(line.acts.reduce((a, [beats]) => a + beats, 0), 8, `line ${i}`);
-    assert.equal(line.acts[0][1] === 'walk', moved, `line ${i}: she walks exactly when her place changes`);
-    assert.ok(line.acts.slice(1).every(([, m]) => m !== 'walk'), `line ${i}: one walk at most, at the start`);
-    for (const [beats, move] of line.acts) { assert.ok(SINGER.moves.includes(move)); if (move !== 'arm') assert.equal(beats % 2, 0, `line ${i} ${move}: rounds last two beats`); }
-    assert.ok(Math.abs(line.x) <= 1 && line.front >= 0 && line.front <= 1);
-  });
-  assert.ok(new Set(ROAM.flatMap(l => l.acts.map(a => a[1]))).size === SINGER.moves.length, 'she uses every move');
+test('Snow Baby mixes her moves freely: no fixed round, every move flows into the next, twirls and jumps mostly where the voice rests', () => {
+  const sung = (b: number) => Math.floor(b / 16) % 3 !== 2;   // two lines sung, one line of band only
+  let shows = 0, quiet = 0;
+  for (const seed of [1, 98, 111, 4000, 5, 6]) {
+    const acts = roamPlan(seed, 240, sung); assert.deepEqual(acts[0], { from: 0, len: 4, move: 'arm', at: 0, to: 0 }, 'a song begins at her own spot');
+    let here = 0, show = 0, showQuiet = 0;
+    acts.forEach((a, i) => {
+      if (i) assert.equal(a.from, acts[i - 1].from + acts[i - 1].len, 'no gap between two moves'); assert.equal(a.at, here);
+      assert.equal(a.move === 'walk', a.to !== a.at, 'her place changes exactly when she walks'); here = a.to;
+      if (a.move === 'dance' || a.move === 'walk') assert.equal(a.len % 2, 0, 'a round of dancing or walking lasts two beats');
+      if (a.len === 1) assert.ok(a.from % 2 === 1 ? acts[i - 1].len === 1 : acts[i + 1]?.len === 1 || i === acts.length - 1, 'one-beat moves come in pairs, so the grid of two beats holds');
+      if (i > 1) assert.ok(!(a.move === acts[i - 1].move && a.move === acts[i - 2].move), 'never the same move three times in a row');
+      if (a.move === 'twirl' || a.move === 'jump') { show++; if (!sung(a.from)) showQuiet++; }
+    });
+    assert.ok(acts.every(a => a.from % 2 === 0 || a.len === 1)); assert.equal(new Set(acts.map(a => a.move)).size, SINGER.moves.length, 'she uses every move');
+    assert.ok(new Set(acts.map(a => a.to)).size >= 5, 'she gets around the stage'); assert.ok(acts.every(a => SPOTS[a.to] && Math.abs(SPOTS[a.to].x) <= 1 && SPOTS[a.to].front >= 0 && SPOTS[a.to].front <= 1));
+    assert.ok(show >= 6, `seed ${seed}: ${show} twirls and jumps`); shows += show; quiet += showQuiet;
+    const line = (from: number) => acts.filter(a => a.from >= from && a.from < from + 64).map(a => a.move + a.len + a.to).join(); assert.notEqual(line(0), line(64), 'no fixed round'); assert.notEqual(line(64), line(128));
+  }
+  assert.ok(quiet / shows > 0.45, `${quiet} of ${shows} twirls and jumps while the voice rests, which is a third of the song`);
+  assert.notDeepEqual(roamPlan(1, 240, sung), roamPlan(14, 240, sung), 'another song, another order'); assert.deepEqual(roamPlan(7, 240, sung), roamPlan(7, 240, sung));
 });
 
 test('the poster at the stage: the band, every member by name, and the time until the next concert', () => {
