@@ -24,7 +24,7 @@ type Play = (dt: number, now: number) => void;
 
 /** Builds the game into a window and returns what runs every frame. */
 export function landGame(s: Phaser.Scene, p: Phaser.GameObjects.Container, id: GameId, host: LandGameHost): (dt: number) => void {
-  const g = s.add.graphics(), top = s.add.graphics(), frame = s.add.graphics(), bar = s.add.graphics(), field = s.add.container(0, 0), hint = host.txt(0, 254, '', 25, CSS.shadow).setOrigin(0.5), lv = host.txt(0, 322, `Level ${host.level} of 10`, 26, CSS.hollow, FONT.display).setOrigin(0.5);
+  const g = s.add.graphics(), top = s.add.graphics(), frame = s.add.graphics(), bar = s.add.graphics(), plate = s.add.graphics(), field = s.add.container(0, 0), hint = host.txt(0, 254, '', 25, CSS.shadow).setOrigin(0.5), lv = host.txt(0, 322, `Level ${host.level} of 10`, 26, CSS.hollow, FONT.display).setOrigin(0.5);
   const name = host.txt(0, Y + 236, '', 46, CSS.cream, FONT.display).setOrigin(0.5).setStroke('#3e3242', 8), got = host.txt(0, Y + 310, '', 28, CSS.cream).setOrigin(0.5).setStroke('#3e3242', 6), sparks: { x: number; y: number; vx: number; vy: number; t: number; c: number }[] = [], downs: ((x: number, y: number) => void)[] = [];
   let value = 0, shown = 0;
   const zone = s.add.zone(0, Y + H / 2, W, H).setInteractive(), local = (q: Phaser.Input.Pointer) => { const a = p.pointToContainer({ x: q.x, y: q.y }) as { x: number; y: number }; return { x: Phaser.Math.Clamp(a.x, X + 8, X + W - 8), y: Phaser.Math.Clamp(a.y, Y + 8, Y + H - 8) }; };
@@ -38,13 +38,13 @@ export function landGame(s: Phaser.Scene, p: Phaser.GameObjects.Container, id: G
     spark: (x, y, c = 0xffe58a) => { if (!host.calm) for (let i = 0; i < 9; i++) sparks.push({ x, y, vx: (R() - 0.5) * 260, vy: -60 - R() * 200, t: 0.55, c }); }, onDown: fn => { downs.push(fn); },
     win: () => {
       if (k.over) return; k.over = true; value = 1; const what = host.won(); sfx(s, 'mh_sfx_discover', 0.8); for (let i = 0; i < 5; i++) k.spark(X + 90 + i * 100, Y + 200 + (i % 2) * 90, [0xffe58a, 0xff9fbe, 0x9fe3ff][i % 3]);
-      s.time.delayedCall(420, () => { if (!p.active) return; setFitted(name, `Level ${host.level} done!`, { w: 520, h: 64 }); setFitted(got, what, { w: 520, h: 90, wrap: true }); done.setX(-148); more.setVisible(true); k.say(host.level >= 10 ? 'You beat every level. Bravo!' : 'What a team you are!'); });
+      s.time.delayedCall(420, () => { if (!p.active) return; plate.fillStyle(0x3e3242, 0.9).fillRoundedRect(-265, Y + 188, 530, 176, 30).lineStyle(4, 0xfff6e4, 0.9).strokeRoundedRect(-265, Y + 188, 530, 176, 30); setFitted(name, `Level ${host.level} done!`, { w: 520, h: 64 }); setFitted(got, what, { w: 520, h: 90, wrap: true }); done.setX(-148); more.setVisible(true); k.say(host.level >= 10 ? 'You beat every level. Bravo!' : 'What a team you are!'); });
     },
   };
   zone.on('pointerdown', (q: Phaser.Input.Pointer) => { const a = local(q); Object.assign(k.hand, a, { down: true }); if (!k.over) for (const f of downs) f(a.x, a.y); });
   const move = (q: Phaser.Input.Pointer) => { if (k.hand.down || !q.wasTouch) Object.assign(k.hand, local(q)); }, up = () => { k.hand.down = false; };
   s.input.on('pointermove', move).on('pointerup', up).on('pointerupoutside', up); s.game.events.on('blur', up); p.once(Phaser.GameObjects.Events.DESTROY, () => { s.input.off('pointermove', move).off('pointerup', up).off('pointerupoutside', up); s.game.events.off('blur', up); });
-  p.add([g, field, top, frame, bar, zone, hint, lv, name, got, done, more]); const play = GAMES[id](k); let now = 0;
+  p.add([g, field, top, frame, bar, zone, plate, hint, lv, name, got, done, more]); const play = GAMES[id](k); let now = 0;
   const each = (dt: number) => {
     now += dt; g.clear(); top.clear(); play(k.over ? 0 : dt, now); shown += (value - shown) * Math.min(1, dt * 8);
     for (let i = sparks.length; i--;) { const q = sparks[i]; q.t -= dt; q.vy += 620 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t <= 0 || Math.abs(q.x) > W / 2 - 8 || q.y > Y + H - 8 || q.y < Y + 8) sparks.splice(i, 1); else top.fillStyle(q.c, Math.min(1, q.t * 3)).fillCircle(q.x, q.y, 5); }
