@@ -509,6 +509,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Visitors are the existing Mochi with a traveller's bindle; 10 generations spent.
 - Tested: 1,500 villages all reachable; every biome played by a robot; real touches for joystick, hammer, stirring, Pause, moving the joystick; closed and continued; 390x844, 844x390, 320x568, 768x1024 and largest text: 0 overlaps. A robot that never searches needs 58-67 s; how long people take has not been measured (aim: 5-8 minutes).
 - Snow no longer lies on the MOCHI PUSH letters.
-- **Who comes along (owner, 2026-12-20):** the player chooses the duplicates (up to 10, any kind of that biome); afterwards the ticked ones move to the village for good (`moveIn`), so the biome gets room. The leader and one of every kind always come home; nobody moves without the button. Never say "get rid of" in the game. The old random "a duplicate stays with you" is gone. **Save version 21** (`trip.crew`, `adv.settled` counts who moved, by kind). Window pieces: `src/ui/mochiCell.ts`.
-- Closing the game on the "Who moves in?" window means everyone goes home.
 - **Adventure map ("Adventure Mode", Paradise Island, Mystical Forest):** backlog, HANDOFF item 9b. Unlock: `adv.done >= 1`.
+- **One Mochi goes on an adventure (owner, 2026-12-20).** Duplicates coming along and staying in villages were built and taken out again the same day; do not bring them back. **Save version 22** removes their fields.
+
+## 43. Duplicate Mochis (built 2026-12-20)
+
+- Owner: a button "Duplicate Mochis" at the top of the Mochi screen, left of the X; a list of all Mochi owned more than once; select two, both highlighted; "Combine into an egg"; the egg has a rarity the player has not completed.
+- `src/game/combine.ts` (rules), `openTwins` and `twinEgg` in `HudScene.ts`, `src/ui/mochiCell.ts`. The egg is an ordinary "this rarity or better" egg, source `combine`.
+- **My choices, owner may change:** the egg takes the first uncompleted rarity from the plainer of the two upwards that the hatchery can hatch (else the best one below); any two duplicates of the biome; one of every kind always stays; free, no limit; a Mochi on a journey, cooking or on an adventure cannot be used.
+- `tools/simcore.ts` bots combine too (`TWINS=0` without).

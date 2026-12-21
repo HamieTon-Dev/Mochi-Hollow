@@ -53,7 +53,7 @@ if (some(BIOMES.flatMap(b => [`map_${b}`, `near_${b}`]))) for (const b of BIOMES
   await look(0.5, 0.44, 0.9); await zz(2500); await shot(`near_${b}`);
   await size(540, 960, 2); await zz(700); await js(`(()=>{const c=V.cameras.main;c.setZoom(V.minZoom());c.centerOn(1080,1920);return 1})()`); await zz(2500); await shot(`map_${b}`);
 }
-const panels = ['main', 'adventure_ask', 'adventure_crew', 'adventure', 'adventure_awards', 'adventure_invite', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
+const panels = ['main', 'twins', 'twin_egg', 'adventure_ask', 'adventure', 'adventure_awards', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
 if (some(panels)) {
   await play('sprout_meadow'); await look(0.5, 0.45, 0.9); await zz(1500); await shot('main');
   await js(`(()=>{const s=mh.state,h=s.biomes.sprout_meadow.hatchery;h.level=13;const put=(i,tier,ready,fed)=>{const now=s.clock.simNow;h.slots[i]={id:'g'+i,tier,index:10000+tier*500+33,speciesId:eco.kindsOf('sprout_meadow',tier)[0],seed:7+i,startedAt:now-600,readyAt:now+ready,...(fed?{fed}:{})}};put(0,4,-5);put(1,1,95);put(2,7,5400,'gold');put(3,2,290);return 1})()`);
@@ -68,13 +68,16 @@ if (some(panels)) {
   if (want('arrange')) { await js(`(H.rearrange(),1)`); await zz(900); await shot('arrange'); await js(`(H.arranging.host.done(),H.closeSheet(),1)`); await zz(600); }
   await js(`(()=>{const s=mh.state;s.caps.turns=s.vend.buys=s.claw.plays=s.push.plays=1;s.push.coins=64;return 1})()`);
   for (const [n, k] of [['capsules', 'capsule'], ['vending', 'mart'], ['claw', 'claw'], ['pusher', 'pusher']]) if (want(n)) { await js(`(H.openMachine('${k}'),1)`); await zz(2500); await shot(n); await js(`(H.closeModal(),1)`); await zz(500); }
-  if (some(['adventure_ask', 'adventure_crew', 'adventure_invite', 'adventure', 'adventure_awards'])) {
+  if (some(['twins', 'twin_egg'])) {
+    await js(`(()=>{const s=mh.state,m=Object.values(s.mochi).filter(m=>m.biome==='sprout_meadow');for(let i=0;i<12;i++){const u='zz_'+i;s.mochi[u]={...m[i%6],uid:u,seed:m[i%6].seed+i*977,home:null,pinned:false}}H.openTwins(0,['zz_0','zz_1']);return 1})()`); await zz(1500); await shot('twins'); await js(`(H.closeModal(),1)`);
+    await js(`(H.twinEgg(3,0),1)`); await zz(1500); await shot('twin_egg'); await js(`(()=>{H.closeModal();for(let i=0;i<12;i++)delete mh.state.mochi['zz_'+i];return 1})()`); await zz(400);
+  }
+  if (some(['adventure_ask', 'adventure', 'adventure_awards'])) {
     await js(`(()=>{const s=mh.state;s.adv.trip=null;s.adv.here={};s.adv.next.sprout_meadow=s.clock.simNow;return 1})()`); await until(`V.visitor`); await zz(1500);
     await js(`(V.select({kind:'visitor'}),1)`); await zz(1800); await shot('adventure_ask'); await js(`(H.closeModal(),1)`);
-    await js(`(()=>{const s=mh.state,m=Object.values(s.mochi).filter(m=>m.biome==='sprout_meadow');for(let i=0;i<14;i++){const u='zz_'+i;s.mochi[u]={...m[i%4],uid:u,seed:m[i%4].seed+i*977,home:null,pinned:false}}H.openCrew(m[5].uid);H.crewPick.uids=new Set(['zz_0','zz_1','zz_2','zz_4','zz_5']);H.closeModal();H.openCrew(m[5].uid);return 1})()`); await zz(1500); await shot('adventure_crew'); await js(`(H.closeModal(),1)`);
-    await js(`(()=>{const s=mh.state;s.adv.trip={biome:'sprout_meadow',npc:20,village:77,seed:9,lead:Object.keys(s.mochi)[3],crew:['zz_0','zz_1','zz_2','zz_4','zz_5'],at:s.clock.simNow,pos:null,got:[0,0,0,0,0],made:[false,false,false,false,false]};H.enterAdventure();return 1})()`);
+    await js(`(()=>{const s=mh.state;s.adv.trip={biome:'sprout_meadow',npc:20,village:77,seed:9,lead:Object.keys(s.mochi)[3],at:s.clock.simNow,pos:null,got:[0,0,0,0,0],made:[false,false,false,false,false]};H.enterAdventure();return 1})()`);
     await until(`game.scene.getScene('AdvHud').sys.isActive()`); await zz(3500); await shot('adventure');
-    await js(`(game.scene.getScene('AdvHud').awards({coins:482500,fruit:1,egg:2,crew:['zz_0','zz_1','zz_2','zz_4','zz_5']}),1)`); await zz(1500); await shot('adventure_awards'); await js(`(game.scene.getScene('AdvHud').home(),1)`); await zz(1200); await shot('adventure_invite');
+    await js(`(game.scene.getScene('AdvHud').awards({coins:482500,fruit:1,egg:2}),1)`); await zz(1500); await shot('adventure_awards');
     await js(`(game.scene.getScene('AdvHud').home(),mh.state.adv.trip=null,1)`); await until(`!H.travelling&&V.sys.isActive()`); await zz(800);
   }
   if (some(['cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done'])) { await js(`(H.openCart(),1)`); await zz(2500); await shot('cook_menu');

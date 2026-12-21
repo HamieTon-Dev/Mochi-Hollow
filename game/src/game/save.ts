@@ -143,8 +143,9 @@ const MIGRATIONS: Record<number, Migration> = {
   18: old => { (old as unknown as GameState).push ??= newPush(); return old; },
   // v19 -> v20: Adventures. Nobody has visited yet.
   19: old => { (old as unknown as GameState).adv ??= newAdv(); return old; },
-  // v20 -> v21: the player chooses who comes along. An open adventure goes on with the leader alone.
-  20: old => { const a = (old as unknown as GameState).adv; a.settled ??= {}; if (a.trip) { a.trip.crew ??= []; delete (a.trip as { team?: number }).team; } return old; },
+  // v20 -> v21 let duplicates come along on adventures; v21 -> v22 took that out again. An open adventure goes on with its leader.
+  20: old => { const t = (old as unknown as GameState).adv.trip as { team?: number } | null; if (t) delete t.team; return old; },
+  21: old => { const a = (old as unknown as GameState).adv as GameState['adv'] & { settled?: unknown }; delete a.settled; if (a.trip) delete (a.trip as { crew?: unknown }).crew; return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -174,8 +175,8 @@ export function validate(s: GameState): string[] {
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
   if (!amount(s.caps?.freeAt) || ![s.caps?.used, s.caps?.turns, s.caps?.dry, s.caps?.due].every(count)) errs.push('caps');
   const ad = s.adv, tr = ad?.trip, whole = (x: unknown) => count(x) && (x as number) <= 0xffffffff;
-  if (!count(ad?.visits) || !count(ad?.done) || !ad.settled || !Object.values(ad.settled).every(count) || !ad.next || !Object.values(ad.next).every(amount) || !ad.here || !Object.values(ad.here).every(v => whole(v?.npc) && whole(v?.village) && whole(v?.seed) && count(v?.road) && amount(v?.until))) errs.push('adventures');
-  else if (tr && !(typeof tr.biome === 'string' && tr.biome in s.biomes && whole(tr.npc) && whole(tr.village) && whole(tr.seed) && typeof tr.lead === 'string' && Array.isArray(tr.crew) && tr.crew.length <= ADV.crew && tr.crew.every(u => typeof u === 'string') && amount(tr.at) && (tr.pos === null || (Array.isArray(tr.pos) && tr.pos.length === 2 && tr.pos.every(Number.isFinite)))
+  if (!count(ad?.visits) || !count(ad?.done) || !ad.next || !Object.values(ad.next).every(amount) || !ad.here || !Object.values(ad.here).every(v => whole(v?.npc) && whole(v?.village) && whole(v?.seed) && count(v?.road) && amount(v?.until))) errs.push('adventures');
+  else if (tr && !(typeof tr.biome === 'string' && tr.biome in s.biomes && whole(tr.npc) && whole(tr.village) && whole(tr.seed) && typeof tr.lead === 'string' && amount(tr.at) && (tr.pos === null || (Array.isArray(tr.pos) && tr.pos.length === 2 && tr.pos.every(Number.isFinite)))
     && Array.isArray(tr.got) && tr.got.length === ADV.tasks && tr.got.every(whole) && Array.isArray(tr.made) && tr.made.length === ADV.tasks)) errs.push('adventure');
   const pu = s.push;
   if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');

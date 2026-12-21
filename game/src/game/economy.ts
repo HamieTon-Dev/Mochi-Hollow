@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -38,7 +38,7 @@ export type BiomeState = {
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (from the old slot machine). Every other egg is a surprise decided when it is warmed. */
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack' | 'combine'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
 export type KitchenState = { pantry: Record<string, number>; foods: Record<string, number[]>; carts: Record<string, number>; cooking: { recipe: string; cook: string } | null;
   cooked: Record<string, number>; earned: number; lastCook: string | null };
@@ -107,10 +107,10 @@ export type WinterState = { /** Year of the last fest whose gift was taken. */ g
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
 /** Adventures (game/adventures.ts). npc and village are places in the lists of data/adventures.ts; seed draws the village and its tasks. */
 export type AdvVisit = { npc: number; village: number; seed: number; /** Which road, taken modulo the roads there are. */ road: number; until: number };
-export type AdvTrip = { biome: string; npc: number; village: number; seed: number; /** uid of the Mochi that leads. */ lead: string; /** uids of the duplicates that came along, chosen by the player. */ crew: string[]; at: number; pos: [number, number] | null;
+export type AdvTrip = { biome: string; npc: number; village: number; seed: number; /** uid of the Mochi that leads. */ lead: string; at: number; pos: [number, number] | null;
   /** Per task: things found, one bit each, and whether the final job is done. */ got: number[]; made: boolean[] };
-export type AdvState = { /** Per biome: when the next visitor comes, and who is there. */ next: Record<string, number>; here: Record<string, AdvVisit>; visits: number; done: number; trip: AdvTrip | null; /** Mochi that moved to a village, by kind. */ settled: Record<string, number> };
-export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0, trip: null, settled: {} });
+export type AdvState = { /** Per biome: when the next visitor comes, and who is there. */ next: Record<string, number>; here: Record<string, AdvVisit>; visits: number; done: number; trip: AdvTrip | null; };
+export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0, trip: null });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
 const OK: Result = { ok: true };

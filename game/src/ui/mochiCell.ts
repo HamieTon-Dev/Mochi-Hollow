@@ -1,4 +1,4 @@
-// One Mochi in a grid to choose from: its picture, name, a small line, and a tick. Used for who comes along on an adventure and who moves to the village.
+// One Mochi in a grid to choose from: its picture, name, a small line, and a tick. Used by the Duplicate Mochis window.
 import Phaser from 'phaser';
 import { petFitScale, petOriginY, petReady, portraitKey } from '../core/pixelMochi.ts';
 import { speciesFor } from '../data/roster.ts';

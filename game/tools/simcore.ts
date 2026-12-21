@@ -13,6 +13,7 @@ import { PUSHER } from '../src/data/pusher.ts';
 import { clawFree, clawGrab, endClaw, startClaw } from '../src/game/claw.ts';
 import { buildCart, cartStage, cooksFor, finishCook, recipeOpen, sellFood, startCook, stock } from '../src/game/kitchen.ts';
 import { buyEgg, offers } from '../src/game/eggShop.ts';
+import { combine, combineWhy, duplicates } from '../src/game/combine.ts';
 import { feedEgg, journeyStage, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
 import { FRUIT_IDS, isFood, recipeDef, recipesOf, type Recipe } from '../src/data/kitchen.ts';
 import { RARITIES } from '../src/data/rarity.ts';
@@ -81,6 +82,8 @@ export function act(s: GameState, p: Profile): void {
     const opts: { cost: number; score: number; run: () => boolean }[] = [];
     for (const b of Object.values(s.biomes)) {
       if (!b.unlocked) continue;
+      // a player combines spare Mochi (TWINS=0 plays without it)
+      if (process.env.TWINS !== '0') for (;;) { const two: string[] = []; for (const m of duplicates(s, b.id)) if (two.length < 2 && !combineWhy(s, b.id, [...two, m.uid])) two.push(m.uid); if (!combine(s, b.id, two).ok) break; }
       const room = residents(s, b.id).length + b.hatchery.slots.filter(Boolean).length < capacity(b);
       for (let i = 0; i < eggSlots(b.hatchery.level); i++) if (!b.hatchery.slots[i] && room) {
         if (s.eggs.some(e => e.biome === b.id)) { opts.push({ cost: 0, score: 0, run: () => incubate(s, b.id, i, [...s.eggs].filter(e => e.biome === b.id).sort((x, y) => (y.atLeast ?? 0) - (x.atLeast ?? 0))[0].id).ok }); continue; }

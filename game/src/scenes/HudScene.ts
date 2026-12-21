@@ -18,9 +18,10 @@ import { VERSION_LABEL } from '../core/version';
 import { arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
 import { ArrangeScreen } from '../ui/arrange.ts';
 import { StickMover } from '../ui/stick.ts';
-import { ADV, TASKS, VISITORS, villageName } from '../data/adventures.ts';
+import { TASKS, VISITORS, villageName } from '../data/adventures.ts';
 import { tasksOf } from '../game/advMap.ts';
-import { crewWhy, duplicates, leaders, startTrip, visitHere } from '../game/adventures.ts';
+import { combine, combineTier, combineWhy, duplicates } from '../game/combine.ts';
+import { leaders, startTrip, visitHere } from '../game/adventures.ts';
 import { advKey } from '../world/visitors.ts';
 import { buildsSig, drawBuilds } from '../ui/buildPanel.ts';
 import { ADS, HATCHERY, PITY } from '../data/economy.ts';
@@ -50,7 +51,7 @@ import { PUSHER_WINDOW_H, PUSHER_WINDOW_W, PusherWindow } from '../ui/pusherWind
 import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
 import { taskWords } from '../data/tasks.ts';
 import { CELL, cellAt, mochiCell } from '../ui/mochiCell.ts';
-import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
+import { EGG_BY_TIER, idleKey, petReady, PIXEL_EGGS, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { sfx } from '../core/sfx.ts';
 import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitchenPanels.ts';
 import { drawShop, shopSig, shopTitle, type ShopTab } from '../ui/shopPanel.ts';
@@ -67,6 +68,7 @@ import { safeInsets } from '../core/device.ts';
 const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings']);
 const isPanel = (sel: Sheet['sel']): sel is PanelSel => PANELS.has(sel.kind);
 const SHEET_W = 680;
+const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An' : 'A'} ${eggName(tier)}`;
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
@@ -520,8 +522,9 @@ export class HudScene extends Phaser.Scene {
     markFrame(g, -SHEET_W / 2, -H, SHEET_W, H, 8);
     sh.root.add(g);
     const who = sh.sel.kind === 'mochi' ? game.state.mochi[sh.sel.uid] : undefined, pic = who ? this.mochiPicture(-SHEET_W / 2 + 62, -H + 49, speciesFor(who.biome, who.tier, who.index).art) : [], left = pic.length ? 112 : 34;
-    sh.root.add(pic);
-    sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16, h: 50 }));
+    const twins = sh.sel.kind === 'roster'; sh.root.add(pic);
+    if (twins) sh.root.add(makeButton(this, SHEET_W / 2 - 236, -H + 46, 292, 56, 'Duplicate Mochis', () => { this.tap(); this.closeSheet(); this.openTwins(); }, true, 26));
+    sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16 - (twins ? 306 : 0), h: 50 }));
     const x = makeButton(this, SHEET_W / 2 - 50, -H + 46, 64, 56, '✕', () => { this.tap(); this.closeSheet(); }, false, 26);
     sh.root.add(x);
     const z = Math.min(this.frame().k, (this.sheetY() - this.edge.top - 12) / H), sx = this.frame().sheet; sh.root.setScale(z); this.sheetBox = { x0: sx - SHEET_W / 2 * z, x1: sx + SHEET_W / 2 * z, y0: this.sheetY() - H * z, y1: this.sheetY() };   // a very full menu shrinks a little instead of leaving the screen
@@ -934,16 +937,13 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- adventures
   private onVisitor(): void { const v = visitHere(game.state, game.biome); this.side.refresh(); this.placeDocks(); if (v && !this.travelling) this.toast(`${VISITORS[v.npc].name} is here and needs help!`, '#8a5a14'); }
   private leadPick = 0;
-  /** The duplicates chosen for the visit with this number. */
-  private crewPick = { seed: 0, uids: new Set<string>() };
   /** Someone asks for help: who they are, what the village needs, and who leads the way. */
   private openVisitor(): void {
     const s = game.state, v = visitHere(s, game.biome); if (this.modal || this.travelling) return;
     if (s.adv.trip) { this.openTrip(); return; }
     if (!v) { this.toast('The visitor has left.'); return; }
     const who = VISITORS[v.npc], kinds = tasksOf(v.seed).kinds, crew = leaders(s, game.biome).filter(m => petReady(this, speciesFor(m.biome, m.tier, m.index).art)); if (!crew.length) return;
-    if (this.crewPick.seed !== v.seed) this.crewPick = { seed: v.seed, uids: new Set() };
-    const h = 990, top = -h / 2, p = this.openModal(h, () => clock.remove()), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); }, small = (x: number, y: number, str: string, size: number, box: { w: number; h: number; wrap?: boolean }, color: string = CSS.plum) => fitText(this.txt(x, y, str, size, color).setOrigin(0.5), box);
+    const h = 930, top = -h / 2, p = this.openModal(h, () => clock.remove()), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); }, small = (x: number, y: number, str: string, size: number, box: { w: number; h: number; wrap?: boolean }, color: string = CSS.plum) => fitText(this.txt(x, y, str, size, color).setOrigin(0.5), box);
     const seen = (x: number, y: number, art: string, high: number) => this.add.sprite(x, y, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, high, 2.2));
     const left = small(0, 0, '', 22, { w: 180, h: 32 }, CSS.shadow), tell = () => { const now = visitHere(game.state, game.biome); if (now?.seed !== v.seed) { shut(); this.toast('The visitor has left.'); return; } const n = Math.ceil(now.until - game.state.clock.simNow); setFitted(left, `Leaves in ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`, { w: 240, h: 32 }); };
     const clock = this.time.addEvent({ delay: 500, loop: true, callback: tell }); left.setPosition(0, top + 148);
@@ -952,36 +952,19 @@ export class HudScene extends Phaser.Scene {
     const box = this.add.graphics(); box.fillStyle(0xffffff, 0.75).fillRoundedRect(-120, top + 184, 384, 176, 26).lineStyle(3, C.honey, 1).strokeRoundedRect(-120, top + 184, 384, 176, 26).fillStyle(C.honey, 1).fillTriangle(-120, top + 262, -120, top + 290, -142, top + 278);
     p.add([box, seen(-206, top + 352, who.art, 140), this.add.image(-150, top + 356, advKey('bindle')).setOrigin(0.5, 0.8).setScale(1.5), small(72, top + 272, TASKS[kinds[0]].ask, 25, { w: 340, h: 150, wrap: true })]);
     kinds.forEach((k, i) => { const y = top + 398 + i * 36; p.add([this.add.graphics().fillStyle(C.honey, 1).fillCircle(-190, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-190, y, 9), fitText(this.txt(-164, y, k === 'kids' ? TASKS[k].find : TASKS[k].make ?? TASKS[k].find, 23).setOrigin(0, 0.5), { w: 380, h: 32 })]); });
-    // who goes: one of every kind that lives here, best first
-    this.leadPick = Math.min(this.leadPick, crew.length - 1); const picks = this.crewPick.uids, lead = () => crew[this.leadPick], name = small(0, top + 764, '', 27, { w: 340, h: 38 }); let pic: Phaser.GameObjects.Sprite | undefined, copies: Phaser.GameObjects.Sprite[] = [];
+    // who goes: one Mochi, the best of every kind that lives here
+    this.leadPick = Math.min(this.leadPick, crew.length - 1); const name = small(0, top + 786, '', 27, { w: 340, h: 38 }); let pic: Phaser.GameObjects.Sprite | undefined;
     const show = () => {
-      const c = crew[this.leadPick], art = speciesFor(c.biome, c.tier, c.index).art; pic?.destroy(); copies.forEach(o => o.destroy()); picks.delete(c.uid); if (crewWhy(s, game.biome, c.uid, [...picks])) picks.clear();
-      copies = [...picks].slice(0, 4).map((u, i) => { const d = s.mochi[u]; return seen([-76, 76, -122, 122][i], top + 724, speciesFor(d.biome, d.tier, d.index).art, 50); }); pic = seen(0, top + 734, art, 100); p.add([...copies, pic]);
+      const c = crew[this.leadPick], art = speciesFor(c.biome, c.tier, c.index).art; pic?.destroy();
+      pic = seen(0, top + 756, art, 124); p.add(pic);
       setFitted(name, c.name, { w: 340, h: 38 });
     };
     const turn = (d: number) => { this.tap(); this.leadPick = (this.leadPick + d + crew.length) % crew.length; show(); };
-    p.add([small(0, top + 600, 'Who leads the way?', 26, { w: 420, h: 38 }, CSS.shadow), name, duplicates(s, game.biome).some(m => m.uid !== lead().uid) ? makeButton(this, 0, top + 826, 440, 64, picks.size ? `Friends coming along: ${picks.size}` : 'Choose who comes along', () => { this.tap(); shut(); this.openCrew(lead().uid); }, false, 25)
-      : small(0, top + 826, 'Hatch more duplicates to bring friends along', 21, { w: 460, h: 32 }, CSS.shadow)]);
+    p.add([small(0, top + 600, 'Who goes along?', 26, { w: 420, h: 38 }, CSS.shadow), name]);
     if (crew.length > 1) p.add([makeButton(this, -222, top + 692, 74, 84, '‹', () => turn(-1), false, 40), makeButton(this, 222, top + 692, 74, 84, '›', () => turn(1), false, 40)]);
     show(); tell();
-    p.add([makeButton(this, -132, h / 2 - 66, 230, 84, 'Later', () => { this.tap(); shut(); }, false, 30), makeButton(this, 132, h / 2 - 66, 230, 84, "Let's go!", () => { this.tap(); const r = startTrip(game.state, game.biome, lead().uid, [...picks]); if (!this.act(r)) return; shut(); void this.enterAdventure(); }, true, 32)]);
+    p.add([makeButton(this, -132, h / 2 - 66, 230, 84, 'Later', () => { this.tap(); shut(); }, false, 30), makeButton(this, 132, h / 2 - 66, 230, 84, "Let's go!", () => { this.tap(); const r = startTrip(game.state, game.biome, crew[this.leadPick].uid); if (!this.act(r)) return; shut(); void this.enterAdventure(); }, true, 32)]);
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('visitor'); });
-  }
-  /** Which duplicates come along. They may move to the village afterwards, so the player picks each one. */
-  private openCrew(lead: string, page = 0): void {
-    const s = game.state, all = duplicates(s, game.biome).filter(m => m.uid !== lead), per = CELL.cols * CELL.rows, pages = Math.max(1, Math.ceil(all.length / per)), at = Math.min(page, pages - 1), shown = all.slice(at * per, at * per + per), uids = this.crewPick.uids, crews = crewCounts(s);
-    const h = 850, top = -h / 2, back = () => { this.tap(); this.closeModal(); this.openVisitor(); }, p = this.openModal(h, undefined, false, 620), m = this.modal, count = this.txt(0, top + 694, '', 25).setOrigin(0.5);
-    const tell = (why?: string | null) => setFitted(count, why ?? `${uids.size} of ${ADV.crew} chosen`, { w: 350, h: 64, wrap: true });
-    p.add([fitText(this.txt(0, top + 54, 'Who comes along?', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 540, h: 58 }), count,
-      fitText(this.txt(0, top + 122, 'Choose duplicates to bring. After the adventure they can move to the village if you like.', 23, CSS.shadow).setOrigin(0.5).setAlign('center'), { w: 540, h: 66, wrap: true })]);
-    shown.forEach((d, i) => {
-      const c = cellAt(i, shown.length), rh = rhythmOf(d.seed), pay = workRate(s, d, crews) * 3600 * rh.workPerCycle / rh.cycle;
-      p.add(mochiCell(this, (x, y, str, size, color) => this.txt(x, y, str, size, color), c.x, top + 240 + c.y, d, d.home ? `${withCoin(pay)}/h` : 'No job', uids.has(d.uid), () => {
-        this.tap(); let why: string | null = null; if (!uids.delete(d.uid)) { why = crewWhy(s, game.biome, lead, [...uids, d.uid]); if (!why) uids.add(d.uid); } tell(why); return uids.has(d.uid); }));
-    });
-    if (pages > 1) for (const [x, sign, d] of [[-232, '‹', -1], [232, '›', 1]] as const) p.add(makeButton(this, x, top + 694, 92, 72, sign, () => { this.tap(); this.closeModal(); this.openCrew(lead, (at + d + pages) % pages); }, false, 38));
-    p.add(makeButton(this, 0, h / 2 - 66, 300, 84, 'Done', back, true, 32)); tell();
-    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('who comes along'); });
   }
   /** An adventure is still open: go on with it, or give it up. */
   private openTrip(): void {
@@ -1002,6 +985,38 @@ export class HudScene extends Phaser.Scene {
   private onAdventureOver(): void {
     this.layout(); this.world.refreshViews(true); this.onChanged();
     void CloudScene.of(this).reveal().then(() => { this.travelling = false; });
+  }
+
+  /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg. Closing goes back to the Mochi screen. */
+  private openTwins(page = 0, picked: string[] = []): void {
+    if (this.modal) return;
+    const s = game.state, all = duplicates(s, game.biome), per = CELL.cols * CELL.rows, pages = Math.max(1, Math.ceil(all.length / per)), at = Math.min(page, pages - 1), shown = all.slice(at * per, at * per + per), crews = crewCounts(s), h = all.length ? 940 : 280, top = -h / 2;
+    const p = this.openModal(h, undefined, false, 620), m = this.modal, two = [...picked], line = this.txt(0, top + 752, '', 25).setOrigin(0.5), back = () => { this.tap(); this.closeModal(); this.openSheet({ kind: 'roster' }); };
+    p.add([fitText(this.txt(-30, top + 54, 'Duplicate Mochis', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 450, h: 58 }), makeButton(this, 262, top + 50, 60, 56, '✕', back, false, 26),
+      fitText(this.txt(0, top + 124, all.length ? 'Select two. Together they become an egg.' : 'No duplicates here yet. When you own two of the same Mochi, they show up here.', 25, CSS.shadow).setOrigin(0.5).setAlign('center'), { w: 540, h: 76, wrap: true })]);
+    const go = makeButton(this, 0, h / 2 - 72, 400, 88, 'Combine into an egg', () => { this.tap(); const r = combine(game.state, game.biome, two); if (!r.ok) { tell(r.why); return; } game.commit(); game.save(); this.closeModal(); this.twinEgg(r.tier, at); }, true, 32);
+    const tell = (why?: string | null) => {
+      const tier = two.length === 2 ? combineTier(s, game.biome, two) : 0;
+      setFitted(line, why ?? (!all.length ? '' : two.length < 2 ? `${two.length} of 2 selected` : tier === null ? noEggsWhy(s, game.biome) : `Makes ${anEgg(tier).replace('A', 'a')}`), { w: 540, h: 60, wrap: true }); go.setEnabled(two.length === 2 && tier !== null);
+    };
+    shown.forEach((d, i) => {
+      const c = cellAt(i, shown.length), rh = rhythmOf(d.seed), pay = workRate(s, d, crews) * 3600 * rh.workPerCycle / rh.cycle;
+      p.add(mochiCell(this, (x, y, str, size, color) => this.txt(x, y, str, size, color), c.x, top + 246 + c.y, d, d.home ? `${withCoin(pay)}/h` : RARITIES[d.tier].name, two.includes(d.uid), () => {
+        this.tap(); let why: string | null = null; const k = two.indexOf(d.uid);
+        if (k >= 0) two.splice(k, 1); else if (two.length > 1) why = 'Two are selected. Tap one of them to change it.'; else { why = combineWhy(s, game.biome, [...two, d.uid]); if (!why) two.push(d.uid); }
+        tell(why); return two.includes(d.uid); }));
+    });
+    if (pages > 1) { for (const [x, sign, d] of [[-160, '‹', -1], [160, '›', 1]] as const) p.add(makeButton(this, x, top + 672, 92, 64, sign, () => { this.tap(); this.closeModal(); this.openTwins((at + d + pages) % pages, two); }, false, 36)); p.add(fitText(this.txt(0, top + 672, `${at + 1} of ${pages}`, 24, CSS.shadow).setOrigin(0.5), { w: 180, h: 36 })); }
+    p.add([line, go]); go.setVisible(all.length > 0); tell();
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('duplicate mochis'); });
+  }
+  /** The egg two duplicates became. */
+  private twinEgg(tier: number, page: number): void {
+    const h = 560, top = -h / 2, p = this.openModal(h), m = this.modal, egg = this.add.image(0, -36, PIXEL_EGGS[EGG_BY_TIER[tier]].key), k = 190 / Math.max(egg.width, egg.height), glow = this.add.image(0, -36, 'mh_soft_glow').setTint(0xffe9a8).setDisplaySize(400, 400);
+    p.add([glow, egg, fitText(this.txt(0, top + 62, `${anEgg(tier)}!`, 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 60 }), fitText(this.txt(0, 116, 'It waits in your bag. Warm it at the hatchery.', 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 44 }),
+      makeButton(this, -146, h / 2 - 72, 260, 84, 'Combine more', () => { this.tap(); this.closeModal(); this.openTwins(page); }, false, 28), makeButton(this, 146, h / 2 - 72, 260, 84, 'Lovely!', () => { this.tap(); this.closeModal(); }, true, 32)]);
+    this.kit.chime('mh_k_ding'); egg.setScale(k); if (!loadSettings().reduceMotion) { egg.setScale(0); this.tweens.add({ targets: egg, scale: k, duration: 420, ease: 'Back.Out' }); }
+    this.time.delayedCall(600, () => { if (this.modal === m) this.devAudit('duplicate egg'); });
   }
 
   clawWin?: ClawWindow;

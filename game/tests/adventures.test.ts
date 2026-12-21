@@ -5,7 +5,7 @@ import { ADV, TASKS, VILLAGES, VISITORS, type TaskKind } from '../src/data/adven
 import { PIXEL_STATION_ART } from '../src/data/workstations.ts';
 import { SPECIES } from '../src/data/species.ts';
 import { makeVillage, reach, reached } from '../src/game/advMap.ts';
-import { allDone, duplicates, finishTrip, gather, leaders, leaveTrip, makeJob, moveIn, startTrip, tickVisits, visitHere } from '../src/game/adventures.ts';
+import { allDone, finishTrip, gather, leaders, leaveTrip, makeJob, startTrip, tickVisits, visitHere } from '../src/game/adventures.ts';
 import { attrsFromSeed, incomePerHour, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
 import { indicesFor, speciesFor } from '../src/data/roster.ts';
@@ -63,21 +63,10 @@ test('adventures: start, close the game in the middle, finish, and be paid once'
   assert.equal(finishTrip(back), null); assert.equal(back.adv.done, 1); assert.deepEqual(validate(back), []);
   untilVisit(back); assert.ok(startTrip(back, B, 'm_1').ok); untilVisit(back); assert.equal(startTrip(back, B, 'm_1').ok, false, 'one adventure at a time'); leaveTrip(back); assert.ok(startTrip(back, B, 'm_1').ok);
 });
-test('adventures: the player chooses duplicates, and only those may move to the village for good', () => {
-  const s = game(); for (let k = 0; k < 14; k++) s.mochi[`x_${k}`] = { ...s.mochi.m_0, uid: `x_${k}` };
-  const same = Object.values(s.mochi).filter(m => m.speciesId === s.mochi.m_0.speciesId).map(m => m.uid), alone = Object.values(s.mochi).filter(m => !same.includes(m.uid));
-  assert.deepEqual(duplicates(s, B).map(m => m.uid).sort(), [...same].sort()); untilVisit(s);
-  const no = (crew: string[], why: string) => { assert.equal(startTrip(s, B, 'm_0', crew).ok, false, why); assert.equal(s.adv.trip, null); };
-  no(['m_0'], 'the leader twice'); no(['x_1', 'x_1'], 'one Mochi twice'); no(['nobody'], 'unknown'); no(Array.from({ length: 11 }, (_, i) => `x_${i}`), 'too many'); if (alone.length) no([alone[0].uid], 'the only one of its kind');
-  assert.ok(startTrip(s, B, 'm_0', ['x_1', 'x_2', 'x_3']).ok); const back = migrate(JSON.parse(JSON.stringify(s))); assert.deepEqual(validate(back), []); play(back);
-  const had = Object.keys(back.mochi).length, p = finishTrip(back)!; assert.deepEqual(p.crew, ['x_1', 'x_2', 'x_3']); assert.equal(Object.keys(back.mochi).length, had, 'nobody moves by itself');
-  assert.equal(moveIn(back, ['x_1', 'x_3']), 2); assert.equal(Object.keys(back.mochi).length, had - 2); assert.ok(back.mochi.x_2 && !back.mochi.x_1); assert.equal(moveIn(back, ['x_1', 'x_3']), 0); assert.equal(back.adv.settled[back.mochi.m_0.speciesId], 2); assert.deepEqual(validate(back), []);
-  moveIn(back, Object.keys(back.mochi)); const kinds = new Set(Object.values(back.mochi).map(m => m.speciesId)); assert.equal(Object.keys(back.mochi).length, kinds.size, 'one of every kind stays'); assert.ok(incomePerHour(back) >= 0);
-});
 test('adventures: an older save gets them with everything else unchanged', () => {
   const s = game() as unknown as Record<string, unknown>; delete s.adv; s.version = 19; const m = migrate(JSON.parse(JSON.stringify(s))); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.equal(m.adv.visits, 0); assert.equal(Object.keys(m.mochi).length, 4);
 });
-test('adventures: an adventure open before the player could choose goes on with the leader', () => {
-  const s = game(); untilVisit(s); startTrip(s, B, 'm_0'); const old = JSON.parse(JSON.stringify(s)); old.version = 20; delete old.adv.trip.crew; delete old.adv.settled; old.adv.trip.team = 7;
-  const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.deepEqual(m.adv.trip!.crew, []); play(m); assert.ok(finishTrip(m));
+test('adventures: a save from the time of the duplicates goes on with the leader alone', () => {
+  const s = game(); untilVisit(s); startTrip(s, B, 'm_0');
+  for (const [version, extra] of [[20, { team: 7 }], [21, { crew: ['m_1'] }]] as const) { const old = JSON.parse(JSON.stringify(s)); old.version = version; Object.assign(old.adv.trip, extra); if (version === 21) old.adv.settled = { x: 2 }; const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.deepEqual(m.adv, s.adv); assert.equal(Object.keys(m.mochi).length, 4); play(m); assert.ok(finishTrip(m)); }
 });

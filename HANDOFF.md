@@ -51,8 +51,7 @@ Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hat
    - The visitors' adventures stay as random events. Finishing the first one unlocks the Adventure map (`adv.done >= 1`).
    - The Map menu gets a glowing purple button "Adventure Mode". It opens a real, large map (not one portrait scene) that can be dragged left and right and zoomed out.
    - Everything is under purple clouds except the first open area, "Paradise Island"; the camera starts there. The first area to unlock after it is "Mystical Forest". Each open area can be tapped and visited with the Mochi chosen for the adventure.
-   - Paradise Island: a fairly large island, three characters with quests. The player can ask the duplicates they brought (their own choice) to live in the village there forever, so they leave the biome.
-   - Wording: never "get rid of" or similar in the game; the Mochi move to a village.
+   - Paradise Island: a fairly large island, three characters with quests. One chosen Mochi goes; duplicates do not come along or stay there (owner changed this the same day, see tracker section 43 for what duplicates do now).
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 

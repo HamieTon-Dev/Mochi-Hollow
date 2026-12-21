@@ -1,5 +1,5 @@
 // Adventures: visitors walk in on the roads and ask for help with their village. Rules by the owner (2026-12-20): a new visitor 3 to 14 minutes after
-// the last one left, gone after 3 minutes, 200 visitors with names, thousands of village names, the player chooses up to 10 duplicates to come along and may let them move to the village for good, joystick, awards screen.
+// the last one left, gone after 3 minutes, 200 visitors with names, thousands of village names, the player chooses one Mochi to go, joystick, awards screen.
 // Rewards are PROVISIONAL. Visitor order and the two word lists are saved as numbers: never reorder or remove, only append.
 import list from './visitors.json' with { type: 'json' };
 
@@ -10,8 +10,7 @@ export const ADV = {
   gap: [180, 840], stay: 180,
   /** Visits start once this many Mochi live anywhere. */
   needMochi: 3,
-  /** The most duplicates that come along. The player chooses them. */
-  crew: 10, tasks: 5,
+  tasks: 5,
   /** Provisional rewards: minutes of income, fruit and one egg of the biome (rarity odds of the capsules). */
   coinMinutes: 10, minCoins: 300, fruit: 1,
 } as const;
