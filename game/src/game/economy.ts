@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -59,6 +59,9 @@ export type ClawEgg = { id: number; kind: 'egg' | 'coins' | 'fruit' | 'gold'; ti
 export type ClawWin = { kind: ClawEgg['kind']; tier: number; n: number };
 export type ClawPlay = { biome: string; eggs: ClawEgg[]; left: number; won: ClawWin[] };
 export type ClawState = { day: number; used: number; bought: number; plays: number; play: ClawPlay | null };
+/** Mochi Vending. sold: `biome:item` -> the time it is back on the shelf. day/used: the free pack of the day. */
+export type VendState = { day: number; used: number; buys: number; sold: Record<string, number> };
+export const newVend = (): VendState => ({ day: -1, used: 0, buys: 0, sold: {} });
 export const newClaw = (): ClawState => ({ day: -1, used: 0, bought: 0, plays: 0, play: null });
 export type OfflineReport = { id: string; away: number; credited: number; coins: number; jobs: number; eggsReady: number; finished: string[] };
 /** used: ads rewarded this round. readyAt: game time the next round opens (null = round open). watched: all-time count. */
@@ -87,6 +90,7 @@ export type GameState = {
   goals: GoalState;
   machine: MachineState;
   claw: ClawState;
+  vend: VendState;
   kitchen: KitchenState;
   journeys: Record<string, JourneyBook>;
   fruit: Record<FruitId, number>;
@@ -333,7 +337,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), claw: newClaw(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), claw: newClaw(), vend: newVend(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

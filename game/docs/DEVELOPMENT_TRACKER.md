@@ -441,3 +441,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - PixelLab: 63 (close-up art) + 15 (sounds), logged.
 - 2026-12-20, owner: the Bunny Claw numbers are approved, with coin bags worth 45 minutes of income (was 30). `CLAW` is no longer provisional.
 - Backlog (HANDOFF section 2, item 8): a physics coin pusher machine, after the three machines.
+
+## 37. Mochi Vending mini game (test builds only, not on the map yet)
+- `src/data/vending.ts`, `src/game/vending.ts`, `src/ui/vendingWindow.ts`, `tests/vending.test.ts`; save version 16 adds `vend` (migration 15, not shipped yet). Opened only by `HudScene.openVending()`; its art and sounds are NOT in `tools/stage.ts` until the machine goes on the map.
+- Owner, 2026-12-20: instead of the sign, big light-up letters MOCHI MART. Drawn by script (`work/raw/machines/mart_letters.py`); the letters light one by one, glow, blink twice and start again. The map drawing has them too (`mart_map.py` -> `v3_mochi_mart.png`, `anim/mart_1..8.png`).
+- Twelve packs on four shelves; one of the first six is free each day, one free pack a day over all biomes; each biome has its own shelf and sold-out countdowns. Coins or earned Crystals (bought ones do not count, as in the other machines). The price, the goods and the empty slot are saved before the machine moves.
+- Sounds: key beep, coin drop, coil and thud, played in the game. Nobody has judged them by ear yet.
+- PROVISIONAL, need the owner's approval: every pack, price and restock time in `src/data/vending.ts`.
+- Checks: types OK, 201 tests, build OK, release check OK; test build: 0 text overlaps at 390x844, 320x568, 844x390 and 1280x720.
+- PixelLab: 9 (close-up cabinet), logged.
