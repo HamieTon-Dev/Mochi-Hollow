@@ -19,6 +19,7 @@ test('concert: the soundcheck tries every instrument once, guitar cable first', 
   assert.equal(list.at(-1), 'sticks');
   const c = cues(check); for (let i = 1; i < c.length; i++) assert.ok(c[i].at >= c[i - 1].at + SFX_SEC[c[i - 1].sfx] - 0.01, `${c[i].sfx} waits for ${c[i - 1].sfx}`);
   assert.ok(check.sec >= c.at(-1)!.at + SFX_SEC.sticks);
+  for (let i = 1; i < 7; i++) assert.ok(Math.abs(c[i].at - c[i - 1].at - SFX_SEC[c[i - 1].sfx] - 0.25) < 0.011, `a quarter second after ${c[i - 1].sfx}`);
 });
 test('concert: between songs the keyboard and the DJ play something new each time, and nobody taps the microphone', () => {
   for (let seed = 0; seed < 20; seed++) {

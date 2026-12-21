@@ -27,8 +27,8 @@ export const BAND_FRAMES = 9;
 export const PROPS = ['drums', 'piano', 'booth', 'amp', 'mic'] as const;
 export const SFX = ['guitar_plug', 'mic_tap', 'piano_test', 'guitar_test', 'drums_test', 'dj_scratch', 'dj_beat', 'cheer', 'keys_a', 'keys_b', 'keys_c', 'dj_a', 'dj_b', 'dj_c', 'sticks'] as const;
 export type Sfx = typeof SFX[number];
-/** Seconds each sound runs. */
-export const SFX_SEC: Record<Sfx, number> = { guitar_plug: 2.8, mic_tap: 3, piano_test: 3.2, guitar_test: 3.2, drums_test: 6, dj_scratch: 3, dj_beat: 5, cheer: 4.5, keys_a: 3.2, keys_b: 3.2, keys_c: 3.2, dj_a: 3.2, dj_b: 3.2, dj_c: 3.2, sticks: 2.2 };
+/** Seconds until each sound is over: measured to its last audible moment, so the silence at the end of a file does not lengthen a pause. */
+export const SFX_SEC: Record<Sfx, number> = { guitar_plug: 2.76, mic_tap: 2.78, piano_test: 3.04, guitar_test: 2.92, drums_test: 5.42, dj_scratch: 2.96, dj_beat: 4.52, cheer: 4.38, keys_a: 3.14, keys_b: 1.82, keys_c: 3.14, dj_a: 3.1, dj_b: 3, dj_c: 3.08, sticks: 1.8 };
 export const DIR = 'assets/mochi_hollow/world/concert/';
 
 /** The track list, in this order (owner). Seconds are those of the files. */
@@ -47,6 +47,8 @@ export const CONCERT_PLAN = {
   announce: 6, arrive: 34, setup: 5, applause: 11, wave: 5, leave: 40,
   /** PROVISIONAL: how long the game stays in a larger town before a concert that is due begins. */
   settle: 20,
+  /** Seconds of quiet between two instruments at the soundcheck (owner, 2026-12-21: "reduce the pause ... to 0.25 seconds"). */
+  checkGap: 0.25,
   /** The button at the top that moves the camera to the stage. Built, then the owner found it unnecessary (2026-12-21): kept, switched off. */
   stageButton: false as boolean,
 };
@@ -71,7 +73,7 @@ export const encoreSteps = (): Step[] => [
 export function concertScript(rnd: () => number = Math.random): Step[] {
   const P = CONCERT_PLAN, out: Step[] = [{ kind: 'announce', sec: P.announce }, { kind: 'arrive', sec: P.arrive }, { kind: 'setup', sec: P.setup }];
   // the soundcheck: the guitar is plugged in, the microphone is tapped, then everybody tries their instrument. Each sound once (owner, 2026-12-21, after watching: "they dont need to play them multiple times")
-  const check = inTurn([['guitar_plug', 'guitar'], ['mic_tap', 'singer'], ['piano_test', 'keys'], ['guitar_test', 'guitar'], ['drums_test', 'drums'], ['dj_scratch', 'dj'], ['dj_beat', 'dj']], 1);
+  const check = inTurn([['guitar_plug', 'guitar'], ['mic_tap', 'singer'], ['piano_test', 'keys'], ['guitar_test', 'guitar'], ['drums_test', 'drums'], ['dj_scratch', 'dj'], ['dj_beat', 'dj']], 1, CONCERT_PLAN.checkGap);
   const ready = inTurn([['cheer'], ['sticks', 'drums']], check.end, 0);
   out.push({ kind: 'check', sec: ready.end + 0.3, cues: [...check.cues, ...ready.cues] });
   const shuffle = <T,>(l: T[]): T[] => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
