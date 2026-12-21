@@ -45,7 +45,7 @@ class GameService extends Phaser.Events.EventEmitter {
     });
   }
 
-  /** An ad for 100 more Mochi Push coins. */
+  /** An ad for one more play of Mochi Push. */
   watchPushAd(provider: AdProvider): Promise<AdOutcome<PushAd>> {
     const s = this.state;
     return this.ads.run(provider, () => beginPushAd(s), offer => {

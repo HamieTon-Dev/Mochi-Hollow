@@ -161,7 +161,7 @@ export class PusherWindow {
     if (!this.sim) return;
     if (this.sim.out.length) this.pay();   // first pay what fell, so the saved pile and the wallet always fit together
     this.press = 0.16; this.play('button', 0, 1);
-    if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = 'No coins left. Get 100 more!'; this.refresh(); return; }
+    if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = `No coins left. Get ${PUSHER.coinsPerPlay} more!`; this.refresh(); return; }
     const quick = quickDrop(game.state, this.quick, this.clock);
     game.commit();   // the coin is out of the bag and on the pile, and saved; so is a free stack that was just won
     this.said = quick ? `Quick fingers! A free stack of ${PUSHER.stack} coins!` : '';
@@ -246,9 +246,9 @@ export class PusherWindow {
     const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: string) => this.won[k] ? `${fmt(this.won[k])} ${this.won[k] === 1 ? a : b}` : '';
     setFitted(this.status, `Coins left: ${fmt(n)}`, { w: 600, h: 42 });
     const list = [one('coin', 'coin', 'coins'), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs')].filter(Boolean).join(', ');
-    setFitted(this.list, this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : 'Get 100 coins to start.'), { w: 600, h: 28 });
+    setFitted(this.list, this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} coins to start.`), { w: 600, h: 28 });
     this.main.setEnabled(!!this.sim && n > 0);
-    this.buy.setLabel(plays ? `100 coins · ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `100 coins · ${PUSHER.playCrystals} ◆`);
+    this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} coins · ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} coins · ${PUSHER.playCrystals} ◆`);
     this.buy.setEnabled(plays ? s.ledger.wallet.coins >= price : mine >= PUSHER.playCrystals);
     const ads = adStatus(s);
     this.adBtn?.setLabel(ads.left ? `Watch an ad: ${PUSHER.coinsPerPlay} coins to drop (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);

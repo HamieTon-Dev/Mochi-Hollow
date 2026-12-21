@@ -42,7 +42,7 @@ function collect(s: GameState): void {
   for (const span of ['daily', 'weekly'] as const) s.goals[span].list.forEach((_, i) => claimGoal(s, span, i));
   for (const x of awards(s)) if (x.done && !x.claimed) claimAward(s, x.id);
 }
-/** MACHINE=0 plays without the machines. Only what is free is used, and Mochi Push with coins (without its physics: 100 coins fall for 100, a prize for every 12); the claw aims at random; Crystals are never spent. */
+/** MACHINE=0 plays without the machines. Only what is free is used, and Mochi Push with coins (without its physics: every dropped coin counts as one fallen, a prize for every 12); the claw aims at random; Crystals are never spent. */
 const USE_MACHINE = process.env.MACHINE !== '0', USE_PUSH = process.env.PUSH !== '0';
 /** KITCHEN=0 plays without cooking, journeys and fruit. DISHES: how many dishes a visit, cooked with middling skill. No ad resets. */
 const USE_KITCHEN = process.env.KITCHEN !== '0', DISHES = Number(process.env.DISHES ?? 3), SKILL = 0.6;

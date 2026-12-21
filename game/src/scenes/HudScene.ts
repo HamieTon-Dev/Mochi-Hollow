@@ -40,6 +40,7 @@ import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
 import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
+import { PUSHER } from '../data/pusher.ts';
 import { PUSHER_WINDOW_H, PUSHER_WINDOW_W, PusherWindow } from '../ui/pusherWindow.ts';
 import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
 import { taskWords } from '../data/tasks.ts';
@@ -1055,13 +1056,13 @@ export class HudScene extends Phaser.Scene {
     else this.toast('No ads left right now.', CSS.short);
   }
 
-  /** 100 more coins for Mochi Push. The ad takes the machine's place on screen; the machine opens again after it, just as it was. */
+  /** One more play of Mochi Push. The ad takes the machine's place on screen; the machine opens again after it, just as it was. */
   private async watchPushAd(): Promise<void> {
     if (!import.meta.env.DEV) return;
     const out = await game.watchPushAd(new TestAdProvider((sec, done) => { this.closeModal(); this.openTestAd(sec, done); }));
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (out.result !== 'unavailable') this.openPusher();
-    if (out.result === 'granted') this.toast('Thank you! +100 coins to drop', '#4d7a45');
+    if (out.result === 'granted') this.toast(`Thank you! +${PUSHER.coinsPerPlay} coins to drop`, '#4d7a45');
     else this.toast(out.result === 'closed' ? 'Ad closed early, so no coins this time.' : out.result === 'failed' ? 'That ad did not play. Please try again.' : 'No ads left right now.', CSS.short);
   }
 

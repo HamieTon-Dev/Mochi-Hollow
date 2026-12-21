@@ -8,7 +8,7 @@ main{height:100dvh;display:flex;flex-direction:column;align-items:center;gap:8px
 button{font:inherit;color:#4a3350;background:#ffc9d6;border:2px solid #c98aa0;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}button:focus-visible{outline:3px solid #7b5aa6}button[aria-pressed=true]{background:#c9ecd9;border-color:#7db79a}
 </style></head><body><main><div id="stage"><canvas id="c" width="800" height="1060" aria-label="Coin pusher. Left and right arrows aim, space drops a coin."></canvas></div>
 <div id="bar"><span class="pill">Coins left: <b id="left">100</b></span><span class="pill" id="won">Nothing won yet</span></div>
-<div id="bar"><button id="refill">Fill up 100 coins</button><button id="auto" aria-pressed="false">Watch it play</button><button id="snd" aria-pressed="true">Sound on</button></div></main>
+<div id="bar"><button id="refill">Fill up 250 coins</button><button id="auto" aria-pressed="false">Watch it play</button><button id="snd" aria-pressed="true">Sound on</button></div></main>
 <script type="module">
 /*SIM*/
 const IMG=/*IMG*/{}, SFX=/*SFX*/{};
@@ -17,7 +17,7 @@ const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getEl
 // screen: picture pixels at 1024, the view starts at OX, OY
 const OX=94,OY=198,CX=495,S0=502,sx=x=>Math.round(CX+x),sy=(z,y)=>Math.round(S0+z*.5-y*.87);
 const p=new Pusher((Date.now()&0xffff)||1); p.fill();
-let left=100,aim=0,stick=0,hold=false,holdT=0,press=0,auto=false,q=0,dropped=0,time=0,tray=[],pops=[],won={},lit=0; window.game=p;
+let left=250,aim=0,stick=0,hold=false,holdT=0,press=0,auto=false,q=0,dropped=0,time=0,tray=[],pops=[],won={},lit=0; window.game=p;
 const MIX=['egg','fruit','basket','fruit','bag','fruit','basket','gold','fruit','egg'],NAME={coin:'coins',egg:'eggs',fruit:'fruit',gold:'gold fruit',basket:'ingredient baskets',bag:'coin packs'},EGGS=Object.keys(IMG).filter(k=>k.startsWith('egg'));
 // ---- sound
 let ac,buf={},out,humOn,last={},muted=false;
@@ -38,11 +38,11 @@ cv.addEventListener('pointerdown',e=>{wake();cv.setPointerCapture(e.pointerId);c
 cv.addEventListener('pointermove',e=>{if(steer&&steer.id===e.pointerId)stick=Math.max(-1,Math.min(1,(at(e)[0]-steer.x)/55));});
 const up=e=>{if(steer&&steer.id===e.pointerId){steer=null;stick=0;}else hold=false;}; cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const keys={}; addEventListener('keydown',e=>{if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat){wake();hold=true;holdT=0;drop();}} if(e.key.startsWith('Arrow')){keys[e.key]=1;}}); addEventListener('keyup',e=>{if(e.key===' ')hold=false;delete keys[e.key];});
-$('refill').onclick=()=>{wake();left+=100;show();}; $('auto').onclick=e=>{wake();auto=!auto;e.target.setAttribute('aria-pressed',auto);}; $('snd').onclick=e=>{muted=!muted;wake();if(out)out.gain.value=muted?0:1;e.target.textContent=muted?'Sound off':'Sound on';e.target.setAttribute('aria-pressed',!muted);};
+$('refill').onclick=()=>{wake();left+=250;show();}; $('auto').onclick=e=>{wake();auto=!auto;e.target.setAttribute('aria-pressed',auto);}; $('snd').onclick=e=>{muted=!muted;wake();if(out)out.gain.value=muted?0:1;e.target.textContent=muted?'Sound off':'Sound on';e.target.setAttribute('aria-pressed',!muted);};
 if(location.hash==='#watch'){auto=true;$('auto').setAttribute('aria-pressed',true);}
 // ---- one step of the game
 let wasUp=p.up,autoT=0;
-function tick(dt){ time+=dt; const s=stick||(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0); if(auto){aim=Math.sin(time*.5)*.75;autoT+=dt;if(autoT>1){autoT=0;if(left<1)left=100;drop();}}
+function tick(dt){ time+=dt; const s=stick||(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0); if(auto){aim=Math.sin(time*.5)*.75;autoT+=dt;if(autoT>1){autoT=0;if(left<1)left=250;drop();}}
  aim=Math.max(-1,Math.min(1,aim+s*dt*1.1)); if(hold){holdT+=dt;if(holdT>=1){holdT-=1;drop();}} press=Math.max(0,press-dt);
  const y0=p.bodies.filter(b=>b.vy<-250); p.step(dt); for(const b of y0)if(b.on&&!b.quiet){b.quiet=1;snd(b.kind==='coin'?(b.id%2?'land_b':'land_a'):'prize',.06,b.kind==='coin'?.8:.7,b.x/262);} 
  if(p.up>wasUp&&p.up-M.upMid<0&&wasUp-M.upMid<-M.upSwing*.55)snd('shuffle',3,.9); wasUp=p.up;

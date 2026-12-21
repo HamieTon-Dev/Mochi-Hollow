@@ -42,7 +42,7 @@ Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hat
    - A full physics coin pusher: dropped coins push eggs, coin packs, Mochi fruit and ingredient baskets off the edge; new prizes are added from time to time.
    - A fully animated machine like the other three, Mochi Hollow "Mochi paradise" theme; the game is zoomed in like the Bunny Claw.
    - A button drops a coin, the joystick moves where it drops; tap for one coin, hold for one coin a second. Play goes on until the player closes it (small close button, top right). The coins left to play are always shown on screen.
-   - Cost: 2 x (coin income per minute) coins buys 100 coins to drop; 10 of these coin plays a day, refreshing every 2 hours (exact refresh rule to confirm with the owner). When they are used up, offer 150 Crystals for 100 coins to drop.
+   - Cost: 2 x (coin income per minute) coins buys 250 coins to drop (was 100; owner, 2026-12-20); 10 of these coin plays a day, refreshing every 2 hours (exact refresh rule to confirm with the owner). When they are used up, offer 150 Crystals for 100 coins to drop.
    - Still to design with the owner: the machine's look, prize mix and odds, how often prizes are added, how physics stays fair when the reward rules (not the animation) must decide prizes, and saving a game in progress.
 
 8b. Angel Mochi (owner, 2026-12-20; after Adventures): 20 new angel-like Mochi, similar to Angelbun, for every rarity in every biome (12 x 5 x 20 = 1,200). The owner approves all of them: send them in sets, one phase at a time, and apply tweaks before the next set. Start with one small set to settle the look. Estimated from earlier batches at about 5,500 generations; confirm the spend after the first set.

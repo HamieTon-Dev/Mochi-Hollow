@@ -13,16 +13,16 @@ export type PushWin = { kind: PushKind; tier: number; n: number; item: string };
 const fail = (why: string): Result => ({ ok: false, why });
 
 const perMinute = (s: GameState) => Math.max(MIN_COINS_PER_MINUTE, incomePerHour(s) / 60);
-/** What one coin pays when it falls: its share of what a play costs. */
-export const pushCoinValue = (s: GameState) => Math.max(1, Math.round(perMinute(s) * PUSHER.playMinutes / PUSHER.coinsPerPlay));
-export const pushPrice = (s: GameState) => pushCoinValue(s) * PUSHER.coinsPerPlay;
+/** What one coin pays when it falls. */
+export const pushCoinValue = (s: GameState) => Math.max(1, Math.round(perMinute(s) * PUSHER.coinPays));
+export const pushPrice = (s: GameState) => Math.max(100, Math.round(perMinute(s) * PUSHER.playMinutes));
 export const pushBagCoins = (s: GameState) => Math.round(perMinute(s) * PUSHER.bagMinutes);
 /** Coin plays ready now. `push.full` is the moment all of them are back. */
 export const pushPlays = (s: GameState) => Math.min(PUSHER.plays, Math.max(0, PUSHER.plays - Math.ceil(Math.max(0, s.push.full - s.clock.simNow) / PUSHER.playEverySec)));
 /** Seconds until the next coin play is back; 0 = none is missing. */
 export const pushWait = (s: GameState) => { const left = Math.max(0, s.push.full - s.clock.simNow); return Math.ceil(left % PUSHER.playEverySec || (left ? PUSHER.playEverySec : 0)); };
 
-/** 100 more coins to drop. They stay until they are dropped, also when the game is closed. */
+/** One play: more coins to drop. They stay until they are dropped, also when the game is closed. */
 export function buyPush(s: GameState, pay: 'coins' | 'crystals'): Result {
   if (pay === 'coins') {
     if (pushPlays(s) < 1) return fail('No coin plays left right now');
@@ -33,7 +33,7 @@ export function buyPush(s: GameState, pay: 'coins' | 'crystals'): Result {
   return { ok: true };
 }
 
-/** An ad pays 100 coins to drop (owner, 2026-12-20). It uses up one of the shared ads, but no coin play. */
+/** An ad pays the coins of one play (owner, 2026-12-20). It uses up one of the shared ads, but no coin play. */
 export type PushAd = { txn: string };
 export const beginPushAd = (s: GameState): PushAd | null => adStatus(s).left > 0 ? { txn: adTxn(s) } : null;
 export function grantPushAd(s: GameState, offer: PushAd): Result {
