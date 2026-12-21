@@ -52,7 +52,7 @@ Saves are version 22 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 9a. New village tasks (owner, 2026-12-20; next after the Mochipedia book):
    - **Egg gathering:** a visitor's "I need help" quest: gather eggs around the village, then hatch them on a short timer of about 3-7 seconds so more Mochi live in the village. The hatched Mochi do not come home with the player.
    - **Food cart:** villagers walk up to a food cart, 3 to 5 in line, and order new dishes. The player cooks them (cooking mini game). The cart provides all ingredients; none of the player's own are used. Everyone is happy.
-9b. Adventure map (BACKLOG, owner 2026-12-20: "we will work on this later and i will add to it"; do not build before the owner says so):
+9b. Adventure map. **BUILT 2026-12-21: the map, and Paradise Island's Beach with Captain Coco (tracker section 48).** Next: Palm Village, after the owner has played the Beach. The Seashell Egg and its Mochi still need drawings and approval. The owner's original words and the design:
    - The visitors' adventures stay as random events. Finishing the first one unlocks the Adventure map (`adv.done >= 1`).
    - The Map menu gets a glowing purple button "Adventure Mode". It opens a real, large map (not one portrait scene) that can be dragged left and right and zoomed out.
    - Everything is under purple clouds except the first open area, "Paradise Island"; the camera starts there. The first area to unlock after it is "Mystical Forest". Each open area can be tapped and visited with the Mochi chosen for the adventure.

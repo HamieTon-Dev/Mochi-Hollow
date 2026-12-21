@@ -12,8 +12,8 @@ import { music } from '../core/music.ts';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { duration, num as fmt, withCoin } from './format.ts';
-import { fitText, setFitted } from './fit.ts';
-import { CSS, FONT, makeButton, type Button } from './theme.ts';
+import { fitText, markFrame, setFitted } from './fit.ts';
+import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
 import { eggKeyForTier } from '../world/views.ts';
 import type { MachineHost } from './machineHost.ts';
 
@@ -22,12 +22,16 @@ const DIR = 'assets/mochi_hollow/world/pusher/', key = (n: string) => `px_push_$
 const PICS = ['cabinet', 'garden', 'rim', 'sign', 'signcoin', 'coin0', 'coin0m', 'coin1', 'coin2', 'coin3', 'bag', 'basket', 'fruit', 'gold', 'ball', 'dome'] as const;
 /** The machine's own sounds and music box tunes (sources in work/raw/machines/pusher). Quieter than the other machines on purpose (owner, 2026-12-20). */
 const SOUNDS = ['button', 'land_a', 'land_b', 'tray', 'cascade', 'shuffle', 'prize', 'hum', 'tune1', 'tune2', 'tune3', 'tune4'] as const;
-export const PUSHER_WINDOW_W = 640, UP = import.meta.env.DEV ? 35 : 0, GROW = M.tall * 0.375, PUSHER_WINDOW_H = 1100 + 2 * UP + 2 * GROW;   // the ad button needs a row of its own; no ads in release builds yet (see core/ads.ts)
-// machine units (the 512 px drawing at double size) -> window units
-const K = 0.75, MIDX = 495, OX = -MIDX * K, OY = -492 - UP - GROW, CLIP = { x: 226, y: 330, w: 540 }, S0 = 502;
+// It fills the whole screen (owner, 2026-12-21): the machine as large as it fits, one card with the buttons under it, or beside it on a wide screen.
+// Machine units are the 512 px drawing at double size; the cabinet covers x 88 to 900 and y 14 to 1244 of them. The ad button needs a row of its own; no ads in release builds yet (see core/ads.ts).
+const BODY = { x: 494, y: 14, w: 816, h: 1230 }, CARD = { w: 624, h: 258 + (import.meta.env.DEV ? 74 : 0) }, HEAD = 22;   // the name and the ✕ stand beside the sleeping Mochi on the roof
+const MIDX = 495, CLIP = { x: 226, y: 330, w: 540 }, S0 = 502;
 const sx = (x: number) => Math.round(MIDX + x), sy = (z: number, y: number) => Math.round(S0 + z * 0.5 - y * 0.87);
-const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, SIGN = { x: 516, y: 263 }, PINK = { x: 495, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;
+const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, SIGN = { x: 516, y: 263 }, PINK = { x: 670, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;
 type InTray = { img: Phaser.GameObjects.Image; y: number; v: number; rest: number; age: number };
+
+/** The screen around the middle of the window: its size, and the edges a notch takes. */
+export type Room = { w: number; h: number; top: number; bottom: number; left: number; right: number };
 
 export class PusherWindow {
   private sim: Pusher | null = null;
@@ -52,17 +56,24 @@ export class PusherWindow {
   private status!: Phaser.GameObjects.Text; private list!: Phaser.GameObjects.Text; private note!: Phaser.GameObjects.Text; private wallet!: Phaser.GameObjects.Text;
   private main!: Button; private buy!: Button; private adBtn?: Button;
   private scene: Phaser.Scene; private p: Phaser.GameObjects.Container; private host: MachineHost;
+  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private title!: Phaser.GameObjects.Container; private shut!: Button; private room: Room;
 
-  constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, ad?: () => void) {
-    this.scene = scene; this.p = panel; this.host = host; const p = panel;
-    p.add(fitText(host.txt(-292, -508 - UP - GROW, 'Mochi Push', 40, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 215, h: 54 }));
-    p.add(makeButton(scene, 276, -508 - UP - GROW, 58, 54, '✕', () => { host.tap(); host.close(); }, false, 26));
-    this.status = host.txt(0, 292 - UP + GROW, '', 32, CSS.plum, FONT.display).setOrigin(0.5); this.list = host.txt(0, 332 - UP + GROW, '', 20, CSS.shadow).setOrigin(0.5);
-    this.main = makeButton(scene, -150, 396 - UP + GROW, 284, 80, 'Drop', () => { /* the finger itself drops, see makeLive */ }, true, 32);
-    this.buy = makeButton(scene, 150, 396 - UP + GROW, 284, 80, '', () => this.tapBuy(), false, 24);
-    if (ad) { this.adBtn = makeButton(scene, 0, 446 + GROW, 584, 64, '', () => { host.tap(); ad(); }, false, 24); p.add(this.adBtn); }
-    this.note = host.txt(0, 460 + UP + GROW, '', 20, CSS.shadow).setOrigin(0.5); this.wallet = host.txt(0, 490 + UP + GROW, '', 20, CSS.shadow).setOrigin(0.5);
-    p.add([this.status, this.list, this.main, this.buy, this.note, this.wallet]);
+  constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, room: Room, ad?: () => void) {
+    this.scene = scene; this.p = panel; this.host = host; this.room = room; const p = panel;
+    // behind the machine: a soft evening arcade, lights that come and go, and a warm glow
+    this.sky = scene.add.graphics(); this.halo = scene.add.image(0, 0, 'mh_soft_glow').setTint(0xffc9ec).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55); p.add([this.sky, this.halo]);
+    const tones = [0xffd98a, 0xffb4dc, 0xbfe6ff, 0xd9c2ff]; for (let i = 0; i < 26; i++) { const im = scene.add.image(0, 0, 'mh_soft_glow').setTint(tones[i % 4]).setBlendMode(Phaser.BlendModes.ADD); this.stars.push({ im, u: (i * 0.618) % 1, v: (i * 0.7549 + 0.3) % 1, o: i * 1.7, s: 34 + (i * 37) % 80 }); p.add(im); }
+    const g = scene.add.graphics(), w = CARD.w, h = CARD.h; g.fillStyle(C.plumDeep, 0.35).fillRoundedRect(-w / 2, 8, w, h, 34).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, 0, w, h, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, 0, w, h, 34).lineStyle(3, C.honey, 0.9).strokeRoundedRect(-w / 2 + 8, 8, w - 16, h - 16, 27); markFrame(g, -w / 2, 0, w, h, 10);
+    this.status = host.txt(0, 38, '', 32, CSS.plum, FONT.display).setOrigin(0.5); this.list = host.txt(0, 74, '', 20, CSS.shadow).setOrigin(0.5);
+    this.main = makeButton(scene, 148, 134, 284, 80, 'Drop', () => { /* the finger itself drops, see makeLive */ }, true, 32);
+    this.buy = makeButton(scene, -148, 134, 284, 80, '', () => this.tapBuy(), false, 24);
+    this.note = host.txt(0, h - 57, '', 20, CSS.shadow).setOrigin(0.5); this.wallet = host.txt(0, h - 29, '', 20, CSS.shadow).setOrigin(0.5);
+    this.card = scene.add.container(0, 0, [g, this.status, this.list, this.main, this.buy, this.note, this.wallet]);
+    if (ad) { this.adBtn = makeButton(scene, 0, 214, 580, 62, '', () => { host.tap(); ad(); }, false, 24); this.card.add(this.adBtn); }
+    const plate = scene.add.graphics(); plate.fillStyle(C.plumDeep, 0.35).fillRoundedRect(0, -22, 236, 58, 28).fillStyle(C.cream, 1).fillRoundedRect(0, -29, 236, 58, 28).lineStyle(4, C.plum, 1).strokeRoundedRect(0, -29, 236, 58, 28); markFrame(plate, 0, -29, 236, 58, 5);
+    this.title = scene.add.container(0, 0, [plate, fitText(host.txt(118, 0, 'Mochi Push', 32, CSS.hollow, FONT.display).setOrigin(0.5), { w: 200, h: 46 })]);
+    this.shut = makeButton(scene, 0, 0, 62, 58, '✕', () => { host.tap(); host.close(); }, false, 26);
+    p.add([this.card, this.title, this.shut]); this.place();
     for (const k of SOUNDS) if (!scene.cache.audio.exists(snd(k))) scene.load.audio(snd(k), `${DIR}${k}.wav`);
     const missing = PICS.filter(k => !scene.textures.exists(key(k)));
     for (const k of missing) scene.load.image(key(k), `${DIR}${k}.png`);
@@ -72,6 +83,27 @@ export class PusherWindow {
     this.refresh();
   }
   private get alive(): boolean { return this.p.active; }
+  /** A new screen size, or the phone was turned. */
+  resize(room: Room): void { this.room = room; if (this.alive) this.place(); }
+  /** Everything in its place: the machine takes all the room the card leaves. The middle of the screen is 0, 0. */
+  private place(): void {
+    const r = this.room, x0 = -r.w / 2 + r.left, x1 = r.w / 2 - r.right, y0 = -r.h / 2 + r.top, y1 = r.h / 2 - r.bottom, W = x1 - x0, H = y1 - y0, wide = W > H, g = this.sky.clear(), dw = r.w / 2 + 2, dh = r.h / 2 + 2; let mx: number, my: number, z: number;
+    g.fillGradientStyle(0x5b3f86, 0x5b3f86, 0xc98bc4, 0xc98bc4, 1).fillRect(-dw, -dh, dw * 2, dh * 1.25).fillGradientStyle(0xc98bc4, 0xc98bc4, 0xffc7b8, 0xffc7b8, 1).fillRect(-dw, dh * 0.25 - 1, dw * 2, dh * 0.75 + 1);
+    if (wide) {
+      const c = Math.min(1.25, Math.max(0.62, (W * 0.46) / CARD.w)); z = Math.min((H - 12) / BODY.h, (W - CARD.w * c - 48) / BODY.w); const mw = BODY.w * z, gap = (W - mw - CARD.w * c) / 3;
+      mx = x0 + gap + mw / 2; my = (y0 + y1) / 2; this.card.setScale(c).setPosition(x1 - gap - CARD.w * c / 2, Math.min(y1 - CARD.h * c - 12, (y0 + y1 - CARD.h * c + HEAD) / 2)); this.title.setPosition(this.card.x - CARD.w * c / 2, y0 + 42);
+    } else {
+      const c = Math.min(1.25, (W - 12) / CARD.w, H * 0.27 / CARD.h), room = H - CARD.h * c - 14; z = Math.min((W - 4) / BODY.w, (room - HEAD - 6) / BODY.h); const spare = room - HEAD - BODY.h * z;
+      mx = (x0 + x1) / 2; my = y0 + HEAD + spare / 2 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - CARD.h * c - 10 - spare * 0.12); this.title.setPosition(x0 + 10, y0 + 40);
+    }
+    this.shut.setPosition(x1 - 42, y0 + 40);
+    // behind the machine: rays from its sign, and light on the floor
+    g.fillStyle(0xffffff, 0.05); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.13, l = r.w + r.h, y = my - BODY.h * z * 0.3; g.fillTriangle(mx, y, mx + Math.cos(a) * l, y + Math.sin(a) * l, mx + Math.cos(a + 0.24) * l, y + Math.sin(a + 0.24) * l); }
+    g.fillStyle(0x3e2a5c, 0.3).fillEllipse(mx, my + BODY.h * z / 2 - 6, BODY.w * z * 1.04, 54 * z);
+    this.halo.setPosition(mx, my - BODY.h * z * 0.1).setDisplaySize(BODY.w * z * 2.1, BODY.h * z * 1.5); this.box?.setScale(z).setPosition(mx - BODY.x * z, my - (BODY.y + BODY.h / 2) * z);
+    this.stars.forEach(s => s.im.setPosition((s.u - 0.5) * r.w, (s.v - 0.5) * r.h).setDisplaySize(s.s, s.s)); this.twinkle();
+  }
+  private twinkle(): void { const calm = this.host.reduce, t = this.clock; for (const s of this.stars) s.im.setAlpha(calm ? 0.4 : 0.22 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.9 + s.o))); }
 
   // ------------------------------------------------------------ the machine
   private build(): void {
@@ -87,9 +119,9 @@ export class PusherWindow {
     const strip = s.textures.get(key('signcoin')), fw = strip.getSourceImage().width / 8; for (let i = 0; i < 8; i++) if (!strip.has(`f${i}`)) strip.add(`f${i}`, 0, i * fw, 0, fw, strip.getSourceImage().height);
     this.coin = s.add.image(SIGN.x, SIGN.y, key('signcoin'), 'f0').setScale(2);
     this.glow = [[0xff9a2a, 760, 270], [0xffa030, 560, 150]].map(([c, w, h]) => s.add.image(MIDX, SIGN.y, 'mh_soft_glow').setTint(c).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(w, h));
-    this.sign = pic('sign', 0, 0, 2); this.ball = s.add.image(0, 0, key('ball')).setScale(2); this.dome = pic('dome', 448, 720 + M.tall, 2);
-    this.box = s.add.container(OX, OY, [garden, this.water, this.back, ...this.rims, pegs, this.pile, this.chute, pic('cabinet', 0, 0, 2), this.sign, this.coin, ...this.glow, this.lamps, this.trayBox, this.rod, this.ball, this.dome]).setScale(K);
-    this.p.add(this.box);
+    this.sign = pic('sign', 0, 0, 2); this.ball = s.add.image(0, 0, key('ball')).setScale(2); this.dome = pic('dome', 623, 720 + M.tall, 2);
+    this.box = s.add.container(0, 0, [garden, this.water, this.back, ...this.rims, pegs, this.pile, this.chute, pic('cabinet', 0, 0, 2), this.sign, this.coin, ...this.glow, this.lamps, this.trayBox, this.rod, this.ball, this.dome]);
+    this.p.addAt(this.box, this.p.getIndex(this.card)); this.place();
     this.makeLive(); this.draw(); this.refresh();
     s.time.delayedCall(400, () => { if (this.alive) this.host.audit('pusher'); });
   }
@@ -134,12 +166,12 @@ export class PusherWindow {
   }
 
   // ------------------------------------------------------------ fingers and keys
-  private localX(q: Phaser.Input.Pointer): number { const m = this.p.getWorldTransformMatrix(); return (q.x - m.tx) / (m.scaleX || 1); }
+  private localX(q: Phaser.Input.Pointer): number { const m = this.box.getWorldTransformMatrix(); return (q.x - m.tx) / (m.scaleX || 1) * 0.75; }
   private makeLive(): void {
-    const s = this.scene, inp = s.input, at = (x: number, y: number) => [OX + x * K, OY + y * K] as const;
-    const glass = s.add.zone(...at(CLIP.x + CLIP.w / 2, 508 + M.tall / 2), CLIP.w * K, (356 + M.tall) * K).setInteractive({ useHandCursor: true }), knob = s.add.zone(...at(STICK.x - 30, STICK.y - 24), 200 * K, 140 * K).setInteractive({ useHandCursor: true });
-    const pink = s.add.zone(...at(PINK.x, PINK.y), 130 * K, 110 * K).setInteractive({ useHandCursor: true }), wide = s.add.zone(-150, 396 - UP + GROW, 284, 88).setInteractive({ useHandCursor: true });
-    this.p.add([glass, knob, pink, wide]);
+    const s = this.scene, inp = s.input;
+    const glass = s.add.zone(CLIP.x + CLIP.w / 2, 508 + M.tall / 2, CLIP.w, 356 + M.tall).setInteractive({ useHandCursor: true }), knob = s.add.zone(STICK.x - 10, STICK.y - 24, 260, 150).setInteractive({ useHandCursor: true });
+    const pink = s.add.zone(PINK.x, PINK.y, 180, 130).setInteractive({ useHandCursor: true }), wide = s.add.zone(this.main.x, this.main.y, 284, 88).setInteractive({ useHandCursor: true });
+    this.box.add([glass, knob, pink]); this.card.add(wide);
     for (const z of [glass, knob]) z.on('pointerdown', (q: Phaser.Input.Pointer) => { if (this.stickFinger >= 0) return; this.stickFinger = q.id; this.stickFrom = this.localX(q); this.leanTo = 0; });
     for (const z of [pink, wide]) z.on('pointerdown', (q: Phaser.Input.Pointer) => { this.hold(q.id); });
     const move = (q: Phaser.Input.Pointer) => { if (q.id === this.stickFinger) this.leanTo = Phaser.Math.Clamp((this.localX(q) - this.stickFrom) / 44, -1, 1); };
@@ -174,7 +206,7 @@ export class PusherWindow {
     if (!this.alive || !this.sim) return;
     this.left = Math.min(0.1, this.left + delta / 1000);
     while (this.left >= STEP) { this.left -= STEP; this.stepOnce(); }
-    this.draw(); this.hums();
+    this.draw(); this.hums(); this.twinkle();
   }
   private stepOnce(): void {
     const sim = this.sim!, dt = STEP, k = this.keys; this.clock += dt;

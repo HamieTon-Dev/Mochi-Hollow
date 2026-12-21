@@ -551,3 +551,20 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Before 40 the hatchery shows "Journeys open at 40 Mochi. You have N." instead of the button; the journey window, a Mochi's card and the fruit page of the bag say so too.
 - No save change. Tests: `tests/kitchen.test.ts`. Simulated players (active and casual, 3 seeds, 7 days) reach about the same number of Mochi with and without the rule.
 - After 1.9.1, so not in the file signed for Google Play on 2026-12-20.
+
+## 48. Paradise Island: the Beach, and the Adventure Mode map (built 2026-12-21)
+- Owner approved the sample and asked for the Beach. Built: the Beach, Captain Coco's three chapters, fishing (8 kinds), one daily favor, friendship, the purple "Adventure Mode" button in the Map menu, and the large cloud map (Paradise Island open, Mystical Forest next).
+- `src/data/isle.ts` (story, places, fish, numbers), `src/game/isle.ts` (rules), `src/game/beach.ts` (where one can walk), `src/scenes/{AdvMapScene,IsleScene,IsleHud,WalkHud}.ts`, `src/ui/fishing.ts`. `WalkHud` is now the shared base of village adventures and the island.
+- **Save version 23** (`isle`), migration from 22. Progress is for good; the Mochi's place is kept too.
+- Art in `world/isle/` comes from the approved sample through `tools/make_isle_art.py`; fish, mended pier and hearts were drawn by script. **No generations spent.**
+- **Provisional:** Island Hearts per place (10/25/45/70), coins, fruit, friendship points.
+- **Not built:** the Seashell Egg and its Mochi (needs new drawings and the owner's approval), and the other four places.
+
+## 49. Mochi Push fills the screen; button and coin slot changed places (built 2026-12-21)
+- Owner: it should fill the screen like a premium game; joystick and drop button were too close together. The machine now takes all the room that one card with the buttons leaves; on wide screens the card stands beside it. Drop is on the right, above and below.
+- `src/ui/pusherWindow.ts` (`place`, `resize`), `tools/swap_pusher_controls.py` changes `pusher/cabinet.png` and all frames of `machines/pusher.png` from the originals in `work/raw/machines/pusher/before_swap`. No generations. Rules, prices and odds unchanged.
+
+## 50. Goals button missing on PC (fixed 2026-12-21)
+- Owner: no Goals button in Google Play Games on PC. **Cause found by reproducing it:** Goals waited for the tutorial step "upgrade". A new save whose player passed the hints by (the crew hint only counts while it shows) never got there. It shows on every PC window size with an old save, so it was not the layout.
+- Mochi and Goals now both appear with the first hatched egg, also in saves that are stuck. The zoom hint mentions the mouse wheel. Guard in `tests/goals.test.ts`.
+- **Not tried in Google Play Games itself.**

@@ -37,6 +37,7 @@ import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { machineArt } from '../world/views.ts';
+import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
@@ -49,7 +50,7 @@ import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
 import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
 import { PUSHER } from '../data/pusher.ts';
-import { PUSHER_WINDOW_H, PUSHER_WINDOW_W, PusherWindow } from '../ui/pusherWindow.ts';
+import { PusherWindow } from '../ui/pusherWindow.ts';
 import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
 import { taskWords } from '../data/tasks.ts';
 import { CELL, cellAt, mochiCell } from '../ui/mochiCell.ts';
@@ -559,7 +560,7 @@ export class HudScene extends Phaser.Scene {
       case 'station': { const st = b.stations[sel.plot]; return `${st.level}:${!!st.timer}:${coinsBucket}:${this.confirmSkip}:${s.ledger.wallet.crystals}`; }
       case 'hatchery': return `${b.hatchery.level}:${!!b.hatchery.timer}:${b.hatchery.slots.map(x => x ? `${x.id}${x.readyAt <= now}${x.fed}` : '-').join()}:${s.eggs.length}:${coinsBucket}:${residents(s, game.biome).length}:${this.confirmSkip}:${journeyStage(s, game.biome)}`;
       case 'roster': return `${residents(s, game.biome).map(m => m.uid + m.home + m.pinned).join()}:${this.rosterPage}`;
-      case 'biomes': return BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
+      case 'biomes': return isleOpen(s) + BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
       case 'builds': return buildsSig(sel);
       case 'shop': { const shop = shopSig(sel), r = adReward(s); return `${shop}:${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
@@ -679,6 +680,7 @@ export class HudScene extends Phaser.Scene {
       return d.name;
     }
     if (sel.kind === 'biomes') {
+      this.adventureRow(rows);
       this.line(rows, `Tap a place to travel there. Each has its own Mochi that hatch nowhere else. Raise a biome's level to open the next one.`, 20, CSS.shadow);
       for (const d of BIOMES) {
         const x = s.biomes[d.id], here = d.id === game.biome, mochi = pediaFor(s, d.id);
@@ -932,9 +934,12 @@ export class HudScene extends Phaser.Scene {
   }
   private modalSize = { w: 600, h: 600 };
   /** Windows shrink to fit a short screen and follow the button size where there is room. */
-  private modalScale(): number { const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
+  private modalScale(): number { if (this.pushWin) return 1; const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
+  /** The whole screen with its safe edges, for a window that fills it. */
+  private wholeScreen() { return { w: this.scale.width, h: this.scale.height, ...this.edge }; }
   private fitModal(): void {
     if (!this.modal) return;
+    this.pushWin?.resize(this.wholeScreen());
     if (this.book && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openBook(at); }
     const [dim, panel] = this.modal.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Container], { width: W, height: H } = this.scale;
     this.tweens.killTweensOf(panel); dim.setSize(W, H); dim.input?.hitArea.setTo(0, 0, W, H); panel.setPosition(W / 2, H / 2).setScale(this.modalScale()).setAlpha(1);
@@ -1003,6 +1008,26 @@ export class HudScene extends Phaser.Scene {
     if (!this.sys.isActive() || game.state.adv.trip !== t) { this.travelling = false; await CloudScene.of(this).reveal(); return; }
     this.scene.sleep('World'); this.scene.launch('Adventure'); this.scene.sleep();
   }
+  /** The purple door to Adventure Mode, on top of the Map. */
+  private adventureRow(rows: { h: number; draw: (y: number) => void }[]): void {
+    const open = isleOpen(game.state), W = SHEET_W - 72, h = 84;
+    rows.push({ h: h + 18, draw: y => {
+      const b = makeButton(this, 0, y + h / 2 + 2, W, h, open ? 'Adventure Mode' : 'Adventure Mode · help one visitor first', () => { if (!open) return; this.tap(); void this.openAdvMap(); }, false, open ? 32 : 24), g = this.add.graphics(), glow = this.add.graphics(), r = h / 2;
+      if (open) {
+        for (const o of [9, 6, 3]) glow.fillStyle(0xb68cff, 0.28).fillRoundedRect(-W / 2 - o, -h / 2 - o, W + o * 2, h + o * 2, r + o);
+        g.fillStyle(0x9a6fe0, 1).fillRoundedRect(-W / 2, -h / 2, W, h, r).fillStyle(0xffffff, 0.28).fillRoundedRect(-W / 2 + 16, -h / 2 + 7, W - 32, h * 0.32, h * 0.16).lineStyle(4, C.plum, 1).strokeRoundedRect(-W / 2, -h / 2, W, h, r);
+        b.addAt([glow, g], 1); (b.list[3] as Phaser.GameObjects.Text).setColor('#ffffff').setStroke('#4c2f86', 7); if (!loadSettings().reduceMotion) this.tweens.add({ targets: glow, alpha: { from: 0.35, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      } else b.setEnabled(false);
+      this.sheet!.root.add(b);
+    } });
+  }
+  /** Through the clouds to the Adventure map. */
+  private async openAdvMap(): Promise<void> {
+    if (this.travelling || !this.world.sys.isActive() || !isleOpen(game.state)) return;
+    this.travelling = true; this.closeSheet(); await CloudScene.of(this).cover('Adventure map');
+    if (!this.sys.isActive()) { this.travelling = false; await CloudScene.of(this).reveal(); return; }
+    this.scene.sleep('World'); this.scene.launch('AdvMap'); this.scene.sleep();
+  }
   private onAdventureOver(): void {
     this.layout(); this.world.refreshViews(true); this.onChanged();
     void CloudScene.of(this).reveal().then(() => { this.travelling = false; });
@@ -1052,9 +1077,10 @@ export class HudScene extends Phaser.Scene {
   /** The Mochi Push mini game. */
   openPusher(): void {
     if (this.modal) return;
-    const p = this.openModal(PUSHER_WINDOW_H, undefined, false, PUSHER_WINDOW_W), m = this.modal;
+    const p = this.openModal(600, () => { this.pushWin = undefined; }, true), m = this.modal;
     this.pushWin = new PusherWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, import.meta.env.DEV ? () => void this.watchPushAd() : undefined);
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, this.wholeScreen(), import.meta.env.DEV ? () => void this.watchPushAd() : undefined);
+    this.fitModal(); if (!loadSettings().reduceMotion) this.tweens.add({ targets: p, alpha: { from: 0, to: 1 }, duration: 260 });
   }
   vendWin?: VendingWindow;
   /** Mochi Vending, zoomed in. */

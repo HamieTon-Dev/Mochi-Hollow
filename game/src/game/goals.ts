@@ -182,10 +182,10 @@ export function advanceTutorial(s: GameState): boolean {
   return t.step !== from;
 }
 export const skipTutorial = (s: GameState) => { s.goals.tutorial.step = TUTORIAL.length; };
-/** Menus appear as the tutorial reaches them. */
+/** Mochi and Goals appear with the first hatched egg. They must never wait for a hint to be followed: a new save on a PC, whose player passed the hints by, had no Goals button (owner, 2026-12-21). */
 export function featureOpen(s: GameState, f: 'mochi' | 'goals'): boolean {
   const step = s.goals.tutorial.step, at = (id: string) => TUTORIAL.findIndex(x => x.id === id);
-  return f === 'mochi' ? s.stats.eggsHatched > 0 || step >= at('crew') : step >= at('upgrade');
+  return s.stats.eggsHatched > 0 || step >= at(f === 'mochi' ? 'crew' : 'upgrade');
 }
 
 // ------------------------------------------------------------------ decorations

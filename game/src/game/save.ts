@@ -3,7 +3,8 @@
 // Load order: main -> temp (interrupted write) -> backup -> new game.
 import { ADV } from '../data/adventures.ts';
 import { PILE_MAX } from '../data/pusher.ts';
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
+import { isleOk } from './isle.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newIsle, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -146,6 +147,8 @@ const MIGRATIONS: Record<number, Migration> = {
   // v20 -> v21 let duplicates come along on adventures; v21 -> v22 took that out again. An open adventure goes on with its leader.
   20: old => { const t = (old as unknown as GameState).adv.trip as { team?: number } | null; if (t) delete t.team; return old; },
   21: old => { const a = (old as unknown as GameState).adv as GameState['adv'] & { settled?: unknown }; delete a.settled; if (a.trip) delete (a.trip as { crew?: unknown }).crew; return old; },
+  // v22 -> v23: Paradise Island. Nobody has been there yet.
+  22: old => { (old as unknown as GameState).isle ??= newIsle(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -178,6 +181,7 @@ export function validate(s: GameState): string[] {
   if (!count(ad?.visits) || !count(ad?.done) || !ad.next || !Object.values(ad.next).every(amount) || !ad.here || !Object.values(ad.here).every(v => whole(v?.npc) && whole(v?.village) && whole(v?.seed) && count(v?.road) && amount(v?.until))) errs.push('adventures');
   else if (tr && !(typeof tr.biome === 'string' && tr.biome in s.biomes && whole(tr.npc) && whole(tr.village) && whole(tr.seed) && typeof tr.lead === 'string' && amount(tr.at) && (tr.pos === null || (Array.isArray(tr.pos) && tr.pos.length === 2 && tr.pos.every(Number.isFinite)))
     && Array.isArray(tr.got) && tr.got.length === ADV.tasks && tr.got.every(whole) && Array.isArray(tr.made) && tr.made.length === ADV.tasks)) errs.push('adventure');
+  if (!isleOk(s)) errs.push('island');
   const pu = s.push;
   if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
   const ve = s.vend;

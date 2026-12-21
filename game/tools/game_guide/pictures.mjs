@@ -102,5 +102,14 @@ if (want('night')) { await play('tide_lagoon', { hour: 23 }); await look(0.5, 0.
 if (some(['winter', 'fest', 'winter_mochi'])) { await play('sprout_meadow', { winter: true }); await look(0.5, 0.45, 0.8); await zz(1500); await shot('winter'); await sheet('fest', { kind: 'fest' }, 2600); await sheet('winter_mochi', { kind: 'pedia', biome: 'sprout_meadow', winter: true }, 3000); }
 if (want('title')) { await size(390, 844); await send('Page.navigate', { url: URL_ + '?t' }); await until(`game.scene.getScene('Title')?.sys.isActive()`); await zz(6500); await shot('title'); }
 
+if (some(['adventure_map', 'island', 'island_talk', 'island_harbor', 'fishing'])) {
+  await play('sprout_meadow'); await js(`(()=>{const s=mh.state;s.adv.done=1;s.adv.trip=null;H.openAdvMap();return 1})()`); await until(`game.scene.getScene('AdvMap').ready`); await zz(3000); await shot('adventure_map');
+  const go = async step => { await js(`(()=>{const s=mh.state;s.isle.step=${step};s.isle.hearts=${'${step>4?10:0}'};s.isle.lead=Object.keys(s.mochi)[3];s.isle.pos=null;const M=game.scene.getScene('AdvMap'),I=game.scene.getScene('Isle');(I.sys.isActive()?I:M).scene.start('Isle');return 1})()`); await until(`game.scene.getScene('Isle').sys.isActive()&&game.scene.getScene('Isle').lead`); await zz(3200); };
+  const stand = (x, y) => js(`(game.scene.getScene('Isle').lead.setPosition(${x},${y}),1)`);
+  await go(1); await stand(1330, 1180); await zz(1800); await shot('island');
+  await go(0); await stand(1390, 1190); await zz(1500); await js(`(game.scene.getScene('IsleHud').talk(),1)`); await zz(1300); await shot('island_talk');
+  await go(11); await stand(1300, 1180); await zz(2000); await shot('island_harbor');
+  await js(`(game.scene.getScene('IsleHud').fish(),1)`); await zz(1500); await shot('fishing');
+}
 if (want('machines_night')) { await play('sprout_meadow', { hour: 22 }); await js(`(H.cameras.main.setVisible(false),1)`); await look(0.36, 0.55, 1.05); await zz(2500); await shot('machines_night'); }
 ws.close();

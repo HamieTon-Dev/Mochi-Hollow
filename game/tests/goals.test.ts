@@ -78,6 +78,7 @@ test('tutorial: follows play in order, opens menus step by step, rewards once', 
   tutorialSeen(s, 'biomes'); assert.deepEqual(s.goals.tutorial.seen, []);   // too early to count
   warm(s, B, 0); advanceTutorial(s); assert.equal(at(), 'hatch');
   advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'move');
+  assert.ok(featureOpen(s, 'mochi') && featureOpen(s, 'goals'), 'Goals must not wait for a hint');
   tutorialSeen(s, 'move'); advanceTutorial(s); assert.equal(at(), 'crew');
   tutorialSeen(s, 'crew'); advanceTutorial(s); assert.equal(at(), 'coins');
   advance(s, s.clock.simNow + 3600); advanceTutorial(s); assert.equal(at(), 'upgrade'); assert.ok(featureOpen(s, 'goals'));

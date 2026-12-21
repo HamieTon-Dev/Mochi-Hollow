@@ -1,5 +1,6 @@
 // Reads the live game data and prints it as JSON for make.py. Every number in the game guide comes from here, so the guide cannot drift from the game.
 import { ADV, TASKS, VILLAGES, VISITORS } from '../../src/data/adventures.ts';
+import { ISLE, PLACES, FISH, COCO } from '../../src/data/isle.ts';
 import { PUSHER } from '../../src/data/pusher.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { BIOMES, BIOME_BLURB } from '../../src/data/biomes.ts';
@@ -72,7 +73,7 @@ const out = {
   odds: [1, 5, 10, 15, 20, 25, 30].map(l => ({ level: l, odds: eggOdds(l) })),
   decor: [...DECOR.map(d => ({ name: d.name, ...art(d.prop), costs: BIOMES.map(b => n(decorCost(b.id, d.id))), pack: '' })), ...PACK_DECOR.map(d => ({ name: d.name, ...art(d.prop), costs: [], pack: PRODUCTS.find(p => p.decor.includes(d.id))?.name ?? '' }))],
   awards: AWARDS.map(a => ({ name: a.name, text: a.text, crystals: a.crystals })), gifts: GIFTS, goals: GOALS, tutorial: TUTORIAL.map(x => x.text), tutorialCrystals: TUTORIAL_REWARD.crystals, decorPerLand: DECOR_PER_LAND,
-  shop: EGG_SHOP.tiers.map((x, i) => ({ name: RARITIES[i].name, chance: x.chance, price: x.price, again: t(x.restockSec) })), shopSpots: EGG_SHOP.spots, rotate: t(EGG_SHOP.rotateSec), adventures: { ...ADV, visitors: VISITORS.length, villages: VILLAGES, kinds: Object.values(TASKS).map(x => x.make ?? x.find) }, machines: { needMochi: MACHINES.needMochi, names: MACHINES.names, capsules: CAPSULES, claw: CLAW, pusher: PUSHER, vending: VENDING.items.map(i => ({ name: i.name, gives: vendGives(i), minutes: i.minutes, crystals: i.crystals, stock: i.stock, again: t(i.restockSec) })) },
+  shop: EGG_SHOP.tiers.map((x, i) => ({ name: RARITIES[i].name, chance: x.chance, price: x.price, again: t(x.restockSec) })), shopSpots: EGG_SHOP.spots, rotate: t(EGG_SHOP.rotateSec), adventures: { ...ADV, visitors: VISITORS.length, villages: VILLAGES, kinds: Object.values(TASKS).map(x => x.make ?? x.find) }, isle: { ...ISLE, places: PLACES, fish: FISH, storyHearts: COCO.reduce((a, s) => a + (s.hearts ?? 0), 0), chapters: Math.max(...COCO.map(s => s.ch)) }, machines: { needMochi: MACHINES.needMochi, names: MACHINES.names, capsules: CAPSULES, claw: CLAW, pusher: PUSHER, vending: VENDING.items.map(i => ({ name: i.name, gives: vendGives(i), minutes: i.minutes, crystals: i.crystals, stock: i.stock, again: t(i.restockSec) })) },
   coinPacks: COIN_PACKS, eggPack: EGG_PACK, products: PRODUCTS.filter(p => !p.hidden && !p.season).map(p => ({ name: p.name, note: p.note, crystals: p.crystals, price: p.guide, sale: PRODUCTS.find(x => x.was === p.id)?.guide ?? '', decor: p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name) })),
   fruit: Object.entries(FRUIT).map(([id, f]) => ({ ...f, pic: `${OWN}world/kitchen/fruit_${id}.png` })), journey: JOURNEY, gather: GATHER, cart: CART, gold: GOLD, winter: WINTER, pity: PITY, eggs: EGGS, repeat: REPEAT_CHANCE, build: BUILD, attrs: MOCHI_ATTRS, ads: ADS, crystal: CRYSTAL, offline: OFFLINE, start: START, levelMax: BIOME_LEVEL.maxLevel, score: BIOME_LEVEL.score, level20: scoreForLevel(20),
   music: MUSIC,
