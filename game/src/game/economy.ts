@@ -109,6 +109,8 @@ export type GameState = {
   winter: WinterState;
   /** Trading cards and unopened packs (game/cards.ts). */
   cards: CardState;
+  /** The next concert (game/concert.ts). Missing until there is a larger town. */
+  concert?: { next: number; played: number };
 };
 export const newCards = (): CardState => ({ own: {}, fresh: [], packs: [], opened: 0 });
 export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };

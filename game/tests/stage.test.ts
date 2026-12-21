@@ -22,7 +22,8 @@ test('release assets: the development library stays out and the total stays smal
   const p = plan(), size = p.files.reduce((n, f) => n + statSync(`public/${f}`).size, 0);
   // 80 MB until 1.9.2; the 720 newly drawn Mochi and the adventure lands need about 13 MB more, 2,880 special ones are painted by the game and need none
   // 96 MB until 1.9.3; the owner's eight any-time songs add 11.5 MB (2026-12-21). Google Play allows 200 MB
-  assert.ok(size < 110e6, `${(size / 1e6).toFixed(1)} MB`);
+  // 104 MB until the concert; the band's four songs, its pictures and sounds add 8.5 MB (2026-12-21)
+  assert.ok(size < 120e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(!p.files.some(f => /concept|preview|review|manifests|third_party|master|256px|\.jsonl$/.test(f)));
 });
 test('coin prices: no build, upgrade, egg, land or decoration cost is shown as a bare number', () => {

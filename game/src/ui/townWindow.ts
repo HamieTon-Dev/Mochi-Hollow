@@ -21,21 +21,23 @@ export function queueTownPics(scene: Phaser.Scene, biome: string): boolean {
 }
 
 export const EXPAND_W = 470, EXPAND_H = 54;
-const between = () => Phaser.Math.Between(19_000, 29_000);
+const between = (often = false) => often ? Phaser.Math.Between(2600, 4200) : Phaser.Math.Between(19_000, 29_000);
 /** Glows like the buttons at the edge; after 19 to 29 seconds a slight shake, after 19 to 29 more a bounce, and so on. */
 export class ExpandButton extends Phaser.GameObjects.Container {
-  private halo: Phaser.GameObjects.Graphics; private face: ReturnType<typeof makeButton>; private town = ''; private nextGlow = 0; private nextMove = 0; private bouncy = false; private art: Phaser.GameObjects.Graphics;
-  constructor(scene: Phaser.Scene, y: number, tap: () => void) {
-    super(scene, 0, y); const g = this.halo = scene.add.graphics().setAlpha(0), w = EXPAND_W, h = EXPAND_H;
-    for (let i = 4; i >= 1; i--) g.fillStyle(0xffd257, 0.3).fillRoundedRect(-w / 2 - 3 * i, -h / 2 - 3 * i, w + 6 * i, h + 6 * i, h / 2 + 3 * i);
-    this.face = makeButton(scene, 0, 0, w, h, '', tap, true, 25); this.art = scene.add.graphics(); drawTownSign(this.art, -w / 2 + 48, 21, 0.31); this.face.add(this.art); this.add([g, this.face]);
+  private halo: Phaser.GameObjects.Graphics; private face: ReturnType<typeof makeButton>; private town = ''; private nextGlow = 0; private nextMove = 0; private bouncy = false; private art: Phaser.GameObjects.Graphics; private often: boolean;
+  /** `concert`: the same button in pink, to go to the stage; it moves every few seconds, because a concert does not wait. */
+  constructor(scene: Phaser.Scene, y: number, tap: () => void, concert = false) {
+    super(scene, 0, y); this.often = concert; const g = this.halo = scene.add.graphics().setAlpha(0), w = EXPAND_W, h = EXPAND_H;
+    for (let i = 4; i >= 1; i--) g.fillStyle(concert ? 0xff7ad9 : 0xffd257, 0.3).fillRoundedRect(-w / 2 - 3 * i, -h / 2 - 3 * i, w + 6 * i, h + 6 * i, h / 2 + 3 * i);
+    this.face = makeButton(scene, 0, 0, w, h, '', tap, true, 25); this.art = scene.add.graphics(); if (!concert) drawTownSign(this.art, -w / 2 + 48, 21, 0.31); this.face.add(this.art); this.add([g, this.face]);
   }
+  say(label: string): void { if (this.town !== label) { this.town = label; this.face.setLabel(label); } }
   show(biome: string): void { if (this.town !== biome) { this.town = biome; this.face.setLabel(`Expand ${biomeDef(biome).name}`); } }
   live(time: number, calm: boolean): void {
     if (!this.visible) { this.nextGlow = this.nextMove = 0; return; }
-    if (!this.nextMove) { this.nextGlow = time + 400; this.nextMove = time + between(); this.bouncy = false; }
-    if (time >= this.nextGlow) { this.nextGlow = time + 6500; this.scene.tweens.add({ targets: this.halo, alpha: { from: 0, to: 1 }, duration: 650, hold: 1300, yoyo: true, ease: 'Sine.InOut' }); }
-    if (time < this.nextMove) return; this.nextMove = time + between(); const hop = this.bouncy; this.bouncy = !hop; if (calm) return;
+    if (!this.nextMove) { this.nextGlow = time + 400; this.nextMove = time + between(this.often); this.bouncy = false; }
+    if (time >= this.nextGlow) { this.nextGlow = time + (this.often ? 2700 : 6500); this.scene.tweens.add({ targets: this.halo, alpha: { from: 0, to: 1 }, duration: 650, hold: 1300, yoyo: true, ease: 'Sine.InOut' }); }
+    if (time < this.nextMove) return; this.nextMove = time + between(this.often); const hop = this.bouncy; this.bouncy = !hop; if (calm) return;
     this.scene.tweens.chain({ targets: this.face, tweens: hop ? ([[1.05, 0.88], [0.97, 1.1], [1.03, 0.94], [0.99, 1.04], [1, 1]] as const).map(([scaleX, scaleY]) => ({ scaleX, scaleY, duration: 130, ease: 'Sine.InOut' })) : [1.6, -1.6, 1.2, -1.2, 0.6, 0].map(angle => ({ angle, duration: 90, ease: 'Sine.InOut' })) });
   }
 }

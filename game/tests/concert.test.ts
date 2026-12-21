@@ -1,0 +1,58 @@
+// The concert: when it comes, and the order of the evening.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BAND, CONCERT_PLAN, concertScript, encoreSteps, outfitOf, ROLES, SFX_SEC, SONGS, type Step } from '../src/data/concert.ts';
+import { beginConcert, concertDue, concertOf } from '../src/game/concert.ts';
+import { newGame } from '../src/game/economy.ts';
+import { migrate, validate } from '../src/game/save.ts';
+
+const cues = (s: Step) => 'cues' in s ? s.cues : [];
+test('concert: the four songs in the owner\'s order, a pause between each two', () => {
+  const sc = concertScript(() => 0.3), kinds = sc.map(s => s.kind);
+  assert.deepEqual(sc.filter(s => s.kind === 'song').map(s => s.kind === 'song' && s.name), ['Wanna Trade?', 'Wanna team up?', '1508 Hours Played', 'Lost my GBA']);
+  assert.deepEqual(kinds, ['announce', 'arrive', 'setup', 'check', 'song', 'pause', 'song', 'pause', 'song', 'pause', 'song', 'applause', 'wave', 'leave']);
+});
+test('concert: the soundcheck tries every instrument more than once, guitar cable first', () => {
+  const check = concertScript().find(s => s.kind === 'check')!, list = cues(check).map(c => c.sfx);
+  assert.equal(list[0], 'guitar_plug'); assert.equal(list[1], 'mic_tap');
+  for (const k of ['piano_test', 'guitar_test', 'mic_tap', 'drums_test', 'dj_scratch'] as const) assert.ok(list.filter(x => x === k).length >= 2, k);
+  assert.ok(list.includes('dj_beat')); assert.equal(list.at(-1), 'sticks');
+  const c = cues(check); for (let i = 1; i < c.length; i++) assert.ok(c[i].at >= c[i - 1].at + SFX_SEC[c[i - 1].sfx] - 0.01, `${c[i].sfx} waits for ${c[i - 1].sfx}`);
+  assert.ok(check.sec >= c.at(-1)!.at + SFX_SEC.sticks);
+});
+test('concert: between songs the keyboard and the DJ play something new each time, and nobody taps the microphone', () => {
+  for (let seed = 0; seed < 20; seed++) {
+    let n = seed; const rnd = () => (n = (n * 9301 + 49297) % 233280) / 233280, pauses = concertScript(rnd).filter(s => s.kind === 'pause'), heard = pauses.flatMap(p => cues(p).map(c => c.sfx));
+    assert.equal(pauses.length, 3); assert.ok(!heard.includes('mic_tap')); for (const old of ['piano_test', 'dj_scratch', 'dj_beat', 'guitar_test', 'drums_test'] as const) assert.ok(!heard.includes(old));
+    const keys = heard.filter(x => x.startsWith('keys_')), dj = heard.filter(x => x.startsWith('dj_'));
+    assert.equal(new Set(keys).size, 3); assert.equal(new Set(dj).size, 3);
+    for (const p of pauses) assert.equal(cues(p).at(-1)!.sfx, 'sticks');
+  }
+});
+test('concert: the encore is one more song after the last applause', () => {
+  const sc = concertScript(), last = sc.filter(s => s.kind === 'applause'); assert.equal(last.length, 1); assert.ok(last[0].kind === 'applause' && last[0].last);
+  const e = encoreSteps(); assert.deepEqual(e.map(s => s.kind), ['pause', 'song', 'applause']); assert.ok(e[1].kind === 'song' && e[1].encore && CONCERT_PLAN.encore.choices.includes(e[1].song));
+  assert.equal(CONCERT_PLAN.encoreTaps, 15); assert.ok(!SONGS.some(s => s.id === CONCERT_PLAN.encore.id));
+});
+test('concert: only with a larger town, every 1.5 to 3.4 hours', () => {
+  const s = newGame(1e6, 5); assert.equal(concertOf(s), null); assert.equal(concertDue(s, 'sprout_meadow'), false);
+  s.biomes.sprout_meadow.wide = true;
+  for (const r of [0, 0.5, 0.999]) { delete s.concert; const c = concertOf(s, () => r)!, wait = c.next - s.clock.simNow; assert.ok(wait >= 1.5 * 3600 && wait <= 3.4 * 3600, String(wait)); }
+  assert.equal(concertDue(s, 'sprout_meadow'), false); s.clock.simNow = s.concert!.next + 1; assert.equal(concertDue(s, 'sprout_meadow'), true); assert.equal(concertDue(s, 'petal_creek'), false, 'no stage there yet');
+  assert.equal(beginConcert(s, () => 0), 0); assert.equal(concertDue(s, 'sprout_meadow'), false); assert.equal(s.concert!.next - s.clock.simNow, 1.5 * 3600); assert.equal(s.concert!.played, 1);
+  assert.deepEqual(validate(s), []); assert.deepEqual(validate(migrate(JSON.parse(JSON.stringify(s)))), []);
+  (s.concert as { next: number }).next = -1; assert.ok(validate(s).includes('concert'));
+});
+test('concert: everybody wears another outfit at the next concert', () => {
+  for (const r of ROLES) { const n = BAND[r].outfits.length, seen = new Set(Array.from({ length: n }, (_, i) => outfitOf(r, i))); assert.equal(seen.size, n, r); assert.notEqual(outfitOf(r, 0), outfitOf(r, 1)); }
+  assert.equal(BAND.singer.outfits.length, 11);
+});
+test('concert: its songs, pictures and sounds are in the release, and the songs are not in the usual shuffle', async () => {
+  const { plan } = await import('../tools/stage.ts'), { MUSIC } = await import('../src/data/music.ts'), { existsSync } = await import('node:fs'), files = new Set(plan().files);
+  for (const s of SONGS) { assert.ok(files.has(`assets/mochi_hollow/music/${s.id}.ogg`), s.id); assert.ok(!MUSIC.some(m => m.id === s.id), `${s.id} only at the concert`); }
+  assert.ok(MUSIC.some(m => m.id === CONCERT_PLAN.encore.id));
+  for (const r of ROLES) for (const o of BAND[r].outfits) assert.ok(files.has(`assets/mochi_hollow/world/concert/band_${r}_${o}.png`), `${r} ${o}`);
+  for (const k of Object.keys(SFX_SEC)) assert.ok(files.has(`assets/mochi_hollow/world/concert/sfx_${k}.ogg`), k);
+  for (const p of ['drums', 'piano', 'booth', 'amp', 'mic']) assert.ok(files.has(`assets/mochi_hollow/world/concert/prop_${p}.png`), p);
+  assert.ok(files.has('assets/mochi_hollow/world/concert/songs.json')); assert.ok(existsSync('public/assets/mochi_hollow/world/concert/songs.json'));
+});

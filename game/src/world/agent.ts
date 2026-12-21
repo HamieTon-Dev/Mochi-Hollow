@@ -58,11 +58,26 @@ export class MochiAgent {
 
   /** Called every frame by the world; decisions happen at most once a second. */
   update(now: number): void {
-    if (now < this.nextThink) return;
+    if (this.called || now < this.nextThink) return;
     this.nextThink = now + 1000 + this.rand.between(0, 400);
     const act = seenActivityAt(this.info.seed, this.world.simNow()).act;
     if (act !== this.target) this.go(act);
   }
+
+  /** The concert calls this Mochi to a place in the crowd; null sends it back to its day. Nothing of its work waits for that: rewards never depend on where a Mochi stands. */
+  call(p: { x: number; y: number } | null): void {
+    if (!p) { if (this.called) { this.called = null; this.atShow = false; this.view.sprite.y = 0; this.view.sprite.angle = 0; this.replan(); } return; }
+    this.called = p; this.atShow = false; this.target = null; this.endPose(); this.view.stop();
+    this.scene.time.delayedCall(this.rand.between(0, 5000), async () => {
+      if (this.called !== p || !this.view.active) return; this.activity = 'travel';
+      const path = this.world.nav.find({ x: this.view.x, y: this.view.y }, p), far = path.reduce((a, q, i) => a + Math.hypot(q.x - (i ? path[i - 1].x : this.view.x), q.y - (i ? path[i - 1].y : this.view.y)), 0);
+      const ok = await this.view.walkPath(path, Math.min(260, Math.max(95, far / 14)));   // nobody misses the first song
+      if (ok && this.called === p && this.view.active) { this.activity = 'wander'; this.atShow = true; this.view.face('north'); }
+    });
+  }
+  private called: { x: number; y: number } | null = null;
+  /** Standing in the crowd. */
+  atShow = false;
 
   /** Force a re-plan (e.g. home station changed). */
   replan(): void { this.target = null; this.nextThink = 0; }

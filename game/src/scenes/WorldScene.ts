@@ -36,6 +36,10 @@ import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { tickVisits, visitHere } from '../game/adventures.ts';
 import { VISITORS } from '../data/adventures.ts';
 import { roadsOf } from '../world/roads.ts';
+import { ConcertShow, queueShow, type ShowHost } from '../world/concertShow.ts';
+import { CONCERT_PLAN, concertScript } from '../data/concert.ts';
+import { beginConcert, concertDue } from '../game/concert.ts';
+import { STAGE_NAMES } from '../world/stage.ts';
 import { crispAdvArt, evenly, onRoad, paintRoads, queueAdvArt, VisitorView, paceOn } from '../world/visitors.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
@@ -138,6 +142,7 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     this.size = { id: this.places.wide ? 'large' : 'small', ...this.places.size };
+    this.show = null; this.stageAt = null; this.showComing = false; this.showNight = 0; this.bornAt = this.time.now;
     this.cardArt = false;
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
     preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this);
@@ -228,7 +233,7 @@ export class WorldScene extends Phaser.Scene {
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'display', no })); return v;
     });
     // the concert stage: Mochi walk around it, the ground in front stays open for the crowd
-    if (stage && this.textures.exists(stageKey(this.biome.id))) { new StageView(this, stage.x, stage.y, this.biome.id); for (const dy of [70, 190, 310]) for (const dx of [-250, -125, 0, 125, 250]) this.nav.mark(footprint(stage.x + dx, stage.y + STAGE.feet - dy, 125)); }
+    if (stage && this.textures.exists(stageKey(this.biome.id))) { new StageView(this, stage.x, stage.y, this.biome.id); this.stageAt = { x: stage.x, y: stage.y + STAGE.feet }; for (const dy of [70, 190, 310]) for (const dx of [-250, -125, 0, 125, 250]) this.nav.mark(footprint(stage.x + dx, stage.y + STAGE.feet - dy, 125)); }
     this.sign = undefined;
     if (L.sign) { const at = this.toWorld(L.sign.u, L.sign.v), v = this.sign = new TownSign(this, at.x, at.y); this.nav.mark(footprint(at.x, at.y, 70)); v.on('pointerup', () => this.wasTap() && this.select({ kind: 'town' })); }
     this.cart = undefined;
@@ -280,7 +285,7 @@ export class WorldScene extends Phaser.Scene {
     this.refreshViews(true);
     game.on('changed', this.onChanged, this);
     game.on('hatched', this.onHatched, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('hatched', this.onHatched, this); });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('hatched', this.onHatched, this); this.show?.destroy(); });
     if (isSnowy()) { this.scene.launch('Snow'); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop('Snow')); }
     music.place(this.biome.id);
     if (!this.scene.isActive('Hud')) this.scene.launch('Hud'); else this.scene.get('Hud').events.emit('world-ready');
@@ -320,8 +325,8 @@ export class WorldScene extends Phaser.Scene {
     this.agentWorld.nav = this.nav; this.agentWorld.reduceMotion = this.reduce;
     const art = speciesFor(this.biome.id, m.tier, m.index).art;
     const a = new MochiAgent(this, this.agentWorld, { uid: m.uid, seed: m.seed, art, tier: m.tier, ghost: 'ghost' in m }, this.nav.nearestOpen(at), MOCHI_SCALE, tierColor(m.tier));
-    a.view.on('pointerup', () => this.wasTap() && !a.info.ghost && this.select({ kind: 'mochi', uid: m.uid }));
-    this.agents.set(m.uid, a);
+    a.view.on('pointerup', () => { if (!this.wasTap()) return; if (this.show?.crowd) this.show.tap(a); else if (!a.info.ghost) this.select({ kind: 'mochi', uid: m.uid }); });   // at a concert a tap is hearts
+    this.agents.set(m.uid, a); this.show?.join(a);
     return a;
   }
 
@@ -463,7 +468,9 @@ export class WorldScene extends Phaser.Scene {
     const special = bestOffer(s, this.biome.id);
     this.merchant.refresh(special === null ? '' : eggName(special), soldOut(s, this.biome.id), this.reduce, m => void this.walkHome(m));
     if (stall !== 'none') this.cart?.refresh(stall, CART.level, 1 - ((s.kitchen.carts[this.biome.id] ?? now) - now) / CART.buildSec, canCookSomething(s, this.biome.id), this.reduce);
-    this.sky.setHour(hourAt(now));
+    this.sky.setHour(this.skyHour(hourAt(now)));
+    // only a larger town has a stage, so only there a concert ever begins (owner)
+    if (this.stageAt && this.places.wide && !this.show && !this.showComing && this.time.now - this.bornAt > CONCERT_PLAN.settle * 1000 && concertDue(s, this.biome.id)) this.startConcert();
     this.refreshVisitor();
     if (full) {
       this.refreshGround();
@@ -620,6 +627,30 @@ export class WorldScene extends Phaser.Scene {
   /** A tap is a short press that barely moved (so drags never open panels). */
   wasTap(): boolean { return !this.drag.uiCapture && this.drag.moved < 12 && this.time.now - this.drag.startT < 600; }
 
+  // ---------------------------------------------------------------- the concert
+  /** The show on the stage of this town, while there is one. */
+  show: ConcertShow | null = null;
+  private stageAt: Pt | null = null; private showComing = false; private showNight = 0; private bornAt = 0;
+  /** During a concert the sky turns to night, whatever the hour: the clock at the top still tells the real time. */
+  private skyHour(h: number): number { const f = this.showNight, e = f * f * (3 - 2 * f); return f <= 0 ? h : h + ((h >= 12 ? 24 : 0) - h) * e; }
+  /** The band is on its way. False where there is no stage: a town that has not been made larger never has a concert. */
+  startConcert(): boolean {
+    if (!this.stageAt || !this.places.wide) return false; if (this.show || this.showComing) return true;
+    const at = this.stageAt, played = beginConcert(game.state), hud = this.scene.get('Hud') as Phaser.Scene & { toast?(m: string): void };
+    const far = (p: Pt) => Math.hypot(p.x - at.x, p.y - at.y), road = [...roadsOf(this.biome.id, this.size)].sort((a, b) => far(a.way[0]) - far(b.way[0]))[0];
+    const host: ShowHost = {
+      nav: this.nav, agents: () => [...this.agents.values()], road: road.way, still: this.reduce, toast: m => hud.toast?.(m),
+      night: f => { if (f === this.showNight) return; this.showNight = f; this.sky.setHour(this.skyHour(hourAt(game.state.clock.simNow))); },
+      phase: step => { if (step?.kind === 'announce') hud.toast?.(`A concert is starting at the ${STAGE_NAMES[this.biome.id] ?? 'Concert Stage'}!`); },
+    };
+    const go = () => { this.showComing = false; this.show = new ConcertShow(this, host, this.biome.id, at.x, at.y, played, concertScript(), () => { this.show = null; }); };
+    this.showComing = true;
+    if (queueShow(this, played)) { this.load.once(Phaser.Loader.Events.COMPLETE, go); if (!this.load.isLoading()) this.load.start(); } else go();
+    return true;
+  }
+  /** Is this place on the screen now? */
+  sees(p: Pt): boolean { return this.cameras.main.worldView.contains(p.x, p.y); }
+
   focusOn(x: number, y: number, zoom = 1.15): void {
     const cam = this.cameras.main;
     cam.stopFollow();
@@ -653,7 +684,7 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- loop
   update(time: number, delta: number): void {
-    const cam = this.cameras.main;
+    const cam = this.cameras.main; this.show?.update(delta);
     if (!this.drag.down && (Math.abs(this.drag.vx) > 0.05 || Math.abs(this.drag.vy) > 0.05)) {
       cam.scrollX -= this.drag.vx; cam.scrollY -= this.drag.vy;
       this.drag.vx *= 0.9; this.drag.vy *= 0.9;

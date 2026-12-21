@@ -59,6 +59,8 @@ import type { TipId } from '../data/tips.ts';
 import { markTip, stopTips, tipDue, tipNews } from '../game/tips.ts';
 import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
+import { music } from '../core/music.ts';
+import { CONCERT_PLAN } from '../data/concert.ts';
 import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
 import { EGG_KINDS, eggOfFamily, FAMILIES, FAMILY_NAMES } from '../data/families.ts';
@@ -223,16 +225,22 @@ export class HudScene extends Phaser.Scene {
     this.top.add([cg, this.clockFace, this.clockLabel, version]);
     cg.setInteractive(new Phaser.Geom.Rectangle(-88, CLOCK_Y, 176, 40), Phaser.Geom.Rectangle.Contains);
     this.expand = new ExpandButton(this, 122 + EXPAND_H / 2, () => { if (this.travelling) return; this.tap(); this.openTown(); }); this.top.add(this.expand); this.expand.setVisible(false);
+    this.gig = new ExpandButton(this, 122 + EXPAND_H / 2, () => { const sh = this.world.show; if (this.travelling || !sh) return; this.tap(); this.closeSheet(); this.world.focusOn(sh.centre.x, sh.centre.y, 0.85); this.gig.setVisible(false); }, true); this.gig.say('♪ Concert! Go to the stage ♪'); this.top.add(this.gig); this.gig.setVisible(false);
     this.fitTop();
     for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
   }
 
   /** Real hands on a small face: yellow by day, blue at night. */
-  private drawClock(hour: number): void {
-    const text = clockText(hour);
-    if (text === this.clockShown) return;
-    this.clockShown = text; setFitted(this.clockLabel, text, { w: 118, h: 30 });
+  private drawClock(hour: number, party: number | null = null): void {
+    const text = clockText(hour), was = this.clockParty; this.clockParty = party !== null;
+    if (text === this.clockShown && party === null && !was) return;
+    if (text !== this.clockShown) { this.clockShown = text; setFitted(this.clockLabel, text, { w: 118, h: 30 }); }
     const g = this.clockFace.clear(), hand = (turn: number, len: number, w: number) => { const a = (turn - 0.25) * Math.PI * 2; g.lineStyle(w, C.plum, 1).lineBetween(0, 0, Math.cos(a) * len, Math.sin(a) * len); };
+    if (party !== null) {   // a concert: the face turns through the rainbow and the hands spin; the time beside it stays right (owner)
+      const hue = (n: number) => Phaser.Display.Color.HSVToRGB(((n % 1) + 1) % 1, 0.75, 1).color, turn = loadSettings().reduceMotion ? 0 : party / 1400;
+      for (let i = 0; i < 12; i++) g.fillStyle(hue(i / 12 + party / 2400), 1).slice(0, 0, 18, (i / 12 + turn) * Math.PI * 2, ((i + 1) / 12 + turn) * Math.PI * 2 + 0.02).fillPath();
+      g.fillStyle(hue(party / 2400 + 0.5), 1).fillCircle(0, 0, 12).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 12); hand(hour / 12 + turn, 6, 3); hand(hour % 1 + turn * 3, 9, 2); return;
+    }
     g.fillStyle(isNight(hour) ? 0x9fd8ff : C.honey, 1).fillCircle(0, 0, 13).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 13);
     hand(hour / 12, 6, 3); hand(hour % 1, 9, 2);
   }
@@ -356,7 +364,8 @@ export class HudScene extends Phaser.Scene {
   private refit(): void { this.top.destroy(); this.buildTop(); this.barKey = ''; this.buildSide(); this.coachStep = -1; this.refreshCoach(); this.layout(); }
 
   /** Height of everything at the top of the screen. */
-  private topRoom(): number { return this.coach ? 224 : this.expandDue() ? 190 : 112; }
+  private topRoom(): number { return this.coach ? 224 : this.expandDue() || this.gig?.visible ? 190 : 112; }
+  private gig!: ExpandButton; private clockParty = false;
   /** The biome on screen can become a larger town now. The first steps of the tutorial go first. */
   private expandDue(): boolean { return !this.coach && townStage(game.state, game.biome) === 'ready'; }
   private topY(): number { return 12 + this.edge.top - CLOCK_Y * this.frame().k; }
@@ -517,7 +526,11 @@ export class HudScene extends Phaser.Scene {
     const f = lv.next > lv.prev ? (lv.score - lv.prev) / (lv.next - lv.prev) : 1;
     this.levelBar.clear().fillStyle(C.plumDeep, 0.25).fillRoundedRect(106, 38, 216, 10, 5).fillStyle(C.honey, 1).fillRoundedRect(106, 38, Math.max(10, 216 * Math.min(1, f)), 10, 5);
     setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: 656, h: 32 });
-    this.drawClock(hourAt(s.clock.simNow));
+    const show = this.scene.isActive('World') ? this.world.show : null, party = !!show?.crowd;
+    this.drawClock(hourAt(s.clock.simNow), party ? time : null);
+    // the way to the stage: only while a concert is on and the stage is not on the screen (owner)
+    const gig = CONCERT_PLAN.stageButton && party && !this.coach && !this.travelling && !this.world.sees(show!.centre); if (gig !== this.gig.visible) { this.gig.setVisible(gig); this.lastDots = 0; }
+    this.gig.live(time, loadSettings().reduceMotion);
     const pw = this.infoText.displayWidth + 32;
     this.infoPill.clear().fillStyle(C.cream, 1).fillRoundedRect(-pw / 2, 73, pw, 38, 19);
     if (import.meta.env.DEV && this.devText) {
@@ -893,6 +906,14 @@ export class HudScene extends Phaser.Scene {
       this.buttons(rows, [{ label: 'Walk grid', fn: () => this.world.toggleNavDebug(), primary: false }, { label: 'Reset save', fn: () => { game.reset(); this.closeSheet(); this.restartWorld(); }, primary: false }]);
       this.buttons(rows, [...([['Winter on', true], ['Winter off', false], ['Real date', null]] as const).map(([label, on]) => ({ label, fn: () => { setDevWinter(on); game.tick(); }, primary: false }))]);
       this.buttons(rows, [{ label: 'One pack of each', fn: () => { for (let k = 0; k < EGG_KINDS; k++) givePack(s, game.biome, k); game.commit(); this.toast('15 card packs (dev)'); } }, { label: '+3 Common packs', fn: () => { for (let i = 0; i < 3; i++) givePack(s, game.biome, 0); game.commit(); }, primary: false }]);
+      this.buttons(rows, [{ label: 'Start a concert', fn: () => { this.closeSheet(); if (!this.world.startConcert()) this.toast('Expand this town first: the stage comes with the larger town'); } }, { label: 'Next part', fn: () => this.world.show?.skip(), primary: false }]);
+      // one button per stage: goes there, makes the town larger for the test if it is not yet (the test save only), and starts a concert
+      const gig = (b: string) => { const x = s.biomes[b]; if (!x.unlocked) { x.unlocked = true; x.unlockedAt = now(); } x.wide = true; game.visit(b); game.commit(); this.restartWorld(); this.time.delayedCall(2200, () => { if (game.biome !== b) return; if (this.world.agents.size < 12) this.world.addGhosts(16); this.world.startConcert(); }); };
+      this.line(rows, 'Test concert on each stage:', 20, CSS.shadow);
+      this.buttons(rows, BIOMES.slice(0, 3).map(d => ({ label: d.name.split(' ')[0], fn: () => gig(d.id) })));
+      this.buttons(rows, BIOMES.slice(3, 5).map(d => ({ label: d.name.split(' ')[0], fn: () => gig(d.id) })));
+      this.line(rows, 'Listen, to choose the encore song:', 20, CSS.shadow);
+      this.buttons(rows, [{ label: '♪ New Game+', fn: () => music.preview('new_game_plus') }, { label: '♪ NG+ Remix', fn: () => music.preview('new_game_remix') }, { label: 'Usual music', fn: () => music.preview(null), primary: false }]);
       this.buttons(rows, [{ label: 'Visitor now', fn: () => { s.adv.next[game.biome] = s.clock.simNow; s.adv.here = {}; this.closeSheet(); }, primary: false }]);
       this.buttons(rows, [{ label: 'Unlock next biome', fn: () => {
         const d = BIOMES.find(x => !s.biomes[x.id].unlocked);

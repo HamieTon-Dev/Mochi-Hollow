@@ -1,0 +1,30 @@
+# animation jobs (animate_image, 8 frames + frame 0), 2026-12-21
+singer_0 7cc599f1-d45d-4f53-b0e3-bed29d70193e
+singer_1 3c4a447a-56ce-4205-823b-5419c2df3e1b
+singer_2 a4cebda2-2788-4737-8a19-fc229f1bbeca
+singer_3 1c944c07-b0f6-4818-bf06-13396e53b575
+singer_legendary faca1d0c-8a34-463e-994b-6ae315518685
+singer_forged 6abb84f5-599d-496c-a509-cfcf9172547c
+singer_voltaic cbd3bb8f-2628-4437-9998-fcbf28e3b09a
+singer_celestial 13e71169-b433-40f4-aa5e-bbf34e8a8f74
+singer_abyssal 9c42f0b8-93a6-4bab-91d4-7726e6f3480f
+singer_encrypted 33c6f44a-cbda-48ad-942a-03b25ddf981f
+singer_glitched 154a043e-fb68-40c0-ab2a-2b2f00847376
+guitar_0 05ebbc1c-c3d1-4614-89a5-c2372c48aff6
+guitar_1 95eccbe1-8fe9-49b3-aa1d-e8b607b4131c
+guitar_2 140feea5-f849-41be-bd8a-1edea5318aeb
+guitar_3 7421363b-8819-4b50-a99f-db91c963ea30
+drums_0 2baa738b-e573-4043-9054-462df81c65a1
+drums_1 22413c58-cb7a-4208-9e36-b5fc6011d6ca
+drums_2 36d1a165-7b90-4aad-be36-cc77f463b6bd
+drums_3 a44d5e05-c06a-40eb-a872-252b1234de03
+keys_0 4d645d34-6369-46d0-9318-c84df46ec525
+keys_1 7e6f981b-aa2a-4f98-9af9-628754968c4d
+keys_2 1115e8ff-d98b-4d17-a273-54490f198cc9
+keys_3 c34b3687-5322-499e-b972-2e3601bde892
+dj_0 ff2f09a2-304c-4564-a68d-d7d859a33e9e
+dj_1 8c324645-e85b-4c69-b025-cba1863f2045
+dj_2 80a54caa-9f31-48bb-9868-8ab292d3a6b0
+dj_3 3813627f-b046-4193-b3ed-ab92244b5546
+
+recoloured 2026-12-21: singer_encrypted a16ae8e9-f51c-4ca5-9ffe-b429bfcb88ad (still 53881af0-e7d0-419c-8e45-e54bacd98e01), singer_forged a0e8c77e-feb1-438a-9b22-dcfce80ac604 (still 88216ea2-d192-4887-90bc-727eeb1f19d7)
