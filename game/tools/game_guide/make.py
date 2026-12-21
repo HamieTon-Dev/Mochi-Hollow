@@ -41,7 +41,7 @@ def biome(b, first):
     add(head('Buildings', 3)); rows = [['', 'Building', 'Land', 'Opens at level', 'Price and time', 'Pay per job', 'Workers']]
     for s in b['stations']:
         rows.append([icon(s['looks'][-1], 0.54, s['name']), [bold(s['name']), soft('Homes for your Mochi' if s['home'] else s['job'])] + ([run(f'Gives {s["gives"].lower()}', color=GREEN, size=9)] if s['gives'] else []), s['land'], str(s['opens']),
-            'Ready from the start' if s['cost'] == '0' else [s['cost'], soft(s['time'])], ['None', soft('4 homes, +4 a level')] if s['home'] else [s['pay'], soft(f'every {s["jobSec"]}')], 'None' if s['home'] else f'{s["crew"][0]} to {s["crew"][3]}'])
+            'Ready from the start' if s['cost'] == '0' else [s['cost'], soft(s['time'])], ['None', soft('4 homes, +4 a level, more above level 10')] if s['home'] else [s['pay'], soft(f'every {s["jobSec"]}')], 'None' if s['home'] else f'{s["crew"][0]} to {s["crew"][3]}'])
     add(table([11, 28, 16, 10, 13, 13, 9], rows))
     add(para(f'The {next(s["name"] for s in b["stations"] if s["home"])} can stand in {b["cottages"]} places. Every other building stands once. Upgrade prices are in the chapter Buildings and upgrades.'))
     add(head('Trees, plants and places to rest', 3))
@@ -84,7 +84,7 @@ def body():
     add(table([11, 45, 44], [['', 'Decoration', 'Comes with'], *[[icon(x, 0.42, x['name']), bold(x['name']), x['pack']] for x in D['decor'] if not x['costs']]], keep=True))
 
     first = B[0]['stations'][0]; add(head('Buildings and upgrades'))
-    for t in ['A workplace goes up to level 50 and a cottage to level 30.', 'Each level raises the pay by 20%, or 22% for the last and most expensive building of a biome. Ingredients are gathered 6% faster. More seats open along the way.', 'Each cottage level adds 4 homes.',
+    for t in ['A workplace goes up to level 50 and a cottage to level 30.', 'Each level raises the pay by 20%, or 22% for the last and most expensive building of a biome. Ingredients are gathered 6% faster. More seats open along the way.', 'Each cottage level adds 4 homes. Above level 10 every level adds one home more than the level before: level 20 has 135 homes, level 30 has 330.',
               'The look changes at level ' + ', '.join(f'{s["level"]} ({s["label"]})' for s in D['stages'][1:]) + '. Between two drawings a building grows a little and gets small extras.']: add(bullet(t))
     add(para(bold('Please check: ') + run(f'upgrade times grow very fast. The step to level 30 of the {first["name"]} takes {first["levels"][4]["time"]}, level 40 takes {first["levels"][5]["time"]} and level 50 takes {first["levels"][6]["time"]}. The Master and Legendary looks cannot be reached in normal play.')))
     add(head('How buildings look', 2)); add(para('Only buildings with more than one drawing are shown. The others keep one drawing and grow a little.', keep=True))
@@ -135,15 +135,36 @@ def body():
               f'A Winter egg costs {w["egg"]["price"]} times a normal egg. In each biome a new one is out {round(w["egg"]["restockSec"] / 60)} minutes after you buy one.', f'{snow} Winter Mochi, {len(B[0]["winter"])} in each biome, hatch only from Winter eggs. They stay and work for good.', 'A Winter egg left in the bag sleeps until the next fest.']: add(bullet(t))
     for b in B: add(head(f'Winter Mochi of {b["name"]}', 2, new_page=True)); add(grid([(x['pic'], x['name'], False, R[x['tier']]['name']) for x in b['winter']]))
 
-    add(head('All Mochi by rarity')); add(para(f'All {total:,} Mochi in the game now, from the most common to the rarest. Names in italics are special versions: a Mochi in new colors with a moving texture. Winter Mochi are in the chapter Winter Mochi Fest.'))
+    add(head('All Mochi by rarity')); add(para(f'All {total:,} Mochi in the game now, from the most common to the rarest. Names in italics are special versions: a Mochi in new colors with a moving texture. The special versions of the Angel, Fairy and Elemental families are painted by the game itself, so they stand here by name only. Winter Mochi are in the chapter Winter Mochi Fest.'))
     add(table([28, *[12] * 6], [['Rarity', *bn, 'Total'], *[[bold(r['name']), *[str(sum(x['tier'] == i for x in b['mochi'])) for b in B], str(sum(x['tier'] == i for b in B for x in b['mochi']))] for i, r in enumerate(R)], [bold('All'), *[str(len(b['mochi'])) for b in B], f'{total:,}']]))
     for i, r in enumerate(R):
         add(head(f'{r["name"]} Mochi', 2, r['color'], new_page=True)); add(para(f'{sum(x["tier"] == i for b in B for x in b["mochi"])} Mochi. They earn {2 ** i:,} times the pay of a Common Mochi and hatch from hatchery level {r["from"]}.' if i else f'{sum(x["tier"] == i for b in B for x in b["mochi"])} Mochi. They hatch from hatchery level {r["from"]}.'))
         for b in B:
-            l = [x for x in b['mochi'] if x['tier'] == i]; add(head(f'{b["name"]}: {len(l)}', 3)); add(grid([(x['pic'], x['name'], x['special'], '') for x in l], 7))
+            l = [x for x in b['mochi'] if x['tier'] == i]; add(head(f'{b["name"]}: {len(l)}', 3)); add(grid([(x['pic'], x['name'], x['special'], '') for x in l if x['pic']], 7)); painted = [x['name'] for x in l if not x['pic']]
+            if painted: add(para(bold('More special versions: ', 9.5) + run(', '.join(painted) + '.', i=True, size=9.5)))
 
     add(head('Waiting for your decision')); add(para('These numbers work in the game but are still provisional.'))
     for t in [*chapters.WAITING, 'Upgrade times from about level 25 on (see Buildings and upgrades)']: add(bullet(t))
+    return ''.join(o)
+
+def news(version):
+    """Only what came with this version, for the owner to look through."""
+    o = [head('What is new, at a glance')]; add = o.append; L = D['lands']['list']; fam = [x for b in B for x in b['mochi'] if x.get('family')]
+    for t in [f'Paradise Island is complete: Palm Village, Lagoon, Jungle and Volcano Hot Spring join the Beach.', 'Five new lands on the Adventure map: Mystical Forest, Snowglobe Valley, Sugarplum Fair, Cloudsong Heights and Coral Deep.', 'Nine new mini games with 10 levels each, 18 new friends, 27 story chapters and daily wishes.',
+              f'{len(L) * 4} Mochi that hatch only from the eggs of these lands.', f'{len(fam):,} new Angel, Fairy and Elemental Mochi, about 20 of each family in every rarity of every biome. All of them move.', 'Snow no longer jumps when you drag against the edge of the map.', 'Mochi Push shows its own gold coin symbol wherever its coins are meant.', 'Cottages above level 10 give more homes, so the new Mochi have room.']: add(bullet(t))
+    add(head('Numbers to check', 2)); add(para('I chose these myself while you were asleep. They work, and all of them are easy to change.'))
+    add(table([30, 16, 54], [['Place', 'Opens at', 'Mini game'], *[[bold(a['name']), f'{a["hearts"] or l["hearts"]} Hearts', a['game']] for l in L for a in l['areas']]]))
+    for t in [x for x in chapters.WAITING if 'lands' in x or 'Cottages' in x]: add(bullet(t))
+    add(head('The Adventure map and its places'))
+    fs = [f for f in chapters.features(D) if version in f.added]; old = [f for f in fs if f.title in ('Paradise Island', 'Fishing')]
+    for f in fs:
+        if f not in old and f.title != 'Angel, Fairy and Elemental Mochi': add(feature(f))
+    add(head('Mochi of the adventure lands')); add(para('Four live in each land, from Legendary to Voltaic. You earn their eggs; they are never for sale.'))
+    for l in L: add(head(f'{l["egg"]}: {l["name"]}', 2)); add(grid([(x['pic'], x['name'], False, R[x['tier']]['name']) for x in l['mochi']]))
+    add(head('Angel, Fairy and Elemental Mochi')); add(feature(next(f for f in fs if f.title == 'Angel, Fairy and Elemental Mochi')))
+    add(para('These pages show the 720 drawn ones, from Common to Glitched Encrypted. The game paints the special versions from them.'))
+    for b in B:
+        for k in ('angel', 'fairy', 'elemental'): add(head(f'{b["name"]}: {k.capitalize()} Mochi', 2, new_page=True)); add(grid([(x['pic'], x['name'], False, '') for x in b['mochi'] if x.get('family') == k and x['pic']], 7))
     return ''.join(o)
 
 def word_scale(n):
@@ -171,4 +192,9 @@ if __name__ == '__main__':
         if again != pages: raise SystemExit('The page numbers of the contents list do not settle')
         shutil.copyfile(draft, out / NAME)
         if os.environ.get('GUIDE_PDF'): shutil.copyfile(Path(tmp) / 'guide.pdf', os.environ['GUIDE_PDF'])
+    if os.environ.get('NEWS'):
+        word.heads.clear(); word.media.clear(); word.rels.clear(); word.cache.clear(); main = news(version); opt = dict(sub="What's new: only the new things", top="What's new in Mochi Hollow™")
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            draft = Path(tmp) / 'guide.docx'; word.save(draft, main, {}, version, PICS / 'adventure_map.jpg', **opt); pages, _ = page_numbers(draft, tmp); word.save(draft, main, pages, version, PICS / 'adventure_map.jpg', **opt); again, n = page_numbers(draft, tmp)
+            shutil.copyfile(Path(tmp) / 'guide.pdf', out / f"Mochi Hollow What's New {version}.pdf"); print(f"What's New: {n} pages, {(out / f"Mochi Hollow What's New {version}.pdf").stat().st_size / 1e6:.1f} MB")
     print(f'{NAME}: {count} pages, {(out / NAME).stat().st_size / 1e6:.1f} MB, {len(word.media)} pictures')

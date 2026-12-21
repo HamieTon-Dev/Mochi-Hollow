@@ -9,6 +9,13 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
 **New in this build (1.9.2)**
+- Five new adventure lands: Mystical Forest, Snowglobe Valley, Sugarplum Fair, Cloudsong Heights and Coral Deep. Paradise Island is complete, with Palm Village, Lagoon, Jungle and Volcano Hot Spring
+- Nine new mini games with 10 levels each, 18 new friends with their own stories, and a new wish every day
+- Six new eggs with 24 Mochi that hatch only from the adventure lands
+- 3,600 new Angel, Fairy and Elemental Mochi in all five biomes, all animated
+- Mochi Push coins have their own symbol, so they cannot be mixed up with your money
+- Snow no longer jumps when you drag against the edge of the map
+- Cozy Cottages above level 10 hold more Mochi
 - Paradise Island: help a visitor once and the purple Adventure Mode button opens in the Map menu. Meet Captain Coco on the Beach, mend the pier, fish, and bring the boats back
 - Mochi Push fills the whole screen, and its drop button moved to the right, away from the joystick
 - Fixed: the Goals button was missing for new players who passed the first hints by, for example on a PC

@@ -92,7 +92,7 @@ def grid(items, cols=6):
         names = ''
         for i, w in enumerate(widths):
             x = part[i] if i < len(part) else None
-            names += cell((para(run(x[1], i=x[2]), 'Name', 'center') + (para(run(x[3], color=SOFT, size=8.5), 'Name', 'center') if x[3] else '')) if x else para('', 'Name'), w, mid=False)
+            names += cell((para(run(x[1], i=x[2], size=8 if len(x[1]) > 13 else None), 'Name', 'center') + (para(run(x[3], color=SOFT, size=8.5), 'Name', 'center') if x[3] else '')) if x else para('', 'Name'), w, mid=False)
         out += f'<w:tr><w:trPr><w:cantSplit/></w:trPr>{cell(pic, W, span=cols)}</w:tr><w:tr><w:trPr><w:cantSplit/></w:trPr>{names}</w:tr>'
     return frame(widths, out, False, (0, 0))
 
@@ -130,9 +130,9 @@ NUMBERS = XML + (f'<w:numbering {NS}><w:abstractNum w:abstractNumId="0"><w:multi
 
 def field(c): return f'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> {c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>{run("1")}<w:r><w:fldChar w:fldCharType="end"/></w:r>'
 
-def save(path, main, pages, version, cover):
+def save(path, main, pages, version, cover, sub='Game guide: everything in the game right now', top='Mochi Hollow™ game guide'):
     today = date.today()
-    front = (para(picture(cover, 3.1, 'The main menu of Mochi Hollow'), align='center', late='<w:spacing w:before="360" w:after="240"/>') + para('Mochi Hollow™', 'Title', 'center') + para('Game guide: everything in the game right now', 'Subtitle', 'center')
+    front = (para(picture(cover, 3.1, 'The main menu of Mochi Hollow'), align='center', late='<w:spacing w:before="360" w:after="240"/>') + para('Mochi Hollow™', 'Title', 'center') + para(sub, 'Subtitle', 'center')
              + para(run(f'Version {version}', b=True, color=GREEN, size=14), align='center') + para(run(f'Updated {today:%B} {today.day}, {today.year} · Melissa Hamilton', color=SOFT), align='center'))
     sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdHead"/><w:footerReference w:type="default" r:id="rIdFoot"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1250" w:right="1152" w:bottom="1100" w:left="1152" w:header="560" w:footer="500" w:gutter="0"/></w:sectPr>'
     rel, pack = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'http://schemas.openxmlformats.org/package/2006'
@@ -144,7 +144,7 @@ def save(path, main, pages, version, cover):
         'docProps/core.xml': f'<cp:coreProperties xmlns:cp="{pack}/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Mochi Hollow game guide, version {version}</dc:title><dc:creator>Melissa Hamilton</dc:creator></cp:coreProperties>',
         'word/document.xml': f'<w:document {NS}><w:body>{front}{contents(pages)}{main}{sect}</w:body></w:document>',
         'word/styles.xml': STYLES, 'word/numbering.xml': NUMBERS,
-        'word/header1.xml': f'<w:hdr {NS}>{para(run("Mochi Hollow™ game guide") + "<w:r><w:tab/></w:r>" + run(f"Game version {version}", b=True), "Header")}</w:hdr>',
+        'word/header1.xml': f'<w:hdr {NS}>{para(run(top) + "<w:r><w:tab/></w:r>" + run(f"Game version {version}", b=True), "Header")}</w:hdr>',
         'word/footer1.xml': f'<w:ftr {NS}>{para(run("Page ") + field("PAGE") + run(" of ") + field("NUMPAGES"), "Footer", "center")}</w:ftr>',
         'word/_rels/document.xml.rels': f'<Relationships xmlns="{pack}/relationships">' + ''.join(f'<Relationship Id="{i}" Type="{rel}/{t}" Target="{f}"/>' for i, t, f in
             [('rIdSty', 'styles', 'styles.xml'), ('rIdNum', 'numbering', 'numbering.xml'), ('rIdHead', 'header', 'header1.xml'), ('rIdFoot', 'footer', 'footer1.xml'), *[(r, 'image', f'media/{m}') for r, m in rels]]) + '</Relationships>'}

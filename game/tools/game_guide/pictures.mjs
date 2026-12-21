@@ -112,4 +112,18 @@ if (some(['adventure_map', 'island', 'island_talk', 'island_harbor', 'fishing'])
   await js(`(game.scene.getScene('IsleHud').fish(),1)`); await zz(1500); await shot('fishing');
 }
 if (want('machines_night')) { await play('sprout_meadow', { hour: 22 }); await js(`(H.cameras.main.setVisible(false),1)`); await look(0.36, 0.55, 1.05); await zz(2500); await shot('machines_night'); }
+const AREAS = ['village', 'lagoon', 'jungle', 'volcano', 'forest', 'frost', 'candy', 'sky', 'deep'];
+if (some(['land_eggs', 'land_sign', 'lands_book', 'family_book', ...AREAS.flatMap(a => [`area_${a}`, `game_${a}`])])) {
+  await play('sprout_meadow'); await js(`(()=>{const s=mh.state;s.adv.done=1;s.adv.trip=null;s.isle.hearts=120;s.isle.lead=Object.keys(s.mochi)[3];return 1})()`);
+  if (some(['land_eggs', 'lands_book', 'family_book'])) {
+    await js(`(()=>{const s=mh.state,b=s.biomes.sprout_meadow,now=s.clock.simNow;b.hatchery.level=13;b.hatchery.slots=[null,null,null,null];[['isle',0,300000,4],['forest',1,300101,5],['sky',2,300402,6],['candy',3,300303,7]].forEach(([l,k,index,tier],i)=>{s.eggs.unshift({id:'le'+i,biome:'sprout_meadow',source:'land',land:l,at:now,prize:{tier,index}});eco.incubate(s,'sprout_meadow',i,'le'+i)});for(let i=0;i<14;i++)s.pedia[300000+Math.floor(i/4)*100+i%4]={first:1.79e9,count:1};for(let i=33;i<150;i++)s.pedia[10000+9*500+i]={first:1.79e9,count:1+i%3};return 1})()`);
+    await sheet('land_eggs', { kind: 'hatchery' }); await sheet('lands_book', { kind: 'pedia', biome: 'lands' }, 3000); await sheet('family_book', { kind: 'pedia', biome: 'sprout_meadow', tier: 9, part: 3 }, 3500); await js(`(H.closeSheet(),1)`);
+  }
+  for (const a of AREAS) if (some([`area_${a}`, `game_${a}`]) || (a === 'forest' && want('land_sign'))) {
+    await js(`(()=>{for(const k of ['World','Hud','AdvMap','Isle','IsleHud','Land','LandHud','Snow'])if(game.scene.isActive(k))game.scene.stop(k);game.scene.start('Land',{area:'${a}'});return 1})()`); await until(`game.scene.getScene('Land').ready&&game.scene.getScene('Land').area.id==='${a}'`); await zz(2600);
+    await js(`(()=>{const L=game.scene.getScene('Land'),p=L.area.people[0].at;L.lead.setPosition(p.x+(p.x>900?-150:150),p.y+70);return 1})()`); await zz(2200); await shot(`area_${a}`);
+    if (a === 'forest' && want('land_sign')) { await js(`(game.scene.getScene('LandHud').sign(),1)`); await zz(1200); await shot('land_sign'); await js(`(game.scene.getScene('LandHud').close(),1)`); await zz(300); }
+    await js(`(game.scene.getScene('LandHud').playGame(),1)`); await zz(a === 'jungle' ? 2300 : 3200); await shot(`game_${a}`); await js(`(game.scene.getScene('LandHud').close(),1)`);
+  }
+}
 ws.close();

@@ -568,3 +568,27 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Owner: no Goals button in Google Play Games on PC. **Cause found by reproducing it:** Goals waited for the tutorial step "upgrade". A new save whose player passed the hints by (the crew hint only counts while it shows) never got there. It shows on every PC window size with an old save, so it was not the layout.
 - Mochi and Goals now both appear with the first hatched egg, also in saves that are stuck. The zoom hint mentions the mouse wheel. Guard in `tests/goals.test.ts`.
 - **Not tried in Google Play Games itself.**
+
+## 51. Snow at the map edge, Mochi Push coin symbol (2026-12-21)
+- Snow followed the finger past the edge of the map. It now follows only the part of the drag that the map really moves (`SnowScene.ts`). Measured on all four edges: steady.
+- Mochi Push shows its own gold coin: "(coin) left: 64", "250 (coin) : 1.60e19 (money)".
+
+## 52. Rest of Paradise Island and five new lands (built 2026-12-21; owner asked for it without further input)
+- Paradise Island: Palm Village, Lagoon, Jungle, Volcano Hot Spring. New lands: Mystical Forest (named by the owner), Snowglobe Valley, Sugarplum Fair, Cloudsong Heights, Coral Deep (names and designs are Claude's).
+- `src/data/lands.ts` (places, people, story, eggs, numbers), `src/game/lands.ts` (rules), `src/scenes/{LandScene,LandHud}.ts`, `src/ui/landGames.ts` (nine mini games, 10 levels each). Pictures: `tools/make_land_art.py`.
+- Palm Village covers the owner's two village wishes: eggs that hatch in 3-7 seconds and stay there, and the food cart with up to 5 guests.
+- 24 Mochi hatch only from the six land eggs. Four goals per land lay one egg each: story, all game levels, best friends with everyone, 20 daily wishes.
+- **Save version 24** (`lands`, `friends`, `landEggs`), migration from 23.
+- **Provisional:** all Hearts, coins, friendship points and egg goals.
+- Tested: every place played from start to end by script (390x844), all screens of all places on four more sizes, no text touching. Not tried on a phone.
+
+## 53. Angel, Fairy and Elemental Mochi (2026-12-21)
+- Owner: about 20 of each family in every rarity of every biome, all animated, no extra limbs. **3,600 Mochi:** 4 per group are drawn and animated (720), 16 are special versions the phone paints from them (`src/core/mochiPaint.ts`); so the app grew by about 12 MB only.
+- `src/data/families.ts`, `src/data/species_families.json` (made by `tools/make_families.py`; **order is save data**). Every sheet of drawings and movements was looked at for extra limbs.
+- Cottages above level 10 give one more home per level than the level before (`housing.more`), so there is room for the new ones. Provisional.
+- PixelLab for sections 52 and 53: 3,568 generations; 5,577 left.
+
+## 54. Pace check (2026-12-21) - OWNER DECISION OPEN
+- `docs/sim_report.md` is new (the old one was from Dec 19). A very active player opens Petal Creek after about **9 hours**; the approved pace was about 30 hours. Casual players: 2.6 days instead of 3.4.
+- Found by simulating every economy commit: the jump came with "1,000 more Mochi, bigger cottages" (Dec 20, 4 homes per cottage level instead of 2; 26.5 h to 10-12 h), already in 1.9.1. The lands and families of today do not change the time to Petal Creek (same result with and without them), but double the number of Mochi after a week.
+- Nothing was changed: prices and pace are the owner's decision.
