@@ -439,3 +439,5 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Sounds: 12 PixelLab clips for the three machines in `work/raw/machines/sfx` (prompts built from online descriptions of real machines); the six claw ones play in the mini game. Nobody has listened to them in game yet: the owner should judge them.
 - Checks: types OK, 196 tests, build OK, release check OK; test build: 0 text overlaps at 390x844, 320x568, 844x390 and 1280x720.
 - PixelLab: 63 (close-up art) + 15 (sounds), logged.
+- 2026-12-20, owner: the Bunny Claw numbers are approved, with coin bags worth 45 minutes of income (was 30). `CLAW` is no longer provisional.
+- Backlog (HANDOFF section 2, item 8): a physics coin pusher machine, after the three machines.

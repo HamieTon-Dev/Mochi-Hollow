@@ -36,6 +36,13 @@ Saves are version 14 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 
 7. Winter Mochi Fest (tracker section 22): the owner creates the six `winter_crystals_*` products (list: `game/docs/ANDROID.md`) in Play Console, and tries it on a phone.
 
+8. Backlog: Coin pusher machine (owner's brief 2026-12-20; build only after the capsule, vending and claw machines are finished; the owner gives design input at every step, as with the other machines):
+   - A full physics coin pusher: dropped coins push eggs, coin packs, Mochi fruit and ingredient baskets off the edge; new prizes are added from time to time.
+   - A fully animated machine like the other three, Mochi Hollow "Mochi paradise" theme; the game is zoomed in like the Bunny Claw.
+   - A button drops a coin, the joystick moves where it drops; tap for one coin, hold for one coin a second. Play goes on until the player closes it (small close button, top right). The coins left to play are always shown on screen.
+   - Cost: 2 x (coin income per minute) coins buys 100 coins to drop; 10 of these coin plays a day, refreshing every 2 hours (exact refresh rule to confirm with the owner). When they are used up, offer 150 Crystals for 100 coins to drop.
+   - Still to design with the owner: the machine's look, prize mix and odds, how often prizes are added, how physics stays fair when the reward rules (not the animation) must decide prizes, and saving a game in progress.
+
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 
 ## 3. Known gaps

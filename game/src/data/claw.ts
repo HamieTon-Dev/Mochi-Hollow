@@ -1,6 +1,6 @@
 // Bunny Claw: three grabs a play. The pit holds Mochi fruit packs, one or two coin bags, and eggs from Rare up to Glitched Encrypted;
 // aiming well wins the rare ones (owner, 2026-12-20).
-// PROVISIONAL numbers: the Crystal price, what the packs and bags hold, the egg odds and the grab widths all await simulation and the owner's approval.
+// Owner approved 2026-12-20 (do not change without the owner): the Crystal price, what the packs hold, the egg odds, the grab widths, and coin bags worth 45 minutes of income.
 export const CLAW = {
   /** Free plays per game day (owner, 2026-12-20). */
   freePerDay: 1,
@@ -12,7 +12,7 @@ export const CLAW = {
   /** Mochi fruit packs in the pit, and how many pieces one holds. One pack in `goldIn` holds a single gold fruit instead. */
   fruitPacks: 6, fruitMin: 2, fruitMax: 4, goldIn: 5,
   /** Coin bags in the pit (owner: 1-2), and the minutes of income one holds. */
-  bagsMin: 1, bagsMax: 2, bagMinutes: 30,
+  bagsMin: 1, bagsMax: 2, bagMinutes: 45,
   /** How far a prize may lie from its spot, in pit widths. */
   jitter: 0.02,
   /** Seconds to aim before the claw drops by itself. */
