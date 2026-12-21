@@ -215,7 +215,7 @@ const LIT_DEPTH = 1.5e6 + 4;
 /** Glows around a machine at night: colour, middle above the ground, width, height, strength. The MOCHI MART letters shine the most (owner, 2026-12-20). */
 const HALO: Record<MachineKind, [number, number, number, number, number][]> = {
 mart: [[0xff9a2a, -161, 420, 230, 0.8], [0xff7a00, -161, 330, 150, 0.6], [0xffa030, -161, 250, 90, 0.5]], capsule: [[0xff8fc0, -110, 230, 240, 0.24], [0xffe6f2, -155, 150, 56, 0.2]], claw: [[0xc79bff, -110, 220, 240, 0.24], [0xffe0c8, -110, 130, 150, 0.15]],
-pusher: [[0xffb347, -143, 230, 110, 0.5], [0xb79cff, -100, 250, 230, 0.2]] };
+pusher: [[0xff9a2a, -143, 390, 220, 0.85], [0xff7a00, -143, 310, 145, 0.65], [0xffa030, -143, 235, 88, 0.55], [0xb79cff, -90, 240, 200, 0.16]] };
 /** One of the machines. Its lights always run, and at night they shine; once the player has enough Mochi it says what is free. */
 export class MachineView extends Phaser.GameObjects.Container {
   readonly kind: MachineKind;
@@ -236,13 +236,13 @@ export class MachineView extends Phaser.GameObjects.Container {
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-90, -200, 180, 280), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     this.beat = kind === 'mart' ? 3 : 0;
     const lamp = machineArt(kind) + '_lit'; scene.textures.get(lamp).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.halo = HALO[kind].map(([color, dy, w, h], i) => scene.add.image(x, y + dy, 'mh_soft_glow').setTint(color).setBlendMode(kind === 'mart' && i === 0 ? brighten(scene) : Phaser.BlendModes.ADD).setDisplaySize(w, h).setDepth(LIT_DEPTH - 1).setVisible(false));
+    this.halo = HALO[kind].map(([color, dy, w, h], i) => scene.add.image(x, y + dy, 'mh_soft_glow').setTint(color).setBlendMode((kind === 'mart' || kind === 'pusher') && i === 0 ? brighten(scene) : Phaser.BlendModes.ADD).setDisplaySize(w, h).setDepth(LIT_DEPTH - 1).setVisible(false));
     this.lit = scene.add.image(x, y, lamp, 0).setOrigin(0.5, MACHINE_OY).setScale(MACHINE_SCALE).setDepth(LIT_DEPTH).setVisible(false);
     if (still) { this.art.setFrame(4); this.lit.setFrame(4); }
     const t = scene.time.addEvent({ delay: kind === 'claw' ? 190 : 230, loop: true, callback: () => {
       if (still) return;
       this.beat++;   // the bunny speaks up every fourth round
-      const round = Math.floor(this.beat / 8), f = this.kind === 'mart' ? round % 4 ? 4 + this.beat % 4 : this.beat % 8 : this.kind === 'claw' && Math.floor(this.beat / 8) % 4 === 3 ? 8 + this.beat % 8 : this.beat % 8;
+      const round = Math.floor(this.beat / 8), f = this.kind === 'mart' ? round % 4 ? 4 + this.beat % 4 : this.beat % 8 : this.kind === 'claw' && Math.floor(this.beat / 8) % 4 === 3 || this.kind === 'pusher' && round % 3 === 2 ? 8 + this.beat % 8 : this.beat % 8;   // the coin of the pusher's sign turns every third round
       this.art.setFrame(f); this.lit.setFrame(f);
     } });
     this.once(Phaser.GameObjects.Events.DESTROY, () => { t.remove(); this.lit.destroy(); this.halo.forEach(o => o.destroy()); });

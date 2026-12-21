@@ -39,8 +39,8 @@ export class Pusher {
         const wx = b.on === 1 ? 0 : b.on === 2 ? 0 : b.sx, wz = b.on === 1 ? dl / dt : b.on === 2 ? du / dt : b.sz;
         const ex = wx - b.vx, ez = wz - b.vz, e = Math.hypot(ex, ez), most = M.grip * dt * .5, k = e > most ? most / e : 1; b.vx += ex * k; b.vz += ez * k;
         if (b.y > 84 && b.z < 70) b.vz += 1500 * dt;   // a heap that reaches for the pegs topples forward
-        // its middle hangs over the edge of what it lies on: it tips and slides off
-        const lean = Math.hypot(b.lx, b.lz); if (lean > b.r * .95) { b.vx += b.lx / lean * 900 * dt; b.vz += b.lz / lean * 900 * dt; }
+        // it hangs well over the edge of what it lies on: it tips and slides off
+        const lean = Math.hypot(b.lx, b.lz); if (lean > b.r * .75) { b.vx += b.lx / lean * 900 * dt; b.vz += b.lz / lean * 900 * dt; }
       }
       b.vy -= M.gravity * dt; b.px = b.x; b.py = b.y; b.pz = b.z;
       if (b.fall) this.pins(b);
@@ -60,6 +60,7 @@ export class Pusher {
           const [lo, hi] = c.y >= a.y ? [a, c] : [c, a], s = c.y >= a.y ? 1 : -1;
           const lands = hi.py >= lo.py + lo.h - 2;   // it was above a moment ago: a fast coin lands on top instead of being squeezed out sideways
           if (lands || over < Math.min(7, lo.h * .7) || side > R * .8) {   // resting on top (a small rim touch lets it slip down)
+            if (lo.kind !== 'coin') { const k = Math.min(side, 2.5) * s; hi.x += dx / d * k; hi.z += dz / d * k; if (over > 0) hi.y += over; continue; }   // nothing rests on a prize: it slides off (owner)
             if (side < 5) { const k = side * .5; hi.x += dx / d * k * s; hi.z += dz / d * k * s; continue; }
             if (over > 0) hi.y += over * (lands ? 1 : over > 7 ? .25 : .7);
             if (last) { hi.on = hi.on || 3; hi.sx += (lo.x - lo.px) / dt; hi.sz += (lo.z - lo.pz) / dt; hi.lx += dx * s; hi.lz += dz * s; hi.n++; }

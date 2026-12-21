@@ -21,7 +21,12 @@ a[166:343,113:383]=np.where((np.add.outer(np.arange(177),np.minimum(np.arange(27
 a[343:352,138:357]=a[343:352,137:138]; a[475:496,138:357]=a[475:496,137:138]   # no painted coins on the rail, no colour steps
 wall=a[430,200].copy(); a[431:448,140:356]=wall; a[446:448,140:356]=(wall*.8).astype('uint8'); a[446:448,140:356,3]=255; a[448:462,136:358]=(wall*.88).astype('uint8'); a[448:462,136:358,3]=255; a[462:463,136:358]=(62,40,66,255); gap=a[356:372,100:395]; gap[gap[...,3]<200]=(250,242,223,255)   # an empty tray: only what is won lies in it
 ring=mask.copy(); ring[360:368,226:272]=True; yy,xx=np.mgrid[0:512,0:512]; ring&=mask|(((xx-248)/27)**2+((yy-382)/16)**2>1); a[ring]=well[ring]; a=np.concatenate([a[:270],a[182:270],a[270:]]); a=np.concatenate([a[:229],a[195:229],a[229:]]); c=Image.fromarray(a)   # taller (owner, 2026-12-20): 88 and then 34 rows of the posts and window repeat, M.tall in sim.mjs is twice that
-add('cabinet',c); add('ball',ball); add('dome',dome); add('sign',Image.open('sign_lit.png'))
+add('cabinet',c); add('ball',ball); add('dome',dome); 
+# the sign's coin turns now and then: out of both pictures, into a strip of its own (centre 258,132 of the 512 picture)
+from spin import spin
+sg=np.array(Image.open('sign_lit.png').convert('RGBA')); yy,xx=np.mgrid[0:512,0:512]; disc=((xx-258)/19.2)**2+((yy-131.7)/18.8)**2<=1
+face=sg.copy(); face[~disc]=0; dark=face[...,3]<250; face[dark]=0; face=Image.fromarray(face); bx=face.getbbox(); face=face.crop(bx); SC=spin(face); st=Image.new('RGBA',(SC[0].width*8,SC[0].height)); [st.paste(f,(i*SC[0].width,0)) for i,f in enumerate(SC)]; add('signcoin',st); print('sign coin',bx,SC[0].size)
+sg[disc]=(255,196,96,70); add('sign',Image.fromarray(sg)); cb=np.array(c); cb[:512][disc]=(38,27,44,255); add('cabinet',Image.fromarray(cb))
 g=Image.open('part_garden.png').convert('RGB'); add('garden',g)
 s=Image.open('part_shelf.png').convert('RGBA'); s=trim(s); add('rim',s.crop((6,24,s.width-6,s.height-2)))
 q=Image.open('part_coins.png').convert('RGBA'); k=[trim(q.crop(b)) for b in ((0,0,64,64),(64,0,128,64),(0,64,64,128),(64,64,128,128))]

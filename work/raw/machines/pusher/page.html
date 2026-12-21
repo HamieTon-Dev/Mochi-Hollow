@@ -50,7 +50,7 @@ function tick(dt){ time+=dt; const s=stick||(keys.ArrowRight?1:0)-(keys.ArrowLef
  if(p.out.length){ const n=p.out.length; for(const b of p.out){won[b.kind]=(won[b.kind]||0)+1; tray.push({b,x:Math.max(-205,Math.min(205,b.x*.8)),y:-46,v:0,t:0,f:Math.random()*18}); if(b.kind!=='coin'){lit=1.6;snd('prize',.1,1,b.x/262);}} fell.push(...p.out.map(()=>time)); p.out=[]; fell=fell.filter(t=>time-t<.7); if(fell.length>=6)snd('cascade',1.6,1);else snd('tray',.35,.75,0); show(); }
  for(const t of tray){t.t+=dt;t.v+=900*dt;t.y+=t.v*dt;if(t.y>0){t.y=0;t.v*=-.3;if(Math.abs(t.v)<40)t.v=0;}} if(tray.length>26){tray.sort((a,b)=>a.t-b.t);tray.length=26;} lit=Math.max(0,lit-dt);
  if(time>nextTune){tuneN=(tuneN+1+Math.floor(Math.random()*3))%4;snd('tune'+(tuneN+1),0,.9);nextTune=time+22+Math.random()*22;} }
-let fell=[],quick=[],owed=0,stackAt=0,rest=0;
+let spin=-9,spinAt=2,fell=[],quick=[],owed=0,stackAt=0,rest=0;
 // ---- drawing
 function sprite(b,x,y){ if(b.kind==='coin'){ const f=b.fall?'coin3':b.on||b.neat?(b.id%3?'coin0':'coin0m'):b.vy<-200?(b.id%2?'coin2':'coin1'):(b.id%3?'coin0':'coin0m'),i=art[f]; g.drawImage(i,x-(i.width>>1),y-i.height+(b.fall?i.height>>1:10)); return; }
  const i=art[b.kind==='egg'?b.egg:b.kind]; g.drawImage(i,x-(i.width>>1),y-i.height+9); }
@@ -74,6 +74,8 @@ function draw(){ g.setTransform(1,0,0,1,-OX,-OY); g.imageSmoothingEnabled=false;
  g.restore();
  g.drawImage(art.cabinet,0,0,1024,1024+T);
  g.save();g.globalAlpha=.88+.12*Math.sin(time*2.2);g.drawImage(art.sign,0,0,1024,1024);g.restore();
+ {const k=.85+.15*Math.sin(time*2.2)+(lit?.3:0);g.save();g.globalCompositeOperation='lighter';for(const [w,h,al] of [[380,135,.3],[280,75,.3]]){g.save();g.translate(495,263);g.scale(w/100,h/100);const q=g.createRadialGradient(0,0,0,0,0,100);q.addColorStop(0,`rgba(255,150,50,${al*k})`);q.addColorStop(1,'rgba(255,140,40,0)');g.fillStyle=q;g.fillRect(-100,-100,200,200);g.restore();}g.restore();
+ if(time>spinAt||lit>1.55){spinAt=time+7+Math.random()*5;spin=time;} const u=(time-spin)/1.5,f=u<1?Math.floor((1-(1-u)**2)*31.9)%8:0,i=art.signcoin,w=i.width/8;g.drawImage(i,f*w,0,w,i.height,516-w,263-i.height,w*2,i.height*2);}
  for(let i=0;i<9;i++){const y=[388,456,524,574,632,700,750,807,879][i],on=lit?Math.floor(time*8)%2===i%2:Math.floor(time*1.6)%9===i;if(on)for(const x of [178,810]){const h=g.createRadialGradient(x,y,2,x,y,34);h.addColorStop(0,'rgba(255,240,170,.85)');h.addColorStop(1,'rgba(255,220,120,0)');g.fillStyle=h;g.fillRect(x-34,y-34,68,68);}}
  // tray
  g.save();g.translate(0,T);g.save();g.beginPath();g.rect(262,852,466,74);g.clip();tray.sort((a,b)=>a.f-b.f).forEach(t=>sprite({...t.b,fall:false,on:1},sx(t.x),898+t.f+t.y));g.restore();

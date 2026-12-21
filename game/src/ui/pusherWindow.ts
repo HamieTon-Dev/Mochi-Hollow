@@ -19,14 +19,14 @@ import type { MachineHost } from './machineHost.ts';
 
 // The Mochi Push mini game. game/pusherSim.ts moves every coin, game/pusher.ts pays what falls and saves it before the tray shows it; this window draws and steers.
 const DIR = 'assets/mochi_hollow/world/pusher/', key = (n: string) => `px_push_${n}`, snd = (n: string) => `mh_push_${n}`;
-const PICS = ['cabinet', 'garden', 'rim', 'sign', 'coin0', 'coin0m', 'coin1', 'coin2', 'coin3', 'bag', 'basket', 'fruit', 'gold', 'ball', 'dome'] as const;
+const PICS = ['cabinet', 'garden', 'rim', 'sign', 'signcoin', 'coin0', 'coin0m', 'coin1', 'coin2', 'coin3', 'bag', 'basket', 'fruit', 'gold', 'ball', 'dome'] as const;
 /** The machine's own sounds and music box tunes (sources in work/raw/machines/pusher). Quieter than the other machines on purpose (owner, 2026-12-20). */
 const SOUNDS = ['button', 'land_a', 'land_b', 'tray', 'cascade', 'shuffle', 'prize', 'hum', 'tune1', 'tune2', 'tune3', 'tune4'] as const;
 export const PUSHER_WINDOW_W = 640, UP = import.meta.env.DEV ? 35 : 0, GROW = M.tall * 0.375, PUSHER_WINDOW_H = 1100 + 2 * UP + 2 * GROW;   // the ad button needs a row of its own; no ads in release builds yet (see core/ads.ts)
 // machine units (the 512 px drawing at double size) -> window units
 const K = 0.75, MIDX = 495, OX = -MIDX * K, OY = -492 - UP - GROW, CLIP = { x: 226, y: 330, w: 540 }, S0 = 502;
 const sx = (x: number) => Math.round(MIDX + x), sy = (z: number, y: number) => Math.round(S0 + z * 0.5 - y * 0.87);
-const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, PINK = { x: 495, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;
+const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, SIGN = { x: 516, y: 263 }, PINK = { x: 495, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;
 type InTray = { img: Phaser.GameObjects.Image; y: number; v: number; rest: number; age: number };
 
 export class PusherWindow {
@@ -47,6 +47,7 @@ export class PusherWindow {
   private left = 0; private clock = 0; private cheer = 0; private collectAt = 0; private quick: number[] = []; private stackAt = 0; private falls: number[] = []; private heard: Record<string, number> = {}; private wasUp = 0;
   private hum?: Phaser.Sound.BaseSound; private tuneAt = 5; private lastTune = 0; private tune?: Phaser.Sound.BaseSound;
   private stackLands = 0;
+  private coin!: Phaser.GameObjects.Image; private glow: Phaser.GameObjects.Image[] = []; private spin = -9; private spinAt = 2;
   private said = ''; private confirming = false;
   private status!: Phaser.GameObjects.Text; private list!: Phaser.GameObjects.Text; private note!: Phaser.GameObjects.Text; private wallet!: Phaser.GameObjects.Text;
   private main!: Button; private buy!: Button; private adBtn?: Button;
@@ -83,8 +84,11 @@ export class PusherWindow {
     const garden = pic('garden', CLIP.x, CLIP.y); garden.setDisplaySize(CLIP.w, 182);
     const pegs = s.add.graphics();
     M.pegs.forEach((h, r) => { for (const x of pegsOf(r)) { const X = sx(x), Y = sy(14, h); pegs.fillStyle(0x4a2f45, 1).fillRect(X - 5, Y - 6, 10, 12).fillRect(X - 6, Y - 5, 12, 10).fillStyle(0xf3b84e, 1).fillRect(X - 4, Y - 4, 8, 8).fillStyle(0xffe9a8, 1).fillRect(X - 3, Y - 3, 3, 3); } });
+    const strip = s.textures.get(key('signcoin')), fw = strip.getSourceImage().width / 8; for (let i = 0; i < 8; i++) if (!strip.has(`f${i}`)) strip.add(`f${i}`, 0, i * fw, 0, fw, strip.getSourceImage().height);
+    this.coin = s.add.image(SIGN.x, SIGN.y, key('signcoin'), 'f0').setScale(2);
+    this.glow = [[0xff9a2a, 760, 270], [0xffa030, 560, 150]].map(([c, w, h]) => s.add.image(MIDX, SIGN.y, 'mh_soft_glow').setTint(c).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(w, h));
     this.sign = pic('sign', 0, 0, 2); this.ball = s.add.image(0, 0, key('ball')).setScale(2); this.dome = pic('dome', 448, 720 + M.tall, 2);
-    this.box = s.add.container(OX, OY, [garden, this.water, this.back, ...this.rims, pegs, this.pile, this.chute, pic('cabinet', 0, 0, 2), this.sign, this.lamps, this.trayBox, this.rod, this.ball, this.dome]).setScale(K);
+    this.box = s.add.container(OX, OY, [garden, this.water, this.back, ...this.rims, pegs, this.pile, this.chute, pic('cabinet', 0, 0, 2), this.sign, this.coin, ...this.glow, this.lamps, this.trayBox, this.rod, this.ball, this.dome]).setScale(K);
     this.p.add(this.box);
     this.makeLive(); this.draw(); this.refresh();
     s.time.delayedCall(400, () => { if (this.alive) this.host.audit('pusher'); });
@@ -115,6 +119,10 @@ export class PusherWindow {
     for (let y = 378; y < 458; y += 12) g.fillRect(ax - 1, y + (calm ? 0 : Math.floor(t * 20) % 12), 3, 5);
     g.fillStyle(0x3c2438, 1).fillRect(ax - 25, 328, 50, 34).fillRect(ax - 19, 362, 38, 6).fillStyle(0xe8a13c, 1).fillRect(ax - 22, 328, 44, 31).fillStyle(0xffd676, 1).fillRect(ax - 22, 328, 44, 8).fillStyle(0xb9722c, 1).fillRect(ax - 22, 353, 44, 6).fillStyle(0x3c2438, 1).fillRect(ax - 14, 341, 28, 7);
     this.sign.setAlpha(calm ? 1 : 0.9 + 0.1 * Math.sin(t * 2.2));
+    this.glow.forEach((o, n) => o.setAlpha((n ? 0.3 : 0.26) * (calm ? 1 : 0.85 + 0.15 * Math.sin(t * 2.2)) + (this.cheer > 0 ? 0.12 : 0)));
+    // now and then, and for every prize, the coin of the sign turns twice
+    if (t > this.spinAt) { this.spinAt = t + 7 + Math.random() * 5; if (!calm) this.spin = t; }
+    const turn = (t - this.spin) / 1.5; this.coin.setFrame(`f${turn < 1 ? Math.floor((1 - (1 - turn) ** 2) * 31.9) % 8 : 0}`);
     this.lamps.clear();
     LAMP_Y.forEach((y, n) => { if (calm ? this.cheer > 0 : this.cheer > 0 ? Math.floor(t * 8) % 2 === n % 2 : Math.floor(t * 1.6) % LAMP_Y.length === n) for (const x of [178, 810]) for (const [r, a] of [[30, 0.14], [22, 0.2], [14, 0.4], [7, 0.8]]) this.lamps.fillStyle(0xfff0aa, a).fillCircle(x, y, r); });
     const jx = STICK.x + this.lean * 14, jy = 738 + M.tall + Math.abs(this.lean) * 4;
@@ -157,7 +165,7 @@ export class PusherWindow {
     const quick = quickDrop(game.state, this.quick, this.clock);
     game.commit();   // the coin is out of the bag and on the pile, and saved; so is a free stack that was just won
     this.said = quick ? `Quick fingers! A free stack of ${PUSHER.stack} coins!` : '';
-    if (quick) { this.cheer = 1.6; this.host.chime('mh_sfx_discover'); this.stackAt = Math.max(this.stackAt, this.clock + 0.35); }
+    if (quick) { this.cheer = 1.6; this.spin = this.clock; this.host.chime('mh_sfx_discover'); this.stackAt = Math.max(this.stackAt, this.clock + 0.35); }
     this.confirming = false; this.refresh();
   }
 
@@ -190,7 +198,7 @@ export class PusherWindow {
     const got = collectPush(game.state, this.sim!, game.biome); game.commit();
     for (const { win, x } of got) {
       this.won[win.kind] = (this.won[win.kind] ?? 0) + 1; this.falls.push(this.clock); this.toTray(win, x);
-      if (win.kind !== 'coin') { this.cheer = 1.6; this.said = `You won ${this.nameOf(win)}!`; this.play('prize', 0.1, 1); this.host.chime('mh_sfx_discover'); }
+      if (win.kind !== 'coin') { this.cheer = 1.6; this.spin = this.clock; this.said = `You won ${this.nameOf(win)}!`; this.play('prize', 0.1, 1); this.host.chime('mh_sfx_discover'); }
     }
     this.falls = this.falls.filter(t => this.clock - t < 0.8);
     if (this.falls.length >= 6) this.play('cascade', 1.8, 1); else this.play('tray', 0.35, 0.8);

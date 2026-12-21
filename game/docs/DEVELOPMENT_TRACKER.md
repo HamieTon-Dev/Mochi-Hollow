@@ -494,3 +494,5 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   - Quick fingers: 5 coins within 3 seconds bring a free stack of 15 (no cost, no extra prize), then 8 seconds rest (`quickDrop`, `dropStack`). It waits while more than 520 bodies are in the machine.
   - Place: open lower lands on every map, hidden under the clouds until that land is bought (`landOpen`); the side button always opens it. The starting land has no free room (searched).
   - Not simulated: the free stacks. With quick tapping a play of 100 coins can bring in roughly 15 more every 9-10 seconds.
+  - Holes and prizes (owner): a coin over a hole that fits falls in (12 of 12 at every offset tried), and in 900 coins none lay over a hole it would fit. Nothing rests on a prize, coins slide off it. 75 prizes in, 77 out. Tipping point 0.75 of the radius.
+  - Sign: the coin turns now and then, in the window and on the map (second row of `machines/pusher.png`), made from the approved coin by `spin.py` (0 generations); glow like MOCHI MART (`HALO`, `glow` in the window).
