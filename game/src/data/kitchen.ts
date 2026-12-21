@@ -89,6 +89,8 @@ export const FRUIT: Record<FruitId, { name: string; cut: number; tries: number; 
 export const FRUIT_IDS = Object.keys(FRUIT) as FruitId[];
 
 export const JOURNEY = {
+  /** Journeys open with this many Mochi in the whole game (owner, 2026-12-21). A team that is already out still comes home. */
+  needMochi: 40,
   maxMochi: 10, sec: 8 * 3600,
   /** Shorter per hatchery level above 1, never below the floor. */
   perLevel: 0.02, minFactor: 0.4,

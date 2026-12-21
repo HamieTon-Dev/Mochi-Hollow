@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { advance, assignHomes, claim, eggOdds, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
 import { buildCart, cartStage, dishPrice, finishCook, sellFood, startCook, stock } from '../src/game/kitchen.ts';
-import { beginShortcut, chestChance, feedEgg, grantShortcut, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
+import { beginShortcut, chestChance, feedEgg, grantShortcut, journeySec, journeysOpen, journeyStage, rareChance, resting, restLeft, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
 import { bakeScore, dishSkill, GOLD, stirScore } from '../src/data/cooking.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES, recipeDef } from '../src/data/kitchen.ts';
 import { BIOMES } from '../src/data/biomes.ts';
@@ -62,9 +62,24 @@ test('cooking: skill adds at most half and bad timing never ruins a dish', () =>
   assert.equal(bakeScore((GOLD[0] + GOLD[1]) / 2), 1); assert.equal(bakeScore(0), 0); assert.ok(bakeScore(1) >= 0);
   assert.equal(stirScore(1), 1); assert.equal(stirScore(1e9), 0.5); assert.ok(Math.abs(dishSkill(1, 1) - 1) < 1e-12);
 });
+/** The same game with more Mochi living in another biome, so journeys are open. */
+function traveling(n: number): GameState {
+  const s = withMochi(n);
+  for (let k = n; k < JOURNEY.needMochi; k++) s.mochi[`m_y${k}`] = { ...s.mochi.m_x0, uid: `m_y${k}`, biome: 'petal_creek', home: null };
+  return s;
+}
+test('journey: opens at 40 Mochi in the whole game; a team that is already out still comes home', () => {
+  const s = traveling(3); assert.equal(JOURNEY.needMochi, 40); assert.ok(journeysOpen(s));
+  delete s.mochi.m_y39; assert.equal(journeysOpen(s), false); assert.equal(sendJourney(s, B, ['m_x0']).ok, false); assert.equal(journeyStage(s, B), 'home');
+  s.mochi.m_y39 = { ...s.mochi.m_y38, uid: 'm_y39' }; assert.ok(sendJourney(s, B, ['m_x0', 'm_x1']).ok);
+  for (const u of Object.keys(s.mochi)) if (u.startsWith('m_y')) delete s.mochi[u];   // an older save with a team out and only 3 Mochi
+  const store = memoryStorage(); writeSave(store, s, s.clock.simNow); const back = readSave(store, s.clock.simNow).state; assert.equal(journeyStage(back, B), 'away');
+  advance(back, T0 + journeySec(1)); const gift = welcomeJourney(back, B)!; assert.equal(gift.uids.length, 2); assert.ok(gift.coins > 0);
+  assert.equal(sendJourney(back, B, ['m_x2']).ok, false);
+});
 test('journey: 1 to 10 Mochi, shorter with a better hatchery, travellers do not earn, gift comes once', () => {
   assert.equal(journeySec(1), 8 * 3600); assert.ok(journeySec(10) < journeySec(5)); assert.ok(journeySec(999) >= 8 * 3600 * JOURNEY.minFactor - 1);
-  let s = withMochi(12); assert.equal(sendJourney(s, B, []).ok, false); assert.equal(sendJourney(s, B, residents(s, B).map(m => m.uid).slice(0, 11)).ok, false);
+  let s = traveling(12); assert.equal(sendJourney(s, B, []).ok, false); assert.equal(sendJourney(s, B, residents(s, B).map(m => m.uid).slice(0, 11)).ok, false);
   const st = Object.values(s.biomes[B].stations).find(x => x.level > 0)!; assert.ok(pinMochi(s, 'm_x3', st.id).ok);
   const team = ['m_x3', ...travellers(s, B, 10).map(m => m.uid).filter(u => u !== 'm_x3').slice(0, 9)];
   assert.ok(sendJourney(s, B, team).ok); assert.equal(sendJourney(s, B, ['m_x11']).ok, false);
@@ -77,7 +92,7 @@ test('journey: 1 to 10 Mochi, shorter with a better hatchery, travellers do not 
   assert.equal(welcomeJourney(s, B), null); assert.equal(s.mochi.m_x3.home, st.id); assert.equal(s.mochi.m_x3.pinned, true);
 });
 test('journey: treasure chests turn up about as often as shown and everything in them is paid', () => {
-  let found = 0; const N = 3000, s = withMochi(10), team = residents(s, B).map(m => m.uid);
+  let found = 0; const N = 3000, s = traveling(10), team = residents(s, B).map(m => m.uid);
   for (let i = 0; i < N; i++) {
     assert.ok(sendJourney(s, B, team).ok); s.journeys[B].trip!.endsAt = s.clock.simNow - JOURNEY.restSec;
     const pantry = { ...s.kitchen.pantry }, gold = s.fruit.gold, g = welcomeJourney(s, B)!;
@@ -88,7 +103,7 @@ test('journey: treasure chests turn up about as often as shown and everything in
   assert.ok(chestChance(10) > chestChance(1)); assert.ok(Math.abs(found / N - chestChance(10)) < 0.025, `${found / N}`);
 });
 test('journey: no daily limit; only travellers rest, 8 hours from the moment they get home', () => {
-  const s = withMochi(6);
+  const s = traveling(6);
   for (let i = 0; i < 5; i++) {   // one after another with rested Mochi, never an ad
     const m = s.mochi[`m_x${i}`], end = s.clock.simNow + journeySec(1); assert.ok(sendJourney(s, B, [m.uid]).ok); assert.equal(sendJourney(s, B, ['m_x5']).ok, false, 'one team at a time');
     advance(s, end + 600); welcomeJourney(s, B);
@@ -97,7 +112,7 @@ test('journey: no daily limit; only travellers rest, 8 hours from the moment the
   assert.equal(restLeft(s, s.mochi.m_x5), 0); assert.equal(restLeft(s, s.mochi.m_x0), 0); assert.ok(sendJourney(s, B, ['m_x0', 'm_x5']).ok);
 });
 test('journey: an optional ad ends the journey or the rest, and an old ad does nothing', () => {
-  const s = withMochi(3); assert.equal(beginShortcut(s, B, 'home'), null); assert.equal(beginShortcut(s, B, 'rest'), null);
+  const s = traveling(3); assert.equal(beginShortcut(s, B, 'home'), null); assert.equal(beginShortcut(s, B, 'rest'), null);
   sendJourney(s, B, ['m_x0', 'm_x1']); const o = beginShortcut(s, B, 'home')!; assert.ok(grantShortcut(s, o).ok); assert.equal(journeyStage(s, B), 'back'); assert.equal(grantShortcut(s, o).ok, false);
   welcomeJourney(s, B); assert.equal(resting(s, B).length, 2);
   const r = beginShortcut(s, B, 'rest')!; assert.ok(grantShortcut(s, r).ok); assert.equal(resting(s, B).length, 0); assert.equal(grantShortcut(s, r).ok, false);

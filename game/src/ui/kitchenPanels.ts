@@ -3,7 +3,7 @@
 import { game } from '../game/service.ts';
 import { sale, biomeLevel, isAway, openOdds, residents, type Mochi } from '../game/economy.ts';
 import { cartCost, cartStage, buildCart, stock } from '../game/kitchen.ts';
-import { chestChance, feedEgg, journeyCoins, journeyCrystals, journeySec, journeyStage, rareChance, resting, restLeft, sendJourney, travellers } from '../game/journey.ts';
+import { chestChance, feedEgg, journeyCoins, journeyCrystals, journeySec, journeysOpen, journeyStage, rareChance, resting, restLeft, sendJourney, travellers } from '../game/journey.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES } from '../data/kitchen.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
@@ -54,7 +54,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
       iconCards(k, rows, have.map(r => ({ id: r.id, name: r.name, sub: `×${fmt(stock(s, r.id))}`, on: true })), 5, () => k.go({ kind: 'cart' }));
       if (cartStage(s, biome) !== 'none') k.buttons(rows, [{ label: 'Go to the food cart', fn: () => k.go({ kind: 'cart' }) }]);
     } else {
-      k.line(rows, 'Feed one to a warming egg: it hatches sooner and has a better chance of a rare Mochi. Journeys bring them home.', 20, CSS.shadow);
+      k.line(rows, 'Feed one to a warming egg: it hatches sooner and has a better chance of a rare Mochi. ' + (journeysOpen(s) ? 'Journeys bring them home.' : `Journeys bring them home: they open at ${JOURNEY.needMochi} Mochi.`), 20, CSS.shadow);
       iconCards(k, rows, FRUIT_IDS.map(id => ({ id: `fruit_${id}`, name: FRUIT[id].name, sub: `×${fmt(s.fruit[id])}`, on: s.fruit[id] > 0 })), 3, () => {});
       k.buttons(rows, [{ label: 'Go to the hatchery', fn: () => k.go({ kind: 'hatchery' }) }]);
     }
@@ -118,6 +118,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
     return 'Journey';
   }
   const all = residents(s, biome).filter(m => !isAway(s, m.uid));
+  if (!journeysOpen(s)) { k.line(rows, `Journeys open at ${JOURNEY.needMochi} Mochi. You have ${Object.keys(s.mochi).length}.`); return 'Journey'; }
   if (!all.length) { k.line(rows, 'Hatch a Mochi first, then it can go exploring.'); return 'Journey'; }
   const ready = travellers(s, biome, all.length), tired = resting(s, biome).sort((a, b2) => restLeft(s, a) - restLeft(s, b2)), most = Math.min(JOURNEY.maxMochi, ready.length);
   const can = new Set(ready.map(m => m.uid));

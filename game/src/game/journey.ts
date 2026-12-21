@@ -8,6 +8,8 @@ import { credit } from './ledger.ts';
 
 const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
 export const journeySec = (hatcheryLevel: number) => Math.round(JOURNEY.sec * Math.max(JOURNEY.minFactor, 1 - JOURNEY.perLevel * (hatcheryLevel - 1)));
+/** Journeys wait until the player has enough Mochi. */
+export const journeysOpen = (s: GameState): boolean => Object.keys(s.mochi).length >= JOURNEY.needMochi;
 export type JourneyStage = 'home' | 'away' | 'back';
 export const journeyStage = (s: GameState, biome: string): JourneyStage => { const j = s.journeys[biome]?.trip; return !j ? 'home' : s.clock.simNow >= j.endsAt ? 'back' : 'away'; };
 
@@ -36,6 +38,7 @@ export function sendJourney(s: GameState, biome: string, uids: string[]): Result
   const b = s.biomes[biome], team = [...new Set(uids)].map(u => s.mochi[u]);
   if (!b?.unlocked) return fail('Biome locked');
   if (journeyStage(s, biome) !== 'home') return fail('A team is already out');
+  if (!journeysOpen(s)) return fail(`Journeys open at ${JOURNEY.needMochi} Mochi`);
   if (!team.length || team.length > JOURNEY.maxMochi || team.some(m => !m || m.biome !== biome || isAway(s, m.uid))) return fail('Choose 1 to 10 Mochi');
   if (team.some(m => restLeft(s, m) > 0)) return fail('Some of them are still resting');
   const n = team.length, fruit: Record<FruitId, number> = { common: 0, gold: 0, glitched: 0 };

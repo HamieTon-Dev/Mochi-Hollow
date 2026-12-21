@@ -545,3 +545,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Bug found while playing the release build:** the pictures and sounds of Mochi Push were not packed (`tools/stage.ts` did not know the `pusher` folder), so the machine opened broken. Development builds never showed it. Fixed, and `tests/stage.test.ts` now fails if any file of a mini game, kitchen, water or adventure folder is left out.
 - Played in the release build with a save from 1.9.0 (save version 13, 130 Mochi): it moves to version 22 with all Mochi and Crystals; all four machines, the shop, the book, and walking in an adventure work; no missing files, no development tools, no ads, the shop says "Soon".
 - Not tested on a real phone.
+
+## 47. Journeys open at 40 Mochi (2026-12-21)
+- Owner: no Mochi can be sent on a journey before the player has 40 Mochi; a team that is already out with fewer may finish and bring its gifts home. `JOURNEY.needMochi` in `src/data/kitchen.ts`, rule in `sendJourney` and `journeysOpen` (`src/game/journey.ts`). Counted over all biomes, like the machines. Visitor adventures are separate and unchanged.
+- Before 40 the hatchery shows "Journeys open at 40 Mochi. You have N." instead of the button; the journey window, a Mochi's card and the fruit page of the bag say so too.
+- No save change. Tests: `tests/kitchen.test.ts`. Simulated players (active and casual, 3 seeds, 7 days) reach about the same number of Mochi with and without the rule.
+- After 1.9.1, so not in the file signed for Google Play on 2026-12-20.

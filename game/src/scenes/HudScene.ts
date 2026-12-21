@@ -62,8 +62,8 @@ import { owns } from '../game/purchases.ts';
 import { CookWindow, KITCHEN_WIDE, KITCHEN_WINDOW_H } from '../ui/cookWindow.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { cartStage, stock } from '../game/kitchen.ts';
-import { journeyStage, restLeft, welcomeJourney, type JourneyGift } from '../game/journey.ts';
-import { FRUIT, FRUIT_IDS, itemName } from '../data/kitchen.ts';
+import { journeysOpen, journeyStage, restLeft, welcomeJourney, type JourneyGift } from '../game/journey.ts';
+import { FRUIT, FRUIT_IDS, itemName, JOURNEY } from '../data/kitchen.ts';
 import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
 
@@ -768,7 +768,8 @@ export class HudScene extends Phaser.Scene {
         }
       }
       const trip = journeyStage(s, game.biome);
-      if (residents(s, game.biome).length) this.buttons(rows, [{ label: trip === 'home' ? 'Send Mochi on a journey' : trip === 'back' ? 'Your travellers are home!' : 'Mochi on a journey', fn: () => this.openSheet({ kind: 'journey' }), primary: trip !== 'away' }]);
+      if (trip === 'home' && !journeysOpen(s)) this.line(rows, `Journeys open at ${JOURNEY.needMochi} Mochi. You have ${mochiCount(s)}.`, 20, CSS.shadow);
+      else if (residents(s, game.biome).length) this.buttons(rows, [{ label: trip === 'home' ? 'Send Mochi on a journey' : trip === 'back' ? 'Your travellers are home!' : 'Mochi on a journey', fn: () => this.openSheet({ kind: 'journey' }), primary: trip !== 'away' }]);
       if (h.timer) { this.line(rows, () => `Upgrading to ${h.level + 1}… ${duration(h.timer!.endsAt - now())} left`, 24, CSS.mochi, live); this.line(rows, builderLine(h.timer), 20, CSS.shadow); this.skipRow(rows, 'hatch', h.timer); }
       else if (h.level < HATCHERY.maxLevel) {
         const cost = sale(s, hatcheryUpgradeCost(h.level, game.biome));
@@ -817,7 +818,7 @@ export class HudScene extends Phaser.Scene {
       const r = RARITIES[m.tier], rh = rhythmOf(m.seed);
       this.line(rows, `${r.name} · ${biomeDef(m.biome).name} · ${fmt(r.production)}× coins`, 24, r.color);
       const away = () => isAway(s, m.uid);
-      this.line(rows, () => { const r = restLeft(game.state, m); return away() ? 'Exploring right now' : r ? `Can go on a journey again in ${timer(r)}` : 'Rested: can go on a journey'; }, 20, '#8a5a14', live);
+      this.line(rows, () => { const r = restLeft(game.state, m); return away() ? 'Exploring right now' : !journeysOpen(game.state) ? `Journeys open at ${JOURNEY.needMochi} Mochi` : r ? `Can go on a journey again in ${timer(r)}` : 'Rested: can go on a journey'; }, 20, '#8a5a14', live);
       this.line(rows, `Traits: productivity ${m.attrs.productivity.toFixed(2)} · building ${m.attrs.construction.toFixed(2)} · speed ${m.attrs.speed.toFixed(2)} · luck ${m.attrs.luck.toFixed(2)} · loves ${m.specialty}`, 18, CSS.shadow);
       this.line(rows, `Earns about ${fmt(workRate(s, m) * 3600 * rh.workPerCycle / rh.cycle)} coins/hour · works ${Math.round(rh.workPerCycle / rh.cycle * 100)}% of the day`, 20, CSS.plum);
       this.taskRow(rows, () => {
