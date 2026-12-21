@@ -608,3 +608,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Every egg cracks open** (`src/ui/hatchShow.ts`): three cracks, light, the top flies off, the Mochi peeks out and leaps. About 3.7 s; a tap skips; "reduce motion" shows the Mochi at once. Cracks and shell halves are cut from the egg's own picture, so new eggs need no extra art. Sound: `tools/make_crack_sound.py`.
 - Pace after the change, median: Petal Creek 17.3 h nonstop (8 seeds); active player Honey Orchard day 3, Tide Lagoon day 7 (4 seeds).
 - 266 tests pass. Seen in the test browser at 390x844; not tried on a phone. Not released.
+
+## 57. Mochi Push fills portrait screens (2026-12-21)
+- Owner: the machine fills the width on every upright screen; tablets stay as they were. Shorter screens (up to 0.7 wide to high) get a slim card: one line of text, one row of buttons, the machine's feet behind it (`layCard`, `place` in `src/ui/pusherWindow.ts`). Checked at 390x844, 412x915, 360x640, 412x732, 600x980 and 430x700: 96 to 99% of the width; 768x1024 and 844x390 unchanged. No text touching.
+- Card packs: owner's changes to Glitched (two normal eyes, glitch), Forged (both eyes smile), Encrypted (chip eyes, happy mouth) and Glitched Encrypted (glitch) are in `tools/make_card_packs.py`. All 12 approved. Not in the game yet.

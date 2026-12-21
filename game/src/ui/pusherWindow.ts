@@ -24,7 +24,7 @@ const PICS = ['cabinet', 'garden', 'rim', 'sign', 'signcoin', 'coin0', 'coin0m',
 const SOUNDS = ['button', 'land_a', 'land_b', 'tray', 'cascade', 'shuffle', 'prize', 'hum', 'tune1', 'tune2', 'tune3', 'tune4'] as const;
 // It fills the whole screen (owner, 2026-12-21): the machine as large as it fits, one card with the buttons under it, or beside it on a wide screen.
 // Machine units are the 512 px drawing at double size; the cabinet covers x 88 to 900 and y 14 to 1244 of them. The ad button needs a row of its own; no ads in release builds yet (see core/ads.ts).
-const BODY = { x: 494, y: 14, w: 816, h: 1230 }, CARD = { w: 624, h: 258 + (import.meta.env.DEV ? 74 : 0) }, HEAD = 22;   // the name and the ✕ stand beside the sleeping Mochi on the roof
+const BODY = { x: 494, y: 14, w: 816, h: 1230 }, CARD = { w: 624, h: 258 + (import.meta.env.DEV ? 74 : 0) }, HEAD = 22, SLIM = 132, FEET = 44;   // the name and the ✕ stand beside the sleeping Mochi on the roof
 const MIDX = 495, CLIP = { x: 226, y: 330, w: 540 }, S0 = 502;
 const sx = (x: number) => Math.round(MIDX + x), sy = (z: number, y: number) => Math.round(S0 + z * 0.5 - y * 0.87);
 const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, SIGN = { x: 516, y: 263 }, PINK = { x: 670, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;
@@ -52,28 +52,22 @@ export class PusherWindow {
   private hum?: Phaser.Sound.BaseSound; private tuneAt = 5; private lastTune = 0; private tune?: Phaser.Sound.BaseSound;
   private stackLands = 0;
   private coin!: Phaser.GameObjects.Image; private glow: Phaser.GameObjects.Image[] = []; private spin = -9; private spinAt = 2;
-  private said = ''; private confirming = false;
+  private said = ''; private news = ''; private newsAt = 0; private confirming = false;
   private status!: Phaser.GameObjects.Text; private list!: Phaser.GameObjects.Text; private note!: Phaser.GameObjects.Text; private wallet!: Phaser.GameObjects.Text;
   private main!: Button; private buy!: Button; private adBtn?: Button;
   private scene: Phaser.Scene; private p: Phaser.GameObjects.Container; private host: MachineHost;
-  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private title!: Phaser.GameObjects.Container; private shut!: Button; private room: Room;
+  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private title!: Phaser.GameObjects.Container; private shut!: Button; private room: Room;
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, room: Room, ad?: () => void) {
     this.scene = scene; this.p = panel; this.host = host; this.room = room; const p = panel;
     // behind the machine: a soft evening arcade, lights that come and go, and a warm glow
     this.sky = scene.add.graphics(); this.halo = scene.add.image(0, 0, 'mh_soft_glow').setTint(0xffc9ec).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55); p.add([this.sky, this.halo]);
     const tones = [0xffd98a, 0xffb4dc, 0xbfe6ff, 0xd9c2ff]; for (let i = 0; i < 26; i++) { const im = scene.add.image(0, 0, 'mh_soft_glow').setTint(tones[i % 4]).setBlendMode(Phaser.BlendModes.ADD); this.stars.push({ im, u: (i * 0.618) % 1, v: (i * 0.7549 + 0.3) % 1, o: i * 1.7, s: 34 + (i * 37) % 80 }); p.add(im); }
-    const g = scene.add.graphics(), w = CARD.w, h = CARD.h; g.fillStyle(C.plumDeep, 0.35).fillRoundedRect(-w / 2, 8, w, h, 34).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, 0, w, h, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, 0, w, h, 34).lineStyle(3, C.honey, 0.9).strokeRoundedRect(-w / 2 + 8, 8, w - 16, h - 16, 27); markFrame(g, -w / 2, 0, w, h, 10);
-    this.status = host.txt(0, 38, '', 32, CSS.plum, FONT.display).setOrigin(0.5); this.list = host.txt(0, 74, '', 20, CSS.shadow).setOrigin(0.5);
-    this.main = makeButton(scene, 148, 134, 284, 80, 'Drop', () => { /* the finger itself drops, see makeLive */ }, true, 32);
-    this.buy = makeButton(scene, -148, 134, 284, 80, '', () => this.tapBuy(), false, 24);
-    this.note = host.txt(0, h - 57, '', 20, CSS.shadow).setOrigin(0.5); this.wallet = host.txt(0, h - 29, '', 20, CSS.shadow).setOrigin(0.5);
-    this.card = scene.add.container(0, 0, [g, this.status, this.list, this.main, this.buy, this.note, this.wallet]);
-    if (ad) { this.adBtn = makeButton(scene, 0, 214, 580, 62, '', () => { host.tap(); ad(); }, false, 24); this.card.add(this.adBtn); }
+    this.ad = ad; this.card = scene.add.container(0, 0); p.add(this.card); this.layCard(false);
     const plate = scene.add.graphics(); plate.fillStyle(C.plumDeep, 0.35).fillRoundedRect(0, -22, 236, 58, 28).fillStyle(C.cream, 1).fillRoundedRect(0, -29, 236, 58, 28).lineStyle(4, C.plum, 1).strokeRoundedRect(0, -29, 236, 58, 28); markFrame(plate, 0, -29, 236, 58, 5);
     this.title = scene.add.container(0, 0, [plate, fitText(host.txt(118, 0, 'Mochi Push', 32, CSS.hollow, FONT.display).setOrigin(0.5), { w: 200, h: 46 })]);
     this.shut = makeButton(scene, 0, 0, 62, 58, '✕', () => { host.tap(); host.close(); }, false, 26);
-    p.add([this.card, this.title, this.shut]); this.place();
+    p.add([this.title, this.shut]); this.place();
     for (const k of SOUNDS) if (!scene.cache.audio.exists(snd(k))) scene.load.audio(snd(k), `${DIR}${k}.wav`);
     const missing = PICS.filter(k => !scene.textures.exists(key(k)));
     for (const k of missing) scene.load.image(key(k), `${DIR}${k}.png`);
@@ -82,18 +76,43 @@ export class PusherWindow {
     const e = scene.time.addEvent({ delay: 250, loop: true, callback: () => { if (this.alive) this.refresh(); else e.remove(); } });
     this.refresh();
   }
+  /** The card with the coins and the buttons. `slim`: one line of text and one row of buttons, so that the machine can fill the width of a short screen. */
+  private layCard(slim: boolean): void {
+    this.slim = slim; this.card.removeAll(true); this.adBtn = undefined; this.holds.clear();
+    const scene = this.scene, host = this.host, ad = this.ad, g = scene.add.graphics(), w = CARD.w, h = slim ? SLIM : CARD.h; g.fillStyle(C.plumDeep, 0.35).fillRoundedRect(-w / 2, 8, w, h, 34).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, 0, w, h, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, 0, w, h, 34).lineStyle(3, C.honey, 0.9).strokeRoundedRect(-w / 2 + 8, 8, w - 16, h - 16, 27); markFrame(g, -w / 2, 0, w, h, 10);
+    if (slim) {
+      const n = ad ? 3 : 2, bw = (w - 32 - (n - 1) * 10) / n, x = (k: number) => -w / 2 + 16 + bw / 2 + k * (bw + 10), y = 88;
+      this.status = host.txt(-w / 2 + 26, 30, '', 27, CSS.plum, FONT.display).setOrigin(0, 0.5); this.list = host.txt(w / 2 - 26, 31, '', 19, CSS.shadow).setOrigin(1, 0.5);
+      this.buy = makeButton(scene, x(0), y, bw, 66, '', () => this.tapBuy(), false, 23); this.main = makeButton(scene, x(n - 1), y, bw, 66, 'Drop', () => { /* the finger itself drops */ }, true, 30);
+      this.note = host.txt(0, 0, '', 20).setVisible(false); this.wallet = host.txt(0, 0, '', 20).setVisible(false); this.card.add([g, this.status, this.list, this.main, this.buy, this.note, this.wallet]);
+      if (ad) { this.adBtn = makeButton(scene, x(1), y, bw, 66, '', () => { host.tap(); ad(); }, false, 21); this.card.add(this.adBtn); }
+    } else {
+      this.status = host.txt(0, 38, '', 32, CSS.plum, FONT.display).setOrigin(0.5); this.list = host.txt(0, 74, '', 20, CSS.shadow).setOrigin(0.5);
+      this.main = makeButton(scene, 148, 134, 284, 80, 'Drop', () => { /* the finger itself drops, see makeLive */ }, true, 32);
+      this.buy = makeButton(scene, -148, 134, 284, 80, '', () => this.tapBuy(), false, 24);
+      this.note = host.txt(0, h - 57, '', 20, CSS.shadow).setOrigin(0.5); this.wallet = host.txt(0, h - 29, '', 20, CSS.shadow).setOrigin(0.5);
+      this.card.add([g, this.status, this.list, this.main, this.buy, this.note, this.wallet]);
+      if (ad) { this.adBtn = makeButton(scene, 0, 214, 580, 62, '', () => { host.tap(); ad(); }, false, 24); this.card.add(this.adBtn); }
+    }
+    const press = scene.add.zone(this.main.x, this.main.y, slim ? 200 : 284, slim ? 74 : 88).setInteractive({ useHandCursor: true }); press.on('pointerdown', (q: Phaser.Input.Pointer) => this.hold(q.id)); this.card.add(press);
+  }
   private get alive(): boolean { return this.p.active; }
   /** A new screen size, or the phone was turned. */
-  resize(room: Room): void { this.room = room; if (this.alive) this.place(); }
+  resize(room: Room): void { this.room = room; if (this.alive) this.place(); this.refresh(); }
   /** Everything in its place: the machine takes all the room the card leaves. The middle of the screen is 0, 0. */
   private place(): void {
     const r = this.room, x0 = -r.w / 2 + r.left, x1 = r.w / 2 - r.right, y0 = -r.h / 2 + r.top, y1 = r.h / 2 - r.bottom, W = x1 - x0, H = y1 - y0, wide = W > H, g = this.sky.clear(), dw = r.w / 2 + 2, dh = r.h / 2 + 2; let mx: number, my: number, z: number;
     g.fillGradientStyle(0x5b3f86, 0x5b3f86, 0xc98bc4, 0xc98bc4, 1).fillRect(-dw, -dh, dw * 2, dh * 1.25).fillGradientStyle(0xc98bc4, 0xc98bc4, 0xffc7b8, 0xffc7b8, 1).fillRect(-dw, dh * 0.25 - 1, dw * 2, dh * 0.75 + 1);
-    if (wide) {
+    // the slim card: on an upright screen where the full card would leave the machine narrower than the screen (owner, 2026-12-21); tablets keep the full one
+    const full = Math.min(1.25, (W - 12) / CARD.w, H * 0.27 / CARD.h), slim = !wide && W / H <= 0.7 && (H - CARD.h * full - 14 - HEAD - 6) / BODY.h < (W - 4) / BODY.w * 0.985; if (slim !== this.slim) this.layCard(slim);
+    if (slim) {   // the machine's feet stand behind the card
+      const c = Math.min(1.25, (W - 12) / CARD.w), room = H - SLIM * c - 16; z = Math.min((W - 4) / BODY.w, room / (BODY.h - FEET)); const spare = room - (BODY.h - FEET) * z;
+      mx = (x0 + x1) / 2; my = y0 + 8 + spare * 0.6 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - SLIM * c - 8); this.title.setPosition(x0 + 10, y0 + 40);
+    } else if (wide) {
       const c = Math.min(1.25, Math.max(0.62, (W * 0.46) / CARD.w)); z = Math.min((H - 12) / BODY.h, (W - CARD.w * c - 48) / BODY.w); const mw = BODY.w * z, gap = (W - mw - CARD.w * c) / 3;
       mx = x0 + gap + mw / 2; my = (y0 + y1) / 2; this.card.setScale(c).setPosition(x1 - gap - CARD.w * c / 2, Math.min(y1 - CARD.h * c - 12, (y0 + y1 - CARD.h * c + HEAD) / 2)); this.title.setPosition(this.card.x - CARD.w * c / 2, y0 + 42);
     } else {
-      const c = Math.min(1.25, (W - 12) / CARD.w, H * 0.27 / CARD.h), room = H - CARD.h * c - 14; z = Math.min((W - 4) / BODY.w, (room - HEAD - 6) / BODY.h); const spare = room - HEAD - BODY.h * z;
+      const c = full, room = H - CARD.h * c - 14; z = Math.min((W - 4) / BODY.w, (room - HEAD - 6) / BODY.h); const spare = room - HEAD - BODY.h * z;
       mx = (x0 + x1) / 2; my = y0 + HEAD + spare / 2 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - CARD.h * c - 10 - spare * 0.12); this.title.setPosition(x0 + 10, y0 + 40);
     }
     this.shut.setPosition(x1 - 42, y0 + 40);
@@ -170,10 +189,10 @@ export class PusherWindow {
   private makeLive(): void {
     const s = this.scene, inp = s.input;
     const glass = s.add.zone(CLIP.x + CLIP.w / 2, 508 + M.tall / 2, CLIP.w, 356 + M.tall).setInteractive({ useHandCursor: true }), knob = s.add.zone(STICK.x - 10, STICK.y - 24, 260, 150).setInteractive({ useHandCursor: true });
-    const pink = s.add.zone(PINK.x, PINK.y, 180, 130).setInteractive({ useHandCursor: true }), wide = s.add.zone(this.main.x, this.main.y, 284, 88).setInteractive({ useHandCursor: true });
-    this.box.add([glass, knob, pink]); this.card.add(wide);
+    const pink = s.add.zone(PINK.x, PINK.y, 180, 130).setInteractive({ useHandCursor: true });
+    this.box.add([glass, knob, pink]);
     for (const z of [glass, knob]) z.on('pointerdown', (q: Phaser.Input.Pointer) => { if (this.stickFinger >= 0) return; this.stickFinger = q.id; this.stickFrom = this.localX(q); this.leanTo = 0; });
-    for (const z of [pink, wide]) z.on('pointerdown', (q: Phaser.Input.Pointer) => { this.hold(q.id); });
+    pink.on('pointerdown', (q: Phaser.Input.Pointer) => { this.hold(q.id); });
     const move = (q: Phaser.Input.Pointer) => { if (q.id === this.stickFinger) this.leanTo = Phaser.Math.Clamp((this.localX(q) - this.stickFrom) / 44, -1, 1); };
     const up = (q: Phaser.Input.Pointer) => { if (q.id === this.stickFinger) { this.stickFinger = -1; this.leanTo = null; } this.letGo(q.id); };
     const space = (e: KeyboardEvent) => { if (!e.repeat) this.hold(-9); }, spaceUp = () => this.letGo(-9), off = () => { this.holds.clear(); this.main.setScale(1); this.stickFinger = -1; this.leanTo = null; };
@@ -277,15 +296,19 @@ export class PusherWindow {
   private refresh(): void {
     if (!this.alive) return;
     const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: string) => this.won[k] ? `${fmt(this.won[k])} ${this.won[k] === 1 ? a : b}` : '';
-    setFitted(this.status, `${PUSH_COIN} left: ${fmt(n)}`, { w: 600, h: 42 });
+    const slim = this.slim; setFitted(this.status, `${PUSH_COIN} left: ${fmt(n)}`, { w: slim ? 240 : 600, h: 42 });
     const list = [one('coin', PUSH_COIN, PUSH_COIN), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs')].filter(Boolean).join(', ');
-    setFitted(this.list, this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`), { w: 600, h: 28 });
+    const won = this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`);
     this.main.setEnabled(!!this.sim && n > 0);
     this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${PUSHER.playCrystals} ◆`);
     this.buy.setEnabled(plays ? s.ledger.wallet.coins >= price : mine >= PUSHER.playCrystals);
     const ads = adStatus(s);
-    this.adBtn?.setLabel(ads.left ? `Watch an ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN} (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
-    setFitted(this.note, `${plays} of ${PUSHER.plays} coin plays ready${wait ? ` · next in ${duration(wait)}` : ''}`, { w: 600, h: 28 });
-    setFitted(this.wallet, n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick taps bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? `Hold Drop to keep the ${PUSH_COIN} coming.` : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
+    this.adBtn?.setLabel(ads.left ? slim ? `Ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN}` : `Watch an ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN} (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
+    const ready = `${plays} of ${PUSHER.plays} coin plays ready${wait ? ` · next in ${duration(wait)}` : ''}`;
+    const hint = n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick taps bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? `Hold Drop to keep the ${PUSH_COIN} coming.` : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`;
+    // the slim card has one line: news first, then the three texts take turns
+    if (this.said !== this.news) { this.news = this.said; this.newsAt = this.clock; }
+    if (slim) setFitted(this.list, (this.clock - this.newsAt < 6 ? this.said : '') || (this.confirming ? hint : [won, ready, hint][Math.floor(this.clock / 5) % 3]), { w: 320, h: 28 });
+    else { setFitted(this.list, won, { w: 600, h: 28 }); setFitted(this.note, ready, { w: 600, h: 28 }); setFitted(this.wallet, hint, { w: 600, h: 28 }); }
   }
 }

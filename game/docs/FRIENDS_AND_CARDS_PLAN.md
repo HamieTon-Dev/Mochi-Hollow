@@ -16,7 +16,7 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 
 ## 2. Trading cards
 - Card packs, 3 cards each, one pack per rarity like the eggs (12), designed and animated. INPUT: packs.
-- Pack style chosen by the owner on 2026-12-21: **Mochi face on shiny foil**. All 12 drawn (`work/raw/cards/foil_00..11.png`, rarity order), shown for approval; not in the game yet.
+- Pack style chosen by the owner on 2026-12-21: **Mochi face on shiny foil**. All 12 drawn (`work/raw/cards/packs`, rarity order) and approved with four changes, made by `tools/make_card_packs.py`; not in the game yet. Next: card designs for the owner to choose from.
 - Opening: the player draws a line across the top, the pack tears open, three cards come out.
 - INPUT: the basic card design and how every rarity looks.
 - New button "Mochi Cards" beside Mochi in the bottom menu. It opens a binder like the Mochipedia with every card there is to collect.
