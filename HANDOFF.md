@@ -55,6 +55,8 @@ Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hat
    - The Map menu gets a glowing purple button "Adventure Mode". It opens a real, large map (not one portrait scene) that can be dragged left and right and zoomed out.
    - Everything is under purple clouds except the first open area, "Paradise Island"; the camera starts there. The first area to unlock after it is "Mystical Forest". Each open area can be tapped and visited with the Mochi chosen for the adventure.
    - Paradise Island: a fairly large island, three characters with quests. One chosen Mochi goes; duplicates do not come along or stay there (owner changed this the same day, see tracker section 43 for what duplicates do now).
+   - **Owner, 2026-12-20: work on the map starts again, Paradise Island first.** Progress there is kept for good; several characters give quests, with mini games on some of them, that make the island better for the Mochi living there. Certain quests unlock ultra rare eggs whose Mochi exist only there.
+   - PROPOSED, NOT APPROVED (names and numbers are ideas): Island Hearts open Beach, Palm Village, Lagoon, Jungle, Volcano Hot Spring; five islanders (Captain Coco pier, Chef Mango food cart, Nana Pearl egg gathering, Finn lagoon, Luma jungle); mini games fishing, pearl diving, music stones, lantern path, coconut catch, boat race; five Paradise Eggs plus a Golden Tide Egg, only from playing. First step: Beach and Palm Village with three islanders. Draw one sample only after the owner says yes.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 
