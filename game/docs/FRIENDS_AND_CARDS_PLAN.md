@@ -4,11 +4,11 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 
 ## 0. Look-alikes
 - Avoid anything that looks like a character of another company. No new yellow puppies; make them light brown like a Labrador.
-- Boltcorgi: full redesign with a new name, all its special versions too (id stays). INPUT: options shown 2026-12-21.
+- Boltcorgi becomes **Neonpup** (owner, 2026-12-21; id stays, all special versions too). Two drawn versions shown, waiting for the pick.
 - Done: Sunnypup, Seraphpup and Sunnypix are brown (`tools/brown_pups.py`). The owner looked at the other puppies and wants them kept as they are.
 
 ## 1. Angel, Fairy and Elemental eggs
-- Three new eggs, one per family, with their own design. INPUT: the look.
+- Three new eggs, one per family. Owner picked: Angel = feather and pearl shell with wings and halo; Fairy = wings, flower crown and sparkles around it; Elemental = crystal with a turning ring of four element orbs. Drawn and moving, waiting for approval.
 - An egg holds only the Mochi of its family **of its own biome** (new tables). Those Mochi come **only** from these eggs, no longer from normal eggs.
 - The Egg Merchant sells them more often than a Legendary egg turns up. They sometimes drop in Mochi Push.
 - Mochi that players already own stay theirs.
