@@ -1,5 +1,6 @@
 // The fishing mini game: cast, wait for the splash, then hold to pull and let go to rest. Nothing is ever lost: a fish that got away makes room for the next.
 // game/isle.ts decides what bites; this only shows it.
+import { aPack } from '../data/cards.ts';
 import Phaser from 'phaser';
 import type { Fish } from '../data/isle.ts';
 import { FISH, isleKey } from '../data/isle.ts';
@@ -13,7 +14,7 @@ const X = -290, Y = -396, W = 580, H = 430, BAR_Y = 92, BAR_W = 540, TAU = Math.
 export type FishingHost = {
   txt(x: number, y: number, s: string, size: number, color?: string, font?: string): Phaser.GameObjects.Text; tap(): void; calm: boolean; night: boolean;
   /** Fish come sooner, and the green part is wider for Mochi of the water. */ lucky: boolean; swimmer: boolean;
-  cast(): Fish | null; lose(): void; land(): { fish: Fish; first: boolean } | null; kinds(): number; close(): void;
+  cast(): Fish | null; lose(): void; land(): { fish: Fish; first: boolean; pack: number | null } | null; kinds(): number; close(): void;
 };
 type Phase = 'idle' | 'wait' | 'bite' | 'pull' | 'got';
 
@@ -52,7 +53,7 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
     if (!host.calm) { scene.tweens.add({ targets: shown, scale: { from: 1.5, to: s }, duration: 380, ease: 'Back.Out' }); scene.tweens.add({ targets: shown, angle: { from: -7, to: 7 }, duration: 480, yoyo: true, repeat: 3, ease: 'Sine.InOut', onComplete: () => shown.active && shown.setAngle(0) }); }
     setFitted(name, r.fish.name, { w: 520, h: 50 }); setFitted(line, r.fish.line, { w: 520, h: 34 }); name.setVisible(true); line.setVisible(true);
     if (r.first) { setFitted(plus, 'New kind! +1', { w: 260, h: 34 }); const half = (plus.displayWidth + 34) / 2; heart.setX(-half + 12).setVisible(true); plus.setX(-half + 34).setVisible(true); }
-    say(r.first ? 'One you never met before!' : 'Hello again! Off it swims.'); kinds(); go('got');
+    say(r.pack !== null ? `${aPack(r.pack)} came up with it!` : r.first ? 'One you never met before!' : 'Hello again! Off it swims.'); kinds(); go('got');
   };
   const draw = (now: number) => {
     const deep = host.night ? 0x2f5f96 : 0x58c4cf;

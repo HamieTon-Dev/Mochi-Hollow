@@ -5,6 +5,8 @@ import { CAPSULES } from '../data/capsules.ts';
 import { makeVillage, mix, rng, type AdvMap } from './advMap.ts';
 import { finishedTiers, incomePerHour, newId, residents, without, type AdvState, type AdvTrip, type AdvVisit, type GameState, type Mochi, type Result } from './economy.ts';
 import { credit } from './ledger.ts';
+import { PACK_WINS, packKind } from '../data/cards.ts';
+import { givePack } from './cards.ts';
 
 const no = (why: string): Result => ({ ok: false, why });
 export const advOpen = (s: GameState) => Object.keys(s.mochi).length >= ADV.needMochi;
@@ -58,7 +60,7 @@ export function makeJob(s: GameState, map: AdvMap, task: number): boolean {
   t.made[task] = true; return true;
 }
 
-export type AdvPrize = { coins: number; fruit: number; egg: number; };
+export type AdvPrize = { coins: number; fruit: number; egg: number; /** The kind of a card pack, when the village gave one. */ pack?: number };
 /** Pays a finished adventure, once, and closes it. */
 export function finishTrip(s: GameState): AdvPrize | null {
   const t = s.adv.trip; if (!t || !allDone(t, makeVillage(t.seed))) return null;
@@ -68,7 +70,8 @@ export function finishTrip(s: GameState): AdvPrize | null {
   const open = without(CAPSULES.eggOdds, finishedTiers(s, t.biome)), odds = open.some(p => p > 0) ? open : CAPSULES.eggOdds;
   let roll = r() * odds.reduce((a, p) => a + p, 0), egg = 0; while (egg < odds.length - 1 && roll >= odds[egg]) roll -= odds[egg++];
   s.eggs.push({ id: newId(s, 'egg'), biome: t.biome, source: 'gift', at: s.clock.simNow, ...(egg > 0 ? { atLeast: egg } : {}) });
+  const pack = r() < PACK_WINS.visitor ? packKind(r) : undefined; if (pack !== undefined) givePack(s, t.biome, pack);
   s.adv.trip = null; s.adv.done++;
-  return { coins, fruit: ADV.fruit, egg };
+  return { coins, fruit: ADV.fruit, egg, ...(pack !== undefined ? { pack } : {}) };
 }
 export type { AdvState };

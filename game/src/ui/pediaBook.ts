@@ -1,5 +1,6 @@
 // The Mochipedia (owner, 2026-12-20): a book. The cover, the bookmarks and the buttons stay where they are; only the paper turns.
 // Tap a corner button or a bookmark, or pull a page over with a finger. Upright shows one page, sideways two.
+import { raritySymbol, zoneSymbol } from './symbols.ts';
 import { FAMILY_NAMES } from '../data/families.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
@@ -93,9 +94,9 @@ export class PediaBook {
     // bookmarks: behind the paper, so their feet are tucked in
     const n = this.chapters().length, row = this.markRow(), tw = row.w / n;
     this.chapters().forEach((b, i) => {
-      const box = sc.add.container(row.x + tw * (i + 0.5), tabs), mark = sc.add.graphics(), t = this.text(0, 24, b.name, 19, INK, { w: tw - 20, h: 42, wrap: true }).setOrigin(0.5).setAlign('center');
+      const box = sc.add.container(row.x + tw * (i + 0.5), tabs), mark = sc.add.graphics(), sym = zoneSymbol(sc, b.id, 22)?.setPosition(-tw / 2 + 13, 7), t = this.text(sym ? 6 : 0, 24, b.name, 19, INK, { w: tw - (sym ? 34 : 20), h: 42, wrap: true }).setOrigin(0.5).setAlign('center');
       const hit = sc.add.zone(0, 28, tw, 62).setInteractive({ useHandCursor: true }); hit.on('pointerup', () => { if (this.free()) { this.host.tap(); this.go(this.find({ biome: b.id })); } });
-      box.add([mark, t, hit]); box.setData('mark', mark); this.marks.push(box); panel.add(box);
+      box.add([mark, t, ...(sym ? [sym] : []), hit]); box.setData('mark', mark); this.marks.push(box); panel.add(box);
     });
     this.edges = sc.add.graphics(); this.paper = sc.add.container(0, 0); this.shade = sc.add.graphics(); panel.add([this.edges, this.paper]); this.over(panel);
     const btn = (x: number, y: number, w: number, h: number, s: string, fn: () => void, size: number, main = false) => { const b = makeButton(sc, x, y, w, h, s, () => { this.host.tap(); fn(); }, main, size); panel.add(b); return b; };
@@ -168,12 +169,12 @@ export class PediaBook {
       add(this.text(this.pw / 2, 48, def.name, 44, CSS.hollow, { w: this.pw - 100, h: 60 }, FONT.display).setOrigin(0.5));
       add(this.text(this.pw / 2, 92, `${found(all)} of ${all.length} Mochi found${this.spread ? ` · all biomes: ${this.total()}` : ''}`, 21, CSS.mochi, { w: this.pw - 90, h: 28 }).setOrigin(0.5));
       const bar = add(this.scene.add.graphics()), bw = 420, x0 = (this.pw - bw) / 2; bar.fillStyle(C.plumDeep, 0.16).fillRoundedRect(x0, 114, bw, 12, 6).fillStyle(C.honey, 1).fillRoundedRect(x0, 114, Math.max(12, bw * found(all) / all.length), 12, 6);
-      const winter = lands ? [] : winterPedia(s, p.biome), rows = lands ? LANDS.map((l, i) => { const of = all.filter(e => l.mochi.includes(e.art)); return { name: l.name, color: RIBBON[i], l: of, at: { biome: p.biome, tier: 0, part: Math.floor(i * 4 / PER_PAGE) } as BookAt }; }) : [...RARITIES.map((r, t) => ({ name: r.name, color: hex(t), l: all.filter(e => e.tier === t), at: { biome: p.biome, tier: t } as BookAt })), ...(winter.length ? [{ name: 'Winter Mochi', color: 0x8fd0ff, l: winter, at: { biome: p.biome, winter: true } as BookAt }] : [])].filter(r => r.l.length);
+      const winter = lands ? [] : winterPedia(s, p.biome), rows = lands ? LANDS.map((l, i) => { const of = all.filter(e => l.mochi.includes(e.art)); return { name: l.name, color: RIBBON[i], tier: undefined as number | undefined, l: of, at: { biome: p.biome, tier: 0, part: Math.floor(i * 4 / PER_PAGE) } as BookAt }; }) : [...RARITIES.map((r, t) => ({ name: r.name, color: hex(t), tier: t as number | undefined, l: all.filter(e => e.tier === t), at: { biome: p.biome, tier: t } as BookAt })), ...(winter.length ? [{ name: 'Winter Mochi', color: 0x8fd0ff, tier: undefined as number | undefined, l: winter, at: { biome: p.biome, winter: true } as BookAt }] : [])].filter(r => r.l.length);
       if (lands) add(this.text(this.pw / 2, 560, 'They hatch only from the eggs of the adventure lands. The sign in every land tells you how to earn them.', 21, CSS.shadow, { w: this.pw - 120, h: 84, wrap: true }).setOrigin(0.5).setAlign('center'));
       const cw = 274, rh = 62, x1 = [36, this.pw - 36 - cw], per = Math.ceil(rows.length / 2);
       rows.forEach((r, i) => {
         const x = x1[Math.floor(i / per)], y = 146 + (i % per) * (rh + 6), row = add(this.scene.add.graphics()), to = this.find(r.at), n = isFriend(to) ? 0 : this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.winter === !!r.at.winter && (q.winter || q.tier === r.at.tier) && q.part === (r.at.part ?? 0)) + 1;
-        row.fillStyle(0xffffff, 0.85).fillRoundedRect(x, y, cw, rh, 16).lineStyle(3, r.color, 1).strokeRoundedRect(x, y, cw, rh, 16).fillStyle(r.color, 1).fillCircle(x + 24, y + rh / 2, 9); markFrame(row, x, y, cw, rh, 2);
+        row.fillStyle(0xffffff, 0.85).fillRoundedRect(x, y, cw, rh, 16).lineStyle(3, r.color, 1).strokeRoundedRect(x, y, cw, rh, 16); const sym = r.tier === undefined ? null : raritySymbol(this.scene, r.tier, 26); if (sym) add(sym.setPosition(x + 24, y + rh / 2)); else row.fillStyle(r.color, 1).fillCircle(x + 24, y + rh / 2, 9); markFrame(row, x, y, cw, rh, 2);
         add(this.text(x + 44, y + 18, r.name, 20, INK, { w: 150, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 44, y + 43, `${found(r.l)} of ${r.l.length} found`, 16, CSS.shadow, { w: 150, h: 22 }).setOrigin(0, 0.5));
         add(this.text(x + cw - 16, y + rh / 2, `page ${n}`, 16, CSS.hollow, { w: 66, h: 22 }).setOrigin(1, 0.5));
         this.touch(box, x, y, cw, rh, () => this.go(this.find(r.at)));
@@ -182,7 +183,8 @@ export class PediaBook {
     }
     const list = entriesOf(s, p), mine = p.winter ? winterPedia(s, p.biome) : lands ? all : all.filter(e => e.tier === p.tier), color = p.winter ? 0x8fd0ff : lands ? RIBBON[5] : hex(p.tier), head = add(this.scene.add.graphics());
     head.fillStyle(color, 0.45).fillRoundedRect(26, 16, this.pw - 52, 48, 16); markFrame(head, 26, 16, this.pw - 52, 48, 2);
-    add(this.text(44, 40, p.winter ? 'Winter Mochi' : lands ? 'Adventure Mochi' : RARITIES[p.tier].name, 27, INK, { w: 200, h: 38 }, FONT.display).setOrigin(0, 0.5));
+    const sym = p.winter || lands ? null : raritySymbol(this.scene, p.tier, 30); if (sym) add(sym.setPosition(52, 40));
+    add(this.text(sym ? 76 : 44, 40, p.winter ? 'Winter Mochi' : lands ? 'Adventure Mochi' : RARITIES[p.tier].name, 27, INK, { w: sym ? 180 : 200, h: 38 }, FONT.display).setOrigin(0, 0.5));
     add(this.text(this.pw - 44, 40, `${found(mine)} of ${mine.length} found${p.parts > 1 ? ` · ${p.part + 1} of ${p.parts}` : ''}`, 19, INK, { w: 230, h: 28 }).setOrigin(1, 0.5));
     const cols = 5, gap = 8, w = (this.pw - 52 - gap * (cols - 1)) / cols, h = 131;
     list.forEach((e, i) => {

@@ -8,6 +8,7 @@ import { isleOk } from './isle.ts';
 import { landsOk } from './lands.ts';
 import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newIsle, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState, newCards } from './economy.ts';
 import { CARDS, cardOf } from '../data/cards.ts';
+import { LANDS } from '../data/lands.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -156,8 +157,8 @@ const MIGRATIONS: Record<number, Migration> = {
   23: old => { const s = old as unknown as GameState; s.lands ??= {}; s.friends ??= {}; s.landEggs ??= {}; return old; },
   // v24 -> v25: family eggs (nothing to change, but older versions of the game would not know them). Boltcorgi became Neonpup: the same Mochi with a new look.
   24: old => { for (const m of Object.values((old as unknown as GameState).mochi)) if (m.name.endsWith('Boltcorgi')) m.name = m.name.replace('Boltcorgi', 'Neonpup'); return old; },
-  // v25 -> v26: trading cards. Nobody has any yet.
-  25: old => { (old as unknown as GameState).cards ??= newCards(); return old; },
+  // v25 -> v26: trading cards. Nobody has any yet. Eggs of the adventure lands still in the bag go to the home biome of their land (owner, 2026-12-21); eggs already warming and hatched Mochi stay where they are.
+  25: old => { const s = old as unknown as GameState; s.cards ??= newCards(); for (const e of s.eggs ?? []) { const home = e.land ? LANDS.find(l => l.id === e.land)?.home : undefined; if (home) e.biome = home; } return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -196,13 +197,13 @@ export function validate(s: GameState): string[] {
   if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 7 && count(r[4]) && r[4] < EGG_KINDS)))) errs.push('push');
   const ve = s.vend;
   num(ve?.day, 'vend.day');
-  if (![ve?.used, ve?.buys].every(count) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');
+  if (![ve?.used, ve?.buys].every(count) || !amount(ve.packAt ?? 0) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');
   const cl = s.claw, cp = cl?.play, kinds = ['egg', 'coins', 'fruit', 'gold'];
   num(cl?.day, 'claw.day');
   if (![cl?.used, cl?.bought, cl?.plays].every(count)) errs.push('claw counters');
   if (cp && !(typeof cp.biome === 'string' && count(cp.left) && Array.isArray(cp.won) && cp.won.every(w => kinds.includes(w.kind) && count(w.tier) && w.tier < EGG_KINDS && amount(w.n)) && Array.isArray(cp.eggs)
     && cp.eggs.every(e => count(e.id) && kinds.includes(e.kind) && count(e.n) && count(e.tier) && e.tier < EGG_KINDS && amount(e.x) && e.x <= 1.1 && amount(e.z) && e.z <= 1.1 && count(e.col) && count(e.row) && count(e.lvl)))) errs.push('claw play');
-  const cs = s.cards; if (!cs || !count(cs.opened) || !Array.isArray(cs.packs) || !Array.isArray(cs.fresh) || Object.entries(cs.own ?? { x: -1 }).some(([k, n]) => !cardOf(k) || !count(n) || n < 1) || cs.packs.some(p => !CARDS[p.biome] || !count(p.kind) || p.kind >= EGG_KINDS)) errs.push('cards');
+  const cs = s.cards; if (!cs || !count(cs.opened) || ![cs.rolls ?? 0, cs.today ?? 0].every(count) || !Array.isArray(cs.packs) || !Array.isArray(cs.fresh) || Object.entries(cs.own ?? { x: -1 }).some(([k, n]) => !cardOf(k) || !count(n) || n < 1) || cs.packs.some(p => !CARDS[p.biome] || !count(p.kind) || p.kind >= EGG_KINDS)) errs.push('cards');
   for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`); else if (e.family !== undefined && !FAMILIES.includes(e.family)) errs.push(`egg ${e.id} family`);
   const k = s.kitchen;
   if (!k || ![k.pantry, k.foods, k.carts, k.cooked].every(o => o && typeof o === 'object') || !amount(k.earned)) errs.push('kitchen');

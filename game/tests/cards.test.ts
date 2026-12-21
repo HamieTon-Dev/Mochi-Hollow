@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { newGame, SAVE_VERSION } from '../src/game/economy.ts';
-import { cardsFound, givePack, openPack, packPiles, seeCards } from '../src/game/cards.ts';
-import { CARD_COUNT, CARDS, cardOdds, cardOf, cardsIn, PACK } from '../src/data/cards.ts';
+import { cardsFound, givePack, openPack, packHome, packPiles, seeCards, winPack } from '../src/game/cards.ts';
+import { aPack, CARD_COUNT, CARDS, cardOdds, cardOf, cardsIn, PACK, PACK_WINS, packKind } from '../src/data/cards.ts';
 import { BIOMES } from '../src/data/biomes.ts';
+import { rng } from '../src/game/advMap.ts';
 import { EGG_KINDS, FAMILIES, familyOfEgg } from '../src/data/families.ts';
 import { SPECIES } from '../src/data/species.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
@@ -41,4 +42,33 @@ test('cards: the save keeps them, older saves start without, damaged ones are re
 test('cards: every picture is on disk', () => {
   const D = 'public/assets/mochi_hollow/world/cards/'; for (let t = 0; t < EGG_KINDS; t++) for (const k of t < 12 ? ['pack', 'frame'] : ['pack']) assert.ok(existsSync(`${D}${k}_${String(t).padStart(2, '0')}.png`), `${k} ${t}`);
   for (const b of BIOMES) assert.ok(existsSync(`${D}scene_${b.id}.png`)); for (const k of ['back', 'sign', 'sign_a', 'sign_b', 'pack_05_4x3', 'pack_11_4x3']) assert.ok(existsSync(`${D}${k}.png`), k);
+});
+
+test('won packs: chances of their own stream, at once in the bag, repeatable things capped a day', () => {
+  const s = newGame(0); s.clock.simNow = 86400 * 50; const rng0 = s.rng;
+  for (let i = 0; i < 20; i++) { const k = winPack(s, 'sprout_meadow', 'chapter'); assert.ok(k !== null && k >= 0 && k < 15); }
+  assert.equal(s.cards.packs.length, 20); assert.ok(s.cards.packs.every(p => p.biome === 'sprout_meadow')); assert.equal(s.rng, rng0, 'the egg stream is not touched'); assert.equal(packHome(s), 'sprout_meadow');
+  let got = 0; for (let i = 0; i < 400; i++) if (winPack(s, 'sprout_meadow', i % 2 ? 'replay' : 'fish') !== null) got++;
+  assert.equal(got, PACK_WINS.repeatsPerDay, 'no more than this a day from games and fishing'); assert.equal(winPack(s, 'sprout_meadow', 'replay'), null);
+  s.clock.simNow += 86400; got = 0; for (let i = 0; i < 400; i++) if (winPack(s, 'sprout_meadow', 'replay') !== null) got++; assert.equal(got, PACK_WINS.repeatsPerDay, 'a new day, new chances');
+  assert.deepEqual(validate(s), []); assert.ok(Math.abs(PACK_WINS.odds.reduce((a, p) => a + p, 0) - 1) < 1e-9); assert.equal(aPack(3), 'An Epic pack of cards'); assert.equal(aPack(2), 'A Rare pack of cards');
+  const seen = new Array(15).fill(0), r = rng(7); for (let i = 0; i < 100000; i++) seen[packKind(r)]++;
+  assert.ok(Math.abs(seen.slice(12).reduce((a, n) => a + n, 0) / 100000 - PACK_WINS.family) < 0.01); PACK_WINS.odds.slice(0, 5).forEach((p, t) => assert.ok(Math.abs(seen[t] / 100000 / (1 - PACK_WINS.family) - p) < 0.01, `rarity ${t}`));
+});
+
+test('PROVISIONAL pack numbers: what a busy day and a calm day bring', () => {
+  // a busy day: 8 visitor villages, 3 daily wishes, 10 games played again, 6 fish, both free Mart packs. a calm day: 2 villages, 1 wish, 2 games, 1 free Mart pack.
+  const run = (villages: number, wishes: number, games: number, fish: number, free: number) => {
+    const s = newGame(0), days = 3000, kinds = new Array(15).fill(0); const from = { villages: 0, wishes: 0, games: 0, free: 0 }, r = rng(99); let n = 0;
+    for (let d = 0; d < days; d++) {
+      s.clock.simNow = (d + 100) * 86400; s.cards.packs.length = 0;
+      for (let i = 0; i < villages; i++) if (r() < PACK_WINS.visitor) { from.villages++; kinds[packKind(r)]++; n++; }
+      for (let i = 0; i < wishes; i++) { const k = winPack(s, 'sprout_meadow', 'wish'); if (k !== null) { from.wishes++; kinds[k]++; n++; } }
+      for (let i = 0; i < games + fish; i++) { const k = winPack(s, 'sprout_meadow', i < games ? 'replay' : 'fish'); if (k !== null) { from.games++; kinds[k]++; n++; } }
+      for (let i = 0; i < free; i++) { from.free++; kinds[packKind(r)]++; n++; }
+    }
+    return { perDay: +(n / days).toFixed(2), villages: +(from.villages / days).toFixed(2), wishes: +(from.wishes / days).toFixed(2), gamesAndFish: +(from.games / days).toFixed(2), martFree: +(from.free / days).toFixed(2), rareOrBetterEvery: +(days / kinds.slice(2, 12).reduce((a, k) => a + k, 0)).toFixed(1), legendaryOrBetterEvery: +(days / kinds.slice(4, 12).reduce((a, k) => a + k, 0)).toFixed(1), familyEvery: +(days / kinds.slice(12).reduce((a, k) => a + k, 0)).toFixed(1) };
+  };
+  const busy = run(8, 3, 10, 6, 2), calm = run(2, 1, 2, 0, 1); console.log('busy day', JSON.stringify(busy)); console.log('calm day', JSON.stringify(calm));
+  assert.ok(busy.perDay > calm.perDay && busy.perDay < 12 && calm.perDay > 1);
 });

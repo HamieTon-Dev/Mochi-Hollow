@@ -803,7 +803,9 @@ export class HudScene extends Phaser.Scene {
       if (this.kit.need('portraits', here.filter(x => x.art).map(x => x.art))) drawEggs(this.kit, rows, here, x => warm(x.id)); else this.line(rows, 'Looking in your bag…', 24, CSS.shadow);
       if (pages > 1) this.buttons(rows, [{ label: '‹ Prev', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
         { label: 'Next ›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
-      if (other) this.line(rows, `Eggs for other biomes: ${other}. Travel there to warm them.`, 20, CSS.shadow);
+      const shut = BIOMES.filter(x => !s.biomes[x.id]?.unlocked).map(x => ({ x, n: s.eggs.filter(e => e.biome === x.id).length })).filter(q => q.n), away = other - shut.reduce((a, q) => a + q.n, 0);
+      if (away > 0) this.line(rows, `Eggs for other biomes: ${away}. Travel there to warm them.`, 20, CSS.shadow);
+      if (shut.length) this.line(rows, `Waiting for ${shut.map(q => `${q.x.name} (${q.n})`).join(', ')} to open.`, 20, CSS.shadow);
       this.buttons(rows, [{ label: 'Egg Merchant', fn: () => this.world.select({ kind: 'eggs' }), primary: false }, { label: 'Back', fn: () => this.openSheet({ kind: 'hatchery' }), primary: false }]);
       return 'Choose an egg';
     }

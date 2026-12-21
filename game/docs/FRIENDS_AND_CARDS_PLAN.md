@@ -24,8 +24,13 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 - Packs come from: mini games, adventures, visitors who ask for help, Mochi Push, the claw machine, and rarely the capsule machine.
 - A display near the top of every biome shows 6 favourite cards. INPUT: its place.
 
+- Built 2026-12-21: symbols on cards and tabs, Mochi Mart pack lanes (owner's numbers), packs as extra prizes in villages, lands, games and fishing (provisional chances, tracker section 60).
+- Still to build: packs as a real Mochi Push prize; claw and capsule packs (not asked yet).
+
 ## 3. Wider biomes
 - Every biome a little wider, with more room for decorations. INPUT: how wide, and where the card display stands.
+
+- Owner, 2026-12-21: more room for Mochi and more space between buildings and objects ("a little crowded" now). After the widening every biome gets a card display station; the owner chooses the spot. Mochi sometimes stop to look at it, and hearts appear above them when cards are displayed.
 
 ## 4. Friends
 - Friend button and Friends tab, friend code to share, add friends. INPUT: the owner approves the look of the page.

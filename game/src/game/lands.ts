@@ -1,5 +1,6 @@
 // Rules of the places of Adventure Mode (data/lands.ts), without the engine: stories, daily wishes, friendship, game levels, the nest of Palm Village and the eggs of the lands.
 // Everything done is noted in the save at once and stays for good. Hearts are one purse for the whole Adventure Mode (state.isle.hearts).
+import { packHome, winPack } from './cards.ts';
 import { ISLE } from '../data/isle.ts';
 import { AREAS, areaDef, areasOf, LAND, landDef, LANDS, type Area, type LandId, type LandStep, type Wish } from '../data/lands.ts';
 import { landIndex } from '../data/roster.ts';
@@ -10,7 +11,7 @@ import { dayOf } from './goals.ts';
 import { storyDone } from './isle.ts';
 import { credit } from './ledger.ts';
 
-export type LandGift = { coins: number; hearts: number; fruit: number; egg?: LandId; keepsake?: { name: string; say: string } };
+export type LandGift = { coins: number; hearts: number; fruit: number; /** The kind of a card pack that came with it. */ pack?: number; egg?: LandId; keepsake?: { name: string; say: string } };
 export const hearts = (s: GameState): number => s.isle.hearts;
 export const landOpen = (s: GameState, id: LandId): boolean => s.adv.done >= ISLE.needHelped && s.isle.hearts >= landDef(id).hearts;
 export const areaOpen = (s: GameState, a: Area): boolean => landOpen(s, a.land) && s.isle.hearts >= (a.hearts ?? 0);
@@ -61,7 +62,7 @@ export const wishHave = (s: GameState, a: Area): number => { const w = wishOf(s,
 export const wishReady = (s: GameState, a: Area): boolean => { const w = wishOf(s, a); return !!w && !look(s, a.id).wish!.done && wishHave(s, a) >= w.n; };
 export function finishWish(s: GameState, a: Area): LandGift | null {
   const w = wishOf(s, a); if (!w || !wishReady(s, a)) return null;
-  const L = landState(s, a.id); L.wish!.done = true; L.wishes++; return pay(s, a, w.who, LAND.askMinutes, LAND.askHearts, 0, LAND.askPoints);
+  const L = landState(s, a.id); L.wish!.done = true; L.wishes++; return pay(s, a, w.who, LAND.askMinutes, LAND.askHearts, 0, LAND.askPoints, 'wish');
 }
 
 // ---------------------------------------------------------------- finding and tending
@@ -87,11 +88,11 @@ export function landKept(s: GameState, a: Area): { key: string; at: Pt }[] {
 // ---------------------------------------------------------------- talking and gifts
 export const friendLevel = (s: GameState, id: string): number => Math.min(ISLE.friendHearts, Math.floor((s.friends[id] ?? 0) / ISLE.perHeart));
 export const bestFriend = (s: GameState, id: string): boolean => friendLevel(s, id) >= ISLE.friendHearts;
-function pay(s: GameState, a: Area, who: number, minutes: number, h: number, fruit: number, points: number): LandGift {
+function pay(s: GameState, a: Area, who: number, minutes: number, h: number, fruit: number, points: number, why: 'chapter' | 'wish'): LandGift {
   const coins = Math.max(ISLE.minCoins, Math.round(incomePerHour(s) * minutes / 60)), p = a.people[who], was = bestFriend(s, p.id);
   credit(s.ledger, 'coins', coins); s.isle.hearts += h; s.fruit.common += fruit; s.friends[p.id] = (s.friends[p.id] ?? 0) + points;
   const now = !was && bestFriend(s, p.id); if (now) s.fruit.common += 2;
-  const egg = layEgg(s, a.land); return { coins, hearts: h, fruit: fruit + (now ? 2 : 0), ...(egg ? { egg } : {}), ...(now ? { keepsake: { name: p.gift, say: p.giftSay } } : {}) };
+  const egg = layEgg(s, a.land), pack = winPack(s, packHome(s), why); return { coins, hearts: h, fruit: fruit + (now ? 2 : 0), ...(pack !== null ? { pack } : {}), ...(egg ? { egg } : {}), ...(now ? { keepsake: { name: p.gift, say: p.giftSay } } : {}) };
 }
 /** The talk of now was read and answered. The gift when it ended a chapter. */
 export function landTalked(s: GameState, a: Area): LandGift | null {
@@ -99,19 +100,19 @@ export function landTalked(s: GameState, a: Area): LandGift | null {
   next(landState(s, a.id), a); if (!st.ends) return null;
   // the others in the story like you better, too
   a.people.forEach((p, i) => { if (i !== st.who) s.friends[p.id] = (s.friends[p.id] ?? 0) + LAND.chapterPoints / 2; });
-  return pay(s, a, st.who!, LAND.chapterMinutes, LAND.chapterHearts, st.fruit ?? 0, LAND.chapterPoints);
+  return pay(s, a, st.who!, LAND.chapterMinutes, LAND.chapterHearts, st.fruit ?? 0, LAND.chapterPoints, 'chapter');
 }
 
 // ---------------------------------------------------------------- little games
 /** Level that is played next (from 1), and whether it is new. */
 export const gameLevel = (s: GameState, a: Area): number => Math.min(LAND.levels, look(s, a.id).best + 1);
-export function gameWon(s: GameState, a: Area, level: number): { first: boolean; gift: LandGift | null } {
+export function gameWon(s: GameState, a: Area, level: number): { first: boolean; gift: LandGift | null; /** The kind of a card pack the game gave, or null. */ pack: number | null } {
   const L = landState(s, a.id), st = landStep(s, a), w = wishOf(s, a), first = level > L.best && level <= LAND.levels; L.plays++;
   if (st?.do === 'play' && ++L.got >= st.n!) next(L, a);
   if (w?.do === 'play' && !L.wish!.done && L.wish!.got < w.n) L.wish!.got++;
-  if (!first) return { first, gift: null };
+  if (!first) return { first, gift: null, pack: winPack(s, packHome(s), 'replay') };
   L.best = level; const coins = Math.max(ISLE.minCoins, Math.round(incomePerHour(s) * LAND.levelMinutes / 60)); credit(s.ledger, 'coins', coins); s.isle.hearts += LAND.levelHearts;
-  const egg = layEgg(s, a.land); return { first, gift: { coins, hearts: LAND.levelHearts, fruit: 0, ...(egg ? { egg } : {}) } };
+  const egg = layEgg(s, a.land); return { first, gift: { coins, hearts: LAND.levelHearts, fruit: 0, ...(egg ? { egg } : {}) }, pack: winPack(s, packHome(s), 'level') };
 }
 
 // ---------------------------------------------------------------- eggs of a land: four, each once, for four different kinds of care
@@ -125,14 +126,12 @@ export function eggGoals(s: GameState, land: LandId): EggGoal[] {
     { text: 'Grant daily wishes', have: Math.min(LAND.wishes, L.reduce((n, a) => n + look(s, a.id).wishes, 0)), of: LAND.wishes },
   ];
 }
-/** Lays an egg of a land for every goal reached since the last one. Its Mochi is settled: the four come in order, then never again. */
+/** Lays an egg of a land for every goal reached since the last one. It is taken home to the biome of that land (LandDef.home) and waits in the bag until that biome is open. Its Mochi is settled: the four come in order, then never again. */
 export function layEgg(s: GameState, land: LandId): LandId | null {
   const due = eggGoals(s, land).filter(g => g.have >= g.of).length, had = s.landEggs[land] ?? 0; if (had >= due) return null;
-  const biome = homeFor(s); for (let k = had; k < due; k++) s.eggs.push({ id: newId(s, 'egg'), biome, source: 'land', land, at: s.clock.simNow, prize: landIndex(land, k) } satisfies EggItem);
+  const biome = landDef(land).home; for (let k = had; k < due; k++) s.eggs.push({ id: newId(s, 'egg'), biome, source: 'land', land, at: s.clock.simNow, prize: landIndex(land, k) } satisfies EggItem);
   s.landEggs[land] = due; return land;
 }
-/** The egg goes to the biome where the travelling Mochi lives. */
-const homeFor = (s: GameState): string => { const m = s.isle.lead ? s.mochi[s.isle.lead] : null; return m && s.biomes[m.biome]?.unlocked ? m.biome : Object.values(s.biomes).find(b => b.unlocked)!.id; };
 
 // ---------------------------------------------------------------- the nest of Palm Village (owner's idea): eggs lie about, hatch in seconds, and the little ones stay in the village
 export const nestLive = (s: GameState, a: Area): boolean => !!a.nest && (landStep(s, a)?.do === 'nest' || a.steps.slice(0, look(s, a.id).step).some(x => x.do === 'nest'));

@@ -30,6 +30,8 @@ const BODY = { x: 494, y: 14, w: 816, h: 1230 }, CARD = { w: 624, h: 258 + (impo
 const MIDX = 495, CLIP = { x: 226, y: 330, w: 540 }, S0 = 502;
 const sx = (x: number) => Math.round(MIDX + x), sy = (z: number, y: number) => Math.round(S0 + z * 0.5 - y * 0.87);
 const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, SIGN = { x: 516, y: 263 }, PINK = { x: 670, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;
+/** The coins just won: size of the label, seconds it stays after the last coin, seconds it takes to fade. */
+const GAIN = { w: 216, h: 62, stay: 2.6, fade: 1.8 };
 type InTray = { img: Phaser.GameObjects.Image; y: number; v: number; rest: number; age: number };
 
 /** The screen around the middle of the window: its size, and the edges a notch takes. */
@@ -58,7 +60,9 @@ export class PusherWindow {
   private status!: Phaser.GameObjects.Text; private list!: Phaser.GameObjects.Text; private note!: Phaser.GameObjects.Text; private wallet!: Phaser.GameObjects.Text;
   private main!: Button; private buy!: Button; private adBtn?: Button;
   private scene: Phaser.Scene; private p: Phaser.GameObjects.Container; private host: MachineHost;
-  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private shut!: Button; private devPacks?: Button; private room: Room;
+  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private shut!: Button; private devPacks?: Button;
+  /** Coins just won (owner, 2026-12-21): shown at the top right, counted up with the new total, then they fade. */
+  private gainBox!: Phaser.GameObjects.Container; private gainText!: Phaser.GameObjects.Text; private totalText!: Phaser.GameObjects.Text; private gain = 0; private gainShown = 0; private totalShown = 0; private gainAt = -9; private room: Room;
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, room: Room, ad?: () => void) {
     this.scene = scene; this.p = panel; this.host = host; this.room = room; const p = panel;
@@ -68,6 +72,9 @@ export class PusherWindow {
     this.ad = ad; this.card = scene.add.container(0, 0); p.add(this.card); this.layCard(false);
     this.shut = makeButton(scene, 0, 0, 62, 58, '✕', () => { host.tap(); host.close(); }, false, 26);
     p.add(this.shut);
+    { const g = scene.add.graphics(), w = GAIN.w, h = GAIN.h; g.fillStyle(C.plumDeep, 0.3).fillRoundedRect(-w, -h / 2 + 5, w, h, 22).fillStyle(C.cream, 1).fillRoundedRect(-w, -h / 2, w, h, 22).lineStyle(4, C.honey, 1).strokeRoundedRect(-w, -h / 2, w, h, 22); markFrame(g, -w, -h / 2, w, h, 6);
+      this.gainText = host.txt(-w / 2, -11, '', 25, '#8a5a14', FONT.display).setOrigin(0.5); this.totalText = host.txt(-w / 2, 16, '', 17, CSS.shadow).setOrigin(0.5);
+      this.gainBox = scene.add.container(0, 0, [g, this.gainText, this.totalText]).setVisible(false); p.add(this.gainBox); }
     if (import.meta.env.DEV) { this.devPacks = makeButton(scene, 0, 0, 210, 58, 'DEV: 3 card packs', () => { host.tap(); if (this.sim) testPacks(game.state, this.sim); }, false, 20); p.add(this.devPacks); }
     this.place();
     for (const k of SOUNDS) if (!scene.cache.audio.exists(snd(k))) scene.load.audio(snd(k), `${DIR}${k}.wav`);
@@ -117,7 +124,7 @@ export class PusherWindow {
       const c = full, room = H - CARD.h * c - 14; z = Math.min((W - 4) / BODY.w, (room - HEAD - 6) / BODY.h); const spare = room - HEAD - BODY.h * z;
       mx = (x0 + x1) / 2; my = y0 + HEAD + spare / 2 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - CARD.h * c - 10 - spare * 0.12);
     }
-    this.shut.setPosition(x1 - 42, y0 + 40); this.devPacks?.setPosition(wide ? this.card.x - CARD.w * this.card.scale / 2 + 110 : x0 + 116, y0 + 40);
+    this.shut.setPosition(x1 - 42, y0 + 40); this.gainBox.setPosition(x1 - 82, y0 + 40); this.devPacks?.setPosition(wide ? this.card.x - CARD.w * this.card.scale / 2 + 110 : x0 + 116, y0 + 40);
     // behind the machine: rays from its sign, and light on the floor
     g.fillStyle(0xffffff, 0.05); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.13, l = r.w + r.h, y = my - BODY.h * z * 0.3; g.fillTriangle(mx, y, mx + Math.cos(a) * l, y + Math.sin(a) * l, mx + Math.cos(a + 0.24) * l, y + Math.sin(a + 0.24) * l); }
     g.fillStyle(0x3e2a5c, 0.3).fillEllipse(mx, my + BODY.h * z / 2 - 6, BODY.w * z * 1.04, 54 * z);
@@ -228,7 +235,15 @@ export class PusherWindow {
     if (!this.alive || !this.sim) return;
     this.left = Math.min(0.1, this.left + delta / 1000);
     while (this.left >= STEP) { this.left -= STEP; this.stepOnce(); }
-    this.draw(); this.hums(); this.twinkle();
+    this.draw(); this.hums(); this.twinkle(); this.showGain(delta / 1000);
+  }
+  private showGain(dt: number): void {
+    if (this.gain <= 0) return;
+    const have = game.state.ledger.wallet.coins, idle = this.clock - this.gainAt, k = this.host.reduce ? 1 : Math.min(1, dt * 5), near = (a: number, b: number) => Math.abs(b - a) <= Math.max(1, Math.abs(b) * 1e-3) ? b : a + (b - a) * k;
+    this.gainShown = near(this.gainShown, this.gain); this.totalShown = near(this.totalShown, have);
+    setFitted(this.gainText, `+${withCoin(Math.round(this.gainShown))}`, { w: GAIN.w - 24, h: 32 }); setFitted(this.totalText, withCoin(Math.round(this.totalShown)), { w: GAIN.w - 24, h: 22 });
+    const a = idle < GAIN.stay ? 1 : 1 - (idle - GAIN.stay) / GAIN.fade; this.gainBox.setVisible(a > 0).setAlpha(Phaser.Math.Clamp(a, 0, 1));
+    if (a <= 0) { this.gain = 0; this.gainShown = 0; }
   }
   private stepOnce(): void {
     const sim = this.sim!, dt = STEP, k = this.keys; this.clock += dt;
@@ -254,6 +269,8 @@ export class PusherWindow {
       this.won[win.kind] = (this.won[win.kind] ?? 0) + 1; this.falls.push(this.clock); this.toTray(win, x);
       if (win.kind !== 'coin') { this.cheer = 1.6; this.spin = this.clock; this.said = `You won ${this.nameOf(win)}!`; this.play('prize', 0.1, 1); this.host.chime('mh_sfx_discover'); }
     }
+    const coins = got.reduce((a, { win }) => a + (win.kind === 'coin' || win.kind === 'bag' ? win.n : 0), 0);
+    if (coins) { if (this.gain <= 0) { this.totalShown = game.state.ledger.wallet.coins - coins; this.gainShown = 0; } this.gain += coins; this.gainAt = this.clock; }
     this.falls = this.falls.filter(t => this.clock - t < 0.8);
     if (this.falls.length >= 6) this.play('cascade', 1.8, 1); else this.play('tray', 0.35, 0.8);
     this.refresh();

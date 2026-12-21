@@ -1,5 +1,6 @@
 // Mochi Cards (owner, 2026-12-21): a pastel blue binder with 9-pocket pages, like the ones card collectors use: a punched strip in three metal rings, three rows of three clear pockets, a padded stitched cover.
 // The first chapter holds the packs, then every biome has its cards, rarity after rarity. Pages turn as in the Mochipedia (ui/pediaBook.ts).
+import { raritySymbol } from './symbols.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
@@ -123,7 +124,7 @@ export class CardBook extends PediaBook {
       const bw = a.w - 120, x0 = mid - bw / 2, y0 = 172, pitch = (this.ph - y0 - 46) / 6, rh = pitch - 10, cw = (a.w - 36) / 2, fresh = new Set(s.cards.fresh); add(sc.add.graphics().fillStyle(C.plumDeep, 0.14).fillRoundedRect(x0, 146, bw, 12, 6).fillStyle(DEEP, 1).fillRoundedRect(x0, 146, Math.max(12, bw * found(all) / all.length), 12, 6));
       RARITIES.forEach((r, t) => {
         const x = a.x + 12 + (t < 6 ? 0 : cw + 12), y = y0 + (t % 6) * pitch, cy = y + rh / 2, of = all.filter(c => c.tier === t), row = add(sc.add.graphics()), isNew = of.some(c => fresh.has(c.id)), end = big ? 70 : 52;
-        row.fillStyle(0xffffff, 1).fillRoundedRect(x, y, cw, rh, 14).lineStyle(3, hexOf(t), 1).strokeRoundedRect(x, y, cw, rh, 14).fillStyle(hexOf(t), 1).fillRoundedRect(x + 10, cy - 15, 22, 30, 4).lineStyle(2, C.plum, 0.8).strokeRoundedRect(x + 10, cy - 15, 22, 30, 4); markFrame(row, x, y, cw, rh, 2);
+        row.fillStyle(0xffffff, 1).fillRoundedRect(x, y, cw, rh, 14).lineStyle(3, hexOf(t), 1).strokeRoundedRect(x, y, cw, rh, 14); markFrame(row, x, y, cw, rh, 2); const sym = raritySymbol(sc, t, 28); if (sym) add(sym.setPosition(x + 23, cy));
         add(this.text(x + 42, cy - 14, r.name, 20, INK, { w: cw - 48, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 42, cy + 14, `${found(of)} of ${of.length}`, 16, CSS.shadow, { w: cw - end - 54, h: 22 }).setOrigin(0, 0.5));
         const at = this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.tier === t); add(this.text(x + cw - 10, cy + 14, isNew ? 'New!' : `${big ? 'page' : 'p.'} ${at + 1}`, 15, isNew ? '#c4122f' : CSS.hollow, { w: end, h: 22 }).setOrigin(1, 0.5));
         this.touch(box, x, y, cw, rh, () => this.go(this.find({ biome: p.biome, tier: t })));
@@ -132,7 +133,8 @@ export class CardBook extends PediaBook {
     }
     // a 9-pocket page
     const here = this.onPage(p), tier = all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()).fillStyle(0xffffff, 0.85).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12).fillStyle(hexOf(p.tier), 0.5).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
-    add(this.text(a.x + 18, 31, RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
+    const sym = raritySymbol(sc, p.tier, 28); if (sym) add(sym.setPosition(a.x + 26, 31));
+    add(this.text(a.x + 46, 31, RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
     const y0 = 60, ph = (this.ph - y0 - 32) / 3, pw = a.w / 3, w = Math.min(pw - 16, (ph - 18) * CARD_W / CARD_H), h = w * CARD_H / CARD_W, fresh = s.cards.fresh;
     for (let i = 0; i < POCKETS; i++) {
       const x = a.x + (i % 3) * pw, y = y0 + Math.floor(i / 3) * ph, e = here[i], [under, over] = this.pocket(x + 1, y + 1, pw - 2, ph - 3); add(under);

@@ -53,7 +53,7 @@ export class LandScene extends Phaser.Scene {
   preload(): void {
     this.ready = false; this.reduce = loadSettings().reduceMotion; this.saveNo = game.saveNo; const s = this.s;
     if (!s.isle.lead || !s.mochi[s.isle.lead]) s.isle.lead = (leaders(s, game.biome)[0] ?? Object.values(s.mochi)[0])?.uid ?? null;
-    this.leadId = s.isle.lead ?? ''; dropOtherGround(this, SRC);
+    this.leadId = s.isle.lead ?? ''; dropOtherGround(this, SRC, biomeDef(game.biome).tiles);   // the ground of home stays: the sleeping map of the biome still holds it, and "Go home" wakes that map as it is
     for (const t of tileKeys(SRC)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
     queueKeys(this, LAND_KEYS); queueAdvArt(this); queueIsleArt(this); queueLandArt(this, artOf(this.area)); queuePixelPets(this, this.cast());
   }

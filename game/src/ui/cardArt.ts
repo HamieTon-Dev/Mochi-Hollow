@@ -6,6 +6,7 @@ import type { Card } from '../data/cards.ts';
 import { EGG_KINDS, FAMILY_NAMES, familyOfEgg } from '../data/families.ts';
 import { idleKey, petFitScale, petOriginY, petReady, portraitKey } from '../core/pixelMochi.ts';
 import { loadSettings, view } from '../core/settings.ts';
+import { queueSymbols, raritySymbol, zoneSymbol } from './symbols.ts';
 import { glitchPet, glitchy, holoLayer, isHolo } from './cardHolo.ts';
 import { fitText, type Box } from './fit.ts';
 import { C, CSS, FONT } from './theme.ts';
@@ -22,8 +23,8 @@ export const SIGN_KEY = 'mh_c_sign';
 const KEYS = [BACK_KEY, SIGN_KEY, `${SIGN_KEY}_a`, `${SIGN_KEY}_b`, ...Array.from({ length: EGG_KINDS }, (_, k) => packKey(k)), ...RARITIES.map((_, t) => frameKey(t)), ...BIOMES.map(b => sceneKey(b.id))];
 /** Asks for the card pictures and sounds. True when they are all there already. */
 export function queueCardArt(scene: Phaser.Scene): boolean {
-  const missing = KEYS.filter(k => !scene.textures.exists(k));
-  for (const k of missing) {
+  const missing = KEYS.filter(k => !scene.textures.exists(k)); if (!queueSymbols(scene)) missing.push('');
+  for (const k of missing.filter(Boolean)) {
     const file = k.slice(5), tier = file.startsWith('pack_') ? Number(file.slice(5)) : -1;
     if (tier >= 0 && packFrames(tier) > 1) scene.load.spritesheet(k, `${DIR}${file}_4x3.png`, { frameWidth: 96, frameHeight: 128 }); else scene.load.image(k, `${DIR}${file}.png`);
   }
@@ -43,6 +44,7 @@ export const hexOf = (kind: number) => { const f = familyOfEgg(kind); return Pha
 /** Card pixels: the whole card, the picture inside the frame, where the Mochi stands and how tall it is, the name plate. */
 export const CARD_W = 128, CARD_H = 176;
 const SCENE = { x: 5, y: 5, w: 118, h: 166 }, FEET = 138, TALL = 96, WIDE = 108, PLATE = { x: 9, y: 143, w: 110, h: 25 };
+const SYM = { x: 14, y: 161 }, SIZE_SYM = 16;
 const spans = new Map<string, [number, number]>();
 /** How far the middle of a drawn Mochi lies from the middle of its picture, and how wide it is. */
 function span(scene: Phaser.Scene, key: string): [number, number] {
@@ -67,7 +69,9 @@ export function drawCard(scene: Phaser.Scene, card: Card, w: number, known: bool
   box.add(scene.add.graphics().fillStyle(0xfffaee, 0.95).fillRoundedRect(X(PLATE.x), Y(PLATE.y), PLATE.w * k, PLATE.h * k, 5 * k).lineStyle(Math.max(1.5, k), 0x4a2e4a, 1).strokeRoundedRect(X(PLATE.x), Y(PLATE.y), PLATE.w * k, PLATE.h * k, 5 * k));
   box.add(scene.add.image(0, 0, frameKey(card.tier)).setScale(k));
   const text = (y: number, s: string, size: number, color: string, b: Box, font: string) => box.add(fitText(scene.add.text(0, Y(y), s, { fontFamily: font, fontSize: `${size * view.text}px`, color, fontStyle: 'bold' }).setOrigin(0.5), b));
-  const big = k >= 1.7, pw = (PLATE.w - 10) * k, mid = PLATE.y + PLATE.h / 2, name = known ? card.name : '???';
+  // rarity bottom left, biome bottom right (owner, 2026-12-21)
+  for (const [im, x] of [[raritySymbol(scene, card.tier, SIZE_SYM * k, !live && !known), SYM.x], [zoneSymbol(scene, card.biome, SIZE_SYM * k), CARD_W - SYM.x]] as const) if (im) box.add(im.setPosition(X(x), Y(SYM.y)));
+  const big = k >= 1.7, pw = (PLATE.w - 38) * k, mid = PLATE.y + PLATE.h / 2, name = known ? card.name : '???';
   if (big) { text(mid - 5, name, 10.5 * k, CSS.plum, { w: pw, h: 13 * k }, FONT.display); text(mid + 6, `${RARITIES[card.tier].name} · ${card.no}/${card.of}`, 7 * k, CSS.shadow, { w: pw, h: 10 * k }, FONT.body); }
   else text(mid, name, 15 * Math.max(1, k), CSS.plum, { w: pw, h: PLATE.h * k - 1, wrap: true }, FONT.body);
   return box;

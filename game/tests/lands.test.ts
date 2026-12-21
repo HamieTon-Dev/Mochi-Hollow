@@ -28,6 +28,9 @@ for (const a of AREAS) test(`land ${a.id}: the story runs to its end, is kept af
   // the wishes of a week: each can be granted, once a day
   for (let d = 0; d < 7; d++) { const w = wishWaiting(s, a)!; assert.ok(w, `${a.id} day ${d}`); assert.ok(takeWish(s, a)); assert.equal(takeWish(s, a), false); assert.equal(finishWish(s, a), null); if (w.do === 'find') { const f = landFinds(s, a)!; assert.equal(f.at.length, w.n); f.at.forEach((_, i) => assert.ok(landPick(s, a, i))); } else for (let i = 0; i < w.n; i++) gameWon(s, a, 1); assert.ok(wishReady(s, a)); s = again(s); assert.ok(finishWish(s, a)); assert.equal(finishWish(s, a), null); s.clock.simNow = (dayOf(s) + 1) * DAY + 60; }
 });
+/** Where the eggs of every land hatch (owner, 2026-12-21). */
+const HOMES: Record<string, string> = { isle: 'sprout_meadow', candy: 'petal_creek', forest: 'honey_orchard', sky: 'tide_lagoon', frost: 'starlight_grotto', deep: 'starlight_grotto' };
+
 test('lands: everything that is looked for, tended or visited can be walked to at every point of the story', () => {
   for (const a of AREAS) for (const done of [0, 6, 99]) {
     const nav = landNav(a, done), seen = reach(nav, a.start), ok = (p: { x: number; y: number }, what: string) => assert.ok(reached(nav, seen, p), `${a.id} ${what} ${p.x},${p.y}`);
@@ -43,7 +46,7 @@ test('lands: each land lays its four eggs once, for four kinds of care, and they
     for (const a of of) for (let i = gameLevel(s, a); i <= LAND.levels; i++) if ((s.lands[a.id].best) < i) gameWon(s, a, i);
     for (let d = 0; d < 400 && (s.landEggs[l.id] ?? 0) < 4; d++) { for (const a of of) if (takeWish(s, a)) { const f = landFinds(s, a); if (f) f.at.forEach((_, i) => landPick(s, a, i)); else for (let i = 0; i < 9; i++) gameWon(s, a, 1); finishWish(s, a); } s.clock.simNow += DAY; }
     assert.ok(eggGoals(s, l.id).every(g => g.have >= g.of), JSON.stringify(eggGoals(s, l.id))); assert.equal(s.landEggs[l.id], 4); assert.ok(of.every(a => a.people.every(p => bestFriend(s, p.id))));
-    const eggs = s.eggs.filter(e => e.land === l.id); assert.deepEqual(eggs.map(e => e.prize!.index), [0, 1, 2, 3].map(k => landIndex(l.id, k).index)); if (l.id === 'isle') s.isle.step = 0;
+    const eggs = s.eggs.filter(e => e.land === l.id); assert.ok(eggs.every(e => e.biome === HOMES[l.id]), 'the eggs are taken home to the biome of their land (owner, 2026-12-21)'); assert.equal(s.biomes[l.home].unlocked, l.home === 'sprout_meadow'); s.biomes[l.home].unlocked = true; assert.deepEqual(eggs.map(e => e.prize!.index), [0, 1, 2, 3].map(k => landIndex(l.id, k).index)); if (l.id === 'isle') s.isle.step = 0;
     for (const [k, e] of eggs.entries()) { assert.ok(incubate(s, e.biome, 0, e.id).ok); s.clock.simNow += 1e7; const m = claim(s, e.biome, 0)!; assert.equal(speciesFor(m.biome, m.tier, m.index).art, l.mochi[k]); assert.equal(m.tier, LAND_TIERS[k]); assert.ok(isLand(m.index)); assert.equal(landOf(m.index), l.id); }
     assert.equal(landPedia(s).filter(e => e.hatched && e.owned === 1).length, 4); assert.ok(pediaFor(s, eggs[0].biome).every(e => !l.mochi.includes(e.art)));
     s.isle.points = Math.min(s.isle.points, 400); assert.deepEqual(validate(s), []);
@@ -61,4 +64,12 @@ test('lands: names, pictures and saves', () => {
   for (const a of AREAS) for (const x of [...a.steps, ...a.wishes]) assert.ok((x.say ?? '').length <= 260 && ('more' in x ? x.more ?? '' : '').length <= 260, `${a.id}: ${x.say}`);
   const old = JSON.parse(JSON.stringify(fresh(5))) as Record<string, unknown>; delete old.lands; delete old.friends; delete old.landEggs; old.version = 23; const s = migrate(old); assert.equal(s.version, SAVE_VERSION); assert.deepEqual(s.lands, {}); assert.deepEqual(validate(s), []);
   s.landEggs.isle = 9; assert.ok(validate(s).length > 0);
+});
+
+test('eggs of the lands hatch in the home biome of their land; older saves move the ones still in the bag', () => {
+  assert.deepEqual(Object.fromEntries(LANDS.map(l => [l.id, l.home])), HOMES);
+  const old = JSON.parse(JSON.stringify(newGame(0))); delete old.cards; old.version = 25;
+  old.eggs.push({ id: 'egg_a', biome: 'sprout_meadow', source: 'land', land: 'frost', at: 0, prize: landIndex('frost', 0) }, { id: 'egg_b', biome: 'sprout_meadow', source: 'gift', at: 0 });
+  const up = migrate(old); assert.equal(up.version, SAVE_VERSION); assert.equal(up.eggs.find(e => e.id === 'egg_a')!.biome, 'starlight_grotto'); assert.equal(up.eggs.find(e => e.id === 'egg_b')!.biome, 'sprout_meadow'); assert.deepEqual(validate(up), []);
+  assert.equal(incubate(up, 'sprout_meadow', 0, 'egg_a').ok, false, 'it waits in the bag until its biome is open');
 });

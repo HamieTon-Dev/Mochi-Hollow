@@ -77,8 +77,8 @@ test('pusher: five coins within three seconds bring a free stack of 15; slower o
   assert.ok(sim.bodies.every(b => Number.isFinite(b.x + b.y + b.z) && Math.abs(b.x) <= 262)); assert.deepEqual(validate(s), []); console.log('most bodies', most, 'left', sim.bodies.length, 'stacks waiting', s.push.stacks);
 });
 
-test('holding Drop: a coin every quarter of a second, and the first repeat waits long enough for a slow tap', () => {
-  assert.equal(PUSHER.holdSec, 0.25); assert.ok(PUSHER.holdFirst >= 0.35 && PUSHER.holdFirst <= 0.5);
+test('holding Drop: a coin every 0.12 seconds (owner, 2026-12-21), and the first repeat waits long enough for a slow tap', () => {
+  assert.equal(PUSHER.holdSec, 0.12); assert.ok(PUSHER.holdFirst >= 0.35 && PUSHER.holdFirst <= 0.5);
 });
 
 test('card packs in Mochi Push: only the test button brings them; one that falls lands in the binder and is saved with the pile', () => {

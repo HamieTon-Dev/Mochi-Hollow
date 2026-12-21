@@ -1,14 +1,28 @@
 // Trading card rules: packs in the bag, opening them, and the cards a player owns. Engine-free.
-import { cardOdds, cardOf, cardsIn, PACK, type Card } from '../data/cards.ts';
+import { cardOdds, cardOf, cardsIn, PACK, PACK_WINS, packKind, type Card } from '../data/cards.ts';
+import { mix, rng } from './advMap.ts';
+import { dayOf } from './goals.ts';
 import { FAMILY_EGG, familyOfEgg, type Family } from '../data/families.ts';
 import { newId, rand, type GameState } from './economy.ts';
 
 export type PackItem = { id: string; biome: string; /** 0-11 a rarity, 12-14 a family, like the eggs. */ kind: number; at: number };
-export type CardState = { /** Copies per card. */ own: Record<string, number>; /** Cards not yet looked at in the book. */ fresh: string[]; packs: PackItem[]; opened: number };
+export type CardState = { /** Copies per card. */ own: Record<string, number>; /** Cards not yet looked at in the book. */ fresh: string[]; packs: PackItem[]; opened: number;
+  /** Won packs: how many chances were drawn so far, and how many packs came today from things that can be done over and over. */ rolls?: number; day?: number; today?: number };
 export type Pulled = { card: Card; isNew: boolean };
 export type PackPile = { biome: string; kind: number; n: number; /** The pack opened next. */ id: string };
 
 export function givePack(s: GameState, biome: string, kind: number): PackItem { const p = { id: newId(s, 'pack'), biome, kind, at: s.clock.simNow }; s.cards.packs.push(p); return p; }
+/** A pack won on a journey holds cards of the biome where the travelling Mochi lives. */
+export const packHome = (s: GameState): string => { const m = s.isle.lead ? s.mochi[s.isle.lead] : null; return m && s.biomes[m.biome]?.unlocked ? m.biome : Object.values(s.biomes).find(b => b.unlocked)!.id; };
+export type PackWhy = 'chapter' | 'wish' | 'level' | 'replay' | 'fish';
+/** Maybe a pack for something done in an adventure land (chances: PACK_WINS). Its kind, with the pack already in the bag, or null. The chances have a stream of their own, so they never move the one that decides eggs. */
+export function winPack(s: GameState, biome: string, why: PackWhy): number | null {
+  const c = s.cards, again = why === 'replay' || why === 'fish', r = rng(mix(mix(s.createdAt) ^ mix((c.rolls = (c.rolls ?? 0) + 1) * 7919)));
+  if (again) { const day = dayOf(s); if (c.day !== day) { c.day = day; c.today = 0; } if ((c.today ?? 0) >= PACK_WINS.repeatsPerDay) return null; }
+  if (r() >= PACK_WINS[why]) return null;
+  if (again) c.today = (c.today ?? 0) + 1;
+  const kind = packKind(r); givePack(s, biome, kind); return kind;
+}
 /** The packs in the bag, equal ones on one pile: the biome the player is in first, then the families, then rarest first. */
 export function packPiles(s: GameState, here: string): PackPile[] {
   const out = new Map<string, PackPile>(); for (const p of s.cards.packs) { const k = `${p.biome}:${p.kind}`, o = out.get(k); if (o) o.n++; else out.set(k, { biome: p.biome, kind: p.kind, n: 1, id: p.id }); }

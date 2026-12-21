@@ -2,12 +2,25 @@
 // Packs come in the same kinds as the eggs: 0-11 a rarity, 12-14 Angel, Fairy and Elemental (FAMILY_EGG). Cards of a family are only in the packs of that family, as their Mochi are only in its eggs.
 // PROVISIONAL numbers: what a pack holds.
 import { BIOMES } from './biomes.ts';
-import { eggOfFamily, FAMILY_NAMES, familyOfEgg, type Family } from './families.ts';
+import { eggOfFamily, FAMILIES, FAMILY_EGG, FAMILY_NAMES, familyOfEgg, type Family } from './families.ts';
 import { RARITIES } from './rarity.ts';
 import { SPECIES } from './species.ts';
 
 export type Card = { /** biome.species */ id: string; biome: string; tier: number; art: string; name: string; family?: Family; /** Place among the cards of its rarity, from 1, and how many those are. */ no: number; of: number };
 export const PACK = { cards: 3, /** The other two cards of a rarity pack may be this many rarities lower than the pack. */ below: 2 };
+/** PROVISIONAL (the owner decides after trying). A pack that is won or stands in the Mochi Mart: the chance of each rarity, Common first (the egg chances of the capsules), and how often it is an Angel, Fairy or Elemental pack instead. */
+export const PACK_WINS = {
+  odds: [0.5, 0.25, 0.13, 0.065, 0.03, 0.013, 0.006, 0.003, 0.0015, 0.0008, 0.0005, 0.0002], family: 0.08,
+  /** Chance of a pack: a visitor's village helped; a story chapter of a land or the island finished; a daily wish or favor granted; a game level beaten for the first time. */
+  visitor: 0.5, chapter: 1, wish: 0.35, level: 0.25,
+  /** Things that can be done over and over: a game played again, a fish landed. Only so many packs a day come from them. */
+  replay: 0.12, fish: 0.06, repeatsPerDay: 2,
+} as const;
+/** Draws the kind of a pack with `r`, a stream of numbers from 0 to 1. */
+export function packKind(r: () => number, atLeast = 0): number {
+  if (r() < PACK_WINS.family) return FAMILY_EGG + Math.floor(r() * FAMILIES.length);
+  const odds = (PACK_WINS.odds as readonly number[]).map((p, t) => t < atLeast ? 0 : p); let roll = r() * odds.reduce((a, p) => a + p, 0), t = atLeast; while (t < odds.length - 1 && roll >= odds[t]) roll -= odds[t++]; return t;
+}
 const kin = (f?: Family) => f ? eggOfFamily(f) : 0;
 /** Every card of a biome: rarity after rarity, in each first the Mochi of the normal eggs, then Angel, Fairy and Elemental. */
 export const CARDS: Record<string, Card[]> = Object.fromEntries(BIOMES.map(b => [b.id, RARITIES.flatMap((_, tier) => {
@@ -23,3 +36,5 @@ export function cardsIn(biome: string, tier: number, family: Family | null): Car
 /** Chance of every rarity for a card that is `min` or better: the weights of the eggs. */
 export function cardOdds(min: number): number[] { const w = RARITIES.map((r, t) => t < min ? 0 : r.weight), sum = w.reduce((a, x) => a + x, 0); return w.map(x => x / sum); }
 export const packName = (kind: number): string => { const f = familyOfEgg(kind); return `${f ? FAMILY_NAMES[f].name : RARITIES[kind].name} pack`; };
+/** "A Rare pack of cards", "An Epic pack of cards". */
+export const aPack = (kind: number): string => { const n = packName(kind); return `${/^[AEIOU]/.test(n) ? 'An' : 'A'} ${n} of cards`; };

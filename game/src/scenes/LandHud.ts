@@ -14,6 +14,8 @@ import { landGame, LAND_GAME_H, LAND_GAME_W } from '../ui/landGames.ts';
 import { C, CSS, FONT, makeButton } from '../ui/theme.ts';
 import type { LandScene } from './LandScene.ts';
 import { WalkHud } from './WalkHud.ts';
+import { biomeDef } from '../data/biomes.ts';
+import { aPack } from '../data/cards.ts';
 
 const TW = 660, TH = 560, FOLK = ['boilercrab', 'cherry_pufflet', 'capybay', 'beaniewhale'];
 export class LandHud extends WalkHud {
@@ -67,13 +69,13 @@ export class LandHud extends WalkHud {
   }
   /** What was given. Already paid. */
   private gift(g: LandGift, title: string, line: string): void {
-    const list = [{ key: heartKey(this), text: `+${g.hearts} ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }, { key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }, ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? `${g.fruit} Mochi fruits` : 'A Mochi fruit', size: 62 }] : []),
-      ...(g.keepsake ? [{ key: iconKey('fruit_common'), text: `Keepsake: ${g.keepsake.name}`, size: 0 }] : []), ...(g.egg ? [{ key: landKey(`egg_${g.egg}`), text: `${landDef(g.egg).egg}! It waits in your egg bag.`, size: 80 }] : [])];
-    const say = g.keepsake?.say ?? (g.egg ? `Inside sleeps a Mochi that lives only in ${landDef(g.egg).name}.` : line), H = 390 + list.length * 94, p = this.window(600, H, g.keepsake ? 'Best friends!' : title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
+    const list: { key: string; text: string; size: number; frame?: number }[] = [{ key: heartKey(this), text: `+${g.hearts} ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }, { key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }, ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? `${g.fruit} Mochi fruits` : 'A Mochi fruit', size: 62 }] : []),
+      ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(g.keepsake ? [{ key: iconKey('fruit_common'), text: `Keepsake: ${g.keepsake.name}`, size: 0 }] : []), ...(g.egg ? [{ key: landKey(`egg_${g.egg}`), text: game.state.biomes[landDef(g.egg).home]?.unlocked ? `${landDef(g.egg).egg}! Hatch it in ${biomeDef(landDef(g.egg).home).name}.` : `${landDef(g.egg).egg}! It waits in your bag for ${biomeDef(landDef(g.egg).home).name}.`, size: 80 }] : [])];
+    const say = g.keepsake?.say ?? (g.egg ? `A Mochi of ${landDef(g.egg).name} sleeps inside. It will come to live with you in ${biomeDef(landDef(g.egg).home).name}.` : line), H = 390 + list.length * 94, p = this.window(600, H, g.keepsake ? 'Best friends!' : title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
     p.add(fitText(this.txt(0, -H / 2 + 134, say, 24, CSS.shadow).setOrigin(0.5), { w: 530, h: 100, wrap: true }));
     list.forEach((l, i) => {
       const y = -H / 2 + 244 + i * 94, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 41, 500, 82, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 41, 500, 82, 24);
-      const im = this.add.image(-196, y, l.size ? l.key : heartKey(this)), z = (l.size || 50) / Math.max(im.width, im.height); im.setScale(calm ? z : 0); p.add([b, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 66, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: z, delay: 160 + i * 150, duration: 320, ease: 'Back.Out' });
+      const im = this.add.image(-196, y, l.size ? l.key : heartKey(this), l.size ? l.frame : undefined), z = (l.size || 50) / Math.max(im.width, im.height); im.setScale(calm ? z : 0); p.add([b, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 66, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: z, delay: 160 + i * 150, duration: 320, ease: 'Back.Out' });
     });
     p.add(makeButton(this, 0, H / 2 - 72, 300, 86, 'Lovely!', () => { this.tap(); this.close(); }, true, 34)); this.audit('gift');
   }
@@ -85,7 +87,7 @@ export class LandHud extends WalkHud {
     let won: LandGift | null = null; const shut = () => { this.close(); this.land.changed(); if (won?.egg) this.gift(won, 'A new egg!', ''); };
     this.play = landGame(this, p, a.game, {
       txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: this.tap, calm: loadSettings().reduceMotion, level, helper: bestFriend(s, a.people[0].id), lead: this.land.leadArt(), folk: arts,
-      won: () => { const r = gameWon(game.state, a, level); this.save(); if (r.gift?.egg) won = r.gift; return r.gift ? `+${withCoin(r.gift.coins)}   +${r.gift.hearts} ${r.gift.hearts === 1 ? 'Heart' : 'Hearts'}` : 'Played like a champion!'; },
+      won: () => { const r = gameWon(game.state, a, level); this.save(); if (r.gift?.egg) won = r.gift; return (r.gift ? `+${withCoin(r.gift.coins)}   +${r.gift.hearts} ${r.gift.hearts === 1 ? 'Heart' : 'Hearts'}` : 'Played like a champion!') + (r.pack !== null ? `\n${aPack(r.pack)}, too!` : ''); },
       again: () => { if (won?.egg) shut(); else this.playGame(); }, close: shut,
     }); this.audit(a.gameName);
   }

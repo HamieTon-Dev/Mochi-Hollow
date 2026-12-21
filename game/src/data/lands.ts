@@ -5,15 +5,15 @@ import type { Spot } from './isle.ts';
 
 export type LandId = 'isle' | 'forest' | 'frost' | 'candy' | 'sky' | 'deep';
 export type GameId = 'serve' | 'dive' | 'echo' | 'pipes' | 'glow' | 'sled' | 'pairs' | 'catch' | 'pop';
-export type LandDef = { id: LandId; name: string; /** Hearts that open it on the Adventure map. */ hearts: number; egg: string; /** The four Mochi that hatch only from its egg, in this order. */ mochi: string[]; map: Spot };
+export type LandDef = { id: LandId; name: string; /** Hearts that open it on the Adventure map. */ hearts: number; egg: string; /** The four Mochi that hatch only from its egg, in this order. */ mochi: string[]; /** The biome its eggs are taken home to (owner, 2026-12-21): they hatch only there, and wait in the bag until that biome is open. */ home: string; map: Spot };
 /** Places of the lands on the Adventure map, and the Hearts that open them. */
 export const LANDS: LandDef[] = [
-  { id: 'isle', name: 'Paradise Island', hearts: 0, egg: 'Seashell Egg', mochi: ['cocopup', 'pinehog', 'tidemingo', 'pearlwyrm'], map: { x: 1040, y: 1500 } },
-  { id: 'forest', name: 'Mystical Forest', hearts: 20, egg: 'Moonleaf Egg', mochi: ['mosskit', 'glowcap', 'spiritowl', 'moonstag'], map: { x: 2400, y: 1400 } },
-  { id: 'frost', name: 'Snowglobe Valley', hearts: 45, egg: 'Frosted Egg', mochi: ['icewal', 'domebun', 'diamondpard', 'aurorawoof'], map: { x: 1560, y: 520 } },
-  { id: 'candy', name: 'Sugarplum Fair', hearts: 65, egg: 'Sugar Swirl Egg', mochi: ['macamouse', 'gumfrog', 'licorikit', 'lollicorn'], map: { x: 1800, y: 2480 } },
-  { id: 'sky', name: 'Cloudsong Heights', hearts: 90, egg: 'Skylark Egg', mochi: ['cloudbun', 'thunderpup', 'dawnix', 'constellabear'], map: { x: 2960, y: 560 } },
-  { id: 'deep', name: 'Coral Deep', hearts: 115, egg: 'Deep Pearl Egg', mochi: ['coralcrab', 'glimmerjelly', 'lanternfin', 'treasurewyrm'], map: { x: 3080, y: 2380 } },
+  { id: 'isle', name: 'Paradise Island', hearts: 0, egg: 'Seashell Egg', mochi: ['cocopup', 'pinehog', 'tidemingo', 'pearlwyrm'], home: 'sprout_meadow', map: { x: 1040, y: 1500 } },
+  { id: 'forest', name: 'Mystical Forest', hearts: 20, egg: 'Moonleaf Egg', mochi: ['mosskit', 'glowcap', 'spiritowl', 'moonstag'], home: 'honey_orchard', map: { x: 2400, y: 1400 } },
+  { id: 'frost', name: 'Snowglobe Valley', hearts: 45, egg: 'Frosted Egg', mochi: ['icewal', 'domebun', 'diamondpard', 'aurorawoof'], home: 'starlight_grotto', map: { x: 1560, y: 520 } },
+  { id: 'candy', name: 'Sugarplum Fair', hearts: 65, egg: 'Sugar Swirl Egg', mochi: ['macamouse', 'gumfrog', 'licorikit', 'lollicorn'], home: 'petal_creek', map: { x: 1800, y: 2480 } },
+  { id: 'sky', name: 'Cloudsong Heights', hearts: 90, egg: 'Skylark Egg', mochi: ['cloudbun', 'thunderpup', 'dawnix', 'constellabear'], home: 'tide_lagoon', map: { x: 2960, y: 560 } },
+  { id: 'deep', name: 'Coral Deep', hearts: 115, egg: 'Deep Pearl Egg', mochi: ['coralcrab', 'glimmerjelly', 'lanternfin', 'treasurewyrm'], home: 'starlight_grotto', map: { x: 3080, y: 2380 } },
 ];
 /** Rarity of the four Mochi of every land: Legendary, Glitched, Forged, Voltaic. */
 export const LAND_TIERS = [4, 5, 6, 7];

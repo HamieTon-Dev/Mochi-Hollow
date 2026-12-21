@@ -29,9 +29,10 @@ export function tileKeys(tiles: string) {
 }
 
 /** Free ground textures of biomes that are not on screen (call before building a world). */
-export function dropOtherGround(scene: Phaser.Scene, tiles: string): void {
+export function dropOtherGround(scene: Phaser.Scene, tiles: string, alsoKeep = tiles): void {
+  const keep = [tiles, alsoKeep].flatMap(t => [`mh_tile_${t}_`, `mh_blob_${t}_`]);
   for (const k of scene.textures.getTextureKeys())
-    if (/^mh_(tile|blob)_/.test(k) && !k.startsWith(`mh_tile_${tiles}_`) && !k.startsWith(`mh_blob_${tiles}_`)) scene.textures.remove(k);
+    if (/^mh_(tile|blob)_/.test(k) && !keep.some(p => k.startsWith(p))) scene.textures.remove(k);
 }
 
 /** Soft-edged painted blob made from a seamless swatch (built once per swatch). */

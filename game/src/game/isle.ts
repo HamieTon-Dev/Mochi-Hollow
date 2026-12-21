@@ -1,12 +1,13 @@
 // Rules of Paradise Island, without the engine: Captain Coco's story, the favor of the day, fish, Island Hearts and friendship.
 // Everything done here is noted in the save at once and stays for good.
+import { packHome, winPack } from './cards.ts';
 import { ASKS, BEACH, COCO, FISH, ISLE, PLACES, type AskKind, type Fish, type IslandPlace, type Spot, type Step } from '../data/isle.ts';
 import { mix, rng } from './advMap.ts';
 import { incomePerHour, type GameState } from './economy.ts';
 import { dayOf } from './goals.ts';
 import { credit } from './ledger.ts';
 
-export type IsleGift = { coins: number; hearts: number; fruit: number };
+export type IsleGift = { coins: number; hearts: number; fruit: number; /** The kind of a card pack that came with it. */ pack?: number };
 export const isleOpen = (s: GameState): boolean => s.adv.done >= ISLE.needHelped;
 export const stepOf = (s: GameState): Step | null => COCO[s.isle.step] ?? null;
 export const storyDone = (s: GameState): boolean => s.isle.step >= COCO.length;
@@ -37,14 +38,14 @@ export function pickUp(s: GameState, i: number): boolean {
   return true;
 }
 export function mendPier(s: GameState): boolean { if (stepOf(s)?.do !== 'mend') return false; next(s); return true; }
-const pay = (s: GameState, minutes: number, hearts: number, fruit: number, points: number): IsleGift => {
+const pay = (s: GameState, minutes: number, hearts: number, fruit: number, points: number, why: 'chapter' | 'wish'): IsleGift => {
   const coins = Math.max(ISLE.minCoins, Math.round(incomePerHour(s) * minutes / 60)); credit(s.ledger, 'coins', coins);
-  s.isle.hearts += hearts; s.fruit.common += fruit; s.isle.points += points; return { coins, hearts, fruit };
+  s.isle.hearts += hearts; s.fruit.common += fruit; s.isle.points += points; const pack = winPack(s, packHome(s), why); return { coins, hearts, fruit, ...(pack !== null ? { pack } : {}) };
 };
 /** The talk of now was read and answered. Returns the gift when it ended a chapter. */
 export function talked(s: GameState): IsleGift | null {
   const t = stepOf(s); if (t?.do !== 'talk') return null;
-  next(s); return t.hearts ? pay(s, ISLE.chapterMinutes, t.hearts, t.fruit ?? 0, ISLE.chapterPoints) : null;
+  next(s); return t.hearts ? pay(s, ISLE.chapterMinutes, t.hearts, t.fruit ?? 0, ISLE.chapterPoints, 'chapter') : null;
 }
 
 // ---- the favor of the day, once the story is told
@@ -54,7 +55,7 @@ export const askHave = (s: GameState): number => { const a = askToday(s); return
 export const askWaiting = (s: GameState): AskKind | null => storyDone(s) && !askToday(s) ? dayOf(s) % 2 ? 'shells' : 'fish' : null;
 export function takeAsk(s: GameState): boolean { const kind = askWaiting(s); if (!kind) return false; s.isle.ask = { day: dayOf(s), kind, got: 0, done: false }; return true; }
 export const askReady = (s: GameState): boolean => { const a = askToday(s); return !!a && !a.done && askHave(s) >= ASKS[a.kind].n; };
-export function finishAsk(s: GameState): IsleGift | null { if (!askReady(s)) return null; s.isle.ask!.done = true; return pay(s, ISLE.askMinutes, ISLE.askHearts, 0, ISLE.askPoints); }
+export function finishAsk(s: GameState): IsleGift | null { if (!askReady(s)) return null; s.isle.ask!.done = true; return pay(s, ISLE.askMinutes, ISLE.askHearts, 0, ISLE.askPoints, 'wish'); }
 
 // ---- fishing. What bites is settled by the cast's own number, so closing the game never changes it.
 export function castLine(s: GameState, night: boolean): Fish | null {
@@ -66,13 +67,13 @@ export function castLine(s: GameState, night: boolean): Fish | null {
 }
 /** The fish got away: the next cast brings another one. Nothing is lost. */
 export const loseFish = (s: GameState): void => { s.isle.line = null; };
-export function landFish(s: GameState): { fish: Fish; first: boolean } | null {
+export function landFish(s: GameState): { fish: Fish; first: boolean; /** The kind of a card pack that came up with the fish, or null. */ pack: number | null } | null {
   const fish = FISH.find(f => f.id === s.isle.line); if (!fish) return null;
   const first = !s.isle.fish[fish.id]; s.isle.line = null; s.isle.fish[fish.id] = (s.isle.fish[fish.id] ?? 0) + 1; if (first) s.isle.hearts += ISLE.newFishHearts;
   const t = stepOf(s), a = askToday(s);
   if (t?.do === 'fish' && ++s.isle.got >= t.n!) next(s);
   if (a && a.kind === 'fish' && !a.done && a.got < ASKS.fish.n) a.got++;
-  return { fish, first };
+  return { fish, first, pack: winPack(s, packHome(s), 'fish') };
 }
 export const fishKinds = (s: GameState): number => FISH.filter(f => s.isle.fish[f.id]).length;
 

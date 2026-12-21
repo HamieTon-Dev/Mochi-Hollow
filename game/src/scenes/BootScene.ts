@@ -1,3 +1,4 @@
+import { queueSymbols } from '../ui/symbols.ts';
 import { COIN, PUSH_COIN } from '../ui/format.ts';
 import Phaser from 'phaser';
 import { preloadExpansionManifests } from '../expansion/mochiAssets';
@@ -10,7 +11,7 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload(): void {
-    preloadExpansionManifests(this);
+    preloadExpansionManifests(this); queueSymbols(this);
   }
 
   async create(): Promise<void> {

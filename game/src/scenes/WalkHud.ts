@@ -13,6 +13,8 @@ import { view } from '../core/settings.ts';
 import { auditOverlaps, fitText, markFrame, setFitted } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { HudScene } from './HudScene.ts';
+import { aPack } from '../data/cards.ts';
+import { packFrames, packKey, queueCardArt } from '../ui/cardArt.ts';
 
 export const CW = 404;
 export type Line = { text: string; done: boolean };
@@ -32,7 +34,10 @@ export abstract class WalkHud extends Phaser.Scene {
   protected abstract openPause(): void;
   /** What the job button does. */ protected abstract onAct(): void;
 
+  /** A row of a gift window for a card pack that was won. */
+  protected packRow(kind: number): { key: string; text: string; size: number; frame?: number } { const ok = this.textures.exists(packKey(kind)); return { key: ok ? packKey(kind) : advKey('gem'), frame: ok && packFrames(kind) > 1 ? 0 : undefined, text: `${aPack(kind)}. It waits in Mochi Cards.`, size: 78 }; }
   protected setup(title: string, lines: Line[]): void {
+    if (!queueCardArt(this) && !this.load.isLoading()) this.load.start();
     this.modal = undefined; this.mover = undefined; this.play = undefined; this.bubble = undefined; this.low = false; this.card = undefined as unknown as Phaser.GameObjects.Container;
     this.stick = new Joystick(this);
     this.pause = makeButton(this, 0, 0, 132, 62, 'Pause', () => { this.tap(); this.openPause(); }, false, 24);

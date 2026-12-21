@@ -81,14 +81,14 @@ export class AdventureHud extends WalkHud {
   /** What the village gives. Everything is already paid when this opens. */
   awards(p: AdvPrize): void {
     if (this.mover) this.endMove();
-    const list: { key: string; text: string; size: number }[] = [{ key: iconKey('shop_coins_c'), text: `+${withCoin(p.coins)}`, size: 74 }, { key: iconKey('fruit_common'), text: p.fruit > 1 ? `${p.fruit} Mochi fruits` : 'A Mochi fruit', size: 64 },
-      { key: PIXEL_EGGS[EGG_BY_TIER[p.egg]].key, text: p.egg ? `${RARITIES[p.egg].name} egg` : 'A mystery egg', size: 82 }];
+    const list: { key: string; text: string; size: number; frame?: number }[] = [{ key: iconKey('shop_coins_c'), text: `+${withCoin(p.coins)}`, size: 74 }, { key: iconKey('fruit_common'), text: p.fruit > 1 ? `${p.fruit} Mochi fruits` : 'A Mochi fruit', size: 64 },
+      { key: PIXEL_EGGS[EGG_BY_TIER[p.egg]].key, text: p.egg ? `${RARITIES[p.egg].name} egg` : 'A mystery egg', size: 82 }, ...(p.pack !== undefined ? [this.packRow(p.pack)] : [])];
     const H = 324 + list.length * 96, box = this.window(600, H, 'Thank you!'), calm = loadSettings().reduceMotion;
     this.home = () => { this.home = undefined; this.tap(); this.close(); void this.adv.leave(); };
     box.add(fitText(this.txt(0, -H / 2 + 104, `${this.adv.title} is happy again.`, 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 44 }));
     list.forEach((l, i) => {
       const y = -H / 2 + 186 + i * 96, g = this.add.graphics(); g.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 42, 500, 84, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 42, 500, 84, 24);
-      const im = this.add.image(-196, y, this.textures.exists(l.key) ? l.key : advKey('gem')), s = l.size / Math.max(im.width, im.height); im.setScale(calm ? s : 0);
+      const im = this.add.image(-196, y, this.textures.exists(l.key) ? l.key : advKey('gem'), l.frame), s = l.size / Math.max(im.width, im.height); im.setScale(calm ? s : 0);
       box.add([g, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 60, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: s, delay: 180 + i * 160, duration: 320, ease: 'Back.Out' });
     });
     box.add(makeButton(this, 0, H / 2 - 78, 320, 88, 'Go home', () => this.home?.(), true, 34));
