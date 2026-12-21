@@ -7,13 +7,13 @@ import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { biomeDef } from '../data/biomes.ts';
 import type { Spot } from '../data/isle.ts';
-import { areaDef, artOf, landKey, type Area } from '../data/lands.ts';
+import { areaDef, artOf, everyone, landKey, sidesOf, type Area } from '../data/lands.ts';
 import { LAND_KEYS } from '../data/shipped.ts';
 import { speciesFor } from '../data/roster.ts';
 import { leaders } from '../game/adventures.ts';
 import { mix, rng } from '../game/advMap.ts';
 import { hourAt } from '../game/daytime.ts';
-import { areaOpen, landFinds, landKept, landNav, landPick, landState, landStep, nestEggs, nestLive, neighbors, nestBag, nestHatched, nestSeconds, pickNestEgg, spots, wishOf, wishReady, wishWaiting } from '../game/lands.ts';
+import { areaOpen, landFinds, landKept, landNav, landPick, landState, landStep, sideFinds, sidePick, sideState, sideStep, nestEggs, nestLive, neighbors, nestBag, nestHatched, nestSeconds, pickNestEgg, spots, wishOf, wishReady, wishWaiting } from '../game/lands.ts';
 import { game } from '../game/service.ts';
 import { blobTexture, dropOtherGround, tileKeys } from '../world/mapgen.ts';
 import type { NavGrid, Pt } from '../world/nav.ts';
@@ -28,7 +28,7 @@ export const LANDS_DIR = 'assets/mochi_hollow/world/lands/';
 const SPEED = 240, TOP = 1.6e6, FOOT = 0.93, SRC = 'tide_lagoon';
 export type LandAct = { do: 'talk'; who: number } | { do: 'play' } | { do: 'nest' } | { do: 'sign' } | null;
 type Img = Phaser.GameObjects.Image;
-type Thing = { i: number; at: Spot; obj: Img; extra: Img[]; held: number; kind: 'find' | 'tend' | 'wish' | 'egg' };
+type Thing = { i: number; at: Spot; obj: Img; extra: Img[]; held: number; kind: 'find' | 'tend' | 'wish' | 'egg'; /** It belongs to the story of one of the others who live here. */ side?: number };
 export const queueLandArt = (s: Phaser.Scene, ids: readonly string[]): void => { for (const id of ids) if (!id.startsWith('mh_') && id !== 'hut' && id !== 'boat' && !s.textures.exists(landKey(id))) s.load.image(landKey(id), `${LANDS_DIR}${id}.png`); };
 export const crispLandArt = (s: Phaser.Scene, ids: readonly string[]): void => { for (const id of ids) if (s.textures.exists(landKey(id)) && !id.startsWith('mh_')) s.textures.get(landKey(id)).setFilter(Phaser.Textures.FilterMode.NEAREST); };
 /** A ground texture in any colour, painted from the sand's own ripples. */
@@ -73,7 +73,7 @@ export class LandScene extends Phaser.Scene {
     const stamp = (k: string, x: number, y: number, s: number, d: number, al: number) => this.add.image(x, y, k).setScale(s).setDepth(d).setAlpha(al).setAngle(rnd.between(0, 359));
     for (let i = 0; i < 26; i++) stamp(rnd.pick(soft), rnd.between(0, W), rnd.between(300, H), rnd.realInRange(1.1, 2.5), -9e5, 0.75);
     const paths = landNav(a, 99), walk = (to: Pt) => { const pts = [{ ...a.start }, ...paths.find(a.start, paths.nearestOpen(to))]; for (let i = 1; i < pts.length; i++) { const [p, q] = [pts[i - 1], pts[i]], n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 50); for (let k = 0; k <= n; k++) stamp(rnd.pick(trod), p.x + (q.x - p.x) * k / n + rnd.between(-10, 10), p.y + (q.y - p.y) * k / n + rnd.between(-8, 8), rnd.realInRange(0.6, 0.74), -8e5, 0.42); } };
-    for (const p of [a.sign, a.gameAt, ...a.people.map(p => ({ x: p.at.x, y: p.at.y + 90 })), ...(a.nest ? [a.nest] : [])]) walk(p);
+    for (const p of [a.sign, a.gameAt, ...a.people.map(p => ({ x: p.at.x, y: p.at.y + 90 })), ...(a.nest ? [a.nest] : []), ...sidesOf(a).map(x => ({ x: x.person.at.x, y: x.person.at.y + 90 }))]) walk(p);
     this.water();
 
     // ---- the edge: big trees in rows, denser at the back
@@ -90,7 +90,7 @@ export class LandScene extends Phaser.Scene {
     const at = L.pos ? this.nav.nearestOpen({ x: L.pos[0], y: L.pos[1] }) : this.nav.nearestOpen(a.start), mochi = (p: Pt, id: string, h: number, max: number) => new PixelMochi(this, p.x, p.y, id, petFitScale(id, h, max), !this.reduce);
     this.lead = mochi(at, this.leadArt(), 96, 0.9); spots(a, 777, a.folk.length, 420, busy).forEach((p, i) => this.folk.push({ m: mochi(p, a.folk[i], 80, 0.76), home: { ...p }, next: 2500 + i * 1700 }));
     for (let i = 0; i < Math.min(12, neighbors(this.s, a)); i++) this.neighbor(i, false);
-    a.people.forEach((p, i) => {
+    everyone(a).forEach((p, i) => {
       const c = p.at; this.add.ellipse(c.x, c.y - 3, 116, 28, 0x3e3242, 0.22).setDepth(c.y - 1);
       const im = this.add.image(c.x, c.y, landKey(p.id)).setOrigin(0.5, 0.92).setScale(1.42).setDepth(c.y); if (!this.reduce) this.tweens.add({ targets: im, scaleY: 1.36, scaleX: 1.45, duration: 900 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       this.add.text(c.x, c.y + 24, p.name, { fontFamily: FONT.body, fontSize: '26px', fontStyle: 'bold', color: '#4a3350', stroke: '#fff6e4', strokeThickness: 7 }).setOrigin(0.5).setDepth(TOP - 20);
@@ -157,19 +157,19 @@ export class LandScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- things to find
   private lay(): void {
-    const s = this.s, a = this.area, f = landFinds(s, a), e = nestEggs(s, a), L = landState(s, a.id), sig = `${f ? `${f.what}${f.item}${L.step}${L.wish?.day ?? ''}` : ''}|${e ? Math.floor(L.pop / 4) : ''}`; if (sig === this.what) return;
+    const s = this.s, a = this.area, f0 = landFinds(s, a), f = f0, e = nestEggs(s, a), L = landState(s, a.id), others = sideFinds(s, a), sig = `${f ? `${f.what}${f.item}${L.step}${L.wish?.day ?? ''}` : ''}|${e ? Math.floor(L.pop / 4) : ''}|${others.map(x => `${x.side}.${sideState(s, a, x.side).step}`).join()}`; if (sig === this.what) return;
     this.what = sig; for (const t of this.things) this.wipe(t); this.things = [];
     const glow = (p: Pt) => this.add.image(p.x, p.y - 26, 'mh_soft_glow').setTint(0xfff2b0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6).setDisplaySize(150, 150).setDepth(p.y - 1), bang = (p: Pt) => { const b = this.add.image(p.x, p.y - 112, advKey('bang')).setScale(1.1).setDepth(TOP - 10); if (!this.reduce) this.tweens.add({ targets: b, y: b.y - 10, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); return b; };
-    if (f) f.at.forEach((p, i) => {
+    for (const f of [...(f0 ? [{ ...f0, side: undefined as number | undefined }] : []), ...others]) f.at.forEach((p, i) => {
       if (f.got & (1 << i)) return; const tend = f.what === 'tend', im = this.add.image(p.x, p.y, landKey(f.item)).setOrigin(0.5, 0.9).setDepth(p.y); im.setScale((tend ? 72 : 74) / im.height);
       if (tend) im.setTint(0xb8a8c4).setAlpha(0.8); else if (!this.reduce) this.tweens.add({ targets: im, y: p.y - 10, duration: 640 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      this.things.push({ i, at: p, obj: im, extra: tend ? [bang(p)] : [glow(p)], held: 0, kind: f.what });
+      this.things.push({ i, at: p, obj: im, extra: tend ? [bang(p)] : [glow(p)], held: 0, kind: f.what, side: f.side });
     });
     if (e) e.at.forEach((p, i) => { if (e.got & (1 << i)) return; const im = this.add.image(p.x, p.y, 'px_egg_0003').setOrigin(0.5, 0.88).setScale(0.62).setDepth(p.y); im.texture.setFilter(Phaser.Textures.FilterMode.NEAREST); if (!this.reduce) this.tweens.add({ targets: im, angle: { from: -6, to: 6 }, duration: 520 + i * 60, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); this.things.push({ i, at: p, obj: im, extra: [glow(p)], held: 0, kind: 'egg' }); });
   }
   private wipe(t: Thing): void { for (const o of [t.obj, ...t.extra]) { this.tweens.killTweensOf(o); o.destroy(); } }
   private found(t: Thing): void {
-    if (t.kind === 'egg' ? !pickNestEgg(this.s, this.area, t.i) : !landPick(this.s, this.area, t.i)) return;
+    if (t.kind === 'egg' ? !pickNestEgg(this.s, this.area, t.i) : t.side !== undefined ? !sidePick(this.s, this.area, t.side, t.i) : !landPick(this.s, this.area, t.i)) return;
     this.things = this.things.filter(x => x !== t); t.extra.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.tweens.killTweensOf(t.obj); const o = t.obj; this.pop('mh_fx_sparkle', o.x, o.y - 30);
     if (t.kind === 'tend') o.destroy(); else { this.flying++; this.tweens.add({ targets: o, x: this.lead.x, y: this.lead.y - 90, scale: 0, duration: 260, ease: 'Quad.In', onComplete: () => { o.destroy(); this.flying--; } }); }
     sfx(this, t.kind === 'tend' ? 'mh_k_ding' : 'mh_k_gather', 0.55); this.lead.cheer(); this.keep(); this.changed();
@@ -182,7 +182,7 @@ export class LandScene extends Phaser.Scene {
   changed(): void {
     const before = this.bigs.size; this.lay(); this.dress(true); if (this.bigs.size > before) { for (const f of this.folk) f.m.cheer(); sfx(this, 'mh_sfx_discover', 0.6); }
   }
-  heart(who: number): void { const p = this.area.people[who].at; this.pop('mh_fx_heart', p.x, p.y - 150); this.lead.cheer(); }
+  heart(who: number): void { const p = everyone(this.area)[who].at; this.pop('mh_fx_heart', p.x, p.y - 150); this.lead.cheer(); }
   private keep(): void { landState(this.s, this.area.id).pos = [Math.round(this.lead.x), Math.round(this.lead.y)]; game.save(); }
 
   // ---------------------------------------------------------------- every frame
@@ -215,10 +215,13 @@ export class LandScene extends Phaser.Scene {
       t.held += dt; g.lineStyle(12, 0x4a3350, 0.35).strokeCircle(t.at.x, t.at.y - 30, 58).lineStyle(10, 0xffd65a, 1).beginPath().arc(t.at.x, t.at.y - 30, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.held / 0.9)).strokePath(); if (t.held >= 0.9) this.found(t);
     }
     a.people.forEach((p, i) => { const calls = (st?.do === 'talk' && st.who === i) || wait?.who === i || (ready && wish?.who === i); this.bangs[i].setVisible(calls); if (calls) aim({ x: p.at.x, y: p.at.y + 40 }); });
+    // the others call when their own story wants a word or a game; the arrow only leads to those whose story was begun
+    sidesOf(a).forEach((x, n) => { const sst = sideStep(s, a, n), calls = sst?.do === 'talk' || sst?.do === 'play'; this.bangs[a.people.length + n].setVisible(calls); if (calls && sideState(s, a, n).step > 0) aim({ x: x.person.at.x, y: x.person.at.y + 40 }); });
     if (st?.do === 'play' || (wish?.do === 'play' && !ready && !landState(s, a.id).wish!.done)) aim(a.gameAt);
     if (a.nest && this.hud.eggsInHand > 0) aim(a.nest);
+    if (!best) sidesOf(a).forEach((x, n) => { if (sideStep(s, a, n)?.do === 'talk') aim({ x: x.person.at.x, y: x.person.at.y + 40 }); });   // nothing else to do: somebody new would like a word
     // whatever is closest and within reach; people are tall, so standing below their name counts too
-    const near: { d: number; far: number; act: LandAct }[] = [...a.people.map((p, who) => ({ d: this.near({ x: p.at.x, y: p.at.y + 30 }), far: 160, act: { do: 'talk', who } as LandAct })), { d: this.near({ x: a.gameAt.x, y: a.gameAt.y + 20 }), far: 165, act: { do: 'play' } }, { d: this.near({ x: a.sign.x, y: a.sign.y + 10 }), far: 130, act: { do: 'sign' } }];
+    const near: { d: number; far: number; act: LandAct }[] = [...everyone(a).map((p, who) => ({ d: this.near({ x: p.at.x, y: p.at.y + 30 }), far: 160, act: { do: 'talk', who } as LandAct })), { d: this.near({ x: a.gameAt.x, y: a.gameAt.y + 20 }), far: 165, act: { do: 'play' } }, { d: this.near({ x: a.sign.x, y: a.sign.y + 10 }), far: 130, act: { do: 'sign' } }];
     if (a.nest && nestLive(s, a)) near.push({ d: this.near(a.nest), far: 165, act: { do: 'nest' } });
     this.act = near.filter(x => x.d < x.far).sort((x, y) => x.d - y.d)[0]?.act ?? null;
     const to = best as Pt | null, on = !!to && far > 260; this.arrow.setVisible(on);

@@ -12,7 +12,7 @@ const X = -290, Y = -412, W = 580, H = 600, R = Math.random, PI2 = Math.PI * 2;
 type Obj = Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject;
 export type LandGameHost = {
   txt(x: number, y: number, s: string, size: number, color?: string, font?: string): Phaser.GameObjects.Text; tap(): void; calm: boolean; level: number; /** Has the keepsake that makes it easier. */ helper: boolean;
-  lead: string; folk: string[]; /** The level is won: what it gives, in words. */ won(): string; again(): void; close(): void;
+  lead: string; folk: string[]; /** Picture of the one whose game it is, '' for the game of the place. */ who: string; /** The level is won: what it gives, in words. */ won(): string; again(): void; close(): void;
 };
 type Kit = {
   s: Phaser.Scene; host: LandGameHost; lv: number; add<T extends Phaser.GameObjects.GameObject>(o: T): T; g: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics;
@@ -63,6 +63,15 @@ const cut = (g: Phaser.GameObjects.Graphics, pts: [number, number][]) => g.fillP
 const hill = (g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number) => cut(g, Array.from({ length: 48 }, (_, i) => [x + Math.cos(i / 48 * PI2) * w / 2, y + Math.sin(i / 48 * PI2) * h / 2]));
 const shuffle = <T>(a: T[]): T[] => { for (let i = a.length; i > 1;) { const j = Math.floor(R() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pop = (k: Kit, o: Obj & { scale: number }) => { if (!k.host.calm) k.s.tweens.add({ targets: o, scale: { from: o.scale * 1.35, to: o.scale }, duration: 200, ease: 'Quad.Out' }); };
+
+/** Five signs that need no colour to be told apart: heart, dot, star, triangle, square. The colour is set before. */
+const sign = (g: Phaser.GameObjects.Graphics, kind: number, cx: number, cy: number, q: number): void => {
+  if (kind === 0) g.fillCircle(cx - q * 0.45, cy - q * 0.22, q * 0.52).fillCircle(cx + q * 0.45, cy - q * 0.22, q * 0.52).fillTriangle(cx - q * 0.93, cy - q * 0.02, cx + q * 0.93, cy - q * 0.02, cx, cy + q * 0.95);
+  else if (kind === 1) g.fillCircle(cx, cy, q * 0.78);
+  else if (kind === 2) g.fillPoints(Array.from({ length: 10 }, (_, j) => new Phaser.Math.Vector2(cx + Math.sin(j * Math.PI / 5) * q * (j % 2 ? 0.45 : 1.05), cy - Math.cos(j * Math.PI / 5) * q * (j % 2 ? 0.45 : 1.05))), true);
+  else if (kind === 3) g.fillTriangle(cx - q * 0.9, cy + q * 0.7, cx + q * 0.9, cy + q * 0.7, cx, cy - q * 0.85);
+  else g.fillRect(cx - q * 0.7, cy - q * 0.7, q * 1.4, q * 1.4);
+};
 
 const GAMES: Record<GameId, (k: Kit) => Play> = {
   // ---- the food cart (owner's idea): three to five guests in line, you cook what they ask for, and everybody goes home happy
@@ -226,6 +235,102 @@ const GAMES: Record<GameId, (k: Kit) => Play> = {
       for (let i = 0; i < cell.length; i++) { off[i] += -off[i] * Math.min(1, dt * 11); const cx = x0 + (i % cols + 0.5) * S + (k.host.calm ? 0 : Math.sin(now * 2 + i) * 1.5), cy = y0 + (Math.floor(i / cols) + 0.5) * S + off[i], r = S * 0.44; if (cy < Y + r) continue; const c = tint[cell[i]], q = r * 0.42; g.fillStyle(c, 0.92).fillCircle(cx, cy, r).lineStyle(3, 0xffffff, 0.8).strokeCircle(cx, cy, r).fillStyle(0xffffff, 0.75).fillEllipse(cx - r * 0.4, cy - r * 0.45, r * 0.44, r * 0.26);
         // a sign in every bubble, so no one needs the colour
         g.fillStyle(0x4a3350, 0.4); if (cell[i] === 0) g.fillCircle(cx - q * 0.45, cy, q * 0.52).fillCircle(cx + q * 0.45, cy, q * 0.52).fillTriangle(cx - q * 0.93, cy + q * 0.2, cx + q * 0.93, cy + q * 0.2, cx, cy + q * 1.1); else if (cell[i] === 1) g.fillCircle(cx, cy + 2, q * 0.75); else if (cell[i] === 2) g.fillPoints(Array.from({ length: 10 }, (_, j) => new Phaser.Math.Vector2(cx + Math.sin(j * Math.PI / 5) * q * (j % 2 ? 0.45 : 1.05), cy + 2 - Math.cos(j * Math.PI / 5) * q * (j % 2 ? 0.45 : 1.05))), true); else if (cell[i] === 3) g.fillTriangle(cx - q * 0.9, cy + q * 0.8, cx + q * 0.9, cy + q * 0.8, cx, cy - q * 0.75); else g.fillRect(cx - q * 0.65, cy - q * 0.6, q * 1.3, q * 1.3); }
+    };
+  },
+  // ---- the mail table (Postmaster Pelly): letters drift down, each with a sign on its seal; carry every one to the box with the same sign. One that reaches the table floats up again
+  mail(k) {
+    const kinds = k.lv >= 8 ? 5 : k.lv >= 4 ? 4 : 3, total = 6 + Math.round(k.lv * 1.4), most = Math.min(4, 2 + Math.floor(k.lv / 3)), fall = (k.host.helper ? 20 : 34) + k.lv * (k.host.helper ? 3 : 5.5), cols = [0xff8fa8, 0xffc94d, 0x7fd0f0, 0x9fdc8a, 0xc9a6f5];
+    const bw = Math.min(118, (W - 40) / kinds), bx = (i: number) => (i - (kinds - 1) / 2) * bw, by = Y + H - 92, floor = by - 100;
+    type Letter = { x: number; y: number; tx: number; kind: number; o: number; up: boolean; wrong: number };
+    const letters: Letter[] = [], lid = Array.from({ length: kinds }, () => 0); let sent = 0, next = 0.3, hold: Letter | null = null;
+    if (k.host.who) k.art(k.host.who, X + 84, Y + 94, 150);
+    if (import.meta.env.DEV) k.peek = () => ({ sent, total, mail: letters.map(q => [q.x, q.y, q.kind]), boxes: lid.map((_, i) => [bx(i), by]) });
+    k.say('Carry each letter to the box with the same sign. No hurry: a letter that reaches the table floats up again.');
+    k.onDown((x, y) => { if (hold) return; let far = 74; for (const q of letters) { const d = Math.hypot(q.x - x, q.y - y); if (d < far) { far = d; hold = q; } } if (hold) k.hum('mh_k_plop', 0.3, 800); });
+    const drop = (q: Letter) => {
+      q.tx = q.x; const i = lid.findIndex((_, j) => Math.abs(q.x - bx(j)) < bw / 2 && q.y > by - 150); if (i < 0) return;
+      if (i !== q.kind) { q.up = true; q.wrong = 0.5; k.hum('mh_k_plop', 0.4, -300); k.say('That box wears another sign. Look at the seal of the letter.'); return; }
+      letters.splice(letters.indexOf(q), 1); sent++; lid[i] = 1; k.bar(sent / total); k.hum('mh_k_ding', 0.55, (sent % 8) * 110); k.spark(bx(i), by - 54, cols[i]); k.say(['Right box!', 'Off it goes!', 'Somebody will be glad.', 'Special delivery!'][sent % 4]); if (sent >= total) k.win();
+    };
+    const paper = (t: Phaser.GameObjects.Graphics, q: Letter, big: boolean, now: number) => {
+      const w = big ? 88 : 76, h = big ? 62 : 54, x0 = q.x - w / 2 + (q.wrong > 0 ? Math.sin(now * 44) * 9 * q.wrong : 0), y0 = q.y - h / 2, sx = x0 + w / 2, sy = y0 + h * 0.57;
+      t.fillStyle(0x3e3242, big ? 0.28 : 0.18).fillRoundedRect(x0 + 3, y0 + (big ? 12 : 6), w, h, 8).fillStyle(0xfffaf0, 1).fillRoundedRect(x0, y0, w, h, 8).lineStyle(4, C.plum, 1).strokeRoundedRect(x0, y0, w, h, 8).lineStyle(3, 0xd9c6b0, 1).lineBetween(x0 + 6, y0 + 6, sx, sy - 4).lineBetween(x0 + w - 6, y0 + 6, sx, sy - 4);
+      t.fillStyle(cols[q.kind], 1).fillCircle(sx, sy, 17).lineStyle(3, C.plum, 1).strokeCircle(sx, sy, 17).fillStyle(0x4a3350, 0.92); sign(t, q.kind, sx, sy, 9.5);
+    };
+    return (dt, now) => {
+      const g = k.g, t = k.top; sky(g, 0xbfe6f7, 0xfdf0cf); g.fillStyle(0xffffff, 0.75); hill(g, X + 420, Y + 84, 200, 62); hill(g, X + 300, Y + 150, 130, 42); hill(g, X + 520, Y + 250, 110, 36);
+      g.fillStyle(0xd9a066, 1).fillRect(X, by + 44, W, Y + H - by - 44).fillStyle(0xb9783f, 1).fillRect(X, by + 44, W, 10);
+      for (let i = 0; i < kinds; i++) {
+        const x = bx(i), w = bw - 14, up = lid[i] * 8; lid[i] = Math.max(0, lid[i] - dt * 3);
+        g.fillStyle(0x3e3242, 0.18).fillEllipse(x, by + 52, w, 16).fillStyle(cols[i], 1).fillRoundedRect(x - w / 2, by - 46 - up, w, 98 + up, 14).lineStyle(4, C.plum, 1).strokeRoundedRect(x - w / 2, by - 46 - up, w, 98 + up, 14).fillStyle(0x3e3242, 0.75).fillRoundedRect(x - w / 2 + 12, by - 32 - up, w - 24, 12, 6).fillStyle(0xffffff, 0.94).fillCircle(x, by + 16, 25).fillStyle(0x4a3350, 0.92); sign(g, i, x, by + 16, 14);
+      }
+      if (dt) { next -= dt; if (next <= 0 && letters.length < most && sent + letters.length < total) { next = Math.max(0.7, 1.7 - k.lv * 0.09); letters.push({ x: X + 130, y: Y + 120, tx: X + 60 + R() * (W - 120), kind: Math.floor(R() * kinds), o: R() * 6, up: false, wrong: 0 }); k.hum('mh_k_plop', 0.22, 1000); } }
+      if (hold && !k.hand.down) { const q: Letter = hold; hold = null; if (!k.over) drop(q); }
+      for (const q of letters) {
+        if (q === hold) { q.x += (k.hand.x - q.x) * Math.min(1, dt * 24); q.y += (Math.max(Y + 40, k.hand.y - 30) - q.y) * Math.min(1, dt * 24); q.up = false; q.wrong = 0; continue; }
+        if (dt) { q.wrong = Math.max(0, q.wrong - dt); q.x = Phaser.Math.Clamp(q.x + (q.tx - q.x) * Math.min(1, dt * 0.9) + Math.sin(now * 1.7 + q.o) * 16 * dt, X + 46, X + W - 46); if (q.up) { q.y -= 170 * dt; if (q.y < Y + 150) q.up = false; } else { q.y += fall * dt; if (q.y > floor) q.up = true; } }
+        paper(t, q, false, now);
+      }
+      if (hold) paper(t, hold, true, now);
+    };
+  },
+  // ---- the garden (Auntie Papaya): the can swings over the pots on its own; pour when it hangs over a thirsty one. Water that misses only makes a puddle
+  garden(k) {
+    const n = Math.min(6, 3 + Math.floor(k.lv / 2)), need = k.lv >= 6 ? 3 : 2, pace = (k.host.helper ? 0.62 : 0.95) + k.lv * (k.host.helper ? 0.05 : 0.09), gap = Math.min(104, (W - 170) / n), mid = k.host.who ? -70 : 0, px = (i: number) => mid + (i - (n - 1) / 2) * gap, py = Y + H - 100, cy = Y + 196, reach = (n - 1) / 2 * gap + 52, pw = Math.min(62, gap - 12);
+    const stage = Array.from({ length: n }, () => 0), blooms = stage.map((_, i) => k.art('it_hibiscus', px(i), py - 104, 62).setVisible(false)), can = k.add(k.s.add.graphics()); let ph = R() * 6, pour = 0, to = -1, sx = 0, splash = 0;
+    if (k.host.who) k.art(k.host.who, X + W - 78, py - 44, 150);
+    can.fillStyle(0x3e3242, 0.2).fillRoundedRect(-27, -16, 60, 46, 12).lineStyle(11, 0x3d8f84, 1).lineBetween(-26, 8, -56, -16).lineStyle(7, 0x3d8f84, 1).beginPath().arc(30, 2, 21, -1.25, 1.25).strokePath().fillStyle(0x4fb7a8, 1).fillRoundedRect(-30, -22, 60, 46, 12).lineStyle(4, C.plum, 1).strokeRoundedRect(-30, -22, 60, 46, 12).fillStyle(0x3d8f84, 1).fillCircle(-58, -18, 10).lineStyle(3, C.plum, 1).strokeCircle(-58, -18, 10).fillStyle(0xffffff, 0.45).fillRoundedRect(-20, -14, 12, 26, 6);
+    if (import.meta.env.DEV) k.peek = () => ({ can: sx, pour, need, beds: stage.map((v, i) => [px(i), v]) });
+    k.say('Tap to pour when the can hangs over a thirsty pot. The drops under a pot show how much it still wants.');
+    k.onDown(() => {
+      if (pour > 0) return; pour = 0.6; to = stage.findIndex((_, i) => Math.abs(px(i) - sx) < Math.min(40, gap * 0.45)); k.hum('mh_k_plop', 0.45, 600);
+      if (to < 0) k.say('Splash! That went between the pots. Try again, no hurry.'); else if (stage[to] >= need) { to = -1; k.say('That one has had plenty. It says thank you!'); }
+    });
+    return (dt, now) => {
+      const g = k.g, t = k.top; sky(g, 0xc6ecf9, 0xeaf7cf); g.fillStyle(0xfff2a8, 0.9).fillCircle(X + 86, Y + 82, 44).fillStyle(0xa8d98a, 1); hill(g, X + 150, Y + H - 30, 560, 300); g.fillStyle(0x8fcb78, 1); hill(g, X + 470, Y + H - 10, 600, 250);
+      g.fillStyle(0x9a6a45, 1).fillRect(X, py + 50, W, Y + H - py - 50).fillStyle(0xc98d55, 1).fillRect(X, py + 38, W, 14);
+      if (dt) { if (pour > 0) { const was = pour; pour -= dt; if (was > 0.3 && pour <= 0.3) { splash = 0.35; if (to >= 0) { stage[to]++; k.bar(stage.reduce((a, b) => a + b, 0) / (n * need)); k.hum('mh_k_ding', 0.5, stage[to] * 200); k.spark(px(to), py - 40, 0x9fe3ff); if (stage[to] >= need) { blooms[to].setVisible(true); pop(k, blooms[to]); k.say(['A flower!', 'Look at it bloom!', 'Mmm. Lovely.'][to % 3]); } if (stage.every(v => v >= need)) k.win(); } } } else ph += pace * dt; splash = Math.max(0, splash - dt); }
+      const cx = mid + Math.sin(ph) * reach; if (pour <= 0 || !sx) sx = cx - 56; can.setPosition(cx, cy + (k.host.calm ? 0 : Math.sin(now * 3) * 4)).setRotation(pour > 0 ? -0.55 : 0);
+      for (let i = 0; i < n; i++) {
+        const x = px(i), v = stage[i], full = v >= need, hgt = v ? 20 + v / need * 62 : 0, pot = [[-pw / 2, -8], [pw / 2, -8], [pw * 0.36, 38], [-pw * 0.36, 38]].map(([a, b]) => new Phaser.Math.Vector2(x + a, py + b));
+        if (v) { g.lineStyle(6, 0x4f9a4a, 1).lineBetween(x, py - 12, x, py - 12 - hgt).fillStyle(0x6cbf5f, 1).fillEllipse(x - 12, py - 12 - hgt * 0.45, 24, 12).fillEllipse(x + 12, py - 12 - hgt * 0.62, 24, 12); if (!full) g.fillStyle(0x8fd47e, 1).fillCircle(x, py - 12 - hgt, 9); } else g.fillStyle(0x6cbf5f, 1).fillEllipse(x - 5, py - 16, 12, 7).fillEllipse(x + 5, py - 18, 12, 7);
+        g.fillStyle(0xd9825a, 1).fillPoints(pot, true).lineStyle(4, C.plum, 1).strokePoints(pot, true, true).fillStyle(0xe89a70, 1).fillRoundedRect(x - pw / 2 - 4, py - 18, pw + 8, 14, 5).lineStyle(4, C.plum, 1).strokeRoundedRect(x - pw / 2 - 4, py - 18, pw + 8, 14, 5);
+        blooms[i].setPosition(x, py - 12 - 82);
+        for (let j = 0; j < need; j++) { const dx = x + (j - (need - 1) / 2) * 17, dy = py + 74, on = j >= v; t.fillStyle(on ? 0x6cc4ff : 0xffffff, on ? 1 : 0.3).fillCircle(dx, dy + 2, 6).fillTriangle(dx - 5, dy, dx + 5, dy, dx, dy - 10); }
+      }
+      t.fillStyle(0x3e3242, 0.16).fillEllipse(sx, py + 44, 34, 8);
+      if (pour > 0) for (let j = 0; j < 7; j++) { const f = ((now * 2.6 + j / 7) % 1), y = cy + 6 + f * (py - 26 - cy); if (pour > 0.3 ? f < (0.6 - pour) / 0.3 + 0.15 : true) t.fillStyle(0x7cc8ff, 0.9).fillCircle(sx + Math.sin(j * 2.1) * 5, y, 5); }
+      if (splash > 0) t.fillStyle(0x9fd8ff, splash * 2).fillEllipse(sx, py - 20, 60 * (1.2 - splash), 12);
+    };
+  },
+  // ---- the drum circle (Drummer Kiwi): notes come down to two drums; tap a drum while a note is in its ring. A note that slips past simply comes round again
+  drum(k) {
+    const goal = 10 + k.lv * 2, speed = 170 + k.lv * 20, beat = Math.max(0.4, 0.92 - k.lv * 0.05), wide = k.host.helper ? 68 : 46, lx = [-150, 150], ry = Y + H - 216, dy = Y + H - 104, top = Y + 44;
+    const notes: { im: Phaser.GameObjects.Image; lane: number; y: number; hit: number; s: number }[] = [], thump = [0, 0], kiwi = k.host.who ? k.art(k.host.who, 0, Y + 122, 164) : null; let hits = 0, next = 0.7, jump = 0, told = false;
+    if (import.meta.env.DEV) k.peek = () => ({ hits, goal, ry, lx, wide, beats: notes.filter(q => !q.hit).map(q => [q.lane, q.y]) });
+    k.say('Tap the left or the right drum while a note is inside its ring.');
+    k.onDown(x => {
+      const lane = x < 0 ? 0 : 1, q = notes.filter(e => e.lane === lane && !e.hit && Math.abs(e.y - ry) < wide).sort((a, b) => Math.abs(a.y - ry) - Math.abs(b.y - ry))[0]; thump[lane] = 1; k.hum('mh_k_plop', 0.7, lane ? 500 : -200);
+      if (!q) { if (!told) { told = true; k.say('Wait until a note is inside the ring, then tap that drum.'); } return; }
+      q.hit = 0.25; hits++; jump = 1; k.bar(hits / goal); k.hum('mh_k_ding', 0.35, lane ? 700 : 300); k.spark(lx[lane], ry, lane ? 0x9fe3ff : 0xffb0c4); if (hits >= goal) k.win(); else if (hits % 5 === 0) k.say(['Tok-a-tok!', 'You have the beat!', 'Feel that groove!'][Math.floor(hits / 5) % 3]);
+    });
+    return (dt, now) => {
+      const g = k.g, t = k.top; sky(g, 0xffb89a, 0xffe7b0); g.fillStyle(0xfff2a8, 0.85).fillCircle(0, Y + 150, 128).fillStyle(0xffffff, 0.25).fillCircle(0, Y + 150, 156).fillStyle(0x7fd0d6, 1).fillRect(X, Y + 250, W, 70).fillStyle(0xffffff, 0.35); for (let i = 0; i < 6; i++) g.fillRoundedRect(X + 30 + i * 96 + Math.sin(now * 0.8 + i) * 10, Y + 268 + (i % 2) * 22, 54, 5, 2);
+      g.fillStyle(0xf6dfa4, 1).fillRect(X, Y + 316, W, H - 316).fillStyle(0xfff0c4, 0.6); hill(g, X + 120, Y + 330, 300, 30); hill(g, X + 460, Y + 336, 260, 26);
+      if (dt) { next -= dt; if (next <= 0) { next = beat; const r = R(), both = k.lv >= 5 && r < 0.18, lane = R() < 0.5 ? 0 : 1; if (r < 0.88) for (const l of both ? [0, 1] : [lane]) { const im = k.art('it_note', lx[l], top, 46).setTint(0x6a4478); notes.push({ im, lane: l, y: top, hit: 0, s: im.scale }); } } }
+      for (let l = 0; l < 2; l++) {
+        const x = lx[l], th = thump[l], near = notes.some(q => q.lane === l && !q.hit && Math.abs(q.y - ry) < wide), body = [[-60, -18], [60, -18], [46, 70], [-46, 70]].map(([a, b]) => new Phaser.Math.Vector2(x + a, dy + b + th * 4)); thump[l] = Math.max(0, th - dt * 6);
+        g.fillStyle(0xffffff, 0.2).fillRoundedRect(x - 44, top - 30, 88, ry - top + 74, 44).fillStyle(0x3e3242, 0.18).fillEllipse(x, dy + 74, 116, 18).fillStyle(0xb5713c, 1).fillPoints(body, true).lineStyle(4, C.plum, 1).strokePoints(body, true, true).lineStyle(4, 0x7a452e, 1).lineBetween(x - 55, dy + 8 + th * 4, x + 55, dy + 8 + th * 4).lineBetween(x - 49, dy + 44 + th * 4, x + 49, dy + 44 + th * 4);
+        g.lineStyle(3, 0xfff0d0, 0.9); for (let i = 0; i < 6; i++) { const a = x - 52 + i * 17.4, b = dy + th * 4; g.lineBetween(a, b - 6, a + 8.7, b + 42).lineBetween(a + 8.7, b + 42, a + 17.4, b - 6); }
+        g.fillStyle(0xfff0d0, 1).fillEllipse(x, dy - 18 + th * 6, 128, 42 - th * 6).lineStyle(4, C.plum, 1).strokeEllipse(x, dy - 18 + th * 6, 128, 42 - th * 6).fillStyle(0xe8cfa0, 0.7).fillEllipse(x, dy - 18 + th * 6, 70, 20 - th * 3);
+        g.fillStyle(0xfff2a8, near ? 0.6 : 0.15).fillCircle(x, ry, 44).lineStyle(4, C.plum, 0.6).strokeCircle(x, ry, 48); t.lineStyle(6, 0xffffff, 0.95).strokeCircle(x, ry, 44);
+      }
+      for (const q of [...notes]) {
+        if (q.hit) { q.hit -= dt; q.im.setScale(q.s * (1 + (0.25 - q.hit) * 3)).setAlpha(Math.max(0, q.hit * 4)); if (q.hit <= 0 && dt) { q.im.destroy(); notes.splice(notes.indexOf(q), 1); } continue; }
+        q.y += speed * dt; const al = q.y > ry + wide ? Math.max(0, 1 - (q.y - ry - wide) / 60) : 1; q.im.setPosition(lx[q.lane], q.y).setAlpha(al); if (q.y > ry + wide + 60) { q.im.destroy(); notes.splice(notes.indexOf(q), 1); continue; }
+        g.fillStyle(0x3e3242, 0.2 * al).fillCircle(lx[q.lane] + 2, q.y + 5, 33).fillStyle(q.lane ? 0x8fd8f5 : 0xffa9c4, al).fillCircle(lx[q.lane], q.y, 33).lineStyle(4, C.plum, al).strokeCircle(lx[q.lane], q.y, 33).fillStyle(0xffffff, 0.35 * al).fillCircle(lx[q.lane] - 10, q.y - 12, 9);
+      }
+      jump = Math.max(0, jump - dt * 4); kiwi?.setY(Y + 122 - (k.host.calm ? 0 : Math.abs(Math.sin(now * Math.PI / beat)) * 5 + jump * 10));
     };
   },
 };

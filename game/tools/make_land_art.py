@@ -7,7 +7,7 @@ import make_sprout_extra as mse, make_more_mochi as mm
 G = pathlib.Path(__file__).resolve().parent.parent; RAW = G.parent / 'work/raw/lands'; OUT = G / 'public/assets/mochi_hollow/world/lands'; IDLE = G.parent / 'work/raw/roster/families/idle'
 OUT.mkdir(parents=True, exist_ok=True); src = (G / 'src/data/lands.ts').read_text(encoding='utf-8'); LANDS = [(i, m.replace("'", '').replace(' ', '').split(',')) for i, m in re.findall(r"id: '(\w+)', name: '[^']+', hearts: \d+, egg: '[^']+', mochi: \[([^\]]+)\]", src)]; assert len(LANDS) == 6
 mochi = {m for _, l in LANDS for m in l}; TIERS = [4, 5, 6, 7]
-for p in sorted([*RAW.glob('*.png'), G.parent / 'work/raw/paradise/mango.png', G.parent / 'work/raw/paradise/pearl.png']):
+for p in sorted([*RAW.glob('*.png'), G.parent / 'work/raw/paradise/mango.png', G.parent / 'work/raw/paradise/pearl.png', *[G.parent / f'work/raw/paradise/{n}.png' for n in ('pelly', 'papaya', 'kiwi')]]):
     if p.stem in mochi or p.stem.startswith('pack_') or p.stem in ('look', 'egg_angel', 'egg_fairy'): continue
     im = Image.open(p).convert('RGBA'); box = im.getbbox()
     if im.width >= 200: im = im.quantize(200, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)

@@ -4,8 +4,8 @@ import { portraitKey } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { ISLE } from '../data/isle.ts';
-import { LAND, landDef, landKey } from '../data/lands.ts';
-import { bestFriend, eggGoals, finishWish, friendLevel, gameLevel, gameWon, landDone, landLines, landState, landStep, landTalked, nestBag, takeWish, wishOf, wishReady, wishWaiting, type LandGift } from '../game/lands.ts';
+import { everyone, LAND, landDef, landKey, sidesOf } from '../data/lands.ts';
+import { bestFriend, eggGoals, finishWish, friendLevel, gameLevel, gameWon, landDone, landLines, landState, landStep, landTalked, nestBag, sideGameOpen, sideLevel, sideState, sideStep, sideTalked, sideWon, takeWish, wishOf, wishReady, wishWaiting, type LandGift } from '../game/lands.ts';
 import { game } from '../game/service.ts';
 import { fitText, setFitted } from '../ui/fit.ts';
 import { withCoin } from '../ui/format.ts';
@@ -43,7 +43,7 @@ export class LandHud extends WalkHud {
 
   // ---------------------------------------------------------------- talking
   private page(who: number, say: string, answers: { label: string; fn: () => void; main?: boolean }[]): void {
-    const q = this.area.people[who], p = this.window(TW, TH, '', true), top = -TH / 2, face = this.add.graphics(), have = friendLevel(game.state, q.id);
+    const q = everyone(this.area)[who], p = this.window(TW, TH, '', true), top = -TH / 2, face = this.add.graphics(), have = friendLevel(game.state, q.id);
     face.fillStyle(C.plum, 0.35).fillCircle(-222, top + 73, 92).fillStyle(q.tone, 1).fillCircle(-222, top + 66, 92).lineStyle(5, C.plum, 1).strokeCircle(-222, top + 66, 92);
     const im = this.add.image(-222, top + 140, landKey(q.id)).setOrigin(0.5, 0.92).setScale(1.28); if (!loadSettings().reduceMotion) this.tweens.add({ targets: im, scaleY: 1.24, scaleX: 1.31, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     p.add([face, im, fitText(this.txt(-112, top + 62, q.name, 36, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 330, h: 50 })]);
@@ -53,6 +53,7 @@ export class LandHud extends WalkHud {
     const n = answers.length, w = n > 1 ? 280 : 340; answers.forEach((a, i) => p.add(makeButton(this, n > 1 ? (i ? 148 : -148) : 0, TH / 2 - 76, w, 86, a.label, () => { this.tap(); a.fn(); }, a.main ?? i === 0, 29))); this.audit('talk');
   }
   private talk(who: number): void {
+    if (who >= this.area.people.length) { this.sideTalk(who, who - this.area.people.length); return; }
     const a = this.area, s = () => game.state, st = landStep(s(), a), bye = () => this.close(), w = wishOf(s(), a), wait = wishWaiting(s(), a);
     if (st?.do === 'talk' && st.who === who) {
       const yes = { label: st.yes!, fn: () => { const g = landTalked(s(), a); this.save(); this.close(); this.land.changed(); this.land.heart(who); if (g) this.gift(g, 'Thank you!', landDone(s(), a) ? `${a.name} shines again, for good.` : `Chapter ${st.ch} of ${a.name} is done. It stays, for good.`); } };
@@ -67,9 +68,20 @@ export class LandHud extends WalkHud {
     }
     const h = a.people[who].hello; this.page(who, h[this.hello++ % h.length], [{ label: 'See you!', fn: bye }]);
   }
+  /** One of the others who live here: their own little story, then their game whenever you like. */
+  private sideTalk(who: number, n: number): void {
+    const a = this.area, sd = sidesOf(a)[n], s = () => game.state, st = sideStep(s(), a, n), bye = () => this.close(), play = { label: sd.gameLabel, fn: () => { this.close(); this.playGame(n); }, main: true };
+    if (st?.do === 'talk') {
+      const yes = { label: st.yes!, fn: () => { const g = sideTalked(s(), a, n); this.save(); this.close(); this.land.changed(); this.land.heart(who); if (g) this.gift(g, 'Thank you!', `${sd.gameName} is open for you, for good.`); } };
+      const open = () => this.page(who, st.say!, st.more ? [yes, { label: 'Tell me more', fn: more }] : [yes]), more = () => this.page(who, st.more!, [yes, { label: 'Back', fn: open }]); open(); return;
+    }
+    if (st?.do === 'play') { this.page(who, st.say!, [play, { label: 'Later', fn: bye }]); return; }
+    if (st) { this.page(who, st.do === 'find' ? 'Follow the little arrow. You only have to walk up to things to pick them up.' : 'Stand beside each one for a moment. Your Mochi does the rest.', [{ label: 'On my way!', fn: bye }]); return; }
+    const h = sd.person.hello; this.page(who, h[this.hello++ % h.length], [play, { label: 'See you!', fn: bye }]);
+  }
   /** What was given. Already paid. */
   private gift(g: LandGift, title: string, line: string): void {
-    const list: { key: string; text: string; size: number; frame?: number }[] = [{ key: heartKey(this), text: `+${g.hearts} ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }, { key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }, ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? `${g.fruit} Mochi fruits` : 'A Mochi fruit', size: 62 }] : []),
+    const list: { key: string; text: string; size: number; frame?: number }[] = [...(g.hearts ? [{ key: heartKey(this), text: `+${g.hearts} ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }] : []), ...(g.coins ? [{ key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }] : []), ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? `${g.fruit} Mochi fruits` : 'A Mochi fruit', size: 62 }] : []),
       ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(g.keepsake ? [{ key: iconKey('fruit_common'), text: `Keepsake: ${g.keepsake.name}`, size: 0 }] : []), ...(g.egg ? [{ key: landKey(`egg_${g.egg}`), text: game.state.biomes[landDef(g.egg).home]?.unlocked ? `${landDef(g.egg).egg}! Hatch it in ${biomeDef(landDef(g.egg).home).name}.` : `${landDef(g.egg).egg}! It waits in your bag for ${biomeDef(landDef(g.egg).home).name}.`, size: 80 }] : [])];
     const say = g.keepsake?.say ?? (g.egg ? `A Mochi of ${landDef(g.egg).name} sleeps inside. It will come to live with you in ${biomeDef(landDef(g.egg).home).name}.` : line), H = 390 + list.length * 94, p = this.window(600, H, g.keepsake ? 'Best friends!' : title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
     p.add(fitText(this.txt(0, -H / 2 + 134, say, 24, CSS.shadow).setOrigin(0.5), { w: 530, h: 100, wrap: true }));
@@ -81,15 +93,17 @@ export class LandHud extends WalkHud {
   }
 
   // ---------------------------------------------------------------- the little game of the place
-  private playGame(): void {
-    const a = this.area, s = game.state, best = landState(s, a.id).best, level = best >= LAND.levels ? LAND.levels - (landState(s, a.id).plays % 4) : gameLevel(s, a), p = this.window(LAND_GAME_W, LAND_GAME_H, a.gameName);
+  /** The game of the place, or the game of the n-th of the others who live here. */
+  private playGame(n = -1): void {
+    const a = this.area, s = game.state, sd = sidesOf(a)[n]; if (sd && !sideGameOpen(s, a, n)) return;
+    const was = sd ? sideState(s, a, n) : landState(s, a.id), level = was.best >= LAND.levels ? LAND.levels - (was.plays % 4) : sd ? sideLevel(s, a, n) : gameLevel(s, a), p = this.window(LAND_GAME_W, LAND_GAME_H, sd ? sd.gameName : a.gameName);
     const arts = [...a.folk, ...(a.nest ? FOLK : [])].filter((x, i, l) => l.indexOf(x) === i && this.textures.exists(portraitKey(x)));
-    let won: LandGift | null = null; const shut = () => { this.close(); this.land.changed(); if (won?.egg) this.gift(won, 'A new egg!', ''); };
-    this.play = landGame(this, p, a.game, {
-      txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: this.tap, calm: loadSettings().reduceMotion, level, helper: bestFriend(s, a.people[0].id), lead: this.land.leadArt(), folk: arts,
-      won: () => { const r = gameWon(game.state, a, level); this.save(); if (r.gift?.egg) won = r.gift; return (r.gift ? `+${withCoin(r.gift.coins)}   +${r.gift.hearts} ${r.gift.hearts === 1 ? 'Heart' : 'Hearts'}` : 'Played like a champion!') + (r.pack !== null ? `\n${aPack(r.pack)}, too!` : ''); },
-      again: () => { if (won?.egg) shut(); else this.playGame(); }, close: shut,
-    }); this.audit(a.gameName);
+    let won: LandGift | null = null; const shut = () => { this.close(); this.land.changed(); if (won) this.gift(won, won.egg ? 'A new egg!' : 'Best friends!', ''); };
+    this.play = landGame(this, p, sd ? sd.game : a.game, {
+      txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: this.tap, calm: loadSettings().reduceMotion, level, helper: bestFriend(s, (sd ? sd.person : a.people[0]).id), lead: this.land.leadArt(), folk: arts, who: sd ? sd.person.id : '',
+      won: () => { const r = sd ? sideWon(game.state, a, n, level) : gameWon(game.state, a, level); this.save(); if (r.gift?.egg || r.gift?.keepsake) won = r.gift; return (r.gift?.coins ? `+${withCoin(r.gift.coins)}   +${r.gift.hearts} ${r.gift.hearts === 1 ? 'Heart' : 'Hearts'}` : 'Played like a champion!') + (r.pack !== null ? `\n${aPack(r.pack)}, too!` : ''); },
+      again: () => { if (won) shut(); else this.playGame(n); }, close: shut,
+    }); this.audit(sd ? sd.gameName : a.gameName);
   }
 
   // ---------------------------------------------------------------- the signpost

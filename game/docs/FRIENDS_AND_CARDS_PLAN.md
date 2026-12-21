@@ -32,6 +32,18 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 
 - Owner, 2026-12-21: more room for Mochi and more space between buildings and objects ("a little crowded" now). After the widening every biome gets a card display station; the owner chooses the spot. Mochi sometimes stop to look at it, and hearts appear above them when cards are displayed.
 
+- Owner, 2026-12-21: after the widening, a little concert stage. Every 1.5 to 3.4 hours (random) a K-pop style Mochi sings the "New game+" song at the mic, with drums, guitar, piano, lights, lasers and stage smoke. The village Mochi gather, cheer with hearts, then slowly go back; they keep earning while away from their stations. The singer walks off down a road, turns and waves. The band could be new Mochi that visit and leave together. The owner decides every step and chooses how the band looks: show options first, build nothing before.
+
+- Concert, more from the owner (2026-12-21): the sun dims to a night look; fog and lights; the player's Mochi hold glow sticks, hearts bounce above their heads and some sing along; game music is off during the concert. Track list: "Wanna Trade?", "Wanna team up?", "1508 Hours Played", "Lost my GBA". At the end the band waves, the Mochi cheer, and the band walks home slowly down the road, waving goodbye.
+
+- Concert: During the concert the clock spins and still shows the time, and its colour cycles through spinning rainbow colours. The owner will upload the four tracks.
+
+- Music sets (owner, 2026-12-21): the owner uploads more tracks that may play at any time in normal play. The concert track list plays only during the concert: an uploaded track that shares its name with a concert track is not played in normal play. Tracks play one at a time with a 5 second gap between them (my reading: this holds for both sets; check when building).
+
+- Concert singer: The singer is named Snow Baby (owner, 2026-12-21, with a photo kept in the session folder as inputs/snow_baby_singer_photo.webp): a small white fluffy dog with long wispy ear fur, big dark eyes and a pinkish brown nose. Model her as a Mochi who sings with her mouth moving to the lyrics. Use the photo for shape and mood; still show the owner designs to pick from.
+
+- The four concert tracks were uploaded 2026-12-21 and are in the repository as work/music/concert/{wanna_trade,wanna_team_up,hours_played_1508,lost_my_gba}.ogg (cover art and tags removed, Opus 64 kbps, 6.3 MB together, 11 min 50 s; made by `tools/make_music.py <ffmpeg> <folder> concert`). They are kept outside game/public on purpose so no release ships them before the concert exists; move them into public/assets/mochi_hollow/music when building it.
+
 ## 4. Friends
 - Friend button and Friends tab, friend code to share, add friends. INPUT: the owner approves the look of the page.
 - Beside every friend: **Send coins** (20 minutes of income, about once a day), **Trade**, **Visit**.

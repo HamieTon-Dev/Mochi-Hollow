@@ -26,6 +26,8 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
 
 ## 2. Next tasks
 
+**Owner, 2026-12-21, adventure areas:** every area gets at least 3 more people with a quest and a mini game. Palm Village has its three (`Area.sides` in `game/src/data/lands.ts`, tracker section 62); the other nine areas need 27 more characters (about 162 PixelLab generations: ask the owner first, and show the characters before building). Still to build: a blue "!" on finished quests and replaying them for prizes and maybe eggs (the owner has not set the prize amounts). What the new people give is PROVISIONAL (`LAND.side…`). After the mechanics: wider biomes, then the card display station and the concert stage (`game/docs/FRIENDS_AND_CARDS_PLAN.md`; concert songs wait in `work/music/concert/`).
+
 **Owner, 2026-12-21: the next update is friends, family eggs, trading cards and wider biomes. Brief, order and open input: `game/docs/FRIENDS_AND_CARDS_PLAN.md`.**
 
 **Open after 1.9.2 (2026-12-21):** all 10 adventure places and the Angel, Fairy and Elemental Mochi (item 8b) are built. The pace is decided and built (Petal Creek after about 18 h, tracker section 55, in 1.9.3). Owner decision: the provisional Hearts, coins and egg goals of the lands (`game/src/data/lands.ts`).

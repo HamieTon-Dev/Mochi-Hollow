@@ -125,7 +125,8 @@ export type IsleState = { hearts: number; /** Friendship with Captain Coco. */ p
   /** The Mochi that goes, and where it was left. */ lead: string | null; pos: [number, number] | null };
 export const newIsle = (): IsleState => ({ hearts: 0, points: 0, step: 0, got: 0, fish: {}, casts: 0, line: null, ask: null, lead: null, pos: null });
 /** One place: step of its story and what was found in it (bits, or a number), best game level and games won, the wish of the day and wishes granted, neighbors hatched, eggs picked up (bits), and where the Mochi was left. */
-export type LandState = { step: number; got: number; best: number; plays: number; wish: { day: number; i: number; got: number; done: boolean } | null; wishes: number; pop: number; eggs: number; pos: [number, number] | null };
+export type LandState = { step: number; got: number; best: number; plays: number; wish: { day: number; i: number; got: number; done: boolean } | null; wishes: number; pop: number; eggs: number; pos: [number, number] | null; /** The others who live there (Area.sides), by the id of the person: step of their story, what was gathered, best level of their game, games played. */ sides?: Record<string, SideState> };
+export type SideState = { step: number; got: number; best: number; plays: number };
 export const newLand = (): LandState => ({ step: 0, got: 0, best: 0, plays: 0, wish: null, wishes: 0, pop: 0, eggs: 0, pos: null });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });

@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { AREAS, LAND, LAND_ART, LAND_TIERS, LANDS, landDef } from '../src/data/lands.ts';
+import { AREAS, everyone, LAND, LAND_ART, LAND_TIERS, LANDS, landDef, sidesOf, type Area } from '../src/data/lands.ts';
 import { isLand, landIndex, landOf, speciesFor } from '../src/data/roster.ts';
 import { LAND_SPECIES, SPECIES } from '../src/data/species.ts';
 import { claim, incubate, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { DAY, dayOf, landPedia, pediaFor } from '../src/game/goals.ts';
-import { areaOpen, bestFriend, eggGoals, finishWish, gameLevel, gameWon, landCalls, landDone, landFinds, landKept, landLines, landNav, landOpen, landPick, landStep, landTalked, nestBag, nestEggs, nestHatched, nestSeconds, neighbors, nextLand, pickNestEgg, stepSpots, takeWish, wishReady, wishWaiting } from '../src/game/lands.ts';
+import { areaOpen, bestFriend, eggGoals, finishWish, gameLevel, gameWon, landCalls, landDone, landFinds, landKept, landLines, landNav, landOpen, landPick, landStep, landTalked, nestBag, nestEggs, nestHatched, nestSeconds, neighbors, nextLand, pickNestEgg, sideDone, sideFinds, sideGameOpen, sideLevel, sidePick, sideSpots, sideState, sideStep, sideTalked, sideWon, spots, stepSpots, takeWish, wishReady, wishWaiting } from '../src/game/lands.ts';
 import { reach, reached } from '../src/game/advMap.ts';
 import { migrate, validate } from '../src/game/save.ts';
 
@@ -72,4 +72,55 @@ test('eggs of the lands hatch in the home biome of their land; older saves move 
   old.eggs.push({ id: 'egg_a', biome: 'sprout_meadow', source: 'land', land: 'frost', at: 0, prize: landIndex('frost', 0) }, { id: 'egg_b', biome: 'sprout_meadow', source: 'gift', at: 0 });
   const up = migrate(old); assert.equal(up.version, SAVE_VERSION); assert.equal(up.eggs.find(e => e.id === 'egg_a')!.biome, 'starlight_grotto'); assert.equal(up.eggs.find(e => e.id === 'egg_b')!.biome, 'sprout_meadow'); assert.deepEqual(validate(up), []);
   assert.equal(incubate(up, 'sprout_meadow', 0, 'egg_a').ok, false, 'it waits in the bag until its biome is open');
+});
+
+// ---------------------------------------------------------------- the others who live in a place (owner, 2026-12-21)
+const WITH = AREAS.filter(a => sidesOf(a).length);
+test('others who live in a place: nothing of its story moves for them, and all they ask for can be seen and walked to', () => {
+  assert.ok(WITH.some(a => a.id === 'village')); assert.equal(sidesOf(AREAS.find(a => a.id === 'village')!).length, 3);
+  for (const a of WITH) {
+    const bare: Area = { ...a, sides: undefined }, busy = a.steps.flatMap((st, i) => st.n && (st.do === 'find' || st.do === 'tend') ? spots(a, i + 1, st.n) : []);
+    a.steps.forEach((st, i) => { if (st.do === 'find' || st.do === 'tend') assert.deepEqual(stepSpots(a, i), stepSpots(bare, i), `${a.id} step ${i}`); });
+    for (let r = 0; r < 6; r++) assert.deepEqual(spots(a, 500 + r, LAND.eggs), spots(bare, 500 + r, LAND.eggs), `${a.id} nest ${r}`);
+    for (let i = 0; i < 24; i++) assert.deepEqual(spots(a, 3000 + i, 1), spots(bare, 3000 + i, 1), `${a.id} home ${i}`);
+    assert.deepEqual(spots(a, 777, a.folk.length, 420, busy), spots(bare, 777, a.folk.length, 420, busy)); assert.deepEqual(spots(a, 9000, 18, 170, busy), spots(bare, 9000, 18, 170, busy));
+    const nav = landNav(a, 99), seen = reach(nav, a.start), main = a.steps.flatMap((st, i) => st.do === 'find' || st.do === 'tend' ? stepSpots(a, i) : []), all: { x: number; y: number }[] = [];
+    // nothing of the story lies behind one of them or under their name
+    const eggs = [0, 1, 2, 3, 4, 5].flatMap(r => spots(a, 500 + r, LAND.eggs)); for (const sd of sidesOf(a)) assert.ok(![...main, ...eggs].some(t => Math.abs(t.x - sd.person.at.x) < 160 && t.y - sd.person.at.y > -220 && t.y - sd.person.at.y < 125), sd.person.name);
+    assert.equal(new Set(everyone(a).map(p => p.id)).size, everyone(a).length); assert.equal(new Set(everyone(a).map(p => p.name)).size, everyone(a).length);
+    sidesOf(a).forEach((sd, n) => {
+      assert.ok(reached(nav, seen, { x: sd.person.at.x, y: sd.person.at.y + 105 }), sd.person.name); assert.ok(sd.person.at.y <= a.h - 370, `${sd.person.name} stands under the trees of the lower edge`); assert.ok(everyone(a).every(p => p === sd.person || Math.hypot(p.at.x - sd.person.at.x, p.at.y - sd.person.at.y) > 300), sd.person.name);
+      assert.equal(sd.steps[0].do, 'talk'); assert.ok(sd.steps[sd.steps.length - 1].ends); assert.equal(sd.steps.filter(x => x.do === 'play').length, 1); assert.ok(sd.steps.every(x => (x.say ?? '').length <= 260 && (x.more ?? '').length <= 260 && (x.do === 'find' || x.do === 'tend' || !!x.say)), sd.person.name);
+      sd.steps.forEach((st, i) => { if (st.do !== 'find' && st.do !== 'tend') return; const l = sideSpots(a, n, i); assert.equal(l.length, st.n, `${sd.person.id} ${i}`); for (const p of l) { assert.ok(reached(nav, seen, p)); assert.ok(!a.bigs.some(b => b.r && Math.abs(p.x - b.x) < b.r + 50 && p.y < b.y && p.y > b.y - b.r * 2.7), 'hidden behind a house'); assert.ok(p.y <= a.h - 340 || Math.abs(p.x - a.sign.x) <= 200, 'hidden under the trees of the lower edge'); assert.ok([...main, ...all].every(q => Math.hypot(q.x - p.x, q.y - p.y) >= 60)); } all.push(...l); });
+    });
+  }
+});
+test('others who live in a place: a short story each, a game of their own with ten levels, best friends by playing, and nothing of the land eggs changes', () => {
+  for (const a of WITH) {
+    let s = fresh(6); s.isle.hearts = 200; s.isle.lead = Object.keys(s.mochi)[0] ?? null; const goals = JSON.stringify(eggGoals(s, a.land).map(g => g.of)), people = AREAS.filter(x => x.land === a.land).reduce((n, x) => n + x.people.length, 0) + (a.land === 'isle' ? 1 : 0); assert.equal(eggGoals(s, a.land)[2].of, people);
+    sidesOf(a).forEach((sd, n) => {
+      const id = sd.person.id; assert.equal(sideGameOpen(s, a, n), false); assert.deepEqual(sideWon(s, a, n, 1), { first: false, gift: null, pack: null }); assert.equal(sideDone(s, a, n), false); assert.ok(landCalls(s, a)); const lines = landLines(s, a).length;
+      let h = s.isle.hearts, coins = s.ledger.wallet.coins, keeps = 0; assert.equal(sideTalked(s, a, n), null); assert.equal(landLines(s, a).length, lines + 1); s = again(s);
+      for (let guard = 0; !sideDone(s, a, n); guard++) {
+        const st = sideStep(s, a, n)!, at = sideState(s, a, n).step; assert.ok(guard < 12);
+        if (st.do === 'talk') { const g = sideTalked(s, a, n); assert.equal(!!g, !!st.ends); if (g) { assert.equal(g.hearts, LAND.sideHearts); assert.equal(s.isle.hearts, h + LAND.sideHearts); assert.ok(s.ledger.wallet.coins > coins); assert.equal(g.egg, undefined); } }
+        else if (st.do === 'play') { assert.ok(sideGameOpen(s, a, n)); const r = sideWon(s, a, n, sideLevel(s, a, n)); assert.ok(r.first && r.gift && r.gift.hearts === LAND.levelHearts); h += LAND.levelHearts; coins = s.ledger.wallet.coins; }
+        else { const f = sideFinds(s, a).find(x => x.side === n)!; assert.equal(f.at.length, st.n); assert.equal(sidePick(s, a, n, 99), false); f.at.forEach((_, i) => { assert.ok(sidePick(s, a, n, i)); }); assert.equal(sidePick(s, a, n, 0), false); if (st.do === 'tend') assert.equal(landKept(s, a).filter(k => k.key === st.leaves).length, st.n); }
+        assert.equal(sideState(s, a, n).step, at + 1); s = again(s);
+      }
+      assert.equal(sideTalked(s, a, n), null); assert.equal(sideStep(s, a, n), null); assert.equal(sideFinds(s, a).some(x => x.side === n), false); assert.equal(bestFriend(s, id), false);
+      // the game stays open: the other nine levels pay once each, and playing makes you best friends, with a keepsake
+      for (let i = 0; i < 40 && (sideState(s, a, n).best < LAND.levels || !bestFriend(s, id)); i++) { const lv = sideLevel(s, a, n), was = sideState(s, a, n).best, r = sideWon(s, a, n, lv); assert.equal(r.first, was < LAND.levels); if (r.gift?.keepsake) { keeps++; assert.equal(r.gift.keepsake.name, sd.person.gift); } if (!r.first) assert.ok(!r.gift || (r.gift.coins === 0 && r.gift.hearts === 0)); }
+      assert.equal(sideState(s, a, n).best, LAND.levels); assert.ok(bestFriend(s, id)); assert.equal(keeps, 1); assert.equal(sideLevel(s, a, n), LAND.levels); s = again(s);
+    });
+    assert.equal(JSON.stringify(eggGoals(s, a.land).map(g => g.of)), goals); assert.equal(s.landEggs[a.land] ?? 0, 0); assert.equal(landDone(s, a), false); assert.equal(s.lands[a.id].step, 0);
+    // the card never grows long: with a long chapter and every little story in hand, the last line counts the rest
+    const long = JSON.parse(JSON.stringify(s)) as GameState, most = Math.max(...a.steps.map(x => a.steps.filter(y => y.ch === x.ch).length)); long.lands[a.id].step = a.steps.findIndex(x => a.steps.filter(y => y.ch === x.ch).length === most) + 1; for (const sd of sidesOf(a)) long.lands[a.id].sides![sd.person.id].step = 1;
+    const LL = landLines(long, a); assert.equal(LL.length, Math.min(7, most + sidesOf(a).length)); if (most + sidesOf(a).length > 7) assert.match(LL[6].text, /errands/); long.lands[a.id].step = 0; assert.equal(landLines(long, a).length, Math.min(7, a.steps.filter(x => x.ch === 1).length + sidesOf(a).length));
+    const bad = JSON.parse(JSON.stringify(s)) as GameState; bad.lands[a.id].sides![sidesOf(a)[0].person.id].best = LAND.levels + 1; assert.ok(validate(bad).length > 0);
+    const odd = JSON.parse(JSON.stringify(s)) as GameState; odd.lands[a.id].sides!.somebody_new = { step: 2, got: 0, best: 3, plays: 4 }; assert.deepEqual(validate(odd), []);
+    // with the story of the place over, the card stays short and the mark on the map goes out
+    while (!landDone(s, a)) step(s, a); const L = landLines(s, a); assert.ok(L.length <= 6, JSON.stringify(L)); assert.ok(L.some(l => l.text === `Game levels ${(sidesOf(a).length + 1) * LAND.levels - LAND.levels + s.lands[a.id].best}/${(sidesOf(a).length + 1) * LAND.levels}`), JSON.stringify(L));
+    takeWish(s, a); const f = landFinds(s, a); if (f) f.at.forEach((_, i) => landPick(s, a, i)); else for (let i = 0; i < 9; i++) gameWon(s, a, 1); finishWish(s, a); assert.equal(landCalls(s, a), false);
+  }
 });

@@ -4,7 +4,7 @@
 import type { Spot } from './isle.ts';
 
 export type LandId = 'isle' | 'forest' | 'frost' | 'candy' | 'sky' | 'deep';
-export type GameId = 'serve' | 'dive' | 'echo' | 'pipes' | 'glow' | 'sled' | 'pairs' | 'catch' | 'pop';
+export type GameId = 'serve' | 'dive' | 'echo' | 'pipes' | 'glow' | 'sled' | 'pairs' | 'catch' | 'pop' | 'mail' | 'garden' | 'drum';
 export type LandDef = { id: LandId; name: string; /** Hearts that open it on the Adventure map. */ hearts: number; egg: string; /** The four Mochi that hatch only from its egg, in this order. */ mochi: string[]; /** The biome its eggs are taken home to (owner, 2026-12-21): they hatch only there, and wait in the bag until that biome is open. */ home: string; map: Spot };
 /** Places of the lands on the Adventure map, and the Hearts that open them. */
 export const LANDS: LandDef[] = [
@@ -24,6 +24,7 @@ export const LAND = {
   /** Friendship points of a chapter and a wish. */ chapterPoints: 10, askPoints: 5,
   /** Levels every little game has. */ levels: 10,
   /** Daily wishes in a land that earn its last egg. */ wishes: 20,
+  /** Others who live in a place (Area.sides): coins in minutes of income, Hearts and friendship of their little story, friendship of every game played with them. PROVISIONAL. */ sideMinutes: 5, sideHearts: 3, sidePoints: 10, sidePlayPoints: 5,
   /** Eggs warmed for Palm Village: seconds an egg takes, the most neighbors, eggs that lie about at once. */ nestMin: 3, nestMax: 7, neighbors: 24, eggs: 4,
 } as const;
 
@@ -31,19 +32,24 @@ export type Person = { id: string; name: string; at: Spot; hello: string[]; /** 
 export type Big = { key: string; x: number; y: number; s: number; /** Half the width that is solid; 0 = walk through. */ r: number; /** Light at night. */ lamp?: number; /** Appears when this many steps are done. */ from?: number };
 export type StepKind = 'talk' | 'find' | 'tend' | 'play' | 'mend' | 'nest';
 export type LandStep = { ch: number; do: StepKind; list: string; who?: number; say?: string; yes?: string; more?: string; n?: number; item?: string; /** Stays there for good afterwards. */ leaves?: string; label?: string; ends?: boolean; fruit?: number };
+/** Somebody else who lives in a place (owner, 2026-12-21: "at least 3 more NPCs per adventure area that offer quests and minigames"): a short story of their own and a little game that is played with them, begun by talking to them.
+ * Not part of the story of the place, of its wishes or of the goals of the land's eggs. Saved by the id of the person and steps as numbers: append only. */
+export type Side = { person: Person; game: GameId; gameName: string; gameLabel: string; steps: LandStep[] };
 export type Wish = { who: number; do: 'find' | 'play'; item?: string; n: number; list: string; say: string; thanks: string };
 export type Area = {
   id: string; land: LandId; name: string; /** Hearts that open it, inside Paradise Island. */ hearts?: number; w: number; h: number; start: Spot; sign: Spot;
   /** Ground: base, light patches, paths. */ ground: [string, string, string]; sky?: 'snow' | 'spores' | 'bubbles' | 'stars' | 'petals' | 'steam';
   /** Water, sugar milk, open sky: x, y, half width, half height, colour. */ pools: [number, number, number, number, string][];
   bigs: Big[]; /** Trees round the edge, plants everywhere: key, size. */ trees: [string, number][]; plants: [string, number][]; folk: string[];
-  people: Person[]; game: GameId; gameName: string; gameAt: Spot; gameLabel: string; steps: LandStep[]; wishes: Wish[]; nest?: Spot;
+  people: Person[]; sides?: Side[]; game: GameId; gameName: string; gameAt: Spot; gameLabel: string; steps: LandStep[]; wishes: Wish[]; nest?: Spot;
 };
 const T = (ch: number, who: number, list: string, say: string, yes: string, x: Partial<LandStep> = {}): LandStep => ({ ch, do: 'talk', who, list, say, yes, ...x });
 const END = (ch: number, who: number, list: string, say: string, yes: string, x: Partial<LandStep> = {}): LandStep => T(ch, who, list, say, yes, { ends: true, ...x });
 const F = (ch: number, list: string, item: string, n: number): LandStep => ({ ch, do: 'find', list, item, n });
 const H = (ch: number, list: string, item: string, n: number, leaves: string): LandStep => ({ ch, do: 'tend', list, item, n, leaves });
 const G = (ch: number, list: string, n: number): LandStep => ({ ch, do: 'play', list, n });
+/** A game step of somebody's own story: what they say before it begins. */
+const GS = (list: string, say: string): LandStep => ({ ch: 1, do: 'play', list, n: 1, say });
 const W = (who: number, item: string, n: number, list: string, say: string, thanks: string): Wish => ({ who, do: 'find', item, n, list, say, thanks });
 const P = (who: number, n: number, list: string, say: string, thanks: string): Wish => ({ who, do: 'play', n, list, say, thanks });
 const PALM = 'mh_prop_coastal_palm', SHELLS = 'mh_prop_coral_shell_cluster', STONES = 'mh_prop_pebble_cluster', SUCC = 'mh_b2_prop_mint_succulents', LAMP = 'mh_b2_prop_firefly_lantern', TULIP = 'mh_prop_tulip_cluster', LOG = 'mh_prop_mossy_log', WILLOW = 'mh_prop_willow_tree', DAISY = 'mh_prop_daisy_cluster';
@@ -56,6 +62,22 @@ export const AREAS: Area[] = [
     people: [
       { id: 'mango', name: 'Chef Mango', at: { x: 960, y: 1120 }, tone: 0xffe0a0, hello: ['Smell that? Lunch!', 'A pinch of sunshine goes into every pot.', 'No one leaves my cart hungry.', 'I dreamt of a noodle as long as the beach.'], gift: 'Golden Ladle', giftSay: 'Best friends share recipes. Take my Golden Ladle: guests at the cart wait for you much more patiently.' },
       { id: 'pearl', name: 'Nana Pearl', at: { x: 1540, y: 1400 }, tone: 0xe6d8ff, hello: ['Every little one gets a lullaby.', 'Warm hands, warm eggs.', 'The village is singing today.', 'Sit down a while, dear.'], gift: 'Lullaby Shell', giftSay: 'You are family now. This Lullaby Shell sings softly: eggs in our nest hatch as fast as they can.' }],
+    sides: [
+      { person: { id: 'pelly', name: 'Postmaster Pelly', at: { x: 1480, y: 560 }, tone: 0xcfe6ff, hello: ['Mail call! Well, soon.', 'A letter is a hug you can fold.', 'My pouch holds forty letters and one sandwich.', 'Neither rain nor wave stops the mail. A nap does, sometimes.'], gift: 'Shell Whistle', giftSay: 'Best friends write to each other! Take my Shell Whistle: at the mail table the letters drift down much more slowly.' },
+        game: 'mail', gameName: "Pelly's mail table", gameLabel: 'Sort the mail', steps: [
+          T(1, 0, 'Talk to Postmaster Pelly', 'Oh dear, oh dear! A gust of wind opened my satchel, and the letters flew all over the village. Could you gather five? Everyone is waiting for good news!', 'I will find them!', { more: 'When the families moved away, the letters stopped. Now the village wakes up, and everybody writes again: grandmas, cousins, pen pals from the other side of the sea!' }),
+          F(1, 'Gather the letters', 'it_letter', 5), GS('Sort the mail', 'All five, and not one wet corner! Now they have to go into the right boxes. Every letter wears a sign, and so does every box. Shall we?'),
+          END(1, 0, 'Tell Postmaster Pelly', 'Every letter in the right box! You have a gift for this. Come and sort the mail with me whenever you like, there is always more.', 'Happy to help!')] },
+      { person: { id: 'papaya', name: 'Auntie Papaya', at: { x: 560, y: 520 }, tone: 0xd9f0b0, hello: ['No hurry. Flowers never hurry.', 'I talked to a seed for a week. It listened.', 'Slow hands grow the sweetest fruit.', 'Sit in the shade with me. Mmm.'], gift: 'Morning Dew Can', giftSay: 'Best friends grow together. Take my Morning Dew Can: in the garden it swings nice and slow, just like me.' },
+        game: 'garden', gameName: "Auntie Papaya's garden", gameLabel: 'Water the garden', steps: [
+          T(1, 0, 'Talk to Auntie Papaya', 'Hello… sweet… pea. The storm washed my flower beds bare. I planted new seedlings all around the village, but I am a little slow with the watering can. Would you water six of them?', 'Of course!', { more: 'A village without flowers is like soup without salt, says Chef Mango. I say it is like a nap without a pillow. Both are true.' }),
+          H(1, 'Water the seedlings', DAISY, 6, DAISY), GS('Water the garden', 'Mmm. They are drinking. My pots at home are thirsty too, and the can swings a little… on its own. Pour when it hangs over a pot. Shall we?'),
+          END(1, 0, 'Tell Auntie Papaya', 'Look at them stretch! Six little flower beds, and they bloom here for good. My garden always needs a kind hand. Come by whenever you like.', 'They are lovely!')] },
+      { person: { id: 'kiwi', name: 'Drummer Kiwi', at: { x: 2160, y: 880 }, tone: 0xffcfdc, hello: ['Tok-a-tok! Hear that?', 'Even the waves keep time here.', 'My tail taps when I sleep.', 'Every heart is a little drum.'], gift: 'Lucky Drumsticks', giftSay: 'Best friends keep the same beat! Take my Lucky Drumsticks: with them a beat counts even when you tap a little early or late.' },
+        game: 'drum', gameName: "Kiwi's drum circle", gameLabel: 'Play the drums', steps: [
+          T(1, 0, 'Talk to Drummer Kiwi', 'Hey hey! Kiwi is the name, rhythm is the game. I want to build drums for the whole village, and the best drums are made of coconuts. Bring me five, and we jam!', "Let's go!", { more: 'In the old days there was music every evening. When the drums fell silent, the fireflies stopped dancing. Tok-a-tok, we bring it back!' }),
+          F(1, 'Gather coconuts', 'it_coconut', 5), GS('Drum with Kiwi', 'Five coconuts, five drums! Notes come down to the two drums. Tap a drum when a note reaches its ring. Miss one? It comes round again. Ready?'),
+          END(1, 0, 'Tell Drummer Kiwi', 'Did you feel that? The whole village was tapping its feet! The drums stay right here. Come and jam with me any time.', 'Tok-a-tok!')] }],
     game: 'serve', gameName: "Chef Mango's food cart", gameAt: { x: 640, y: 1090 }, gameLabel: 'Cook at the cart',
     steps: [
       T(1, 0, 'Talk to Chef Mango', 'You came just in time! My cart is ready, but the mangoes rolled away down the hill. Could you gather five? Then we open for lunch!', 'Leave it to me!', { more: 'Everyone in Palm Village eats together. But since the storm nobody cooked, and the tables stay empty. A good smell brings a village back, you will see.' }),
@@ -229,14 +251,20 @@ export const AREAS: Area[] = [
       END(3, 0, 'Open the Pearl Ball', 'See how they dance! The deep is shining again, all the way up to your clouds. This egg was laid in the first pearl of the sea. No one but you should have it.', 'Shall we dance?', { fruit: 3 })],
     wishes: [W(1, 'it_shellcoin', 5, 'Find shell coins', 'Bloop! I counted the treasure and sneezed. Five coins flew off!', 'All there! I did not sneeze. Nobody sneezed.'), W(0, 'it_spiral', 5, 'Gather spiral shells', 'The corals would like a bedtime story. Five spiral shells, please.', 'Listen how they sigh. Thank you.'), P(1, 1, 'Pop the bubbles', 'The bubble wall is back! To arms! To… fins!', 'Bloop! Victory!')] },
 ];
+export const sidesOf = (a: Area): Side[] => a.sides ?? [];
+/** Everybody who can be talked to: the people of the story first, then the others. */
+export const everyone = (a: Area): Person[] => [...a.people, ...sidesOf(a).map(x => x.person)];
+/** The story games and the games of the others. */
+const gamesOf = (a: Area): GameId[] => [a.game, ...sidesOf(a).map(x => x.game)];
+const sideArt = (a: Area): (string | undefined)[] => sidesOf(a).flatMap(x => [x.person.id, ...x.steps.flatMap(s => [s.item, s.leaves])]);
 export const areaDef = (id: string): Area => AREAS.find(a => a.id === id)!;
 export const areasOf = (land: LandId): Area[] => AREAS.filter(a => a.land === land);
 export const landDef = (id: LandId): LandDef => LANDS.find(l => l.id === id)!;
 /** Foods at the cart. */
 export const DISHES = ['it_smoothie', 'it_grillfish', 'it_noodles', 'it_riceball', 'it_skewer', 'it_pancakes', 'it_shavedice', 'it_curry'];
 /** Pictures in world/lands/. People are pictures by their id. */
-export const LAND_ART = [...new Set([...AREAS.flatMap(a => [...a.people.map(p => p.id), ...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...a.steps.flatMap(s => [s.item, s.leaves]), ...a.wishes.map(w => w.item)]), ...DISHES, 'it_coconut', ...LANDS.map(l => `egg_${l.id}`)])]
+export const LAND_ART = [...new Set([...AREAS.flatMap(a => [...sideArt(a), ...a.people.map(p => p.id), ...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...a.steps.flatMap(s => [s.item, s.leaves]), ...a.wishes.map(w => w.item)]), ...DISHES, 'it_coconut', ...LANDS.map(l => `egg_${l.id}`)])]
   .filter((k): k is string => !!k && !k.startsWith('mh_') && k !== 'hut' && k !== 'boat');
 export const landKey = (id: string): string => id.startsWith('mh_') ? id : id === 'hut' || id === 'boat' ? `mh_isle_${id}` : `mh_land_${id}`;
 /** What one place needs. */
-export const artOf = (a: Area): string[] => [...new Set([...a.people.map(p => p.id), ...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...a.steps.flatMap(s => [s.item, s.leaves]), ...a.wishes.map(w => w.item), ...(a.game === 'serve' ? DISHES : []), ...(a.game === 'dive' ? ['it_pearl', 'it_starfish'] : []), ...(a.game === 'pairs' ? ['it_candy', 'it_cupcake', 'it_ribbon', 'it_star', 'it_cocoa', 'it_hibiscus', 'it_shavedice', 'it_pancakes', 'it_note', 'it_flake'] : []), ...(a.game === 'sled' ? ['it_flake', 'sled', 'pine'] : []), ...(a.game === 'catch' ? ['it_star', 'it_note', 'it_feather'] : []), `egg_${a.land}`])].filter((k): k is string => !!k);
+export const artOf = (a: Area): string[] => [...new Set([...sideArt(a), ...(gamesOf(a).includes('garden') ? ['it_hibiscus'] : []), ...(gamesOf(a).includes('drum') ? ['it_note'] : []), ...a.people.map(p => p.id), ...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...a.steps.flatMap(s => [s.item, s.leaves]), ...a.wishes.map(w => w.item), ...(a.game === 'serve' ? DISHES : []), ...(a.game === 'dive' ? ['it_pearl', 'it_starfish'] : []), ...(a.game === 'pairs' ? ['it_candy', 'it_cupcake', 'it_ribbon', 'it_star', 'it_cocoa', 'it_hibiscus', 'it_shavedice', 'it_pancakes', 'it_note', 'it_flake'] : []), ...(a.game === 'sled' ? ['it_flake', 'sled', 'pine'] : []), ...(a.game === 'catch' ? ['it_star', 'it_note', 'it_feather'] : []), `egg_${a.land}`])].filter((k): k is string => !!k);
