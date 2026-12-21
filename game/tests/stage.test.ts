@@ -27,3 +27,9 @@ test('coin prices: no build, upgrade, egg, land or decoration cost is shown as a
   for (const f of src('src')) for (const line of readFileSync(f, 'utf8').split('\n'))
     assert.ok(!/fmt\((cost|price|t\.cost|stationUpgradeCost|decorCost|hatcheryUpgradeCost)\b(?!\)\} (Crystal|◆|\$\{cost === 1))/.test(line), `${f}: ${line.trim().slice(0, 120)}`);
 });
+test('release assets: every picture and sound of the mini games, the kitchen, the water and the adventures ships', () => {
+  // a new folder was forgotten once (Mochi Push, 2026-12-20): development builds load straight from public/, so only a release showed it
+  const ship = new Set(plan().files), unused = new Set(['adventure/visitor.png']), root = 'assets/mochi_hollow/world', other = new Set(['sprout_meadow', 'stations']);
+  const lost = readdirSync(`public/${root}`, { withFileTypes: true }).filter(d => d.isDirectory() && !other.has(d.name)).flatMap(d => readdirSync(`public/${root}/${d.name}`).map(f => `${d.name}/${f}`)).filter(f => !unused.has(f) && !ship.has(`${root}/${f}`));
+  assert.deepEqual(lost, []);
+});

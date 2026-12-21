@@ -19,14 +19,16 @@ The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` secti
 | 0-4 | Done |
 | 5 Expanded Biomes | Done: five biomes, 1,384 Mochi animated and hatchable (440 in Sprout Meadow, 236 in each other biome), plus 180 Winter Mochi; cloud travel |
 | 6 Mochipedia, awards, daily gift, goals, tutorial, decorations | Built and browser-tested. **Reward amounts and decoration prices are provisional** |
-| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.0` (version set in `game/package.json`, tracker section 32). **No phone test reported yet** |
+| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.1` (version set in `game/package.json`, tracker section 46). **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
+Saves are version 22 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
-**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8, done), Adventures (item 9, built, waits for the owner's play test), then angel Mochi (item 8b) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** All four machines are on the map (tracker sections 39 and 41). The coin pusher is done; Adventures is next (owner, 2026-12-20).
+**Owner, 2026-12-20: push an Android update (1.9.1) before building any more Adventure. This replaces the earlier order below about waiting with the release.** After it: Paradise Island (9b), when the owner returns to it.
+
+**Earlier order: no release build until these are in: coin pusher machine (item 8, done), Adventures (item 9, built, waits for the owner's play test), then angel Mochi (item 8b) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** All four machines are on the map (tracker sections 39 and 41). The coin pusher is done; Adventures is next (owner, 2026-12-20).
 
 1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.

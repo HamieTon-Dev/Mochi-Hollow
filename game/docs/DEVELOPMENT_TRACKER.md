@@ -539,3 +539,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Owner: the version number stands small beside the clock (some phones draw their home button at the bottom). This replaces the strip described in section 32.
 - Owner: the Celestial egg stands beside "Egg packs" in the shop.
 - Asked for next: village tasks "egg gathering" and "food cart", HANDOFF item 9a.
+
+## 46. Android update 1.9.1 (2026-12-20)
+- Owner: "before building any more adventure lets push an update to android". Version 1.9.1 holds everything since 1.9.0: four machines, Adventures, Duplicate Mochis, button groups, the Mochipedia book, new egg pictures.
+- **Bug found while playing the release build:** the pictures and sounds of Mochi Push were not packed (`tools/stage.ts` did not know the `pusher` folder), so the machine opened broken. Development builds never showed it. Fixed, and `tests/stage.test.ts` now fails if any file of a mini game, kitchen, water or adventure folder is left out.
+- Played in the release build with a save from 1.9.0 (save version 13, 130 Mochi): it moves to version 22 with all Mochi and Crystals; all four machines, the shop, the book, and walking in an adventure work; no missing files, no development tools, no ads, the shop says "Soon".
+- Not tested on a real phone.

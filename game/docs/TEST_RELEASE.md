@@ -8,13 +8,22 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build**
+**New in this build (1.9.1)**
+- Four machines on every map, open at 20 Mochi: Mochi Capsules, the Mochi Mart vending machine, the Bunny Claw and the Mochi Push coin pusher. Each has its own mini game
+- Adventures: visitors walk in on the roads and ask for help. Choose one Mochi, steer it with the joystick and do the tasks of its village
+- Duplicate Mochis: on the Mochi screen, combine two duplicates into an egg
+- The Mochipedia is a book: turn the pages, pull them over with a finger, or tap a bookmark
+- Fewer buttons: Machines and Eggs are now one button each and open a small bar with all timers
+- The Goals button glows and shakes when a reward is waiting, and so do Goals and Awards inside
+- A new egg picture for every rarity
+- The version number now stands beside the clock
+
+**Also new since test 8**
 - New start screen in pastel blue: "A game made by: Melissa Hamilton"
-- The version (v1.9.0) always shows at the bottom of the screen
 
 **Also new since test 7**
 - Hatchery: every slot has its own row with the egg in it, the time left, the fruit it ate, and its Finish and Feed buttons
-- Play on a PC: move the map with the arrow keys or W A S D, zoom with + and -, open the menu with 1 to 5, close with Esc. Made ready for Google Play Games on Windows, not tested there yet
+- Play on a PC: move the map with the arrow keys or W A S D, zoom with + and -, open the menu with 1 to 4, close with Esc. Made ready for Google Play Games on Windows, not tested there yet
 - Cloud saves for the Google Play version are built in, but not switched on yet
 
 **Also new since test 6**
@@ -39,18 +48,17 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 
 **Also new since test 4**
 - Winter Mochi Fest until January 31: snow, lights and a Christmas tree in every biome, 180 Winter Mochi, a free Legendary Winter egg and 25% off everything bought with coins
-- Small buttons on the right show what is ready: food cart, eggs, hatchery and the four machines
+- Small buttons on the right show what is ready
 - Normal eggs cost much less, and a rarity you have completed no longer fills your eggs
 - Screen setting: upright, sideways or turning with the phone
 - Sliders for button size and text size
 
 **Please try**
+- Play all four machines (you need 20 Mochi). Does the claw feel fair, and do the coins fall smoothly?
+- Wait for a visitor with a "!" and finish an adventure. How many minutes did it take?
+- Combine two duplicates into an egg
+- Turn pages in the Mochipedia, upright and sideways
 - Settings, then "Rearrange buttons on screen": drag both groups around
-- Open the tree button, take the gift and hatch your Winter egg
-- Does the snow look good, and does the game stay smooth while it falls?
-- Turn the phone sideways and open a few panels
-- Pinch to zoom and drag the map
-- Build the food cart at biome level 3 , and play the four machines at 20 Mochi
-- Switch to another app and back; use the Back button
+- Switch to another app and back during a machine or an adventure; use the Back button
 
 **When something is wrong**, please say what you did, what happened, and your phone model. A screenshot helps.
