@@ -72,3 +72,13 @@ test('families: each egg has its moving picture, and Glowpup its place', () => {
   for (const f of FAMILIES) assert.ok(existsSync(`public/assets/mochi_hollow/eggs/family/${f}_8x4_128px.png`));
   assert.ok(kindsOf(B, 5).some(k => k.endsWith('.glowpup')));
 });
+test('eggs: an egg of a rarity never holds less, in any biome and at any hatchery level, also when that rarity is complete', () => {
+  for (const d of BIOMES) for (const level of [1, 3, 8, 14, 30]) for (let t = 1; t < 12; t++) for (let i = 0; i < 12; i++) {
+    const s = fresh(1, 100 * t + i); s.biomes[d.id].unlocked = true; s.biomes[d.id].hatchery.level = level; s.biomes[d.id].hatchery.slots = [null]; s.eggs = [{ id: 'e', biome: d.id, source: 'machine', at: T0, atLeast: t }];
+    assert.ok(incubate(s, d.id, 0).ok); const x = s.biomes[d.id].hatchery.slots[0]!; assert.ok(x.tier >= t, `${d.id} level ${level}: ${t} became ${x.tier}`); assert.equal(speciesFor(d.id, x.tier, x.index).id, x.speciesId);
+  }
+  // every Abyssal Mochi is home, and the hatchery is still small: the egg brings one of them again
+  const s = fresh(1), b = s.biomes[B], land = biomeDef(B).territories; b.territories = land.map(t => t.id); for (const p of land.flatMap(t => t.plots)) b.stations[p.id] = { id: `${B}:${p.id}`, plot: p.id, type: p.station, level: workstationDef(p.station).housing ? 30 : 0, timer: null };
+  for (const id of kindsOf(B, 9)) { const index = indicesFor(B, 9).find(i => speciesFor(B, 9, i).id === id)!; s.mochi[id] = { uid: id, index, speciesId: id, name: id, biome: B, tier: 9, seed: 1, attrs: { productivity: 1, construction: 1, speed: 1, luck: 0 }, specialty: 'gather', home: null, pinned: false, bornAt: T0, jobs: 0 }; }
+  assert.ok(finishedTiers(s, B).has(9)); s.eggs = [{ id: 'e', biome: B, source: 'machine', at: T0, atLeast: 9 }]; assert.ok(incubate(s, B, 0).ok); assert.equal(b.hatchery.slots[0]!.tier, 9);
+});

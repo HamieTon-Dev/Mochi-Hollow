@@ -612,3 +612,8 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 ## 57. Mochi Push fills portrait screens (2026-12-21)
 - Owner: the machine fills the width on every upright screen; tablets stay as they were. Shorter screens (up to 0.7 wide to high) get a slim card: one line of text, one row of buttons, the machine's feet behind it (`layCard`, `place` in `src/ui/pusherWindow.ts`). Checked at 390x844, 412x915, 360x640, 412x732, 600x980 and 430x700: 96 to 99% of the width; 768x1024 and 844x390 unchanged. No text touching.
 - Card packs: owner's changes to Glitched (two normal eyes, glitch), Forged (both eyes smile), Encrypted (chip eyes, happy mouth) and Glitched Encrypted (glitch) are in `tools/make_card_packs.py`. All 12 approved. Not in the game yet.
+
+## 58. An egg of a rarity keeps its promise (2026-12-21)
+- **Bug, also in 1.9.3:** an egg marked with a rarity ("Abyssal or better") rolled like a normal egg when the hatchery level could not hatch that rarity yet (Abyssal: level 15), so it mostly became Common. It hit eggs from the claw, capsules, Mochi Push, the vending machine's Epic gift box (which costs Crystals), combining and visitors.
+- Fixed in `incubate` (`src/game/economy.ts`): then the egg is exactly its own rarity, as Winter eggs already did. If all Mochi of that rarity and above are home, it brings one again. Eggs already warming or hatched are not changed.
+- Pace after the fix, median: Petal Creek 18.2 h nonstop (8 seeds), active player Honey Orchard 3.1 days, Tide Lagoon 7.3 days (4 seeds). 267 tests pass.

@@ -553,7 +553,8 @@ export function incubate(s: GameState, biome: string, slot: number, choice?: str
     const open = familyOdds(s, biome, egg.family); tier = drawTier(open.some(x => x > 0) ? open : eggOdds(b.hatchery.level), rand(s)); index = pickIndex(s, biome, tier, egg.family);
   }
   else if (egg.atLeast) {
-    tier = drawTier(atLeast(without(eggOdds(b.hatchery.level), done), egg.atLeast), rand(s));
+    // the egg keeps its promise: when this hatchery hatches nothing that good by itself, or all of it is home, it is exactly the egg's own rarity
+    const odds = without(eggOdds(b.hatchery.level), done), min = egg.atLeast; tier = odds.slice(min).some(x => x > 0) ? drawTier(atLeast(odds, min), rand(s)) : min;
     index = pickIndex(s, biome, tier);
   }
   else {
