@@ -444,9 +444,17 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 
 ## 37. Mochi Vending mini game (test builds only, not on the map yet)
 - `src/data/vending.ts`, `src/game/vending.ts`, `src/ui/vendingWindow.ts`, `tests/vending.test.ts`; save version 16 adds `vend` (migration 15, not shipped yet). Opened only by `HudScene.openVending()`; its art and sounds are NOT in `tools/stage.ts` until the machine goes on the map.
-- Owner, 2026-12-20: instead of the sign, big light-up letters MOCHI MART. Drawn by script (`work/raw/machines/mart_letters.py`); the letters light one by one, glow, blink twice and start again. The map drawing has them too (`mart_map.py` -> `v3_mochi_mart.png`, `anim/mart_1..8.png`).
-- Twelve packs on four shelves; one of the first six is free each day, one free pack a day over all biomes; each biome has its own shelf and sold-out countdowns. Coins or earned Crystals (bought ones do not count, as in the other machines). The price, the goods and the empty slot are saved before the machine moves.
+- Owner, 2026-12-20: instead of the old sign, big raised letters MOCHI MART on a dark board, lit from the front (from the owner's photo of a shop sign: mood only, own lettering). Drawn by script (`work/raw/machines/mart_letters.py`, also the map drawing `v3_mochi_mart.png` and `anim/mart_1..8.png`); the letters switch on one by one, blink twice and stay lit.
+- Twelve packs on four shelves; one of the first six is free each day, one free pack a day over all biomes; each biome has its own shelf. Owner: every lane holds several of its pack (2-5, shown lined up); one leaves per purchase and the sold-out timer starts only when the last is gone, then the lane is full again. Coins or earned Crystals (bought ones do not count, as in the other machines). The price, the goods and the empty slot are saved before the machine moves.
 - Sounds: key beep, coin drop, coil and thud, played in the game. Nobody has judged them by ear yet.
 - PROVISIONAL, need the owner's approval: every pack, price and restock time in `src/data/vending.ts`.
 - Checks: types OK, 201 tests, build OK, release check OK; test build: 0 text overlaps at 390x844, 320x568, 844x390 and 1280x720.
 - PixelLab: 9 (close-up cabinet), logged.
+
+## 38. Mochi Capsules mini game (test builds only, not on the map yet)
+- `src/data/capsules.ts`, `src/game/capsules.ts`, `src/ui/capsuleWindow.ts`, `tests/capsules.test.ts`; save version 17 adds `caps` (migration 16, not shipped yet). Opened only by `HudScene.openCapsules()`; art and sounds are NOT in `tools/stage.ts` until the machine goes on the map.
+- One free turn every 24 hours, then earned Crystals. Drag the handle clockwise all the way round, or tap it. 21 balls tumble with simple ball physics (for show), the lowest one rolls out, tap it to pop it open. The prize is given and saved when the handle turns.
+- Parts cut from the approved drawing by script (`work/raw/machines/capsule_parts.py`, 0 generations). Sounds: crank, drop, pop.
+- Owner, 2026-12-20: coins stay 30-120 minutes of income but come less often (30% -> 15%); vending "Egg nest" is now "Egg bundle"; the MOCHI MART sign is 10% smaller.
+- PROVISIONAL, need the owner's approval: 8 Crystals a turn, the chances, 2-6 fruit (1 in 5: 1-2 Golden), egg rarities.
+- The owner wants to watch tests in the app's browser pane.

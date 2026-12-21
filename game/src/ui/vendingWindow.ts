@@ -20,13 +20,13 @@ export const VENDING_WINDOW_H = 1050;
 export const VENDING_WINDOW_W = 640;
 
 // cabinet pixels (work/raw/machines/hd/vend_cabinet.png) -> window units
-const K = 2.5, cx = (x: number) => (x - 125.5) * K, cy = (y: number) => -500 + y * K;
-const COLS = [70, 115, 160].map(cx), SHELF = [101, 135, 168, 197].map(cy), CELL_W = 43 * K, CELL_H = 30 * K;
+const K = 2.5, cx = (x: number) => (x - 125.5) * K, cy = (y: number) => -478 + y * K;
+const COLS = [70, 115, 160].map(cx), SHELF = [101, 135, 168, 197].map(cy), CELL_W = 43 * K, /** Free height above each shelf, below the number tags of the shelf over it. */ TALL = [72, 64, 62, 52];
 const SCREEN = { x: cx(212), y: cy(87), w: 27 * K, h: 27 * K }, KEYS = [115.5, 131, 146.5].flatMap(y => [202, 213, 224].map(x => ({ x: cx(x), y: cy(y) })));
 const SLOT = { x: cx(212.5), y: cy(174) }, TRAY = { x: cx(115), y: cy(238) };
-/** The big MOCHI MART letters on the roof (work/raw/machines/mart_letters.py): left edge and width of each. The cabinet has them unlit, letters.png lit. */
-const LETTERS: [number, number][] = [[28, 23], [52, 20], [73, 20], [94, 21], [116, 13], [138, 23], [162, 20], [183, 20], [204, 19]];
-type Shelf = { img: Phaser.GameObjects.Image; tag: Phaser.GameObjects.Text; sold: Phaser.GameObjects.Container; time: Phaser.GameObjects.Text; ring: Phaser.GameObjects.Graphics };
+/** The MOCHI MART shop sign (work/raw/machines/mart_letters.py): a dark board with raised letters. Left edge and width of each letter. The cabinet has them unlit, letters.png lit. */
+const LETTERS: [number, number][] = [[0, 56], [56, 20], [76, 18], [94, 22], [116, 16], [132, 32], [164, 20], [184, 20], [204, 52]];
+type Shelf = { lane: Phaser.GameObjects.Image[]; tag: Phaser.GameObjects.Text; sold: Phaser.GameObjects.Container; time: Phaser.GameObjects.Text; ring: Phaser.GameObjects.Graphics };
 
 export class VendingWindow {
   private shelf: Shelf[] = [];
@@ -84,15 +84,21 @@ export class VendingWindow {
     this.letters = LETTERS.map(([x, w]) => s.add.image(cx(0), cy(0), tex('letters')).setOrigin(0).setScale(K).setCrop(x, 0, w, 72)); p.add(this.letters);
     this.screenText = this.host.txt(SCREEN.x, SCREEN.y, '', 20, '#c9f2d6').setOrigin(0.5).setAlign('center'); p.add(this.screenText);
     VENDING.items.forEach((it, i) => {
-      const x = COLS[i % VENDING.cols], y = SHELF[Math.floor(i / VENDING.cols)], t = s.textures.get(tex(it.art)).getSourceImage(), ring = s.add.graphics();
-      const img = s.add.image(x, y - 2, tex(it.art)).setOrigin(0.5, 1).setScale(Math.min((CELL_H - 8) / t.height, (CELL_W - 26) / t.width)); if (it.tint) img.setTint(it.tint);
-      const tag = this.host.txt(x - CELL_W / 2 + 6, y - CELL_H + (i < 9 ? 4 : 13), `${i + 1}`, 17, '#8a5a6b').setOrigin(0, 0);
+      const x = COLS[i % VENDING.cols], y = SHELF[Math.floor(i / VENDING.cols)], tall = TALL[Math.floor(i / VENDING.cols)], t = s.textures.get(tex(it.art)).getSourceImage(), ring = s.add.graphics();
+      // the lane: the front pack stands on the edge, the others wait behind it
+      const k = Math.min((tall - 12) / t.height, (CELL_W - 42) / t.width), gap = Math.min(12, 34 / (it.stock - 1));
+      const lane = Array.from({ length: it.stock }, (_, n) => {
+        const img = s.add.image(x - (it.stock - 1) * gap / 2 + n * gap, y - 5 - n * 2.5, tex(it.art)).setOrigin(0.5, 1).setScale(k * (1 - n * 0.045)), dim = 1 - n * 0.09, c = Phaser.Display.Color.IntegerToRGB(it.tint ?? 0xffffff);
+        return img.setTint(Phaser.Display.Color.GetColor(c.r * dim, c.g * dim, c.b * dim));
+      });
+      const label = s.add.graphics().fillStyle(0xfff6e4, 1).fillRoundedRect(x - 28, y - 3, 56, 20, 6).lineStyle(2, 0xb0646c, 1).strokeRoundedRect(x - 28, y - 3, 56, 20, 6);
+      const tag = this.host.txt(x, y + 7, `${i + 1}`, 15, '#8a4a5a').setOrigin(0.5);
       const plate = s.add.graphics().fillStyle(0x4a4654, 0.92).fillRoundedRect(-46, -26, 92, 46, 10), time = this.host.txt(0, 8, '', 17, '#ffe08a').setOrigin(0.5);
-      const sold = s.add.container(x, y - CELL_H / 2, [plate, this.host.txt(0, -13, 'Sold out', 17, '#ffffff').setOrigin(0.5), time]).setVisible(false);
-      const zone = s.add.zone(x, y - CELL_H / 2, CELL_W - 4, CELL_H).setInteractive({ useHandCursor: true });
+      const sold = s.add.container(x, y - 28, [plate, this.host.txt(0, -13, 'Sold out', 17, '#ffffff').setOrigin(0.5), time]).setVisible(false);
+      const zone = s.add.zone(x, y - tall / 2 + 8, CELL_W - 4, tall + 14).setInteractive({ useHandCursor: true });
       zone.on('pointerup', () => this.pick(i));
-      p.add([ring, img, tag, sold, zone]);
-      this.shelf.push({ img, tag, sold, time, ring });
+      p.add([ring, ...[...lane].reverse(), label, tag, sold, zone]);
+      this.shelf.push({ lane, tag, sold, time, ring });
     });
     // the round keys on the panel pick packs 1 to 9; the shelf itself can always be tapped
     KEYS.forEach((k, i) => { const z = s.add.zone(k.x, k.y, 26, 34).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.pick(i)); p.add(z); });
@@ -102,20 +108,17 @@ export class VendingWindow {
     this.refresh();
     s.time.delayedCall(400, () => { if (this.alive) this.host.audit('vending'); });
   }
-  /** The letters light up one after another, glow together, blink twice, and start again; a lone letter flickers now and then. */
+  /** The sign switches on letter by letter, blinks twice, then stays lit with a soft pulse for a good while. */
   private light(): void {
-    const n = this.letters.length, t = this.step++ % (n * 2 + 34);
-    this.letters.forEach((l, i) => {
-      const on = t < n * 2 ? i <= t / 2 : t >= n * 2 + 26 ? Math.floor((t - n * 2 - 26) / 2) % 2 === 1 : Math.random() > 0.015;
-      l.setAlpha(on ? 1 : 0.06);
-    });
+    const n = this.letters.length, t = this.step++ % (n * 2 + 130);
+    this.letters.forEach((l, i) => l.setAlpha(t < n * 2 ? (i <= t / 2 ? 1 : 0) : t < n * 2 + 8 ? (Math.floor((t - n * 2) / 2) % 2 ? 1 : 0.15) : 0.93 + 0.07 * Math.sin(t / 3)));
   }
 
   // ------------------------------------------------------------ choosing and paying
   private pick(i: number): void {
     if (this.busy || this.won || !this.built) return;
     this.picked = i; this.said = ''; this.sound('button', 0.5);
-    const img = this.shelf[i].img;
+    const img = this.shelf[i].lane[0];
     if (!this.calm) { this.scene.tweens.killTweensOf(img); img.setAngle(0); this.scene.tweens.add({ targets: img, angle: { from: -7, to: 7 }, duration: 80, yoyo: true, repeat: 2, onComplete: () => img.setAngle(0) }); }
     this.refresh();
   }
@@ -132,10 +135,9 @@ export class VendingWindow {
     return new Promise(done => { this.scene.tweens.add({ targets, ...props, duration: this.calm ? Math.min(ms, 100) : ms, ease, onComplete: () => done() }); });
   }
   private async dispense(slot: VendSlot, got: VendGot, how: Pay): Promise<void> {
-    const s = this.scene, i = this.picked, at = this.shelf[i], k = at.img;
+    const s = this.scene, i = this.picked, k = this.shelf[i].lane[0];
     this.busy = true; this.said = 'Thank you!'; this.refresh();
     const pack = s.add.image(k.x, k.y, k.texture.key).setOrigin(0.5, 1).setScale(k.scale); if (slot.item.tint) pack.setTint(slot.item.tint);
-    k.setVisible(false);
     if (how !== 'free') {   // the coin goes in
       const c = s.add.circle(SLOT.x, SLOT.y - 60, 11, how === 'coins' ? 0xffd45e : 0xa8e4ff).setStrokeStyle(3, 0x4a4654); this.p.add(c);
       this.sound('coin'); await this.tw(c, { y: SLOT.y, scaleX: 0.25 }, 380, 'Quad.In'); c.destroy();
@@ -150,7 +152,7 @@ export class VendingWindow {
     pack.setPosition(TRAY.x, TRAY.y - 34).setAngle(0).setScale(k.scale * 0.9);
     await this.tw(pack, { y: TRAY.y }, 260, 'Bounce.Out');
     if (!this.alive) return;
-    this.flap = pack; k.setVisible(true);
+    this.flap = pack;
     this.host.chime('mh_sfx_discover');
     await this.tw(pack, { y: TRAY.y - 260, x: 0, scale: k.scale * 1.7 }, 420, 'Back.Out');
     if (!this.alive) return;
@@ -181,17 +183,17 @@ export class VendingWindow {
     if (!this.alive) return;
     const s = game.state, slots = vendSlots(s, game.biome), o = slots[this.picked], mine = earnedCrystals(s.ledger);
     if (this.built) slots.forEach((x, i) => {
-      const v = this.shelf[i], out = x.wait > 0, cell = { x: COLS[i % VENDING.cols] - CELL_W / 2 + 2, y: SHELF[Math.floor(i / VENDING.cols)] - CELL_H };
-      v.sold.setVisible(out && !this.busy); v.tag.setVisible(!out && !this.won); if (this.won) v.sold.setVisible(false); v.img.setAlpha(out && !this.busy ? 0.25 : 1); if (out) setFitted(v.time, timer(x.wait), { w: 84, h: 22 });
-      setFitted(v.tag, x.free ? 'FREE' : `${i + 1}`, { w: 60, h: 22 }); v.tag.setColor(x.free ? '#c4122f' : '#8a5a6b'); if (!this.busy) v.img.setX(COLS[i % VENDING.cols] + (x.free ? 16 : 4));
-      v.ring.clear(); if (i === this.picked) v.ring.fillStyle(0xffe08a, 0.55).fillRoundedRect(cell.x, cell.y, CELL_W - 4, CELL_H, 8).lineStyle(4, C.honey, 1).strokeRoundedRect(cell.x, cell.y, CELL_W - 4, CELL_H, 8);
+      const v = this.shelf[i], out = x.wait > 0, cell = { x: COLS[i % VENDING.cols] - CELL_W / 2 + 2, y: SHELF[Math.floor(i / VENDING.cols)] - TALL[Math.floor(i / VENDING.cols)], h: TALL[Math.floor(i / VENDING.cols)] };
+      v.sold.setVisible(out && !this.busy); v.tag.setVisible(!this.won); if (this.won) v.sold.setVisible(false); const going = this.busy && i === this.picked; v.lane.forEach((o, n) => o.setVisible(going ? n >= 1 && n <= x.left : n < x.left)); if (out) setFitted(v.time, timer(x.wait), { w: 84, h: 22 });
+      setFitted(v.tag, x.free ? 'FREE' : `${i + 1}`, { w: 50, h: 18 }); v.tag.setColor(x.free ? '#c4122f' : '#8a5a6b');
+      v.ring.clear(); if (i === this.picked) v.ring.fillStyle(0xffe08a, 0.55).fillRoundedRect(cell.x, cell.y, CELL_W - 4, cell.h, 8).lineStyle(4, C.honey, 1).strokeRoundedRect(cell.x, cell.y, CELL_W - 4, cell.h, 8);
     });
     if (this.built) setFitted(this.screenText, !o ? 'Pick\none' : o.wait > 0 ? 'Sold\nout' : o.free ? 'Free!' : `No. ${this.picked + 1}`, { w: SCREEN.w - 6, h: SCREEN.h - 8 });
     setFitted(this.name, this.said || (o ? o.item.name : 'Pick a treat!'), { w: 560, h: 40 });
-    setFitted(this.gives, o ? vendGives(o.item) : 'Tap a shelf, then choose how to pay.', { w: 560, h: 30 });
+    setFitted(this.gives, o ? `${vendGives(o.item)}${o.left ? `  ·  ${o.left} left` : ''}` : 'Tap a shelf, then choose how to pay.', { w: 560, h: 30 });
     setFitted(this.note, o && o.wait > 0 ? `Back on the shelf in ${duration(o.wait)}` : vendFreeLeft(s) > 0 ? 'One pack is free today: look for FREE.' : `Next free pack in ${duration(secondsToNextDay(s))}`, { w: 560, h: 28 });
     setFitted(this.wallet, `You have ${withCoin(s.ledger.wallet.coins)}  ·  ${fmt(mine)} ◆${s.ledger.bought ? ' earned' : ''}`, { w: 560, h: 28 });
-    const ready = !!o && !this.busy && o.wait <= 0;
+    const ready = !!o && !this.busy && o.left > 0;
     this.payCoins.setLabel(!o ? 'Coins' : o.wait > 0 ? 'Sold out' : o.free ? 'Take it: free' : o.coins === null ? 'Not for coins' : `Pay ${withCoin(o.coins)}`);
     this.payGems.setLabel(!o || o.wait > 0 || o.free ? 'Crystals' : o.crystals === null ? 'Not for Crystals' : `Pay ${o.crystals} ◆`);
     this.payCoins.setEnabled(ready && (o.free || canPay(s, o, 'coins')), ready && !o.free && o.coins !== null);

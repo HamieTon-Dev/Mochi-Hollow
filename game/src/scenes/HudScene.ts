@@ -39,6 +39,7 @@ import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
 import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
+import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
 import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
 import { taskWords } from '../data/tasks.ts';
 import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
@@ -917,6 +918,14 @@ export class HudScene extends Phaser.Scene {
     if (this.modal) return;
     const p = this.openModal(VENDING_WINDOW_H, undefined, false, VENDING_WINDOW_W), m = this.modal;
     this.vendWin = new VendingWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+  }
+  capsWin?: CapsuleWindow;
+  /** Mochi Capsules, zoomed in. Only test builds open it until the machines go on the map. */
+  openCapsules(): void {
+    if (this.modal) return;
+    const p = this.openModal(CAPSULE_WINDOW_H, undefined, false, CAPSULE_WINDOW_W), m = this.modal;
+    this.capsWin = new CapsuleWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
       close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   private openCart(): void {

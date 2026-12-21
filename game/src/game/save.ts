@@ -1,7 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newClaw, newFruit, newGame, newKitchen, newGoals, newMachine, newVend, newWinter, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newCaps, newClaw, newFruit, newGame, newKitchen, newGoals, newMachine, newVend, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -130,6 +130,7 @@ const MIGRATIONS: Record<number, Migration> = {
   // v14 -> v15: the Bunny Claw starts with its free play and an empty pit.
   14: old => { (old as unknown as GameState).claw ??= newClaw(); return old; },
   15: old => { (old as unknown as GameState).vend ??= newVend(); return old; },
+  16: old => { (old as unknown as GameState).caps ??= newCaps(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -161,9 +162,10 @@ export function validate(s: GameState): string[] {
   if (mc?.readyAt !== null) num(mc?.readyAt, 'machine.readyAt');
   num(mc?.day, 'machine.day');
   if (![mc?.used, mc?.bought, mc?.spins].every(count)) errs.push('machine counters');
+  if (!amount(s.caps?.freeAt) || !count(s.caps?.turns)) errs.push('caps');
   const ve = s.vend;
   num(ve?.day, 'vend.day');
-  if (![ve?.used, ve?.buys].every(count) || !ve?.sold || typeof ve.sold !== 'object' || !Object.values(ve.sold).every(amount)) errs.push('vend');
+  if (![ve?.used, ve?.buys].every(count) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');
   const cl = s.claw, cp = cl?.play, kinds = ['egg', 'coins', 'fruit', 'gold'];
   num(cl?.day, 'claw.day');
   if (![cl?.used, cl?.bought, cl?.plays].every(count)) errs.push('claw counters');

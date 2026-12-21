@@ -15,7 +15,7 @@ const rich = (): GameState => { const s = newGame(T0); s.ledger.wallet.coins = 1
 test('the shelf: twelve packs, every one can be bought some way, ids are unique', () => {
   const s = rich(), slots = vendSlots(s, B);
   assert.equal(slots.length, 12); assert.equal(new Set(VENDING.items.map(i => i.id)).size, 12);
-  for (const o of slots) { assert.ok(o.coins !== null || o.crystals !== null); assert.equal(o.wait, 0); assert.ok(vendGives(o.item).length > 3); assert.ok(o.item.restockSec >= 3600); }
+  for (const o of slots) { assert.ok(o.coins !== null || o.crystals !== null); assert.equal(o.wait, 0); assert.ok(vendGives(o.item).length > 3); assert.ok(o.item.restockSec >= 3600); assert.ok(o.item.stock > 1); assert.equal(o.left, o.item.stock); }
   assert.equal(slots.filter(o => o.free).length, 1); assert.ok(VENDING.items.findIndex(i => i.id === freeItem(s, B)) < VENDING.freeFrom);
   const it = vendItem('candy')!; assert.equal(coinPrice(s, it), Math.max(MIN_COINS_PER_MINUTE * it.minutes!, Math.round(incomePerHour(s) * it.minutes! / 60)));
 });
@@ -35,7 +35,7 @@ test('paying: coins or earned Crystals, the right amount, never both', () => {
   const s = rich(), slot = () => vendSlots(s, B).find(o => o.item.id === 'fruit_basket')!, price = slot().coins!, coins = s.ledger.wallet.coins;
   const r = vendBuy(s, B, 'fruit_basket', 'coins'); assert.ok(r.ok && r.got.fruit.common === 4);
   assert.equal(s.ledger.wallet.coins, coins - price); assert.equal(s.fruit.common, 4); assert.equal(s.ledger.wallet.crystals, 500);
-  assert.deepEqual(vendBuy(s, B, 'fruit_basket', 'crystals'), { ok: false, why: 'Sold out' }); assert.ok(slot().wait > 0); assert.equal(canPay(s, slot(), 'coins'), false);
+  assert.equal(slot().left, 3); assert.equal(slot().wait, 0); assert.ok(canPay(s, slot(), 'coins'));
   assert.ok(vendBuy(s, B, 'gift_box', 'crystals').ok); assert.equal(s.ledger.wallet.crystals, 485); assert.equal(s.eggs.at(-1)!.atLeast, 2);
   assert.deepEqual(vendBuy(s, B, 'coin_pouch', 'coins'), { ok: false, why: 'Not sold for coins' }); assert.deepEqual(vendBuy(s, B, 'crystal_jar', 'crystals'), { ok: false, why: 'Not sold for Crystals' });
   assert.ok(vendBuy(s, B, 'crystal_jar', 'coins').ok); assert.equal(s.ledger.wallet.crystals, 488);
@@ -58,11 +58,13 @@ test('what the packs give', () => {
 
 test('sold out until the countdown ends; each biome has its own shelf; the save keeps it', () => {
   const s = rich(), it = vendItem('candy')!;
-  assert.ok(vendBuy(s, B, 'candy', 'coins').ok);
-  const slot = () => vendSlots(s, B).find(o => o.item.id === 'candy')!; assert.equal(slot().wait, it.restockSec);
+  const slot = () => vendSlots(s, B).find(o => o.item.id === 'candy')!;
+  for (let left = it.stock; left > 0; left--) { assert.equal(slot().left, left); assert.equal(slot().wait, 0, 'no timer while some are left'); assert.ok(vendBuy(s, B, 'candy', 'coins').ok); }
+  assert.equal(slot().left, 0); assert.equal(slot().wait, it.restockSec); assert.equal(canPay(s, slot(), 'coins'), false); assert.deepEqual(vendBuy(s, B, 'candy', 'coins'), { ok: false, why: 'Sold out' });
+  assert.equal(vendSlots(s, B).filter(o => o.free).length, 1); assert.notEqual(freeItem(s, B), 'candy');
   s.biomes.petal_creek = { ...s.biomes[B], unlocked: true }; assert.equal(vendSlots(s, 'petal_creek').find(o => o.item.id === 'candy')!.wait, 0);
   const store = memoryStorage(); writeSave(store, s, T0); const back = readSave(store, T0).state; assert.deepEqual(back.vend, s.vend); assert.deepEqual(validate(back), []);
-  advance(s, s.clock.simNow + it.restockSec - 1); assert.equal(slot().wait, 1); advance(s, s.clock.simNow + 1); assert.equal(slot().wait, 0); assert.ok(vendBuy(s, B, 'candy', 'coins').ok); assert.equal(s.vend.buys, 2);
+  advance(s, s.clock.simNow + it.restockSec - 1); assert.equal(slot().wait, 1); advance(s, s.clock.simNow + 1); assert.equal(slot().wait, 0); assert.equal(slot().left, it.stock); assert.ok(vendBuy(s, B, 'candy', 'coins').ok); assert.equal(slot().left, it.stock - 1); assert.equal(s.vend.buys, it.stock + 1);
   const old = JSON.parse(JSON.stringify(newGame(T0))); delete old.vend; old.version = 15;
-  const up = migrate(old); assert.equal(up.version, SAVE_VERSION); assert.deepEqual(up.vend, { day: -1, used: 0, buys: 0, sold: {} }); assert.deepEqual(validate(up), []);
+  const up = migrate(old); assert.equal(up.version, SAVE_VERSION); assert.deepEqual(up.vend, { day: -1, used: 0, buys: 0, lanes: {} }); assert.deepEqual(validate(up), []);
 });
