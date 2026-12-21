@@ -70,9 +70,8 @@ export const encoreSteps = (): Step[] => [
 /** The whole evening. `rnd` shuffles what the keyboard and the DJ try out between the songs. */
 export function concertScript(rnd: () => number = Math.random): Step[] {
   const P = CONCERT_PLAN, out: Step[] = [{ kind: 'announce', sec: P.announce }, { kind: 'arrive', sec: P.arrive }, { kind: 'setup', sec: P.setup }];
-  // the soundcheck: the guitar is plugged in, the microphone is tapped, then everybody tries their instrument, and once more (owner: "a few times")
-  const check = inTurn([['guitar_plug', 'guitar'], ['mic_tap', 'singer'], ['piano_test', 'keys'], ['guitar_test', 'guitar'], ['drums_test', 'drums'], ['dj_scratch', 'dj'], ['dj_beat', 'dj'],
-    ['piano_test', 'keys', 200], ['guitar_test', 'guitar', -200], ['mic_tap', 'singer', 120], ['drums_test', 'drums', 80], ['dj_scratch', 'dj', -150]], 1);
+  // the soundcheck: the guitar is plugged in, the microphone is tapped, then everybody tries their instrument. Each sound once (owner, 2026-12-21, after watching: "they dont need to play them multiple times")
+  const check = inTurn([['guitar_plug', 'guitar'], ['mic_tap', 'singer'], ['piano_test', 'keys'], ['guitar_test', 'guitar'], ['drums_test', 'drums'], ['dj_scratch', 'dj'], ['dj_beat', 'dj']], 1);
   const ready = inTurn([['cheer'], ['sticks', 'drums']], check.end, 0);
   out.push({ kind: 'check', sec: ready.end + 0.3, cues: [...check.cues, ...ready.cues] });
   const shuffle = <T,>(l: T[]): T[] => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

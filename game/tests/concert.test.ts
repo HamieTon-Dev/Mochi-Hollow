@@ -12,11 +12,11 @@ test('concert: the four songs in the owner\'s order, a pause between each two', 
   assert.deepEqual(sc.filter(s => s.kind === 'song').map(s => s.kind === 'song' && s.name), ['Wanna Trade?', 'Wanna team up?', '1508 Hours Played', 'Lost my GBA']);
   assert.deepEqual(kinds, ['announce', 'arrive', 'setup', 'check', 'song', 'pause', 'song', 'pause', 'song', 'pause', 'song', 'applause', 'wave', 'leave']);
 });
-test('concert: the soundcheck tries every instrument more than once, guitar cable first', () => {
+test('concert: the soundcheck tries every instrument once, guitar cable first', () => {
   const check = concertScript().find(s => s.kind === 'check')!, list = cues(check).map(c => c.sfx);
   assert.equal(list[0], 'guitar_plug'); assert.equal(list[1], 'mic_tap');
-  for (const k of ['piano_test', 'guitar_test', 'mic_tap', 'drums_test', 'dj_scratch'] as const) assert.ok(list.filter(x => x === k).length >= 2, k);
-  assert.ok(list.includes('dj_beat')); assert.equal(list.at(-1), 'sticks');
+  for (const k of ['guitar_plug', 'mic_tap', 'piano_test', 'guitar_test', 'drums_test', 'dj_scratch', 'dj_beat'] as const) assert.equal(list.filter(x => x === k).length, 1, k);
+  assert.equal(list.at(-1), 'sticks');
   const c = cues(check); for (let i = 1; i < c.length; i++) assert.ok(c[i].at >= c[i - 1].at + SFX_SEC[c[i - 1].sfx] - 0.01, `${c[i].sfx} waits for ${c[i - 1].sfx}`);
   assert.ok(check.sec >= c.at(-1)!.at + SFX_SEC.sticks);
 });
