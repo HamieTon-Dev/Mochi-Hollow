@@ -26,6 +26,8 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
 
 ## 2. Next tasks
 
+**Owner, 2026-12-21: the next update is friends, family eggs, trading cards and wider biomes. Brief, order and open input: `game/docs/FRIENDS_AND_CARDS_PLAN.md`.**
+
 **Open after 1.9.2 (2026-12-21):** all 10 adventure places and the Angel, Fairy and Elemental Mochi (item 8b) are built. The pace is decided and built (Petal Creek after about 18 h, tracker section 55, in 1.9.3). Owner decision: the provisional Hearts, coins and egg goals of the lands (`game/src/data/lands.ts`).
 
 **Owner, 2026-12-20: push an Android update (1.9.1) before building any more Adventure. This replaces the earlier order below about waiting with the release.** After it: Paradise Island (9b), when the owner returns to it.

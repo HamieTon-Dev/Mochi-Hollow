@@ -12,13 +12,17 @@ const data = raw as unknown as { looks: [string, string, string, string][][]; bi
 /** First concept number of a family inside a rarity; the older Mochi use the numbers below 100. */
 const FROM = 100, PER = 30;
 
+/** Owner, 2026-12-21: these three are brown and never come in yellow, not as a special version either. */
+const BROWN = new Set(['seraphpup', 'sunnypix', 'sunnypup']);
+const yellowish = (hex: string) => { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); return r > 200 && g > 160 && b < 150; };
+
 export function familiesOf(biome: string): Species[] {
   return FAMILIES.flatMap((family, f) => {
     const part = data.biomes[biome]?.[family]; if (!part) return [];
     const next = Array.from({ length: 12 }, () => FROM + f * PER), concept = (t: number) => `T${String(t).padStart(2, '0')}-${next[t]++}`;
     const drawn: Species[] = part.drawn.map(([name, tier, feet, height, scale, blink, left]) => ({ id: name.toLowerCase(), name, concept: concept(tier), tier, family, front: { feet, height, scale, blink, frames: [0, 1, 2, 3, 4, 5, 6, 7], left: !!left } }));
     const special = part.special.flatMap((list, tier) => list.map(([look, base]): Species => {
-      const b = drawn[base], [word, ...cols] = data.looks[tier][look];
+      const b = drawn[base], [word, ...plain] = data.looks[tier][look], cols = BROWN.has(b.id) && yellowish(plain[0]) ? ['c8925c', 'f4e0c4', 'c8925c'] : plain;
       return { id: `${word.toLowerCase()}_${b.id}`, name: `${word} ${b.name}`, concept: concept(tier), tier, family, base: b.id, paint: { look: cols, seed: 500000 + f * 10000 + tier * 500 + look * 20 + base % 20, blink: b.front!.blink }, front: { ...b.front!, blink: 12, frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], cells: 16 } };
     }));
     return [...drawn, ...special];
