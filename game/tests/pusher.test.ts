@@ -81,13 +81,25 @@ test('holding Drop: a coin every 0.12 seconds (owner, 2026-12-21), and the first
   assert.equal(PUSHER.holdSec, 0.12); assert.ok(PUSHER.holdFirst >= 0.35 && PUSHER.holdFirst <= 0.5);
 });
 
-test('card packs in Mochi Push: only the test button brings them; one that falls lands in the binder and is saved with the pile', () => {
+test('card packs in Mochi Push: the test button drops three; one that falls lands in the binder and is saved with the pile', () => {
   const s = newGame(0), sim = openPusher(s, 'sprout_meadow'), n = sim.bodies.length;
-  assert.ok(!('pack' in PUSHER.odds), 'no play ever draws a pack');
+  assert.ok(!('pack' in PUSHER.odds), 'packs come on top: the approved odds of the other prizes are as they were');
   testPacks(s, sim); const packs = sim.bodies.filter(b => b.kind === 'pack');
   assert.equal(sim.bodies.length, n + 3); assert.equal(packs.length, 3); assert.ok(packs.every(b => b.tier >= 0 && b.tier < 15));
   assert.equal(s.push.pile!.filter(r => r[0] === 6).length, 3); assert.deepEqual(validate(s), []);
   assert.equal(openPusher(s, 'sprout_meadow').bodies.filter(b => b.kind === 'pack').length, 3, 'still there after closing the game');
   const win = payPush(s, 'sprout_meadow', 'pack', 13); assert.equal(win.kind, 'pack');
   assert.deepEqual(s.cards.packs.map(p => [p.biome, p.kind]), [['sprout_meadow', 13]]); assert.deepEqual(validate(s), []);
+});
+
+test('card packs in Mochi Push: one lands on the pile every so many coins, on top of the other prizes, from a stream of its own', () => {
+  const s = newGame(0); s.ledger.wallet.coins = 1e30; for (let i = 0; i < 2; i++) buyPush(s, 'coins'); const t = JSON.parse(JSON.stringify(s)) as GameState;
+  const sim = openPusher(s, 'sprout_meadow'), had = sim.bodies.length; let packs = 0, others = 0; const at: number[] = [];
+  for (let i = 1; i <= 500; i++) { const n = sim.bodies.length, p = sim.bodies.filter(b => b.kind === 'pack').length; assert.ok(dropCoin(s, sim, 'sprout_meadow', 0)); const more = sim.bodies.filter(b => b.kind === 'pack').length - p; if (more) { packs += more; at.push(i); } others += sim.bodies.length - n - 1 - more; }
+  const due = [0, 1, 2, 3, 4, 5].map(k => PUSHER.packFirst + k * PUSHER.packEvery).filter(n => n <= 500); assert.deepEqual(at, due); assert.equal(packs, due.length); assert.ok(due.length >= 2); assert.equal(others, Math.floor(500 / PUSHER.prizeEvery), 'the other prizes come as often as before'); assert.ok(sim.bodies.length > had);
+  assert.ok(sim.bodies.filter(b => b.kind === 'pack').every(b => b.tier >= 0 && b.tier < 15));
+  // the eggs and the other prizes are drawn exactly as without packs: the stream that decides them was not touched
+  const plain = openPusher(t, 'sprout_meadow'), keep = PUSHER.packEvery; (PUSHER as unknown as { packEvery: number }).packEvery = 1e9;
+  try { for (let i = 0; i < 500; i++) dropCoin(t, plain, 'sprout_meadow', 0); } finally { (PUSHER as unknown as { packEvery: number }).packEvery = keep; }
+  assert.equal(t.rng, s.rng); assert.deepEqual(plain.bodies.filter(b => b.kind !== 'coin' && b.kind !== 'pack').map(b => [b.kind, b.tier]), sim.bodies.filter(b => b.kind !== 'coin' && b.kind !== 'pack').map(b => [b.kind, b.tier])); assert.deepEqual(validate(s), []);
 });

@@ -10,6 +10,9 @@ export const PUSHER = {
   playCrystals: 30,
   /** A new prize lands on the pile after this many dropped coins (about 20 a play). */
   prizeEvery: 12,
+  /** Card packs (owner, 2026-12-21: seen on the pile every play, won only now and then). One lands after every so many dropped coins, the first after `packFirst`. They come on top: the prizes below are as often as before. PROVISIONAL numbers.
+   * Played 24 times each (a play = 250 coins): every 250 coins a pack lies on the pile all the time and one is won in 23 of 24 plays; every 375: on the pile 99% of the time, won in 15 of 24; every 500: 84%, won in 12 of 24; every 750: 56%, won in 8 of 24. */
+  packEvery: 375, packFirst: 30,
   /** What it is; adds up to 1. */
   odds: { fruit: 0.375, egg: 0.25, basket: 0.25, bag: 0.0625, gold: 0.0625 },
   /** A coin pack holds this many minutes of income. */

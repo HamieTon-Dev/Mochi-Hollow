@@ -11,6 +11,8 @@ import { C, CSS, FONT, makeButton } from './theme.ts';
 
 export const FISHING_W = 640, FISHING_H = 1010;
 const X = -290, Y = -396, W = 580, H = 430, BAR_Y = 92, BAR_W = 540, TAU = Math.PI * 2;
+/** The outline of a fish from above: how far behind the mouth, and half its width there. */
+const SPINE: [number, number][] = [[2, 5], [6, 9], [13, 12.5], [22, 14], [32, 12.5], [41, 8.5], [48, 5], [53, 3.4]];
 export type FishingHost = {
   txt(x: number, y: number, s: string, size: number, color?: string, font?: string): Phaser.GameObjects.Text; tap(): void; calm: boolean; night: boolean;
   /** Fish come sooner, and the green part is wider for Mochi of the water. */ lucky: boolean; swimmer: boolean;
@@ -26,8 +28,10 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
   const heart = scene.add.image(-64, -6, heartKey(scene)).setScale(3.4).setVisible(false), plus = host.txt(-40, -6, '', 24, CSS.cream).setOrigin(0, 0.5).setStroke('#3e3242', 5);
   const say = (s: string) => setFitted(hint, s, { w: 540, h: 62, wrap: true }), wide = host.swimmer ? 0.2 : 0.155, mid = 0.6;
   let phase: Phase = 'idle', fish: Fish | null = null, t = 0, left = 0, held = false, pull = 0.3, done = 0, slack = 0, drops: { x: number; y: number; vx: number; vy: number; t: number }[] = [], nib = 0;
+  /** The hooked fish (owner, 2026-12-21: it pulls and fights): where its head points, which side it thrashes to, seconds until it turns, how far it has run sideways. Only for show: the pull bar decides the catch. */
+  let head = -Math.PI / 2, side = 1, turnIn = 0, run = 0;
   const float = { x: 40, y: Y + 150 }, waves = Array.from({ length: 16 }, () => ({ x: X + 40 + R() * (W - 100), y: Y + 30 + R() * (H - 60), l: 22 + R() * 34, o: R() * 6 }));
-  const splash = (n: number) => { for (let i = 0; i < n; i++) drops.push({ x: float.x + (R() - 0.5) * 30, y: float.y, vx: (R() - 0.5) * 170, vy: -120 - R() * 170, t: 0.7 }); };
+  const splash = (n: number, x = float.x, y = float.y) => { for (let i = 0; i < n; i++) drops.push({ x: x + (R() - 0.5) * 30, y, vx: (R() - 0.5) * 170, vy: -120 - R() * 170, t: 0.7 }); };
   const kinds = () => setFitted(tally, `Kinds of fish found: ${host.kinds()} of ${FISH.length}`, { w: 540, h: 32 });
   const face = () => {
     const w = 420, h = 116, on = phase === 'pull' && held, hot = phase === 'bite', y = 272 + (on ? 6 : 0), r = h / 2;
@@ -61,10 +65,17 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
     for (const w of waves) { const s = host.calm ? 0 : Math.sin(now * 1.3 + w.o) * 7; water.beginPath(); water.arc(w.x + w.l / 2 + s, w.y + 14, w.l / 1.6, -Math.PI * 0.72, -Math.PI * 0.28).strokePath(); }
     // the end of the pier
     water.fillStyle(0x9c5f3e, 1).fillRect(-100, Y + H - 54, 200, 54).fillStyle(0xe8a670, 1); for (const y of [0, 27]) water.fillRect(-94, Y + H - 50 + y, 188, 22); for (const x of [-112, 88]) water.fillStyle(0x7a452e, 1).fillRoundedRect(x - 2, Y + H - 82, 28, 82, 8).fillStyle(0xf4cf9d, 1).fillEllipse(x + 12, Y + H - 80, 30, 24);
-    const tip = { x: 62, y: Y + H - 118 }, shade = (x: number, y: number, s: number, a: number, turn: number) => { const c = Math.cos(turn), n = Math.sin(turn), at = (u: number, v: number) => ({ x: x + (u * c - v * n) * s, y: y + (u * n + v * c) * s }), q = [at(-20, 0), at(-38, -13), at(-38, 13)]; water.fillStyle(0x17405c, a).fillCircle(x, y, 13 * s).fillCircle(at(12, 0).x, at(12, 0).y, 10 * s).fillCircle(at(-12, 0).x, at(-12, 0).y, 10 * s).fillTriangle(q[0].x, q[0].y, q[1].x, q[1].y, q[2].x, q[2].y); };
+    const tip = { x: 62, y: Y + H - 118 }, shade = (x: number, y: number, s: number, a: number, turn: number, bend = 0) => {
+      // a fish seen from above: the mouth is at x, y, the body tapers to a forked tail that swings with `bend`, two fins at its sides
+      const c = Math.cos(turn), n = Math.sin(turn), off = (u: number) => bend * 11 * ((u / 52) ** 2), at = (u: number, v: number) => new Phaser.Math.Vector2(x + (-u * c - (v + off(u)) * n) * s, y + (-u * n + (v + off(u)) * c) * s);
+      const body: Phaser.Math.Vector2[] = [at(0, 0), ...SPINE.map(([u, w]) => at(u, w)), at(64, 9 + bend * 4), at(71, 16 + bend * 5), at(62, 0), at(71, -16 + bend * 5), at(64, -9 + bend * 4), ...[...SPINE].reverse().map(([u, w]) => at(u, -w))];
+      water.fillStyle(0x17405c, a).fillPoints(body, true);
+      for (const k of [1, -1]) water.fillPoints([at(16, k * 12.5), at(24, k * (21 - bend * k * 3)), at(29, k * (19.5 - bend * k * 3)), at(26, k * 12.5)], true);
+    };
     let fx = float.x, fy = float.y;
-    if (phase === 'pull') { fx = Phaser.Math.Linear(float.x, 20, done) + (host.calm ? 0 : Math.sin(now * 5) * 16 * (1 - done)); fy = Phaser.Math.Linear(float.y, Y + H - 96, done); shade(fx, fy + 20, 0.9 + fish!.pull * 0.16, 0.5, -Math.PI / 2 + (host.calm ? 0 : Math.sin(now * 9) * 0.5)); }
-    if (phase === 'wait') { const k = Phaser.Math.Clamp(1 - left / 2.6, 0, 1), a = now * 1.1; shade(float.x + Math.cos(a) * (150 - 120 * k), float.y + 24 + Math.sin(a) * (80 - 66 * k), 0.8 + (fish?.pull ?? 1) * 0.14, 0.12 + 0.3 * k, a + Math.PI / 2); }
+    if (phase === 'pull') { fx = Phaser.Math.Clamp(Phaser.Math.Linear(float.x, 20, done) + run, X + 60, X + W - 60); fy = Phaser.Math.Linear(float.y, Y + H - 96, done); shade(fx, fy + 12, 0.9 + fish!.pull * 0.16, 0.5, head, host.calm ? 0 : Math.sin(now * (held ? 24 : 15)) * (held ? 0.55 : 1)); }
+    if (phase === 'bite') shade(float.x, float.y + 12, 0.9 + fish!.pull * 0.16, 0.42, head, host.calm ? 0 : Math.sin(now * 20) * 0.5);
+    if (phase === 'wait') { const k = Phaser.Math.Clamp(1 - left / 2.6, 0, 1), a = now * 1.1; shade(float.x + Math.cos(a) * (150 - 120 * k), float.y + 24 + Math.sin(a) * (80 - 66 * k), 0.8 + (fish?.pull ?? 1) * 0.14, 0.12 + 0.3 * k, a + Math.PI / 2, host.calm ? 0 : Math.sin(now * 6.5) * 0.7); }
     over.clear();
     if (phase !== 'idle' && phase !== 'got') {
       over.lineStyle(3, 0xffffff, 0.85).beginPath().moveTo(tip.x, tip.y); for (let i = 1; i <= 10; i++) { const k = i / 10, sag = phase === 'pull' && held ? 0 : 34; over.lineTo(Phaser.Math.Linear(tip.x, fx, k), Phaser.Math.Linear(tip.y, fy - 12, k) + Math.sin(k * Math.PI) * sag); } over.strokePath();
@@ -93,10 +104,15 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
   let now = 0;
   return dt => {
     now += dt; t += dt; drops = drops.filter(d => { d.t -= dt; d.vy += 520 * dt; d.x += d.vx * dt; d.y += d.vy * dt; return d.t > 0; });
-    if (phase === 'wait' && (left -= dt) <= 0) { splash(12); sfx(scene, 'mh_k_plop', 0.9, 'sound', -250); say('Splash! Tap now!'); held = false; go('bite'); }
+    if (phase === 'wait' && (left -= dt) <= 0) { splash(12); sfx(scene, 'mh_k_plop', 0.9, 'sound', -250); say('Splash! Tap now!'); held = false; head = now * 1.1 + Math.PI; run = 0; side = R() < 0.5 ? 1 : -1; turnIn = 0; go('bite'); }
     // plenty of time; without a tap the fish swims on
     else if (phase === 'bite' && t > (host.calm ? 4 : 2.6)) { host.lose(); fish = null; say('It swam on. Cast again whenever you like.'); go('idle'); }
     else if (phase === 'pull') {
+      // it fights: pulled in, it faces the pier and shakes its head; given line, it turns away and runs to one side, then the other
+      const toPier = Math.atan2(Y + H - 118 - float.y, 62 - float.x), reel = held && !slack;
+      if ((turnIn -= dt) <= 0) { side = -side; turnIn = reel ? 0.16 + R() * 0.16 : 0.55 + R() * 0.5; if (!host.calm && !reel) splash(3, Phaser.Math.Clamp(Phaser.Math.Linear(float.x, 20, done) + run, X + 60, X + W - 60), Phaser.Math.Linear(float.y, Y + H - 96, done)); }
+      head = Phaser.Math.Angle.RotateTo(head, host.calm ? (reel ? toPier : toPier + Math.PI) : toPier + side * (reel ? 0.38 : 2.25), dt * (reel ? 11 : 6.5));
+      run += ((host.calm || reel ? 0 : side * 82 * (1 - done * 0.5)) - run) * Math.min(1, dt * (reel ? 5 : 2.6));
       slack = Math.max(0, slack - dt); const tug = host.calm ? 0 : Math.sin(now * 3.1) * 0.05 * fish!.pull + Math.sin(now * 7.3) * 0.03 * fish!.pull;
       pull = Phaser.Math.Clamp(pull + ((held && !slack ? 0.62 : -0.55) + tug * 2) * dt, 0, 1);
       if (pull >= 1) { slack = 0.45; pull = 0.97; say('Easy! Let go for a moment.'); }

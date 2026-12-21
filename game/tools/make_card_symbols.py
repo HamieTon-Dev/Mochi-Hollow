@@ -75,3 +75,14 @@ for t, c in enumerate(colors):
 for k, (z, c) in enumerate(ZONES.items()):
     for f in range(N): sheet.alpha_composite(block(c, G[z], True), (f * S, (12 + k) * S))
 sheet.save(OUT / 'symbols.png', optimize=True); print('symbols.png', (OUT / 'symbols.png').stat().st_size, 'bytes')
+# The same symbols with a white border, for the cards (owner, 2026-12-21: on a card they must read as icons, not blend into the picture). Cells of 20 x 20.
+B = 2; S2 = S + 2 * B; rows = 12 + len(ZONES); card = Image.new('RGBA', (S2 * N, S2 * rows)); WHITE = (255, 255, 255, 255)
+for r in range(rows):
+    for f in range(N):
+        cell = Image.new('RGBA', (S2, S2)); cell.alpha_composite(sheet.crop((f * S, r * S, f * S + S, r * S + S)), (B, B)); px = cell.load()
+        solid = {(x, y) for y in range(S2) for x in range(S2) if px[x, y][3]}
+        for y in range(S2):
+            for x in range(S2):
+                if (x, y) not in solid and any((x + i, y + j) in solid for i in range(-B, B + 1) for j in range(-B, B + 1) if abs(i) + abs(j) <= B + 1): px[x, y] = WHITE
+        card.alpha_composite(cell, (f * S2, r * S2))
+card.save(OUT / 'symbols_card.png', optimize=True); print('symbols_card.png', (OUT / 'symbols_card.png').stat().st_size, 'bytes')

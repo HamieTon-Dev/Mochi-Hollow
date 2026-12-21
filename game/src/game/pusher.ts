@@ -5,6 +5,8 @@ import { INGREDIENTS } from '../data/kitchen.ts';
 import { PUSHER } from '../data/pusher.ts';
 import { START_PILE } from '../data/pusherPile.ts';
 import { givePack } from './cards.ts';
+import { packKind } from '../data/cards.ts';
+import { mix, rng } from './advMap.ts';
 import { EGG_KINDS } from '../data/families.ts';
 import { credit, debit, debitEarned } from './ledger.ts';
 import { adStatus, adTxn, eggInside, finishedTiers, incomePerHour, machineEgg, newId, rand, useAd, without, type GameState, type Result } from './economy.ts';
@@ -52,7 +54,7 @@ export function drawPrize(s: GameState, biome: string): { kind: PushKind; tier: 
   return { kind, tier: kind === 'egg' ? eggTier(s, biome) : 0 };
 }
 
-/** DEV only (owner, 2026-12-21: to try it out): three card packs of any kind land on the pusher. No play ever brings one: packs are not in PUSHER.odds. */
+/** DEV only (owner, 2026-12-21: to try it out): three card packs of any kind land on the pusher. */
 export function testPacks(s: GameState, sim: Pusher): void { for (const side of [-1, 0, 1]) { const b = sim.prize('pack', Math.floor(Math.random() * EGG_KINDS)); b.x = side * 140 + (Math.random() - 0.5) * 60; } keepPile(s, sim); }
 /** Writes down where everything lies. */
 export function keepPile(s: GameState, sim: Pusher): void { s.push.pile = sim.bodies.map(b => [KINDS.indexOf(b.kind), Math.round(b.x), Math.round(b.z), Math.round(b.y), b.tier]); }
@@ -68,6 +70,7 @@ export function dropCoin(s: GameState, sim: Pusher, biome: string, aim: number):
   if (s.push.coins < 1 || !Number.isFinite(aim)) return false;
   s.push.coins--; s.push.dropped++; sim.drop(aim);
   if (s.push.dropped % PUSHER.prizeEvery === 0) { const p = drawPrize(s, biome); sim.prize(p.kind, p.tier); }
+  if (s.push.dropped % PUSHER.packEvery === PUSHER.packFirst) sim.prize('pack', packKind(rng(mix(mix(s.createdAt) ^ mix(s.push.dropped * 31 + 5)))));   // its own stream: the other prizes and the eggs are drawn as before
   keepPile(s, sim); return true;
 }
 /** Seconds until quick coins can win a free stack again. */
