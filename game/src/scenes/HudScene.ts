@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import { cardOf } from '../data/cards.ts';
+import { DISPLAY } from '../data/venues.ts';
+import { buildDisplay, displayStage, shelfOf, showCard } from '../game/displays.ts';
+import { fillDisplay, SHOW_H, SHOW_W } from '../ui/displayWindow.ts';
 import { game, devSkip } from '../game/service.ts';
 import {
   biomeLevel, capacity, claim, crewCounts, eggSlots, hatcheryUpgradeCost,
@@ -530,6 +534,7 @@ export class HudScene extends Phaser.Scene {
     const card = SHEET_TIPS[sel.kind]; if (card && !this.modal && tipDue(game.state, card)) { this.closeSheet(); this.openTip(card, () => this.openSheet(sel)); return; }
     if (sel.kind === 'pedia' || sel.kind === 'friend') { this.closeSheet(); this.openBook(sel); return; }
     if (sel.kind === 'visitor') { this.closeSheet(); this.openVisitor(); return; }
+    if (sel.kind === 'display') { this.closeSheet(); this.openDisplay(sel.no); return; }
     const box = MACHINE_KINDS.find(k => k === sel.kind);
     if (box && machinesOpen(game.state)) { this.closeSheet(); this.openMachine(box); return; }
     if (sel.kind === 'cart' && cartStage(game.state, game.biome) === 'ready') { this.closeSheet(); this.openCart(); return; }
@@ -976,6 +981,29 @@ export class HudScene extends Phaser.Scene {
       audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (mine()) this.devAudit('cards'); }); }, open: q => { if (mine()) { this.closeModal(); this.openPackWindow({ pack: q, pulled: null, open: [] }); } } }, at);
     const p = this.openModal(book.h, () => { this.book = undefined; }, true, book.w); this.book = book; book.build(p);
   }
+  /** A card display on the map: build it, then choose what stands in its slots. */
+  openDisplay(no: number): void {
+    const s = game.state, at = game.biome, stage = displayStage(s, at, no);
+    if (stage === 'locked') { this.toast(`Card displays open at biome level ${DISPLAY.level}. ${biomeDef(at).name} is level ${biomeLevel(s, at).level}.`); return; }
+    if (this.modal || this.tipFirst('display', () => this.openDisplay(no))) return;
+    if (stage === 'ready') { if (buildDisplay(s, at, no)) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.5); this.world.refreshViews(); } }
+    if (!this.withCards(() => this.openDisplay(no))) return;
+    const shelf = shelfOf(s, at, no); if (!shelf) return;
+    if (queuePortraits(this, shelf.flatMap(c => cardOf(c ?? '')?.art ?? []))) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling) this.openDisplay(no); }); if (!this.load.isLoading()) this.load.start(); return; }
+    const p = this.openModal(SHOW_H, () => undefined, false, SHOW_W), m = this.modal, mine = () => this.modal === m, put = (slot: number, card: string | null) => { if (showCard(s, at, no, slot, card)) { game.commit(); game.save(); this.world.refreshViews(); } };
+    fillDisplay(this, p, at, shelf, `${biomeDef(at).name} Card Display ${no + 1}`, { txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: () => this.tap(), close: () => { if (mine()) this.closeModal(); },
+      down: slot => { if (mine()) { put(slot, null); this.closeModal(); this.openDisplay(no); } },
+      pick: slot => { if (!mine()) return; if (!Object.keys(s.cards.own).length) { this.toast('You have no cards yet. Open a pack first!'); return; } this.closeModal(); this.chooseCard(at, card => { if (card) { put(slot, card); sfx(this, 'mh_c_flip', 0.5); } this.openDisplay(no); }); } });
+    if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (mine()) this.devAudit('card display'); });
+  }
+  /** The card book with only the player's own cards: the one that is tapped is the answer, null when it was closed. */
+  private chooseCard(biome: string, then: (card: string | null) => void, start?: BookAt): void {
+    const own = Object.keys(game.state.cards.own), first = start ?? { biome: own.some(c => cardOf(c)?.biome === biome) ? biome : cardOf(own[0])?.biome ?? biome }, spread = this.bookSpread(), mine = () => this.book === book, end = (card: string | null) => { if (mine()) { this.closeModal(); then(card); } };
+    const book: CardBook = new CardBook(this, spread, { close: () => { this.tap(); end(null); }, tap: () => this.tap(), rustle: () => sfx(this, 'mh_k_page', 0.4), audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (mine()) this.devAudit('choose a card'); }); }, open: () => undefined, pick: end }, first);
+    const p = this.openModal(book.h, () => { this.book = undefined; this.bookAgain = undefined; }, true, book.w); this.book = book; this.bookAgain = at => this.chooseCard(biome, then, at); book.build(p);
+  }
+  /** Opens a choosing book again after the phone was turned. */
+  private bookAgain?: (at: BookAt) => void;
   /** The card pictures are fetched the first time they are needed. */
   private withCards(then: () => void): boolean {
     if (queueCardArt(this)) return true;
@@ -1000,6 +1028,7 @@ export class HudScene extends Phaser.Scene {
     if (!this.modal) return;
     this.pushWin?.resize(this.wholeScreen());
     if (this.packWin && this.packWin.wide !== this.packWide()) { const at = this.packWin.state; this.closeModal(); this.openPackWindow(at); }
+    if (this.book && this.bookAgain && this.book.spread !== this.bookSpread()) { const at = this.book.place, again = this.bookAgain; this.closeModal(); again(at); }
     if (this.book instanceof CardBook && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openCards(at); }
     if (this.book && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openBook(at); }
     const [dim, panel] = this.modal.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Container], { width: W, height: H } = this.scale;

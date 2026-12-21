@@ -4,10 +4,12 @@ import type { Family } from '../data/families.ts';
 import { festGiftReady } from './winter.ts';
 import { PRODUCTS } from '../data/products.ts';
 import { owns } from './purchases.ts';
-import { MACHINES } from '../data/machines.ts';
+import { MACHINE_KINDS, machineSpot } from '../data/machines.ts';
+import { festSpot } from '../world/layout.ts';
+import { CONCERT, concertPoints, DISPLAY, FIELD } from '../data/venues.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
-import { AWARDS, DECOR, PACK_DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
+import { AWARDS, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { LAND_SPECIES, SPECIES } from '../data/species.ts';
@@ -200,26 +202,24 @@ export function featureOpen(s: GameState, f: 'mochi' | 'goals'): boolean {
 
 // ------------------------------------------------------------------ decorations
 export type DecorSlot = { id: string; land: string; name: string; u: number; v: number };
-/** A few spots stand a little lower, so that even the tallest decoration leaves the name behind it readable. The others are worked out as if they had not moved. */
-const LOWER: Record<string, Record<string, number>> = { petal_creek: { 'land1:1': 0.005 }, honey_orchard: { 'land3:1': 0.005 }, starlight_grotto: { 'land1:1': 0.005 }, tide_lagoon: { 'land2:2': 0.018 } };
 const slotCache = new Map<string, DecorSlot[]>();
 /** Fixed decoration spots: the roomiest points of each land, away from stations, play spots and each other. */
 export function decorSlots(biome: string): DecorSlot[] {
   const hit = slotCache.get(biome); if (hit) return hit;
-  const d = biomeDef(biome), W = 1500, H = 3040;   // Expanded map's content area: u and v are not square
-  const busy = [d.hatchery, MACHINES.at.capsule, ...(CART.at[biome] ? [CART.at[biome]] : []), ...(EGG_SHOP.at[biome] ? [EGG_SHOP.at[biome]] : []), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
+  const d = biomeDef(biome), { w: W, h: H } = FIELD;   // Expanded map's content area: u and v are not square
+  const busy = [...concertPoints(biome), ...(DISPLAY.at[biome] ?? []), d.hatchery, ...MACHINE_KINDS.map(k => machineSpot(biome, k)), ...(CART.at[biome] ? [CART.at[biome]] : []), ...(EGG_SHOP.at[biome] ? [EGG_SHOP.at[biome]] : []), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].map(p => ({ u: p.u, v: p.v }));
   const gap = (u: number, v: number) => Math.min(...busy.map(p => Math.hypot((p.u - u) * W, (p.v - v) * H)));
+  // the tallest decoration may cover no building, machine or cart and none of the names under them
+  const solid = [...d.territories.flatMap(t => [...t.plots, ...t.spots]), ...MACHINE_KINDS.map(k => machineSpot(biome, k)), CART.at[biome], EGG_SHOP.at[biome], ...(DISPLAY.at[biome] ?? [])].filter(Boolean), tree = festSpot(biome), hub = d.hatchery, c = CONCERT.at(biome);
+  const fits = (u: number, v: number) => solid.every(p => { const x = Math.abs(p.u - u) * W, y = (v - p.v) * H; return x > 290 || y > 325 || y < -235; }) && !(Math.abs(tree.u - u) * W < 300 && (v - tree.v) * H < 270 && (v - tree.v) * H > -320) && !(Math.abs(hub.u - u) * W < 250 && (v - hub.v) * H < 400 && (v - hub.v) * H > -230) && !(Math.abs(c.u - u) * W < CONCERT.w / 2 + 130 && (v - c.v) * H < CONCERT.h / 2 + 230 && (v - c.v) * H > -CONCERT.h / 2 - 30);
   const out: DecorSlot[] = [];
   for (const t of d.territories) {
-    const [u0, v0, u1, v1] = t.region;
+    const [u0, v0, u1, v1] = t.region, top = Math.max(0.05, v0), low = Math.min(0.96, v1), grid: { u: number; v: number; g: number }[] = [];
+    for (let i = 0; i <= 60; i++) for (let j = 0; j <= 24; j++) { const u = u0 + (u1 - u0) * (0.06 + 0.88 * i / 60), v = top + (low - top) * (0.08 + 0.84 * j / 24); if (fits(u, v)) grid.push({ u, v, g: gap(u, v) }); }
     for (let n = 1; n <= DECOR_PER_LAND; n++) {
-      let best = { u: 0, v: 0, g: -1 };
-      for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) {
-        const u = u0 + (u1 - u0) * (0.08 + 0.84 * i / 20), v = Math.max(0.05, v0) + (Math.min(0.96, v1) - Math.max(0.05, v0)) * (0.08 + 0.84 * j / 20);
-        const g = gap(u, v); if (g > best.g + 1e-9) best = { u, v, g };
-      }
-      busy.push({ u: best.u, v: best.v });
-      out.push({ id: `${t.id}:${n}`, land: t.id, name: `${t.name} ${n}`, u: best.u, v: best.v + (LOWER[biome]?.[`${t.id}:${n}`] ?? 0) });
+      const best = grid.reduce((x, p) => p.g > x.g + 1e-9 ? p : x), at = { u: best.u, v: best.v }; if (n > 2 && best.g < DECOR_GAP) break;
+      for (const p of grid) p.g = Math.min(p.g, Math.hypot((p.u - at.u) * W, (p.v - at.v) * H)); busy.push(at);
+      out.push({ id: `${t.id}:${n}`, land: t.id, name: `${t.name} ${n}`, ...at });
     }
   }
   slotCache.set(biome, out);

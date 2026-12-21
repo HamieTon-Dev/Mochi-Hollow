@@ -13,6 +13,7 @@ import { AWARDS, DECOR, GIFTS, TUTORIAL } from '../src/data/goals.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 import { indicesFor } from '../src/data/roster.ts';
 import { BIOMES } from '../src/data/biomes.ts';
+import { FIELD } from '../src/data/venues.ts';
 import { RARITIES } from '../src/data/rarity.ts';
 import { workstationDef } from '../src/data/workstations.ts';
 
@@ -101,8 +102,8 @@ test('decorations: bought once per biome, only on owned land, never change incom
 });
 test('decorations: every spot sits in its land, clear of stations, play spots and other decorations', () => {
   for (const d of BIOMES) {
-    const slots = decorSlots(d.id), px = (p: { u: number; v: number }) => [p.u * 1500, p.v * 3040];
-    assert.equal(slots.length, d.territories.length * 2);
+    const slots = decorSlots(d.id), px = (p: { u: number; v: number }) => [p.u * FIELD.w, p.v * FIELD.h];
+    for (const t of d.territories) { const n = slots.filter(x => x.land === t.id).length; assert.ok(n >= 6 && n <= 18, `${d.id} ${t.id}: ${n} spots`); }
     const busy = [d.hatchery, ...d.territories.flatMap(t => [...t.plots, ...t.spots])];
     for (const x of slots) {
       const r = d.territories.find(t => t.id === x.land)!.region;

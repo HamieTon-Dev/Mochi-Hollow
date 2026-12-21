@@ -1,9 +1,9 @@
 // Where things stand on the map, without the engine, so tests/layout.test.ts can check every biome for overlaps.
 import { biomeDef } from '../data/biomes.ts';
-import { MACHINES } from '../data/machines.ts';
+import { MACHINE_KINDS, machineSpot } from '../data/machines.ts';
+import { concertPoints, DISPLAY, FIELD } from '../data/venues.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
-import { decorSlots } from '../game/goals.ts';
 
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 export const boxesTouch = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -50,16 +50,18 @@ export const STATUS_Y = { station: -170 * WORLD_SCALE, hatchery: -205, cart: -19
 export const STATUS_BOX: Box = { x0: -100, y0: -40, x1: 100, y1: 18 };
 
 /** The emptiest place for the Christmas tree on the land every player has from the start. */
+const trees = new Map<string, { u: number; v: number }>();
 export function festSpot(biome: string): { u: number; v: number } {
-  const d = biomeDef(biome), land = d.territories[0], [u0, v0, u1, v1] = land.region, busy = [d.hatchery, MACHINES.at.capsule, CART.at[biome], EGG_SHOP.at[biome], ...decorSlots(biome), ...d.territories.flatMap(t => [...t.plots, ...t.spots])].filter(Boolean);
+  const hit = trees.get(biome); if (hit) return hit;
+  const d = biomeDef(biome), land = d.territories[0], [u0, v0, u1, v1] = land.region, busy = [...concertPoints(biome), ...(DISPLAY.at[biome] ?? []), d.hatchery, ...MACHINE_KINDS.map(k => machineSpot(biome, k)), CART.at[biome], EGG_SHOP.at[biome], ...d.territories.flatMap(t => [...t.plots, ...t.spots])].filter(Boolean);
   let best = { u: d.hatchery.u, v: d.hatchery.v }, far = -1;
-  for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) {
-    const u = u0 + (u1 - u0) * (0.12 + 0.76 * i / 24), v = v0 + (v1 - v0) * (0.14 + 0.74 * j / 24), gap = Math.min(...busy.map(p => {   // the tree is tall: names under things behind it must stay readable
-      const dx = (p.u - u) * 1500, dy = (p.v - v) * 3040; return Math.hypot(dx * 1.15, Math.max(0, dy > 0 ? dy - 150 : -dy - 230));
+  for (let i = 0; i <= 96; i++) for (let j = 0; j <= 24; j++) {
+    const u = u0 + (u1 - u0) * (0.07 + 0.86 * i / 96), v = v0 + (v1 - v0) * (0.14 + 0.74 * j / 24), gap = Math.min(...busy.map(p => {   // the tree is tall: names under things behind it must stay readable
+      const dx = (p.u - u) * FIELD.w, dy = (p.v - v) * FIELD.h; return Math.hypot(dx * 1.15, Math.max(0, dy > 0 ? dy - 150 : -dy - 230));
     }));
     if (gap > far) { far = gap; best = { u, v }; }
   }
-  return best;
+  trees.set(biome, best); return best;
 }
 
 /** The northern hot spring of Starlight Grotto stands a little lower than planned, off the name of the quarry. */

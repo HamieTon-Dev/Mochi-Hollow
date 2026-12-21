@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MAP } from '../data/venues.ts';
 import type { BiomeDef } from '../data/biomes.ts';
 import { footprint } from './nav.ts';
 import { snowed, snowGround } from './winter.ts';
@@ -10,7 +11,7 @@ import { snowed, snowGround } from './winter.ts';
 export type WorldSize = { id: 'compact' | 'expanded' | 'massive'; name: string; w: number; h: number };
 export const WORLD_SIZES: WorldSize[] = [
   { id: 'compact', name: 'Compact', w: 1440, h: 2560 },
-  { id: 'expanded', name: 'Expanded', w: 2160, h: 3840 },
+  { id: 'expanded', name: 'Expanded', ...MAP },
   { id: 'massive', name: 'Massive', w: 4320, h: 7680 },
 ];
 
@@ -57,11 +58,13 @@ export function blobTexture(scene: Phaser.Scene, key: string, swatch: string, se
   return key;
 }
 
+type Pt2 = { x: number; y: number };
 export type BuiltWorld = { placed: Placed[]; obstacles: Obstacle[] };
 
 export function buildWorld(
   scene: Phaser.Scene, biome: BiomeDef, size: WorldSize,
   anchors: { x: number; y: number }[], hub: { x: number; y: number },
+  /** Points of the visitors' roads, and ground that stays free of paths (the concert area). */ roads: { x: number; y: number }[] = [], keep?: { x0: number; y0: number; x1: number; y1: number },
 ): BuiltWorld {
   const { w: W, h: H } = size;
   const rnd = new Phaser.Math.RandomDataGenerator([`${biome.id}:${size.id}`]);
@@ -85,13 +88,15 @@ export function buildWorld(
 
   snowGround(scene, W, H, new Phaser.Math.RandomDataGenerator([`${biome.id}:snow`]));
 
-  // gentle winding paths from the hatchery hub to every anchor
-  for (const a of anchors) {
-    const d = Phaser.Math.Distance.Between(hub.x, hub.y, a.x, a.y), n = Math.max(2, Math.round(d / 55));
-    const nx = -(a.y - hub.y) / d, ny = (a.x - hub.x) / d, phase = rnd.frac() * 6, amp = Math.min(60, d * 0.06);
+  // gentle winding paths: every place is joined to the nearest road or path, so they grow like those of a village
+  const nodes = [hub, ...roads], over = (a: Pt2, b: Pt2) => { if (!keep) return false; for (let k = 0; k <= 20; k++) { const x = a.x + (b.x - a.x) * k / 20, y = a.y + (b.y - a.y) * k / 20; if (x > keep.x0 - 40 && x < keep.x1 + 40 && y > keep.y0 - 40 && y < keep.y1 + 40) return true; } return false; };
+  for (const a of [...anchors].sort((p, q) => Phaser.Math.Distance.BetweenPoints(p, hub) - Phaser.Math.Distance.BetweenPoints(q, hub))) {
+    const near = [...nodes].sort((p, q) => Phaser.Math.Distance.BetweenPoints(p, a) - Phaser.Math.Distance.BetweenPoints(q, a)), from = near.find(p => !over(p, a)) ?? near[0]; nodes.push(a);
+    const d = Phaser.Math.Distance.BetweenPoints(from, a), n = Math.max(2, Math.round(d / 55)); if (d < 40) continue;
+    const nx = -(a.y - from.y) / d, ny = (a.x - from.x) / d, phase = rnd.frac() * 6, amp = Math.min(60, d * 0.06);
     for (let i = 0; i <= n; i++) {
       const f = i / n, wob = Math.sin(f * Math.PI * 2 + phase) * amp * Math.sin(f * Math.PI);
-      stamp(rnd.pick(paths), hub.x + (a.x - hub.x) * f + nx * wob, hub.y + (a.y - hub.y) * f + ny * wob, rnd.realInRange(0.5, 0.62), -8e5, 0.95);
+      stamp(rnd.pick(paths), from.x + (a.x - from.x) * f + nx * wob, from.y + (a.y - from.y) * f + ny * wob, rnd.realInRange(0.5, 0.62), -8e5, 0.95);
     }
   }
 

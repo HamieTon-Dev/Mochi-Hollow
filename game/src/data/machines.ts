@@ -2,6 +2,7 @@
 export type MachineKind = 'capsule' | 'mart' | 'claw' | 'pusher';
 type Spot = { u: number; v: number };
 export const MACHINE_KINDS: MachineKind[] = ['capsule', 'mart', 'claw', 'pusher'];
+import { spread } from './venues.ts';
 export const MACHINES = {
   /** Mochi living with the player, all biomes together, before the machines switch on (the owner's number for the slot machine they replace, 2026-12-18). Nothing to build or pay. */
   needMochi: 20,
@@ -19,4 +20,4 @@ export const MACHINES = {
     pusher: ['Lean the stick to choose where your coin drops.', 'Tap Drop once, or hold it to keep coins coming.', 'Whatever slides off the front edge is yours.'],
   } as Record<MachineKind, string[]>,
 };
-export const machineSpot = (biome: string, kind: MachineKind): Spot => MACHINES.own[biome]?.[kind] ?? MACHINES.at[kind];
+export const machineSpot = (biome: string, kind: MachineKind): Spot => spread(biome, MACHINES.own[biome]?.[kind] ?? MACHINES.at[kind]);

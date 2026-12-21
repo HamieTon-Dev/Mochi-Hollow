@@ -7,7 +7,8 @@ import { newId, rand, type GameState } from './economy.ts';
 
 export type PackItem = { id: string; biome: string; /** 0-11 a rarity, 12-14 a family, like the eggs. */ kind: number; at: number };
 export type CardState = { /** Copies per card. */ own: Record<string, number>; /** Cards not yet looked at in the book. */ fresh: string[]; packs: PackItem[]; opened: number;
-  /** Won packs: how many chances were drawn so far, and how many packs came today from things that can be done over and over. */ rolls?: number; day?: number; today?: number };
+  /** Won packs: how many chances were drawn so far, and how many packs came today from things that can be done over and over. */ rolls?: number; day?: number; today?: number;
+  /** Card displays per biome: what stands in their slots; null where none is built yet (game/displays.ts). */ shows?: Record<string, ((string | null)[] | null)[]> };
 export type Pulled = { card: Card; isNew: boolean };
 export type PackPile = { biome: string; kind: number; n: number; /** The pack opened next. */ id: string };
 

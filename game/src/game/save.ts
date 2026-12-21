@@ -8,6 +8,7 @@ import { isleOk } from './isle.ts';
 import { landsOk } from './lands.ts';
 import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newIsle, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState, newCards } from './economy.ts';
 import { CARDS, cardOf } from '../data/cards.ts';
+import { showsFine } from './displays.ts';
 import { LANDS } from '../data/lands.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
@@ -203,7 +204,7 @@ export function validate(s: GameState): string[] {
   if (![cl?.used, cl?.bought, cl?.plays].every(count)) errs.push('claw counters');
   if (cp && !(typeof cp.biome === 'string' && count(cp.left) && Array.isArray(cp.won) && cp.won.every(w => kinds.includes(w.kind) && count(w.tier) && w.tier < EGG_KINDS && amount(w.n)) && Array.isArray(cp.eggs)
     && cp.eggs.every(e => count(e.id) && kinds.includes(e.kind) && count(e.n) && count(e.tier) && e.tier < EGG_KINDS && amount(e.x) && e.x <= 1.1 && amount(e.z) && e.z <= 1.1 && count(e.col) && count(e.row) && count(e.lvl)))) errs.push('claw play');
-  const cs = s.cards; if (!cs || !count(cs.opened) || ![cs.rolls ?? 0, cs.today ?? 0].every(count) || !Array.isArray(cs.packs) || !Array.isArray(cs.fresh) || Object.entries(cs.own ?? { x: -1 }).some(([k, n]) => !cardOf(k) || !count(n) || n < 1) || cs.packs.some(p => !CARDS[p.biome] || !count(p.kind) || p.kind >= EGG_KINDS)) errs.push('cards');
+  const cs = s.cards; if (!cs || !count(cs.opened) || !showsFine(cs.shows) || ![cs.rolls ?? 0, cs.today ?? 0].every(count) || !Array.isArray(cs.packs) || !Array.isArray(cs.fresh) || Object.entries(cs.own ?? { x: -1 }).some(([k, n]) => !cardOf(k) || !count(n) || n < 1) || cs.packs.some(p => !CARDS[p.biome] || !count(p.kind) || p.kind >= EGG_KINDS)) errs.push('cards');
   for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`); else if (e.family !== undefined && !FAMILIES.includes(e.family)) errs.push(`egg ${e.id} family`);
   const k = s.kitchen;
   if (!k || ![k.pantry, k.foods, k.carts, k.cooked].every(o => o && typeof o === 'object') || !amount(k.earned)) errs.push('kitchen');

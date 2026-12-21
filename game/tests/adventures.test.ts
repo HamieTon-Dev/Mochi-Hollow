@@ -23,11 +23,11 @@ test('adventures: 200 visitors with their own name and Mochi, thousands of villa
   const all = new Set(Object.values(SPECIES).flat().map(x => x.id)); assert.ok(VISITORS.every(v => all.has(v.art)));
   assert.ok(VILLAGES.length > 5000, `${VILLAGES.length} villages`); assert.equal(new Set(VILLAGES).size, VILLAGES.length); assert.ok(VILLAGES.every(v => v.length <= 18)); assert.ok(PIXEL_STATION_ART);
 });
-test('adventures: a visitor comes 3 to 14 minutes after the last one, waits 3 minutes, and nobody comes twice in 200 visits', () => {
+test('adventures: a visitor comes 3 to 14 minutes after the last one, stays 4 minutes, and nobody comes twice in 200 visits', () => {
   const s = game(), met = new Set<number>(), gaps: number[] = []; let left = s.clock.simNow;
   tickVisits(s, B);
   for (let n = 0; n < 200; n++) {
-    const v = untilVisit(s), came = s.clock.simNow; gaps.push(came - left); met.add(v.npc); assert.equal(v.until - came, 180);
+    const v = untilVisit(s), came = s.clock.simNow; gaps.push(came - left); met.add(v.npc); assert.equal(v.until - came, 240);
     s.clock.simNow = v.until - 1; assert.equal(tickVisits(s, B), false); s.clock.simNow++; assert.equal(visitHere(s, B), null); assert.ok(tickVisits(s, B)); left = s.clock.simNow;
   }
   assert.equal(met.size, 200); assert.ok(Math.min(...gaps) >= 179 && Math.max(...gaps) <= 842, `${Math.min(...gaps)}-${Math.max(...gaps)}`); assert.ok(Math.max(...gaps) - Math.min(...gaps) > 500); assert.deepEqual(validate(s), []);

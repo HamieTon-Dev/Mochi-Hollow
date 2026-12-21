@@ -7,6 +7,7 @@ import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { FAMILY_NAMES } from '../data/families.ts';
 import { CARD_COUNT, CARDS, PACK, packName, type Card } from '../data/cards.ts';
+import { onShow } from '../game/displays.ts';
 import { cardsFound, packPiles, seeCards, type PackPile } from '../game/cards.ts';
 import type { PediaEntry } from '../game/goals.ts';
 import type { Page } from '../game/book.ts';
@@ -22,7 +23,7 @@ export const PACK_BOOK = 'packs';
 export const POCKETS = 9;
 /** The punched strip beside the rings. */
 const STRIP = 46, EDGE = 12, BLUE = 0xa9d4f0, DEEP = 0x6fa9d6, SEAM = 0x86b8dc, STEEL = [0x5d6b80, 0xb9c6d6, 0xf4f8fc];
-export type CardHost = BookHost & { /** Opens a pack. */ open(p: PackPile): void };
+export type CardHost = BookHost & { /** Opens a pack. */ open(p: PackPile): void; /** Choosing a card for a display: a tapped card is the answer. */ pick?(card: string): void };
 /** Cards are counted exactly: 4,985. */
 const num = (n: number) => n.toLocaleString('en-US');
 type Entry = PediaEntry & { card: Card };
@@ -32,7 +33,7 @@ export class CardBook extends PediaBook {
   declare protected host: CardHost;
   constructor(scene: Phaser.Scene, spread: boolean, host: CardHost, start: BookAt) { super(scene, spread, host, start); }
   protected override allName(): string { return 'All cards'; }
-  protected override chapters(): { id: string; name: string }[] { return [{ id: PACK_BOOK, name: 'Packs' }, ...BIOMES.map(b => ({ id: b.id, name: b.name }))]; }
+  protected override chapters(): { id: string; name: string }[] { return [...(this.host.pick ? [] : [{ id: PACK_BOOK, name: 'Packs' }]), ...BIOMES.map(b => ({ id: b.id, name: b.name }))]; }
   protected override total(): string { return `${num(cardsFound(game.state))} of ${num(CARD_COUNT)} cards`; }
   private piles(): number { return this.spread ? 4 : 9; }
 
@@ -53,8 +54,36 @@ export class CardBook extends PediaBook {
     lamps[1].setVisible(false); if (!loadSettings().reduceMotion) { const e = sc.time.addEvent({ delay: 520, loop: true, callback: () => lamps.forEach(l => l.setVisible(!l.visible)) }); lamps[0].once('destroy', () => e.remove()); }
     return this.spread ? y0 + 62 + 50 : y0 + 62 + 58;
   }
+  // ------------------------------------------------------------ "New cards": the book leafs through everything new by itself (owner, 2026-12-21)
+  private newBtn?: ReturnType<typeof makeButton>; private tour: { to: number; seen: number; clock: Phaser.Time.TimerEvent } | null = null; private halted = -1e9;
+  private makeNew(panel: Box): void {
+    if (this.host.pick) return; const s = this.spread, top = -this.h / 2, b = s ? makeButton(this.scene, -this.w / 2 + 42, this.h / 2 - 90, 78, 96, 'New\ncards', () => this.toggleTour(), true, 21) : makeButton(this.scene, -this.pw / 2 + 40, top + 49, 124, 60, 'New\ncards', () => this.toggleTour(), true, 20);
+    this.newBtn = b; panel.add(b); this.showNew();
+  }
+  private showNew(): void { this.newBtn?.setVisible(!!this.tour || game.state.cards.fresh.length > 0); this.newBtn?.setLabel(this.tour ? 'Stop' : 'New\ncards'); }
+  /** The next page with a new card, from the open one on, and round again. */
+  private nextNew(): number {
+    const fresh = new Set(game.state.cards.fresh), n = this.pages.length, v = this.view, from = isFriend(v) ? 0 : v.at; if (!fresh.size) return -1;
+    for (let k = 0; k < n; k++) { const i = (from + k) % n; if (this.onPage(this.pages[i]).some(e => fresh.has(e.card.id))) return this.even(i); }
+    return -1;
+  }
+  private toggleTour(): void {
+    if (this.scene.time.now - this.halted < 700) return;   // this very press has just stopped it
+    this.host.tap(); if (this.tour) { this.stopTour(); return; } const to = this.nextNew(); if (to < 0) return;
+    this.tour = { to, seen: 0, clock: this.scene.time.addEvent({ delay: 80, loop: true, callback: () => this.onward() }) }; this.showNew(); this.go({ at: to });
+  }
+  /** Once a page lies open for a second, on to the next. Its cards count as seen from the moment it opens (furniture). */
+  private onward(): void {
+    const t = this.tour; if (!t) return; if (this.gone) { this.stopTour(); return; }
+    const v = this.view; if (this.turn || isFriend(v) || v.at !== t.to) return; const now = this.scene.time.now; if (!t.seen) { t.seen = now; return; } if (now - t.seen < 1000) return;
+    const next = this.nextNew(); if (next < 0 || next === t.to) { this.stopTour(); return; } t.to = next; t.seen = 0; this.go({ at: next });
+  }
+  private stopTour(): void { this.tour?.clock.remove(); this.tour = null; if (!this.gone) this.showNew(); }
+  protected override down(p: Phaser.Input.Pointer): void { if (this.tour) { this.stopTour(); this.halted = this.scene.time.now; super.down(p); this.drag = null; this.moved = true; } else super.down(p); }
+
   /** Three rings hold the pages. They stay still while a page turns under them. */
   protected override over(panel: Box): void {
+    this.makeNew(panel); panel.once(Phaser.GameObjects.Events.DESTROY, () => { this.tour?.clock.remove(); this.tour = null; });
     const g = this.scene.add.graphics(), x = this.spread ? 0 : -this.pw / 2 - 10, w = this.spread ? 27 : 26; panel.add(g);
     for (const f of [0.17, 0.5, 0.83]) {
       const y = this.top + this.ph * f, x0 = this.spread ? x - w : x - 6, x1 = this.spread ? x + w : x + w + 7, m = (x0 + x1) / 2, r = (x1 - x0) / 2;
@@ -88,26 +117,29 @@ export class CardBook extends PediaBook {
   // ------------------------------------------------------------ what stands where
   protected override makePages(): Page[] {
     const out: Page[] = [], per = this.piles(), parts = Math.max(1, Math.ceil(packPiles(game.state, game.biome).length / per));
-    for (let part = 0; part < parts; part++) out.push(part ? { kind: 'list', biome: PACK_BOOK, tier: 0, part, parts, winter: false, from: 0, to: 0 } : { kind: 'contents', biome: PACK_BOOK });
+    if (!this.host.pick) for (let part = 0; part < parts; part++) out.push(part ? { kind: 'list', biome: PACK_BOOK, tier: 0, part, parts, winter: false, from: 0, to: 0 } : { kind: 'contents', biome: PACK_BOOK });
     if (this.spread && out.length % 2) out.push({ kind: 'end', biome: PACK_BOOK });
     for (const b of BIOMES) {
       const start = out.length; let from = 0; out.push({ kind: 'contents', biome: b.id });
-      RARITIES.forEach((_, tier) => { const n = CARDS[b.id].filter(c => c.tier === tier).length, m = Math.ceil(n / POCKETS); for (let part = 0; part < m; part++) out.push({ kind: 'list', biome: b.id, tier, part, parts: m, winter: false, from: from + part * POCKETS, to: from + Math.min(n, (part + 1) * POCKETS) }); from += n; });
+      RARITIES.forEach((_, tier) => { const n = this.deck(b.id).filter(c => c.tier === tier).length, m = Math.ceil(n / POCKETS); for (let part = 0; part < m; part++) out.push({ kind: 'list', biome: b.id, tier, part, parts: m, winter: false, from: from + part * POCKETS, to: from + Math.min(n, (part + 1) * POCKETS) }); from += n; });
       if (this.spread && (out.length - start) % 2) out.push({ kind: 'end', biome: b.id });
     }
     return out;
   }
+  /** The cards of a biome; while choosing one for a display, only those the player has. */
+  private deck(biome: string): Card[] { const l = CARDS[biome] ?? []; return this.host.pick ? l.filter(c => game.state.cards.own[c.id]) : l; }
   private entry(card: Card): Entry { const n = game.state.cards.own[card.id] ?? 0; return { art: card.art, name: card.name, biome: card.biome, tier: card.tier, hatched: n, owned: n, first: null, card }; }
-  protected override list(v: { biome: string }): Entry[] { return (CARDS[v.biome] ?? []).map(c => this.entry(c)); }
-  protected override onPage(p: Page): Entry[] { return p.kind === 'list' ? (CARDS[p.biome] ?? []).slice(p.from, p.to).map(c => this.entry(c)) : []; }
+  protected override list(v: { biome: string }): Entry[] { return this.deck(v.biome).map(c => this.entry(c)); }
+  protected override onPage(p: Page): Entry[] { return p.kind === 'list' ? this.deck(p.biome).slice(p.from, p.to).map(c => this.entry(c)) : []; }
   protected override find(a: BookAt): View {
-    if (a.art) { const i = (CARDS[a.biome] ?? []).findIndex(c => c.art === a.art); if (i >= 0) return { biome: a.biome, winter: false, i }; }
+    if (a.art) { const i = this.deck(a.biome).findIndex(c => c.art === a.art); if (i >= 0) return { biome: a.biome, winter: false, i }; }
     return super.find({ biome: a.biome, tier: a.tier, part: a.part });
   }
   /** Cards that lie open are not new any more the next time. */
   protected override furniture(): void {
-    super.furniture(); const v = this.view, on = isFriend(v) ? [this.entry(CARDS[v.biome][v.i])] : this.shownPages(v).flatMap(p => this.onPage(p));
+    super.furniture(); const v = this.view, on = isFriend(v) ? [this.entry(this.deck(v.biome)[v.i])] : this.shownPages(v).flatMap(p => this.onPage(p));
     if (on.length && seeCards(game.state, on.filter(e => e.hatched).map(e => e.card.id))) game.commit();
+    this.showNew();
   }
 
   protected override page(box: Box, p: Page, no: number): void {
@@ -117,17 +149,17 @@ export class CardBook extends PediaBook {
     if (p.biome === PACK_BOOK) { this.packs(box, p, a); return; }
     const def = biomeDef(p.biome);
     if (p.kind === 'end') { add(this.text(mid, this.ph / 2, `The end of ${def.name}`, 30, CSS.hollow, { w: a.w - 40, h: 60 }, FONT.display).setOrigin(0.5)); return; }
-    const all = CARDS[p.biome], found = (l: Card[]) => l.filter(c => s.cards.own[c.id]).length;
+    const all = this.deck(p.biome), found = (l: Card[]) => l.filter(c => s.cards.own[c.id]).length;
     if (p.kind === 'contents') {
       add(this.text(mid, 52, def.name, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5));
-      add(this.text(mid, 98, `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5)); add(this.text(mid, 126, `The whole binder: ${this.total()}`, 17, CSS.shadow, { w: a.w - 40, h: 24 }).setOrigin(0.5));
-      const bw = a.w - 120, x0 = mid - bw / 2, y0 = 172, pitch = (this.ph - y0 - 46) / 6, rh = pitch - 10, cw = (a.w - 36) / 2, fresh = new Set(s.cards.fresh); add(sc.add.graphics().fillStyle(C.plumDeep, 0.14).fillRoundedRect(x0, 146, bw, 12, 6).fillStyle(DEEP, 1).fillRoundedRect(x0, 146, Math.max(12, bw * found(all) / all.length), 12, 6));
+      add(this.text(mid, 98, this.host.pick ? all.length ? 'Tap a card to put it on display' : 'No cards from here yet' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5)); add(this.text(mid, 126, `The whole binder: ${this.total()}`, 17, CSS.shadow, { w: a.w - 40, h: 24 }).setOrigin(0.5));
+      const bw = a.w - 120, x0 = mid - bw / 2, y0 = 172, pitch = (this.ph - y0 - 46) / 6, rh = pitch - 10, cw = (a.w - 36) / 2, fresh = new Set(s.cards.fresh); add(sc.add.graphics().fillStyle(C.plumDeep, 0.14).fillRoundedRect(x0, 146, bw, 12, 6).fillStyle(DEEP, 1).fillRoundedRect(x0, 146, Math.max(12, bw * found(all) / Math.max(1, all.length)), 12, 6));
       RARITIES.forEach((r, t) => {
         const x = a.x + 12 + (t < 6 ? 0 : cw + 12), y = y0 + (t % 6) * pitch, cy = y + rh / 2, of = all.filter(c => c.tier === t), row = add(sc.add.graphics()), isNew = of.some(c => fresh.has(c.id)), end = big ? 70 : 52;
         row.fillStyle(0xffffff, 1).fillRoundedRect(x, y, cw, rh, 14).lineStyle(3, hexOf(t), 1).strokeRoundedRect(x, y, cw, rh, 14); markFrame(row, x, y, cw, rh, 2); const sym = raritySymbol(sc, t, 28); if (sym) add(sym.setPosition(x + 23, cy));
-        add(this.text(x + 42, cy - 14, r.name, 20, INK, { w: cw - 48, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 42, cy + 14, `${found(of)} of ${of.length}`, 16, CSS.shadow, { w: cw - end - 54, h: 22 }).setOrigin(0, 0.5));
-        const at = this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.tier === t); add(this.text(x + cw - 10, cy + 14, isNew ? 'New!' : `${big ? 'page' : 'p.'} ${at + 1}`, 15, isNew ? '#c4122f' : CSS.hollow, { w: end, h: 22 }).setOrigin(1, 0.5));
-        this.touch(box, x, y, cw, rh, () => this.go(this.find({ biome: p.biome, tier: t })));
+        add(this.text(x + 42, cy - 14, r.name, 20, INK, { w: cw - 48, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 42, cy + 14, this.host.pick ? of.length === 1 ? '1 card' : `${of.length} cards` : `${found(of)} of ${of.length}`, 16, CSS.shadow, { w: cw - end - 54, h: 22 }).setOrigin(0, 0.5));
+        const at = this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.tier === t); add(this.text(x + cw - 10, cy + 14, isNew ? 'New!' : at < 0 ? '' : `${big ? 'page' : 'p.'} ${at + 1}`, 15, isNew ? '#c4122f' : CSS.hollow, { w: end, h: 22 }).setOrigin(1, 0.5));
+        if (at >= 0) this.touch(box, x, y, cw, rh, () => this.go(this.find({ biome: p.biome, tier: t })));
       });
       return;
     }
@@ -135,13 +167,14 @@ export class CardBook extends PediaBook {
     const here = this.onPage(p), tier = all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()).fillStyle(0xffffff, 0.85).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12).fillStyle(hexOf(p.tier), 0.5).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
     const sym = raritySymbol(sc, p.tier, 28); if (sym) add(sym.setPosition(a.x + 26, 31));
     add(this.text(a.x + 46, 31, RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
-    const y0 = 60, ph = (this.ph - y0 - 32) / 3, pw = a.w / 3, w = Math.min(pw - 16, (ph - 18) * CARD_W / CARD_H), h = w * CARD_H / CARD_W, fresh = s.cards.fresh;
+    const y0 = 60, ph = (this.ph - y0 - 32) / 3, pw = a.w / 3, w = Math.min(pw - 16, (ph - 18) * CARD_W / CARD_H), h = w * CARD_H / CARD_W, fresh = s.cards.fresh, shown = this.host.pick ? onShow(s) : [];
     for (let i = 0; i < POCKETS; i++) {
       const x = a.x + (i % 3) * pw, y = y0 + Math.floor(i / 3) * ph, e = here[i], [under, over] = this.pocket(x + 1, y + 1, pw - 2, ph - 3); add(under);
       if (e) {
         const c = add(drawCard(sc, e.card, w, e.hatched > 0)); c.setPosition(x + pw / 2, y + ph - 7 - h / 2); if (!e.hatched) c.setAlpha(0.8); add(over);
         if (fresh.includes(e.card.id)) add(pill(sc, x + pw / 2, y + 19, 'New!', 17, C.honey)); else if (e.hatched > 1) add(pill(sc, x + pw - 28, y + 22, `×${fmt(e.hatched)}`, 16, 0xffffff));
-        this.touch(box, x, y, pw, ph, () => this.go({ biome: p.biome, winter: false, i: p.from + i }));
+        if (shown.includes(e.card.id)) add(pill(sc, x + pw / 2, y + ph - 22, 'On display', 15, 0xbfe6b0));
+        this.touch(box, x, y, pw, ph, () => { if (this.host.pick) this.host.pick(e.card.id); else this.go({ biome: p.biome, winter: false, i: p.from + i }); });
       } else add(over);
     }
   }
@@ -169,7 +202,7 @@ export class CardBook extends PediaBook {
   }
   /** One card, large, in a pocket of its own. Two open pages: the card left, what is known about it right. */
   protected override friend(box: Box, v: Exclude<View, { at: number }>, k: number): void {
-    const e = this.entry(CARDS[v.biome][v.i]), r = RARITIES[e.tier], two = this.spread, on = e.hatched > 0, still = loadSettings().reduceMotion, a = this.area(!two || k === 1), mid = a.x + a.w / 2, fam = e.card.family;
+    const e = this.entry(this.deck(v.biome)[v.i]), r = RARITIES[e.tier], two = this.spread, on = e.hatched > 0, still = loadSettings().reduceMotion, a = this.area(!two || k === 1), mid = a.x + a.w / 2, fam = e.card.family;
     const pack = fam ? `${FAMILY_NAMES[fam].name} packs` : 'rarity packs';
     const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Biome', biomeDef(e.biome).name], ['Found in', pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
       const yy = y + i * step; box.add([this.scene.add.graphics().lineStyle(2, SEAM, 0.6).lineBetween(a.x + 16, yy + step / 2, a.x + a.w - 16, yy + step / 2), this.text(a.x + 20, yy, n, 21, CSS.shadow, { w: a.w * 0.36, h: 30 }).setOrigin(0, 0.5), this.text(a.x + a.w - 20, yy, b, 21, INK, { w: a.w * 0.54, h: 30 }).setOrigin(1, 0.5)]);

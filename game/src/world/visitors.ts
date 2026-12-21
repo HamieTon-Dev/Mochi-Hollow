@@ -40,6 +40,9 @@ export function paintRoads(scene: Phaser.Scene, biome: BiomeDef, size: WorldSize
 }
 
 const PACE = 105;
+/** Nobody needs longer than this for the way in, however far the edge of the map is: of the four minutes of a visit, more than three are left to meet them (owner, 2026-12-21). */
+const WAY_IN = 40;
+export const paceOn = (way: Pt[]): number => Math.max(PACE, way.reduce((a, p, i) => i ? a + Math.hypot(p.x - way[i - 1].x, p.y - way[i - 1].y) : 0, 0) / WAY_IN);
 export class VisitorView extends PixelMochi {
   readonly seed: number;
   private road: Pt[]; private bubble: Phaser.GameObjects.Image; private bag: Phaser.GameObjects.Image; private gone = false;
@@ -51,14 +54,14 @@ export class VisitorView extends PixelMochi {
     if (!still) scene.tweens.add({ targets: this.bubble, y: top - 46, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-30, top - 40, 160, 80 - top), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     // someone who came a while ago is already on the way, or there
-    let done = Math.max(0, now - (visit.until - ADV.stay)) * PACE, i = 0; for (; i < way.length - 1; i++) { const d = Math.hypot(way[i + 1].x - way[i].x, way[i + 1].y - way[i].y); if (done < d) break; done -= d; }
-    this.setPosition(way[i].x, way[i].y); void this.walkPath(way.slice(i + 1), PACE).then(ok => { if (ok) this.cheer(); });
+    let done = Math.max(0, now - (visit.until - ADV.stay)) * paceOn(way), i = 0; for (; i < way.length - 1; i++) { const d = Math.hypot(way[i + 1].x - way[i].x, way[i + 1].y - way[i].y); if (done < d) break; done -= d; }
+    this.setPosition(way[i].x, way[i].y); void this.walkPath(way.slice(i + 1), paceOn(way)).then(ok => { if (ok) this.cheer(); });
   }
   /** Back along the road and out of the map. */
   async leave(): Promise<void> {
     if (this.gone) return; this.gone = true; this.disableInteractive(); this.bubble.setVisible(false); this.stop();
     const i = this.road.reduce((b, p, k) => Math.hypot(p.x - this.x, p.y - this.y) < Math.hypot(this.road[b].x - this.x, this.road[b].y - this.y) ? k : b, 0);
-    await this.walkPath(this.road.slice(0, i + 1).reverse(), PACE * 1.2); if (this.active) this.destroy();
+    await this.walkPath(this.road.slice(0, i + 1).reverse(), paceOn(this.road) * 1.2); if (this.active) this.destroy();
   }
   get leaving(): boolean { return this.gone; }
 }

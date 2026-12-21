@@ -1,5 +1,5 @@
 // Adventures: visitors walk in on the roads and ask for help with their village. Rules by the owner (2026-12-20): a new visitor 3 to 14 minutes after
-// the last one left, gone after 3 minutes, 200 visitors with names, thousands of village names, the player chooses one Mochi to go, joystick, awards screen.
+// the last one left, gone after 4 minutes (longer roads on the wide maps, owner 2026-12-21; it was 3), 200 visitors with names, thousands of village names, the player chooses one Mochi to go, joystick, awards screen.
 // Rewards are PROVISIONAL. Visitor order and the two word lists are saved as numbers: never reorder or remove, only append.
 import list from './visitors.json' with { type: 'json' };
 
@@ -7,7 +7,7 @@ export type Visitor = { name: string; /** Mochi art (data/species.ts) */ art: st
 export const VISITORS = list as Visitor[];
 export const ADV = {
   /** Seconds between two visits, and how long a visitor waits. */
-  gap: [180, 840], stay: 180,
+  gap: [180, 840], stay: 240,
   /** Visits start once this many Mochi live anywhere. */
   needMochi: 3,
   tasks: 5,

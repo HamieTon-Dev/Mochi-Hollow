@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { BIOMES } from '../src/data/biomes.ts';
+import { CONCERT, DISPLAY, MAP } from '../src/data/venues.ts';
 import { CART } from '../src/data/kitchen.ts';
 import { EGG_SHOP } from '../src/data/eggShop.ts';
 import { DECOR, PACK_DECOR } from '../src/data/goals.ts';
@@ -14,7 +15,7 @@ import { decorSlots } from '../src/game/goals.ts';
 import { eggSlots, visualStage } from '../src/game/economy.ts';
 import { type Box, boxesTouch, EGG_NO_WALK, EGG_SCALE, EGG_ZONE, eggSpots, EXTRAS, festSpot, HATCHERY_SEATS, spotDrop, PROP_OY, STATUS_BOX, STATUS_Y, WORLD_SCALE, worldPoint } from '../src/world/layout.ts';
 
-const MAP = { w: 2160, h: 3840 };
+
 /** The drawn part of a picture (or of all frames of a strip), as fractions of one frame. */
 const seen = new Map<string, Box>();
 function drawn(url: string, frames = 1): Box {
@@ -111,6 +112,17 @@ for (const k of MACHINE_KINDS) check(`${k} machine`, [machine(b.id, k).art]);
     for (const k of MACHINE_KINDS) { const m = machine(b.id, k); check(`${k} machine`, m.art.y1, m.art); }
     for (const p of plots) for (const e of EXTRAS) { const o = prop(e[1], p.x + e[2] * WORLD_SCALE, p.y + e[3] * WORLD_SCALE, e[4] * WORLD_SCALE), own = names.find(x => x.n === workstationDef(p.station).name)!; if (boxesTouch(own.b, { x0: o.x0 + 6, x1: o.x1 - 6, y0: o.y0, y1: o.y1 - 5 })) hits.push(`${own.n}: its own ${e[1]}`); }
     assert.deepEqual([...new Set(hits)], []);
+  });
+  test(`wide map: the concert area and both card displays stay free in ${b.name}`, () => {
+    const c = at(CONCERT.at(b.id)), hits: string[] = [], shows = DISPLAY.at[b.id].map(at), areas = [{ n: 'concert', b: { x0: c.x - CONCERT.w / 2, x1: c.x + CONCERT.w / 2, y0: c.y - CONCERT.h / 2, y1: c.y + CONCERT.h / 2 } }, ...shows.map((p, i) => ({ n: `display ${i + 1}`, b: { x0: p.x - 145, x1: p.x + 145, y0: p.y - 215, y1: p.y + 80 } }))];
+    const check = (n: string, list: Box[]) => { for (const a of areas) for (const o of list) if (boxesTouch(a.b, o)) hits.push(`${a.n}: ${n}`); };
+    for (const p of plots) { for (const lv of [1, 5, 20, 50]) check(p.id, station(p.station, p.x, p.y, lv)); check(`${p.id} name`, [{ x0: p.x - 105, y0: p.y + 20, x1: p.x + 105, y1: p.y + 78 }]); }
+    for (const t of b.territories) for (const s of t.spots) { const p = at(s); check(s.prop, [prop(s.prop, p.x, p.y, (s.prop.includes('hot_spring') ? 0.85 : 0.5) * WORLD_SCALE)]); }
+    for (const s of decorSlots(b.id)) for (const d of [...DECOR, ...PACK_DECOR]) { const p = at(s); check(`${d.id} on ${s.id}`, [prop(d.prop, p.x, p.y, d.scale * WORLD_SCALE)]); }
+    for (const k of MACHINE_KINDS) { const m = machine(b.id, k); check(k, [m.art, m.name]); }
+    for (const p of [CART.at[b.id], EGG_SHOP.at[b.id]].map(at)) check('cart', [{ x0: p.x - 120, y0: p.y - 235, x1: p.x + 120, y1: p.y + 78 }]);
+    const f = at(festSpot(b.id)); check('christmas tree', [{ x0: f.x - 180, y0: f.y - 300, x1: f.x + 180, y1: f.y + 40 }]); for (const s of areas.slice(1)) if (boxesTouch(areas[0].b, s.b)) hits.push(s.n);
+    for (const a of areas) assert.ok(a.b.x0 > 290 && a.b.x1 < MAP.w - 290, `${a.n} leaves the land`); assert.ok(Math.abs(shows[0].x - shows[1].x) > 1200); assert.deepEqual([...new Set(hits)], []);
   });
   test(`upgrade bars: all can run at once without covering each other in ${b.name}`, () => {
     const bars = [{ n: 'hatchery', b: shift(STATUS_BOX, { x: hub.x, y: hub.y + STATUS_Y.hatchery }) }, ...plots.map(p => ({ n: p.id, b: shift(STATUS_BOX, { x: p.x, y: p.y + STATUS_Y.station }) })),

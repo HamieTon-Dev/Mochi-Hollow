@@ -80,7 +80,8 @@ export class MochiAgent {
     const dest = seat ?? this.world.wanderPoint({ x: this.view.x, y: this.view.y });
     const path = this.world.nav.find({ x: this.view.x, y: this.view.y }, dest);
     if (seat?.inside) path.push({ x: seat.x, y: seat.y });
-    const speed = 62 + this.rand.between(-10, 14);
+    const far = path.reduce((a, p, i) => a + Math.hypot(p.x - (i ? path[i - 1].x : this.view.x), p.y - (i ? path[i - 1].y : this.view.y)), 0);
+    const speed = (62 + this.rand.between(-10, 14)) * Math.min(1.8, Math.max(1, far / 800));   // the wide maps: a long way is walked faster
     const ok = await this.view.walkPath(path, this.world.reduceMotion ? speed * 0.7 : speed);
     if (!ok || this.target !== act) return;
     this.activity = seat ? act : 'wander';

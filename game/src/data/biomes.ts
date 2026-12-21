@@ -3,6 +3,7 @@
 // layout scales to whichever world size the owner picks in Phase 2.
 
 import { biomeScale } from './biome_scale.ts';
+import { spread } from './venues.ts';
 
 export type Plot = { id: string; station: string; u: number; v: number };
 export type Spot = { kind: 'play' | 'rest' | 'sleep'; prop: string; u: number; v: number };
@@ -127,7 +128,7 @@ export const BIOME_BLURB: Record<string, string> = {
   starlight_grotto: 'Glowing mushrooms, crystals and stargazing.',
 };
 
-export const BIOMES: BiomeDef[] = [
+export const BIOMES: BiomeDef[] = ([
   SPROUT_MEADOW,
   expansion({ id: 'petal_creek', name: 'Petal Creek', prev: 'sprout_meadow', core: 0, home: 'willow_cottage',
     stations: ['lily_pond', 'reed_weavers', 'lotus_garden', 'bridge_fishery', 'petal_perfumery', 'rainbow_fountain'],
@@ -157,7 +158,7 @@ export const BIOMES: BiomeDef[] = [
     play: 'mh_b2_prop_plush_star', sleep: 'mh_b2_prop_pet_cushions',
     theme: { sky: '#5b5590', trees: ['mh_prop_glow_mushroom_tree', 'mh_b2_prop_wisteria_tree'],
       plants: ['mh_prop_glow_mushroom_cluster', 'mh_prop_amethyst_crystals', 'mh_b2_prop_snowdrop_cluster', 'mh_prop_lavender_cluster'], logs: ['mh_prop_mossy_log', 'mh_prop_pebble_cluster'] } }),
-];
+] as BiomeDef[]).map(b => ({ ...b, hatchery: spread(b.id, b.hatchery), territories: b.territories.map(t => ({ ...t, plots: t.plots.map(p => spread(b.id, p)), spots: t.spots.map(p => spread(b.id, p)) })) }));
 
 export const biomeDef = (id: string): BiomeDef => {
   const d = BIOMES.find(b => b.id === id);

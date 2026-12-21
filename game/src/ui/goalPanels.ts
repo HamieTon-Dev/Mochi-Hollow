@@ -1,5 +1,6 @@
 // Phase 6 panels: goals, awards, Mochipedia, decorations and settings.
 // They only show state and call the rules in goals.ts; the HUD owns the sheet they draw into.
+import { biomeDef } from '../data/biomes.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import type { Goal, Result } from '../game/economy.ts';
@@ -31,7 +32,7 @@ import { sale } from '../game/economy.ts';
 import { WINTER } from '../data/winter.ts';
 
 export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number; part?: number; winter?: boolean } | { kind: 'friend'; biome: string; art: string }
-  | { kind: 'decor' } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
+  | { kind: 'decor'; land?: string } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
 /** What the HUD lends to a panel. */
 export interface Kit {
   scene: Phaser.Scene; width: number;
@@ -145,12 +146,16 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return 'Awards';
   }
   if (sel.kind === 'decor') {
-    const d = decorIn(s, game.biome), mine = decorSlots(game.biome).filter(x => s.biomes[game.biome].territories.includes(x.land));
-    k.line(rows, 'Pick a spot to decorate. Decorations are just for looks; buy one once and use it all over this biome.', 20, CSS.shadow);
-    for (let i = 0; i < mine.length; i += 2) k.buttons(rows, mine.slice(i, i + 2).map(x => {
-      const at = decorDef(d.placed[x.id] ?? ''); return { label: `${x.name} · ${at?.name ?? 'empty'}`, fn: () => k.open({ kind: 'decorSpot', slot: x.id }), primary: !at };
-    }));
-    if (mine.length < decorSlots(game.biome).length) k.line(rows, 'New lands bring more spots.', 20, CSS.shadow);
+    const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = decorSlots(game.biome).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
+    if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return 'Decorate'; }
+    k.line(rows, 'Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this biome.', 20, CSS.shadow);
+    if (lands.length > 1) for (let i = 0; i < lands.length; i += 2) k.buttons(rows, lands.slice(i, i + 2).map(t => ({ label: t.name, fn: () => k.open({ kind: 'decor', land: t.id }), primary: t === land })));
+    k.line(rows, `${land.name}: ${full} of ${spots.length} spots decorated`, 22, CSS.plum);
+    cards(k, rows, spots, 6, 104, (x, cx, y, w) => {
+      const at = decorDef(d.placed[x.id] ?? ''); if (at) k.put(k.scene.add.image(cx, y + 44, at.prop).setScale(74 / 256)); else k.put(k.txt(cx, y + 42, '+', 40, CSS.shadow).setOrigin(0.5));
+      k.put(fitText(k.txt(cx, y + 89, at?.name ?? `Spot ${spots.indexOf(x) + 1}`, 14, CSS.shadow).setOrigin(0.5), { w: w - 10, h: 19 }));
+    }, x => k.open({ kind: 'decorSpot', slot: x.id }), x => ({ color: d.placed[x.id] ? C.honey : C.plum, on: true }));
+    if (lands.length < biomeDef(game.biome).territories.length) k.line(rows, 'New lands bring more spots.', 20, CSS.shadow);
     return 'Decorate';
   }
   if (sel.kind === 'decorSpot') {
@@ -163,7 +168,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
       k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, afford(x.id) ? CSS.mochi : CSS.short).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
-    k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor' }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
+    k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor', land: slot.land }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
     return slot.name;
   }
   const st = loadSettings();

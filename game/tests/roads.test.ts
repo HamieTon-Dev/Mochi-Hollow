@@ -2,11 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BIOMES } from '../src/data/biomes.ts';
+import { MAP } from '../src/data/venues.ts';
 import { worldPoint } from '../src/world/layout.ts';
 import { kept, roadsOf } from '../src/world/roads.ts';
 import { STICK_R, stickAt, USUAL_STICK } from '../src/ui/stickSpot.ts';
 
-const MAP = { w: 2160, h: 3840 };
+
 for (const b of BIOMES) test(`roads: ${b.name} has four or five, clear of everything`, () => {
   const roads = roadsOf(b.id, MAP), boxes = kept(b.id, MAP); assert.ok(roads.length >= 4 && roads.length <= 5); assert.equal(new Set(roads.map(r => r.side)).size, 4);
   for (const r of roads) {
