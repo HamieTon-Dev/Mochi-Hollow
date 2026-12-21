@@ -5,6 +5,7 @@ import Phaser from 'phaser';
 import { beginAd, grantAd, syncToWall, type AdOffer, type AdvanceReport, type GameState, newGame } from './economy.ts';
 import { browserStorage, readSave, wipeSave, writeSave, type LoadResult } from './save.ts';
 import { BIOMES } from '../data/biomes.ts';
+import { beginPushAd, grantPushAd, type PushAd } from './pusher.ts';
 import { beginShortcut, grantShortcut, type Shortcut, type ShortcutKind } from './journey.ts';
 import { finishCook } from './kitchen.ts';
 import { advanceTutorial, refreshGoals } from './goals.ts';
@@ -39,6 +40,18 @@ class GameService extends Phaser.Events.EventEmitter {
       if (this.state !== s) return false;   // the save was reset while the ad played
       this.tick();                          // bring the game clock up to now before the final check
       if (!grantAd(s, offer).ok) return false;
+      this.commit();
+      return true;
+    });
+  }
+
+  /** An ad for 100 more Mochi Push coins. */
+  watchPushAd(provider: AdProvider): Promise<AdOutcome<PushAd>> {
+    const s = this.state;
+    return this.ads.run(provider, () => beginPushAd(s), offer => {
+      if (this.state !== s) return false;
+      this.tick();
+      if (!grantPushAd(s, offer).ok) return false;
       this.commit();
       return true;
     });

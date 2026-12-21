@@ -20,7 +20,7 @@ a=np.array(c); a[352:386,150:186]=a[352:386,190:191]; mint=a[400,150].copy(); a[
 a[166:343,113:383]=np.where((np.add.outer(np.arange(177),np.minimum(np.arange(270),np.arange(270)[::-1]))>7)[...,None],0,a[166:343,113:383])   # the window
 a[343:352,138:357]=a[343:352,137:138]; a[475:496,138:357]=a[475:496,137:138]   # no painted coins on the rail, no colour steps
 wall=a[430,200].copy(); a[431:448,140:356]=wall; a[446:448,140:356]=(wall*.8).astype('uint8'); a[446:448,140:356,3]=255; a[448:462,136:358]=(wall*.88).astype('uint8'); a[448:462,136:358,3]=255; a[462:463,136:358]=(62,40,66,255); gap=a[356:372,100:395]; gap[gap[...,3]<200]=(250,242,223,255)   # an empty tray: only what is won lies in it
-ring=mask.copy(); ring[360:368,226:272]=True; yy,xx=np.mgrid[0:512,0:512]; ring&=mask|(((xx-248)/27)**2+((yy-382)/16)**2>1); a[ring]=well[ring]; c=Image.fromarray(a)
+ring=mask.copy(); ring[360:368,226:272]=True; yy,xx=np.mgrid[0:512,0:512]; ring&=mask|(((xx-248)/27)**2+((yy-382)/16)**2>1); a[ring]=well[ring]; a=np.concatenate([a[:270],a[182:270],a[270:]]); a=np.concatenate([a[:229],a[195:229],a[229:]]); c=Image.fromarray(a)   # taller (owner, 2026-12-20): 88 and then 34 rows of the posts and window repeat, M.tall in sim.mjs is twice that
 add('cabinet',c); add('ball',ball); add('dome',dome); add('sign',Image.open('sign_lit.png'))
 g=Image.open('part_garden.png').convert('RGB'); add('garden',g)
 s=Image.open('part_shelf.png').convert('RGBA'); s=trim(s); add('rim',s.crop((6,24,s.width-6,s.height-2)))

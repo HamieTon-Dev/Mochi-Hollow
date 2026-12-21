@@ -16,6 +16,12 @@ export const PUSHER = {
   basketMin: 5, basketMax: 15,
   /** Seconds between two coins while the button is held. */
   holdSec: 1,
+  /** Quick fingers (owner, 2026-12-20): this many coins dropped within these seconds bring a free stack this tall. */
+  quickCoins: 5, quickSec: 3, stack: 15,
+  /** Seconds after a free stack dropped before quick coins count again (owner: 7-10). */
+  stackRestSec: 8,
+  /** With this many bodies in the machine a free stack waits until some have fallen. */
+  stackRoom: 520,
 } as const;
 /** Bodies a saved pile may hold: far more than ever lie in it. */
-export const PILE_MAX = 400;
+export const PILE_MAX = 1200;

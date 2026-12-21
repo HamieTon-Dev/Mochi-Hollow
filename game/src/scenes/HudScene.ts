@@ -925,7 +925,7 @@ export class HudScene extends Phaser.Scene {
     if (this.modal) return;
     const p = this.openModal(PUSHER_WINDOW_H, undefined, false, PUSHER_WINDOW_W), m = this.modal;
     this.pushWin = new PusherWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, import.meta.env.DEV ? () => void this.watchPushAd() : undefined);
   }
   vendWin?: VendingWindow;
   /** Mochi Vending, zoomed in. */
@@ -1053,6 +1053,16 @@ export class HudScene extends Phaser.Scene {
     else if (out.result === 'closed') this.toast('Ad closed early, so no reward this time.', CSS.short);
     else if (out.result === 'failed') this.toast('That ad did not play. Please try again.', CSS.short);
     else this.toast('No ads left right now.', CSS.short);
+  }
+
+  /** 100 more coins for Mochi Push. The ad takes the machine's place on screen; the machine opens again after it, just as it was. */
+  private async watchPushAd(): Promise<void> {
+    if (!import.meta.env.DEV) return;
+    const out = await game.watchPushAd(new TestAdProvider((sec, done) => { this.closeModal(); this.openTestAd(sec, done); }));
+    if (out.result === 'busy' || !this.scene.isActive()) return;
+    if (out.result !== 'unavailable') this.openPusher();
+    if (out.result === 'granted') this.toast('Thank you! +100 coins to drop', '#4d7a45');
+    else this.toast(out.result === 'closed' ? 'Ad closed early, so no coins this time.' : out.result === 'failed' ? 'That ad did not play. Please try again.' : 'No ads left right now.', CSS.short);
   }
 
   /** Stand-in ad: a plain modal with a short count. Being destroyed for any reason counts as closed. */

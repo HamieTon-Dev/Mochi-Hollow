@@ -198,6 +198,7 @@ export class WorldScene extends Phaser.Scene {
       const spot = machineSpot(this.biome.id, kind), at = this.toWorld(spot.u, spot.v), v = new MachineView(this, at.x, at.y, kind, this.reduce);
       this.nav.mark(footprint(at.x, at.y, kind === 'mart' ? 95 : kind === 'pusher' ? 90 : 80));
       v.on('pointerup', () => this.wasTap() && this.select({ kind }));
+      v.setVisible(this.landOpen(at.x, at.y));   // under the clouds of a locked land it waits unseen
       return v;
     });
 

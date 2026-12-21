@@ -1,3 +1,7 @@
+import { dropStack, quickDrop } from '../src/game/pusher.ts';
+import { ADS } from '../src/data/economy.ts';
+import { adStatus, beginAd, grantAd } from '../src/game/economy.ts';
+import { beginPushAd, grantPushAd } from '../src/game/pusher.ts';
 // Mochi Push: plays, prices, what falls is paid once, the pile survives a restart, and no coin ever gets stuck.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,14 +36,14 @@ test('pusher: every prize is paid as promised', () => {
   for (const [k, p] of Object.entries(PUSHER.odds)) assert.ok(Math.abs(seen[k] / 8000 - p) < 0.02, k);
   assert.ok(Math.abs(Object.values(PUSHER.odds).reduce((a, p) => a + p, 0) - 1) < 1e-9);
 });
-test('pusher: 300 coins, no jam, nothing hangs in the pegs, about as much falls as goes in', () => {
-  const s = game(); for (let i = 0; i < 3; i++) buyPush(s, 'coins'); const sim = openPusher(s, B), high = new Map<number, number>(); let fell = 0, prizes = 0;
-  for (let i = 0; i < 300; i++) {
+test('pusher: 500 coins, no jam, nothing hangs in the pegs, about as much falls as goes in', () => {
+  const s = game(); s.ledger.wallet.coins *= 9; for (let i = 0; i < 5; i++) buyPush(s, 'coins'); const sim = openPusher(s, B), high = new Map<number, number>(); let fell = 0, prizes = 0;
+  for (let i = 0; i < 500; i++) {
     assert.ok(dropCoin(s, sim, B, [1, -1, Math.sin(i), 0.9][i % 4]));
     for (let k = 0; k < 60; k++) { sim.step(); for (const b of sim.bodies) if (b.y > 95) { const n = (high.get(b.id) ?? 0) + 1; high.set(b.id, n); assert.ok(n < 150, 'a coin hangs in the pegs'); } }
     for (const g of collectPush(s, sim, B)) if (g.win.kind === 'coin') fell++; else prizes++;
   }
-  assert.equal(s.push.coins, 0); assert.equal(dropCoin(s, sim, B, 0), false); assert.ok(fell > 200 && fell < 400, `${fell} coins fell`); assert.ok(prizes > 12 && prizes < 45, `${prizes} prizes fell`);
+  assert.equal(s.push.coins, 0); assert.equal(dropCoin(s, sim, B, 0), false); assert.ok(fell > 380 && fell < 650, `${fell} coins fell`); assert.ok(prizes > 15 && prizes < 50, `${prizes} prizes fell`);
   assert.ok(sim.bodies.every(b => Number.isFinite(b.x + b.y + b.z) && Math.abs(b.x) <= M.half)); assert.deepEqual(validate(s), []);
 });
 test('pusher: no peg stands closer to a wall than a coin is wide', () => { for (const r of [0, 1]) for (const x of pegsOf(r)) assert.ok(M.half - Math.abs(x) - M.pegR > 42); });
@@ -50,4 +54,24 @@ test('pusher: closing the game keeps the pile and the coins; nothing is paid twi
 });
 test('migration v18 -> v19: an old save finds a full machine', () => {
   const old = JSON.parse(JSON.stringify(game())); old.version = 18; delete old.push; const m = migrate(old); assert.deepEqual(validate(m), []); assert.equal(pushPlays(m), 10); assert.equal(m.push.pile, null); assert.ok(openPusher(m, B).bodies.length > 80);
+});
+
+test('pusher: an ad gives 100 coins once, shares the 3 ads, and takes no coin play', () => {
+  const s = newGame(1e9, 3), plays = pushPlays(s);
+  for (let i = 0; i < ADS.perRound; i++) { const offer = beginPushAd(s)!; assert.ok(grantPushAd(s, offer).ok); assert.equal(grantPushAd(s, offer).ok, false, 'the same ad never pays twice'); assert.equal(s.push.coins, 100 * (i + 1)); }
+  assert.equal(pushPlays(s), plays); assert.equal(beginPushAd(s), null); assert.equal(beginAd(s), null, 'the shop ad waits too');
+  s.clock.simNow += ADS.waitSec; assert.ok(beginPushAd(s)); assert.ok(grantAd(s, beginAd(s)!).ok); assert.equal(adStatus(s).left, ADS.perRound - 1);
+});
+
+test('pusher: five coins within three seconds bring a free stack of 15; slower ones do not', () => {
+  const s = newGame(1e9, 4), sim = openPusher(s, 'sprout_meadow'), t: number[] = []; s.push.coins = 50;
+  for (const at of [0, 1, 2, 3, 4, 5, 6]) assert.equal(quickDrop(s, t, at), false, 'holding the button is one a second: never quick');
+  t.length = 0; assert.deepEqual([10, 10.7, 11.4, 12.1, 12.8, 13].map(at => quickDrop(s, t, at)), [false, false, false, false, true, false]); assert.equal(s.push.stacks, 1);
+  const had = sim.bodies.length; assert.ok(dropStack(s, sim, 0.3)); assert.equal(sim.bodies.length, had + PUSHER.stack); assert.equal(s.push.coins, 50, 'no coin of the player is used'); assert.equal(s.push.dropped, 0); assert.equal(dropStack(s, sim, 0), false);
+  assert.deepEqual([20, 20.2, 20.4, 20.6, 20.8, 21].map(at => quickDrop(s, t, at)), Array(6).fill(false), 'it rests after a stack'); s.clock.simNow += PUSHER.stackRestSec; assert.deepEqual([28, 28.2, 28.4, 28.6, 28.8].map(at => quickDrop(s, t, at)), [false, false, false, false, true]); assert.deepEqual([29, 29.1, 29.2, 29.3, 29.4].map(at => quickDrop(s, t, at)), Array(5).fill(false), 'one at a time'); assert.ok(dropStack(s, sim, 0));
+  for (let i = 0; i < 90; i++) sim.step(); const high = Math.max(...sim.bodies.map(b => b.y)); assert.ok(high > 60, `it lands as a tower: ${high}`);
+  // as fast as anyone can: every coin of three plays with its stacks, and nothing breaks
+  s.push.coins = 300; let most = 0; const clock: number[] = [];
+  for (let i = 0; i < 300 * 12 + 6000; i++) { if (i % 12 === 0 && s.push.coins) { dropCoin(s, sim, 'sprout_meadow', Math.sin(i)); quickDrop(s, clock, i / 60); } s.clock.simNow += 1 / 60; if (i % 54 === 0) dropStack(s, sim, Math.sin(i * 0.7)); sim.step(); collectPush(s, sim, 'sprout_meadow'); most = Math.max(most, sim.bodies.length); }
+  assert.ok(sim.bodies.every(b => Number.isFinite(b.x + b.y + b.z) && Math.abs(b.x) <= 262)); assert.deepEqual(validate(s), []); console.log('most bodies', most, 'left', sim.bodies.length, 'stacks waiting', s.push.stacks);
 });

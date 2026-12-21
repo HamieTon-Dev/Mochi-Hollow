@@ -61,7 +61,7 @@ export type VendState = { day: number; used: number; buys: number; lanes: Record
 /** Mochi Capsules. used: free turns taken, all back at freeAt. dry: turns since the last Forged or rarer egg; due: the turn that brings one for sure (0 = not drawn yet). */
 export type CapsState = { used: number; freeAt: number; turns: number; dry: number; due: number };
 /** Mochi Push. full: when all coin plays are back; coins: bought and not dropped yet; dropped: ever, for the next prize; pile: what lies in the machine (kind, x, z, height, egg rarity), null = never opened. */
-export type PushState = { full: number; coins: number; dropped: number; plays: number; pile: number[][] | null };
+export type PushState = { full: number; coins: number; dropped: number; plays: number; pile: number[][] | null; /** Free stacks won and not dropped yet, and the game time from which quick coins count again. */ stacks?: number; stackAt?: number };
 export const newPush = (): PushState => ({ full: 0, coins: 0, dropped: 0, plays: 0, pile: null });
 export const newCaps = (): CapsState => ({ used: 0, freeAt: 0, turns: 0, dry: 0, due: 0 });
 export const newVend = (): VendState => ({ day: -1, used: 0, buys: 0, lanes: {} });
@@ -628,16 +628,22 @@ export const adReward = (s: GameState) =>
   ({ coins: Math.max(ADS.minCoins, Math.round(incomePerHour(s) * ADS.incomeMinutes / 60)), crystals: ADS.crystals });
 
 export type AdOffer = { txn: string; coins: number; crystals: number };
-const adTxn = (s: GameState) => `ad_${s.createdAt}_${s.ads.watched + 1}`;
+export const adTxn = (s: GameState) => `ad_${s.createdAt}_${s.ads.watched + 1}`;
 /** Fix the reward when the ad starts, so the player gets the amount shown. Changes nothing; null if no ad is left. */
 export const beginAd = (s: GameState): AdOffer | null => adStatus(s).left > 0 ? { txn: adTxn(s), ...adReward(s) } : null;
 
 /** Pay a finished ad exactly once and use it up. Availability is checked again here. */
 export function grantAd(s: GameState, offer: AdOffer): Result {
-  if (offer.txn !== adTxn(s)) return fail('Already rewarded');
-  if (adStatus(s).left <= 0) return fail('No ads left right now');
+  const r = useAd(s, offer.txn);
+  if (!r.ok) return r;
   if (!credit(s.ledger, 'coins', offer.coins, `${offer.txn}:coins`)) return fail('Already rewarded');
   credit(s.ledger, 'crystals', offer.crystals, `${offer.txn}:crystals`);
+  return OK;
+}
+/** Counts one finished ad, whatever it pays for. Every reward shares the same ads: 3, then the wait. Once only: the next ad has another number. */
+export function useAd(s: GameState, txn: string): Result {
+  if (txn !== adTxn(s)) return fail('Already rewarded');
+  if (adStatus(s).left <= 0) return fail('No ads left right now');
   const a = s.ads;
   if (a.readyAt !== null) { a.used = 0; a.readyAt = null; }   // the wait is over: new round
   a.used++; a.watched++;

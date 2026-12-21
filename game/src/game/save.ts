@@ -169,7 +169,7 @@ export function validate(s: GameState): string[] {
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
   if (!amount(s.caps?.freeAt) || ![s.caps?.used, s.caps?.turns, s.caps?.dry, s.caps?.due].every(count)) errs.push('caps');
   const pu = s.push;
-  if (!amount(pu?.full) || ![pu?.coins, pu?.dropped, pu?.plays].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
+  if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
   const ve = s.vend;
   num(ve?.day, 'vend.day');
   if (![ve?.used, ve?.buys].every(count) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');

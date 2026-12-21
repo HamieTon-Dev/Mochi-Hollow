@@ -5,7 +5,7 @@ import { INGREDIENTS } from '../data/kitchen.ts';
 import { PUSHER } from '../data/pusher.ts';
 import { START_PILE } from '../data/pusherPile.ts';
 import { credit, debit, debitEarned } from './ledger.ts';
-import { finishedTiers, incomePerHour, newId, rand, without, type GameState, type Result } from './economy.ts';
+import { adStatus, adTxn, finishedTiers, incomePerHour, newId, rand, useAd, without, type GameState, type Result } from './economy.ts';
 import { M, Pusher, type PushKind } from './pusherSim.ts';
 
 const KINDS: PushKind[] = ['coin', 'egg', 'fruit', 'gold', 'basket', 'bag'];
@@ -33,6 +33,15 @@ export function buyPush(s: GameState, pay: 'coins' | 'crystals'): Result {
   return { ok: true };
 }
 
+/** An ad pays 100 coins to drop (owner, 2026-12-20). It uses up one of the shared ads, but no coin play. */
+export type PushAd = { txn: string };
+export const beginPushAd = (s: GameState): PushAd | null => adStatus(s).left > 0 ? { txn: adTxn(s) } : null;
+export function grantPushAd(s: GameState, offer: PushAd): Result {
+  const r = useAd(s, offer.txn);
+  if (r.ok) { s.push.coins += PUSHER.coinsPerPlay; s.push.plays++; }
+  return r;
+}
+
 const pick = (s: GameState, odds: readonly number[]): number => { let roll = rand(s) * odds.reduce((a, p) => a + p, 0), t = 0; while (t < odds.length - 1 && roll >= odds[t]) roll -= odds[t++]; return t; };
 function eggTier(s: GameState, biome: string): number { const open = without(CAPSULES.eggOdds, finishedTiers(s, biome)); return pick(s, open.some(p => p > 0) ? open : CAPSULES.eggOdds); }
 /** A new prize for the pile. */
@@ -56,6 +65,20 @@ export function dropCoin(s: GameState, sim: Pusher, biome: string, aim: number):
   s.push.coins--; s.push.dropped++; sim.drop(aim);
   if (s.push.dropped % PUSHER.prizeEvery === 0) { const p = drawPrize(s, biome); sim.prize(p.kind, p.tier); }
   keepPile(s, sim); return true;
+}
+/** Seconds until quick coins can win a free stack again. */
+export const stackRest = (s: GameState) => Math.max(0, (s.push.stackAt ?? 0) - s.clock.simNow);
+/** Notes a dropped coin. True when the last ones came quickly enough for a free stack; the count then starts again. `times`: seconds of the drops so far, kept by the window. */
+export function quickDrop(s: GameState, times: number[], now: number): boolean {
+  if (s.push.stacks || stackRest(s) > 0) { times.length = 0; return false; }   // one stack at a time, then a rest
+  times.push(now); while (now - times[0] > PUSHER.quickSec) times.shift();
+  if (times.length < PUSHER.quickCoins) return false;
+  times.length = 0; s.push.stacks = (s.push.stacks ?? 0) + 1; return true;
+}
+/** Drops one free stack that was won, as soon as there is room. It costs none of the player's coins and brings no extra prize. */
+export function dropStack(s: GameState, sim: Pusher, aim: number): boolean {
+  if (!s.push.stacks || sim.bodies.length > PUSHER.stackRoom || !Number.isFinite(aim)) return false;
+  s.push.stacks--; s.push.stackAt = s.clock.simNow + PUSHER.stackRestSec; sim.stack(aim, PUSHER.stack); keepPile(s, sim); return true;
 }
 /** Pays one thing that fell off the edge. */
 export function payPush(s: GameState, biome: string, kind: PushKind, tier: number): PushWin {

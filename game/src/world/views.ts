@@ -249,7 +249,7 @@ export class MachineView extends Phaser.GameObjects.Container {
   }
   /** Every frame. dark: 0 by day, 1 at night. The letters of the vending sign light up one after the other, and their glow swells with them. */
   shine(dark: number, time: number, still: boolean): void {
-    const on = dark > 0.02; this.lit.setVisible(on).setAlpha(dark);
+    const on = dark > 0.02 && this.visible; this.lit.setVisible(on).setAlpha(dark);
     const swell = this.kind === 'mart' ? still || Math.floor(this.beat / 8) % 4 ? 0.93 + (still ? 0 : 0.07 * Math.sin(time / 300)) : [0.4, 0.55, 0.7, 0.85, 1, 1, 1, 1][this.beat % 8] : 0.9 + (still ? 0 : 0.1 * Math.sin(time / 420));
     this.halo.forEach((o, i) => o.setVisible(on).setAlpha(dark * HALO[this.kind][i][4] * swell));
   }
