@@ -469,3 +469,7 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Save version 18:** migration 17 removes `machine` and pays back 2,500 coins if it was built and 10 earned Crystals per unused bought spin. `machine.ts`, `machineWindow.ts`, their art and tests are deleted (in Git history).
 - **Names on the ground (owner: nothing may cover them, on every map):** a pixel audit of all five maps at building levels 0, 5 and 50 with every decoration spot filled found tulips, crates, two gazebos and one hot spring over names; moved (`EXTRAS`, `spotDrop`, `LOWER` in `goals.ts`: four decoration spots stand 15-55 px lower). Now 0 hits. `tests/layout.test.ts` keeps it that way. Mochi walking past can still cover a name for a moment; the owner was asked.
 - Sections 36-38 say "test builds only" and "provisional": no longer true.
+
+## 40. Coin pusher: first look (2026-12-20, waiting for the owner)
+- Drawn in high definition on request (512 px, twice the other machines): lavender garden pavilion, sleeping Mochi on a cloud, waterfall, two shelves, MOCHI PARADISE sign with lit letters. `work/raw/machines/pusher/cabinet_lit.png`, `cabinet_unlit.png`, built by `join.py`; a simpler mint version is `look_a_mint.png`. 63 generations. Nothing is in the game yet.
+- Next: empty cabinet, coins, prizes and shelves as separate pieces, then prize mix, numbers and physics, each with the owner's input.
