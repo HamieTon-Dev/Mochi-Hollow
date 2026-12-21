@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -37,10 +37,8 @@ export type BiomeState = {
   lifetimeIncome: number; territories: string[];
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
-/** prize: an egg whose Mochi is already known (Lucky Mochi Machine). Every other egg is a surprise decided when it is warmed. */
+/** prize: an egg whose Mochi is already known (from the old slot machine). Every other egg is a surprise decided when it is warmed. */
 export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
-/** Lucky Mochi Machine. readyAt: null = not built. day/used: last day a free spin was taken, and how many. bought: paid spins not pulled yet. */
-export type MachineState = { readyAt: number | null; day: number; used: number; bought: number; spins: number };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
 export type KitchenState = { pantry: Record<string, number>; foods: Record<string, number[]>; carts: Record<string, number>; cooking: { recipe: string; cook: string } | null;
   cooked: Record<string, number>; earned: number; lastCook: string | null };
@@ -51,7 +49,6 @@ export type Chest = { coins: number; fruit: Record<FruitId, number>; items: Reco
 /** rest: when each Mochi that travelled may go again. */
 export type JourneyBook = { trip: Trip | null; rest?: Record<string, number> };
 export const newFruit = (): Record<FruitId, number> => ({ common: 0, gold: 0, glitched: 0 });
-export const newMachine = (): MachineState => ({ readyAt: null, day: -1, used: 0, bought: 0, spins: 0 });
 /** One prize in the Bunny Claw pit: an egg of a rarity, a coin bag, or a pack of Mochi fruit (n pieces). x runs 0..1 across the pit, z 0..1 from the front glass to the back wall.
  * The pit is a pile: prizes lie in stacks (col across, row deep), lvl 0 at the bottom, and only the top one of a stack can be grabbed. */
 export type ClawEgg = { id: number; kind: 'egg' | 'coins' | 'fruit' | 'gold'; tier: number; n: number; x: number; z: number; col: number; row: number; lvl: number };
@@ -61,9 +58,9 @@ export type ClawPlay = { biome: string; eggs: ClawEgg[]; left: number; won: Claw
 export type ClawState = { day: number; used: number; bought: number; plays: number; play: ClawPlay | null };
 /** Mochi Vending. lanes: `biome:item` -> n sold since the lane was last full, and when a sold-out lane is full again (0 = not sold out). day/used: the free pack of the day. */
 export type VendState = { day: number; used: number; buys: number; lanes: Record<string, { n: number; at: number }> };
-/** Mochi Capsules. freeAt: when the next free turn is ready. */
-export type CapsState = { freeAt: number; turns: number };
-export const newCaps = (): CapsState => ({ freeAt: 0, turns: 0 });
+/** Mochi Capsules. used: free turns taken, all back at freeAt. dry: turns since the last Forged or rarer egg; due: the turn that brings one for sure (0 = not drawn yet). */
+export type CapsState = { used: number; freeAt: number; turns: number; dry: number; due: number };
+export const newCaps = (): CapsState => ({ used: 0, freeAt: 0, turns: 0, dry: 0, due: 0 });
 export const newVend = (): VendState => ({ day: -1, used: 0, buys: 0, lanes: {} });
 export const newClaw = (): ClawState => ({ day: -1, used: 0, bought: 0, plays: 0, play: null });
 export type OfflineReport = { id: string; away: number; credited: number; coins: number; jobs: number; eggsReady: number; finished: string[] };
@@ -91,7 +88,6 @@ export type GameState = {
   pendingOffline: OfflineReport | null;
   ads: AdState;
   goals: GoalState;
-  machine: MachineState;
   claw: ClawState;
   vend: VendState;
   caps: CapsState;
@@ -341,7 +337,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), claw: newClaw(), vend: newVend(), caps: newCaps(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

@@ -10,7 +10,7 @@ import { coins as fmt, duration, timer, withCoin } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
 import { sfx } from '../core/sfx.ts';
-import type { MachineHost } from './machineWindow.ts';
+import type { MachineHost } from './machineHost.ts';
 
 // Mochi Vending, zoomed in. game/vending.ts takes the price, gives the goods and empties the slot; this window only shows it.
 const DIR = 'assets/mochi_hollow/world/vending/';

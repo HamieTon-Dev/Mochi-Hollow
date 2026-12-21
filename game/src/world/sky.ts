@@ -12,7 +12,7 @@ const DEPTH = 1.5e6, GLOW = 'mh_soft_glow', SIZE = 256, WARM = 0xffb840;
 const rgb = (c: readonly number[]) => c.reduce((a, v) => a * 256 + Math.round(Math.min(1, v) * 255), 0);
 
 /** Custom blend: result = picture x (1 + light). Falls back to a plain glow without WebGL. */
-function brighten(scene: Phaser.Scene): number {
+export function brighten(scene: Phaser.Scene): number {
   const r = scene.game.renderer, reg = scene.game.registry, have = reg.get('blend_brighten') as number | undefined;
   if (have !== undefined) return have;
   const id = r instanceof Phaser.Renderer.WebGL.WebGLRenderer ? r.addBlendMode([r.gl.DST_COLOR, r.gl.ONE], r.gl.FUNC_ADD) : Phaser.BlendModes.ADD;
@@ -66,6 +66,9 @@ export class SkyView {
     while (this.lamps.length > list.length) this.lamps.pop()!.destroy();
     list.forEach((l, i) => this.lamps[i].setPosition(l.x, l.y).setDisplaySize(l.r * 2, l.r * 2).setTint(l.color ?? WARM));
   }
+
+  /** How dark it is: 0 by day, 1 at night. */
+  get dark(): number { return this.now.lamps; }
 
   setHour(hour: number): void {
     const s = this.now = skyAt(hour);

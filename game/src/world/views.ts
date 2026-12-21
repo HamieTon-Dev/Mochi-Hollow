@@ -13,8 +13,9 @@ import { EGG_BY_TIER, idleKey, PixelMochi, petFitScale, petOriginY, petReady, PI
 import { loadSettings } from '../core/settings.ts';
 import { festKey, roofLights, snowed } from './winter.ts';
 import { bees, bubbles, lightsOf } from './life.ts';
-import type { Lamp } from './sky.ts';
+import { brighten, type Lamp } from './sky.ts';
 import { addWater } from './water.ts';
+import { MACHINE_KINDS, MACHINES, type MachineKind } from '../data/machines.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
@@ -203,31 +204,65 @@ export class HatcheryView extends Phaser.GameObjects.Container {
   }
 }
 
-/** The Lucky Mochi Machine: a sign until 20 Mochi, then a building site, then the machine. One machine, shown in every biome. */
+/** The machines' map drawings: 8 frames each; the claw has 8 more in which the bunny says hello. */
+export const machineArt = (kind: MachineKind) => `px_m_${kind}`;
+export function queueMachineArt(scene: Phaser.Scene): void {
+  for (const k of MACHINE_KINDS) for (const part of ['', '_lit']) if (!scene.textures.exists(machineArt(k) + part)) scene.load.spritesheet(machineArt(k) + part, `assets/mochi_hollow/world/machines/${k}${part}.png`, { frameWidth: 256, frameHeight: 256 });
+}
+export const MACHINE_SCALE = 0.77, MACHINE_OY = 251 / 256;
+/** Lit letters, bulbs and windows lie above the night shade, below the progress bars. */
+const LIT_DEPTH = 1.5e6 + 4;
+/** Glows around a machine at night: colour, middle above the ground, width, height, strength. The MOCHI MART letters shine the most (owner, 2026-12-20). */
+const HALO: Record<MachineKind, [number, number, number, number, number][]> = {
+mart: [[0xff9a2a, -161, 420, 230, 0.8], [0xff7a00, -161, 330, 150, 0.6], [0xffa030, -161, 250, 90, 0.5]], capsule: [[0xff8fc0, -110, 230, 240, 0.24], [0xffe6f2, -155, 150, 56, 0.2]], claw: [[0xc79bff, -110, 220, 240, 0.24], [0xffe0c8, -110, 130, 150, 0.15]] };
+/** One of the three machines. Its lights always run, and at night they shine; once the player has enough Mochi it says what is free. */
 export class MachineView extends Phaser.GameObjects.Container {
+  readonly kind: MachineKind;
   private art: Phaser.GameObjects.Image;
-  private status: BuildStatus;
   private note: Phaser.GameObjects.Text;
   private key = '';
-  private lights: Phaser.GameObjects.GameObject[] = [];
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y);
+  private lit: Phaser.GameObjects.Image;
+  private halo: Phaser.GameObjects.Image[];
+  private beat = 0;
+  constructor(scene: Phaser.Scene, x: number, y: number, kind: MachineKind, still: boolean) {
+    super(scene, x, y); this.kind = kind;
     scene.add.existing(this);
-    this.art = scene.add.image(0, 0, 'px_machine_world'); this.status = new BuildStatus(scene, x, y + STATUS_Y.machine);
+    const tex = kind === 'mart' ? machineArt(kind) : snowed(scene, machineArt(kind));   // snow would hide the lit letters
+    scene.textures.get(machineArt(kind)).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.art = scene.add.image(0, 0, tex, 0).setOrigin(0.5, MACHINE_OY).setScale(MACHINE_SCALE);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -4, 170, 40, C.plumDeep, 0.2), this.art, label(scene, 34, 'Lucky Machine', 24), this.note]);
-    this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-110, -230, 220, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    this.add([scene.add.ellipse(0, -4, kind === 'mart' ? 190 : 140, 36, C.plumDeep, 0.2), this.art, label(scene, 34, MACHINES.names[kind], 24), this.note]);
+    this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-90, -200, 180, 280), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    this.beat = kind === 'mart' ? 3 : 0;
+    const lamp = machineArt(kind) + '_lit'; scene.textures.get(lamp).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.halo = HALO[kind].map(([color, dy, w, h], i) => scene.add.image(x, y + dy, 'mh_soft_glow').setTint(color).setBlendMode(kind === 'mart' && i === 0 ? brighten(scene) : Phaser.BlendModes.ADD).setDisplaySize(w, h).setDepth(LIT_DEPTH - 1).setVisible(false));
+    this.lit = scene.add.image(x, y, lamp, 0).setOrigin(0.5, MACHINE_OY).setScale(MACHINE_SCALE).setDepth(LIT_DEPTH).setVisible(false);
+    if (still) { this.art.setFrame(4); this.lit.setFrame(4); }
+    const t = scene.time.addEvent({ delay: kind === 'claw' ? 190 : 230, loop: true, callback: () => {
+      if (still) return;
+      this.beat++;   // the bunny speaks up every fourth round
+      const round = Math.floor(this.beat / 8), f = this.kind === 'mart' ? round % 4 ? 4 + this.beat % 4 : this.beat % 8 : this.kind === 'claw' && Math.floor(this.beat / 8) % 4 === 3 ? 8 + this.beat % 8 : this.beat % 8;
+      this.art.setFrame(f); this.lit.setFrame(f);
+    } });
+    this.once(Phaser.GameObjects.Events.DESTROY, () => { t.remove(); this.lit.destroy(); this.halo.forEach(o => o.destroy()); });
   }
-  refresh(stage: 'locked' | 'open' | 'building' | 'ready', have: number, need: number, frac: number, spins: number, reduceMotion: boolean): void {
-    if (stage === 'building') this.status.show(frac); else this.status.hide();
-    const key = `${stage}:${have}:${spins}`;
+  /** Every frame. dark: 0 by day, 1 at night. The letters of the vending sign light up one after the other, and their glow swells with them. */
+  shine(dark: number, time: number, still: boolean): void {
+    const on = dark > 0.02; this.lit.setVisible(on).setAlpha(dark);
+    const swell = this.kind === 'mart' ? still || Math.floor(this.beat / 8) % 4 ? 0.93 + (still ? 0 : 0.07 * Math.sin(time / 300)) : [0.4, 0.55, 0.7, 0.85, 1, 1, 1, 1][this.beat % 8] : 0.9 + (still ? 0 : 0.1 * Math.sin(time / 420));
+    this.halo.forEach((o, i) => o.setVisible(on).setAlpha(dark * HALO[this.kind][i][4] * swell));
+  }
+  refresh(open: boolean, have: number, need: number, free: string, reduceMotion: boolean): void {
+    const key = `${open}:${have}:${free}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
-    this.lights.forEach(o => o.destroy()); this.lights = [];
-    if (stage === 'ready') { this.art.setTexture(snowed(this.scene, 'px_machine_world')).setOrigin(0.42, 0.95).setScale(0.7); this.lights = roofLights(this.scene, this, this.art, 'px_machine_world'); }
-    else this.art.setTexture(snowed(this.scene, stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost')).setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
-    this.note.setText(stage === 'locked' ? `${have}/${need} Mochi` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : spins ? 'Spin ready!' : '');
-    if ((stage === 'open' || (stage === 'ready' && spins)) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.note.setText(open ? free : `${have}/${need} Mochi`);
+    if (open && free && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+  /** Light at night: its own colour, and the floor in front of it. */
+  lamps(): Lamp[] {
+    const [color, x, y] = ({ capsule: [0xffa0c8, 0, -120], mart: [0xffc860, 0, -160], claw: [0xffb48a, 0, -120] } as const)[this.kind];
+    return [{ x: this.x + x, y: this.y + y, r: 230, color, day: 0.1, night: this.kind === 'mart' ? 1 : 0.6 }, { x: this.x, y: this.y - 10, r: 130, color, night: 0.6 }];
   }
 }
 

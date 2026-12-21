@@ -12,23 +12,22 @@ import { SkyView, type Lamp } from '../world/sky.ts';
 import { lightsOf } from '../world/life.ts';
 import { addWater, queueWater } from '../world/water.ts';
 import type { PixelMochi } from '../core/pixelMochi.ts';
-import { MACHINE } from '../data/machine.ts';
-import { machineStage, mochiCount, spinsLeft } from '../game/machine.ts';
+import { MACHINE_KINDS, MACHINES, machineSpot, type MachineKind } from '../data/machines.ts';
+import { clawWaiting, machineFree, machinesOpen, mochiCount } from '../game/machines.ts';
 import { sfx } from '../core/sfx.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
 import { bestOffer, eggName, soldOut } from '../game/eggShop.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
-import { queueMachineArt } from '../ui/machineWindow.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
 import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
-import { CartView, EggCartView, HatcheryView, MachineView, stationObstacles, StationView, tierColor } from '../world/views.ts';
-import { boxesTouch, EGG_NO_WALK, EGG_ZONE, festSpot, HATCHERY_SEATS, WORLD_SCALE, worldPoint } from '../world/layout.ts';
+import { CartView, EggCartView, HatcheryView, MachineView, queueMachineArt, stationObstacles, StationView, tierColor } from '../world/views.ts';
+import { boxesTouch, EGG_NO_WALK, EGG_ZONE, festSpot, HATCHERY_SEATS, WORLD_SCALE, worldPoint, spotDrop } from '../world/layout.ts';
 import { crispWinterArt, drifts, FestCorner, isSnowy, queueWinterArt, setSnowy, snowed, startLights } from '../world/winter.ts';
 import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
@@ -40,7 +39,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'machine' } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'fest'; page?: number };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -79,7 +78,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private stationGround = new Map<string, Obstacle[]>();
-  private machine!: MachineView;
+  private machines: MachineView[] = [];
   private cart?: CartView;
   private merchant!: EggCartView; private corner?: FestCorner;
   private sky!: SkyView;
@@ -148,10 +147,10 @@ export class WorldScene extends Phaser.Scene {
     this.culler = new Culler();
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
-    const clearings = [...decorSlots(this.biome.id), MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id], ...(tree ? [tree] : [])].map(d => this.toWorld(d.u, d.v));
+    const clearings = [...decorSlots(this.biome.id), ...MACHINE_KINDS.map(k => machineSpot(this.biome.id, k)), ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id], ...(tree ? [tree] : [])].map(d => this.toWorld(d.u, d.v));
     const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120);
-    // and off the names under stations, carts and the machine
-    const names = [...plots, MACHINE.at, ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
+    // and off the names under stations, carts and machines
+    const names = [...plots, ...MACHINE_KINDS.map(k => machineSpot(this.biome.id, k)), ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id]].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
     const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
     // and away from the warming eggs
     const onEggs = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return boxesTouch({ x0: r.x, y0: r.y, x1: r.right, y1: r.bottom }, { x0: hub.x + EGG_ZONE.x0, y0: hub.y + EGG_ZONE.y0, x1: hub.x + EGG_ZONE.x1, y1: hub.y + EGG_ZONE.y1 }); };
@@ -167,7 +166,7 @@ export class WorldScene extends Phaser.Scene {
 
     // rest/play/sleep spots (props) in every territory; locked ones are hidden by clouds
     for (const sp of spots) {
-      const p = this.toWorld(sp.u, sp.v);
+      const p = this.toWorld(sp.u, sp.v); p.y += spotDrop(this.biome.id, sp.v);
       const im = this.add.image(p.x, p.y, snowed(this, sp.prop)).setOrigin(0.5, 232 / 256).setDepth(p.y);
       const big = sp.prop.includes('hot_spring') ? 0.85 : 0.5;
       im.setScale(big * WORLD_SCALE); drifts(this, p.x, p.y, 110 * big * WORLD_SCALE);
@@ -195,10 +194,12 @@ export class WorldScene extends Phaser.Scene {
     this.nav.mark(footprint(hub.x, hub.y, 80));
     this.nav.blockRect(hub.x + EGG_NO_WALK.x0, hub.y + EGG_NO_WALK.y0, hub.x + EGG_NO_WALK.x1, hub.y + EGG_NO_WALK.y1);
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
-    const lucky = this.toWorld(MACHINE.at.u, MACHINE.at.v);
-    this.machine = new MachineView(this, lucky.x, lucky.y);
-    this.nav.mark(footprint(lucky.x, lucky.y, 80));
-    this.machine.on('pointerup', () => this.wasTap() && this.select({ kind: 'machine' }));
+    this.machines = MACHINE_KINDS.map(kind => {
+      const spot = machineSpot(this.biome.id, kind), at = this.toWorld(spot.u, spot.v), v = new MachineView(this, at.x, at.y, kind, this.reduce);
+      this.nav.mark(footprint(at.x, at.y, kind === 'mart' ? 95 : 80));
+      v.on('pointerup', () => this.wasTap() && this.select({ kind }));
+      return v;
+    });
 
     this.cart = undefined;
     const stall = CART.at[this.biome.id];
@@ -393,12 +394,12 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Everything that shines at night: the incubator, built stations, the pool, the machine and lanterns on open land. */
+  /** Everything that shines at night: the incubator, built stations, the pool, the machines and lanterns on open land. */
   private lampList(): Lamp[] {
     const s = game.state, b = s.biomes[this.biome.id], out: Lamp[] = [{ x: this.hatchery.x, y: this.hatchery.y - 90, r: 300 }];
     for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: v.def.id === 'mushroom_grove' ? 170 : 250, night: v.def.id === 'mushroom_grove' ? 0.45 : 1 }, ...v.lights());
     for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...lightsOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE));
-    if (machineStage(s) === 'ready') out.push({ x: this.machine.x, y: this.machine.y - 90, r: 240, color: 0xffa0c8 });
+    for (const m of this.machines) out.push(...m.lamps());
     for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push(...orPlain(lightsOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX), { x: d.im.x, y: d.im.y - 70, r: 200 }));
     if (this.corner) out.push({ x: this.corner.x, y: this.corner.y - 165, r: 250, day: 0.12, night: 0.9, sway: 0.1 });
     return [...out, ...this.sceneLamps].filter(l => this.landOpen(l.x, l.y));
@@ -415,7 +416,11 @@ export class WorldScene extends Phaser.Scene {
       v.refresh(st, now, lv >= need ? 'ready' : 'locked', need, this.reduce);
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
-    this.machine.refresh(machineStage(s), Math.min(MACHINE.needMochi, mochiCount(s)), MACHINE.needMochi, 1 - ((s.machine.readyAt ?? now) - now) / MACHINE.buildSec, spinsLeft(s), this.reduce);
+    const on = machinesOpen(s);
+    for (const m of this.machines) {
+      const n = machineFree(s, m.kind).n;
+      m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? `${n} free ${n > 1 ? 'turns' : 'turn'}!` : '' : m.kind === 'mart' ? n ? 'Free treat!' : '' : n ? 'Free play!' : clawWaiting(s) ? 'Play waiting' : '', this.reduce);
+    }
     const stall = cartStage(s, this.biome.id);
     const special = bestOffer(s, this.biome.id);
     this.merchant.refresh(special === null ? '' : eggName(special), soldOut(s, this.biome.id), this.reduce, m => void this.walkHome(m));
@@ -570,7 +575,7 @@ export class WorldScene extends Phaser.Scene {
     sfx(this, 'mh_sfx_ui_tap', 0.5);
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
-    if (sel.kind === 'machine') this.focusOn(this.machine.x, this.machine.y - 60);
+    const box = this.machines.find(m => m.kind === sel.kind); if (box) this.focusOn(box.x, box.y - 60);
     if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
     if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
@@ -601,7 +606,7 @@ export class WorldScene extends Phaser.Scene {
       if (a.view.visible !== on) a.view.setVisible(on);
     }
     this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
-    this.sky.update(time, cam.worldView);
+    this.sky.update(time, cam.worldView); for (const m of this.machines) m.shine(this.sky.dark, time, this.reduce);
     const c = this.culler.update(cam, cam.zoom < 0.42);
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }

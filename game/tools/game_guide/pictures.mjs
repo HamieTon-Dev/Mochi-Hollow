@@ -53,7 +53,7 @@ if (some(BIOMES.flatMap(b => [`map_${b}`, `near_${b}`]))) for (const b of BIOMES
   await look(0.5, 0.44, 0.9); await zz(2500); await shot(`near_${b}`);
   await size(540, 960, 2); await zz(700); await js(`(()=>{const c=V.cameras.main;c.setZoom(V.minZoom());c.centerOn(1080,1920);return 1})()`); await zz(2500); await shot(`map_${b}`);
 }
-const panels = ['main', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'machine', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
+const panels = ['main', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
 if (some(panels)) {
   await play('sprout_meadow'); await look(0.5, 0.45, 0.9); await zz(1500); await shot('main');
   await js(`(()=>{const s=mh.state,h=s.biomes.sprout_meadow.hatchery;h.level=13;const put=(i,tier,ready,fed)=>{const now=s.clock.simNow;h.slots[i]={id:'g'+i,tier,index:10000+tier*500+33,speciesId:eco.kindsOf('sprout_meadow',tier)[0],seed:7+i,startedAt:now-600,readyAt:now+ready,...(fed?{fed}:{})}};put(0,4,-5);put(1,1,95);put(2,7,5400,'gold');put(3,2,290);return 1})()`);
@@ -66,7 +66,8 @@ if (some(panels)) {
   await sheet('mochi', { kind: 'mochi', uid: 'm_z0' }, 2600); await sheet('settings', { kind: 'settings' });
   await js(`(H.closeSheet(),1)`); await zz(500);
   if (want('arrange')) { await js(`(H.rearrange(),1)`); await zz(900); await shot('arrange'); await js(`(H.arranging.host.done(),H.closeSheet(),1)`); await zz(600); }
-  if (want('machine')) { await js(`(H.openMachine(),1)`); await zz(2500); await shot('machine'); await js(`(H.closeModal(),1)`); await zz(500); }
+  await js(`(()=>{const s=mh.state;s.caps.turns=s.vend.buys=s.claw.plays=1;return 1})()`);
+  for (const [n, k] of [['capsules', 'capsule'], ['vending', 'mart'], ['claw', 'claw']]) if (want(n)) { await js(`(H.openMachine('${k}'),1)`); await zz(2500); await shot(n); await js(`(H.closeModal(),1)`); await zz(500); }
   if (some(['cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done'])) { await js(`(H.openCart(),1)`); await zz(2500); await shot('cook_menu');
     const at = (x, y) => js(`(()=>{const m=H.modal.list[1].getWorldTransformMatrix(),c=game.canvas.getBoundingClientRect(),k=c.width/game.scale.width;return [c.left+(m.tx+${x}*m.scaleX)*k,c.top+(m.ty+${y}*m.scaleY)*k]})()`);
     const tap = async (x, y) => { const q = await at(x, y); await mouse('mousePressed', ...q); await zz(60); await mouse('mouseReleased', ...q); };
@@ -82,4 +83,6 @@ if (want('land')) { await play('petal_creek', { locked: true }); await look(0.5,
 if (want('night')) { await play('tide_lagoon', { hour: 23 }); await look(0.5, 0.46, 0.8); await zz(1500); await shot('night'); }
 if (some(['winter', 'fest', 'winter_mochi'])) { await play('sprout_meadow', { winter: true }); await look(0.5, 0.45, 0.8); await zz(1500); await shot('winter'); await sheet('fest', { kind: 'fest' }, 2600); await sheet('winter_mochi', { kind: 'pedia', biome: 'sprout_meadow', winter: true }, 3000); }
 if (want('title')) { await size(390, 844); await send('Page.navigate', { url: URL_ + '?t' }); await until(`game.scene.getScene('Title')?.sys.isActive()`); await zz(6500); await shot('title'); }
+
+if (want('machines_night')) { await play('sprout_meadow', { hour: 22 }); await js(`(H.cameras.main.setVisible(false),1)`); await look(0.36, 0.55, 1.05); await zz(2500); await shot('machines_night'); }
 ws.close();

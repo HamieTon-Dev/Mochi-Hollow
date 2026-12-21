@@ -458,3 +458,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Owner, 2026-12-20: coins stay 30-120 minutes of income but come less often (30% -> 15%); vending "Egg nest" is now "Egg bundle"; the MOCHI MART sign is 10% smaller.
 - PROVISIONAL, need the owner's approval: 8 Crystals a turn, the chances, 2-6 fruit (1 in 5: 1-2 Golden), egg rarities.
 - The owner wants to watch tests in the app's browser pane.
+
+## 39. The three machines on the map; the slot machine is gone (2026-12-20)
+- **Owner's numbers:** capsules: 5 free turns every 3 hours, then 10 Crystals a turn; a Forged or rarer egg every 13-20 turns at the latest, the count starts again when one is won. Vending: no coin pouch or sack (a second row of Egg bundle and of Golden candy instead); Crystal jar 10 Crystals for 8 h of income, 2 in stock, 24 h; Epic gift box 3 eggs Forged or better for 10 h of income; Glitched candy 12 h of income. Read as my understanding: "8h/10h/12h coin income" are coin prices, and all five free turns come back together, 3 hours after the first was used. Crystal prices of the Epic box (30) and Glitched candy (40) stayed.
+- Simulated: a Forged+ egg every 14.8 turns on average, never later than 20.
+- `src/data/machines.ts` (places, names, tips), `src/game/machines.ts` (open at 20 Mochi as before, nothing to build; what is free), `MachineView` in `src/world/views.ts`, `HudScene.openMachine(kind)`. The capsule machine stands where the slot machine was; the other two were placed by a search so that no player decoration moved.
+- **Night (owner):** the machines are always lit. `*_lit.png` (made by `tools/make_machine_lights.py`) lies above the night shade; the MOCHI MART letters have the strongest glow, on their dark board. The vending machine gets no snow, it would hide the letters.
+- **Side buttons:** one each, with "5 free", "Free gift", "Free play" or the time left; own glow colour and own shake (bounce, rattle, swing). Up to ten buttons; `SHRINK` in `dock.ts` is 0.52 so they fit sideways with large buttons.
+- **How-to card** the first time a machine is opened (until it was used once).
+- **Save version 18:** migration 17 removes `machine` and pays back 2,500 coins if it was built and 10 earned Crystals per unused bought spin. `machine.ts`, `machineWindow.ts`, their art and tests are deleted (in Git history).
+- **Names on the ground (owner: nothing may cover them, on every map):** a pixel audit of all five maps at building levels 0, 5 and 50 with every decoration spot filled found tulips, crates, two gazebos and one hot spring over names; moved (`EXTRAS`, `spotDrop`, `LOWER` in `goals.ts`: four decoration spots stand 15-55 px lower). Now 0 hits. `tests/layout.test.ts` keeps it that way. Mochi walking past can still cover a name for a moment; the owner was asked.
+- Sections 36-38 say "test builds only" and "provisional": no longer true.

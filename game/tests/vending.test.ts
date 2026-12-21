@@ -25,7 +25,7 @@ test('one free pack a day, and it changes with the day', () => {
   assert.equal(vendFreeLeft(s), 1);
   const other = VENDING.items.find(i => i.id !== free)!.id; assert.deepEqual(vendBuy(s, B, other, 'free'), { ok: false, why: 'Not free today' });
   assert.ok(vendBuy(s, B, free, 'free').ok); assert.equal(vendFreeLeft(s), 0);
-  if (!['coin_pouch'].includes(free)) assert.equal(s.ledger.wallet.coins, coins);
+  assert.equal(s.ledger.wallet.coins, coins);
   assert.equal(s.ledger.wallet.crystals, gems); assert.ok(vendSlots(s, B).every(o => !o.free));
   advance(s, s.clock.simNow + DAY); assert.equal(vendFreeLeft(s), 1); assert.equal(vendSlots(s, B).filter(o => o.free).length, 1);
   const seen = new Set<string>(); for (let d = 0; d < 40; d++) { seen.add(freeItem(s, B)); advance(s, s.clock.simNow + DAY); } assert.ok(seen.size >= 4);
@@ -37,8 +37,8 @@ test('paying: coins or earned Crystals, the right amount, never both', () => {
   assert.equal(s.ledger.wallet.coins, coins - price); assert.equal(s.fruit.common, 4); assert.equal(s.ledger.wallet.crystals, 500);
   assert.equal(slot().left, 3); assert.equal(slot().wait, 0); assert.ok(canPay(s, slot(), 'coins'));
   assert.ok(vendBuy(s, B, 'gift_box', 'crystals').ok); assert.equal(s.ledger.wallet.crystals, 485); assert.equal(s.eggs.at(-1)!.atLeast, 2);
-  assert.deepEqual(vendBuy(s, B, 'coin_pouch', 'coins'), { ok: false, why: 'Not sold for coins' }); assert.deepEqual(vendBuy(s, B, 'crystal_jar', 'crystals'), { ok: false, why: 'Not sold for Crystals' });
-  assert.ok(vendBuy(s, B, 'crystal_jar', 'coins').ok); assert.equal(s.ledger.wallet.crystals, 488);
+  assert.ok(VENDING.items.every(i => i.give.kind !== 'coins'), 'no coins sold here'); assert.deepEqual(vendBuy(s, B, 'crystal_jar', 'crystals'), { ok: false, why: 'Not sold for Crystals' });
+  assert.ok(vendBuy(s, B, 'crystal_jar', 'coins').ok); assert.equal(s.ledger.wallet.crystals, 495);
   const poor = newGame(T0); poor.ledger.wallet.coins = 0; assert.deepEqual(vendBuy(poor, B, 'star_bag', 'coins'), { ok: false, why: 'Not enough coins' });
   poor.ledger.wallet.crystals = 0; creditBought(poor.ledger, 100); assert.equal(earnedCrystals(poor.ledger), 0);
   assert.deepEqual(vendBuy(poor, B, 'star_bag', 'crystals'), { ok: false, why: 'Not enough earned Crystals' }); assert.equal(poor.ledger.wallet.crystals, 100);
@@ -51,9 +51,9 @@ test('what the packs give', () => {
   let r = vendBuy(s, B, 'snack_bag', 'coins'); assert.ok(r.ok && r.got.pantry[mine[2]] === 20); assert.equal(s.kitchen.pantry[mine[2]], 21);
   r = vendBuy(s, B, 'star_bag', 'coins'); assert.ok(r.ok && Object.keys(r.got.pantry).length === 3 && Object.values(r.got.pantry).every(n => n === 30));
   const eggs = s.eggs.length; r = vendBuy(s, B, 'egg_nest', 'coins'); assert.ok(r.ok && r.got.eggs.length === 3); assert.equal(s.eggs.length, eggs + 3); assert.equal(s.eggs.at(-1)!.atLeast, undefined);
-  const coins = s.ledger.wallet.coins; r = vendBuy(s, B, 'coin_sack', 'crystals'); assert.ok(r.ok && r.got.coins > 0); assert.equal(s.ledger.wallet.coins, coins + (r.ok ? r.got.coins : 0));
+  assert.ok(vendBuy(s, B, 'egg_nest_2', 'coins').ok); assert.equal(s.eggs.length, eggs + 6); assert.equal(vendSlots(s, B).filter(o => o.left === 3 && o.item.name === 'Egg bundle').length, 2, 'each lane has its own stock');
   assert.ok(vendBuy(s, B, 'glitch_candy', 'crystals').ok); assert.equal(s.fruit.glitched, 1); assert.ok(vendBuy(s, B, 'gold_candy', 'coins').ok); assert.equal(s.fruit.gold, 1);
-  assert.ok(vendBuy(s, B, 'epic_box', 'coins').ok); assert.equal(s.eggs.at(-1)!.atLeast, 3);
+  assert.ok(vendBuy(s, B, 'epic_box', 'coins').ok); assert.deepEqual(s.eggs.slice(-3).map(e => e.atLeast), [6, 6, 6]);
 });
 
 test('sold out until the countdown ends; each biome has its own shelf; the save keeps it', () => {

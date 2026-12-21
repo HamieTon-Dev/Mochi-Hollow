@@ -6,7 +6,7 @@ import {
 } from '../src/game/economy.ts';
 import { buyEgg, offers, soldOut } from '../src/game/eggShop.ts';
 import { feedEgg } from '../src/game/journey.ts';
-import { prizes } from '../src/game/machine.ts';
+import { turnCapsule } from '../src/game/capsules.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
 import { workstationDef } from '../src/data/workstations.ts';
 import { biomeScale } from '../src/data/biome_scale.ts';
@@ -56,7 +56,7 @@ test('a finished rarity leaves every egg: odds, warming, fruit, better eggs and 
     s.fruit.glitched = 1; feedEgg(s, B, 0, 'glitched'); assert.ok(![0, 2].includes(b.hatchery.slots[0]!.tier));
   }
   const was = eggOdds(12), now = openOdds(s, B); for (const r of [4, 5, 6, 7, 8]) assert.equal(now[r], was[r], 'the rarest stay as rare as before'); assert.ok(Math.abs(now[1] - was[0] - was[1]) < 1e-9); assert.ok(Math.abs(now[3] - was[2] - was[3]) < 1e-9);
-  s.biomes[B].hatchery.slots = [null]; const list = prizes(s, B); assert.ok(!list.some(p => p.tier === 2)); assert.ok(Math.abs(list.reduce((a, p) => a + p.chance, 0) - 1) < 1e-9);
+  s.caps.freeAt = 0; for (let i = 0; i < 300; i++) { s.caps.used = 0; const r = turnCapsule(s, B, 'free'); assert.ok(r.ok && !r.got.eggs.some(t => t === 0 || t === 2)); }
 });
 test('the last missing Mochi completes the rarity when it hatches, not while it warms', () => {
   const s = roomy(); fill(s, B, all.slice(1)); fill(s, B, [0], 1); s.eggs = [{ id: 'e', biome: B, source: 'drop', at: T0 }];
@@ -68,7 +68,7 @@ test('nothing left to hatch: no sale, no lost egg, and other biomes go on', () =
   s.eggs = [{ id: 'e', biome: B, source: 'drop', at: T0 }]; const r = incubate(s, B, 0); assert.ok(!r.ok && r.why.includes('Upgrade')); assert.equal(s.eggs.length, 1);
   assert.equal(buyEgg(s, B, 0).ok, false); assert.equal(s.ledger.wallet.coins, coins); assert.ok(offers(s, B).length === 0 && !soldOut(s, B), 'a small hatchery is not sold out');
   s.biomes[B].hatchery.level = 2; assert.ok(incubate(s, B, 0).ok); assert.equal(s.biomes[B].hatchery.slots[0]!.tier, 3);
-  fill(s, B, all.slice(3)); const done = incubate(s, B, 1, 'none'); assert.equal(done.ok, false); assert.equal(eggsLeft(s, B), false); assert.equal(prizes(s, B).length, 10, 'the machine still pays, with repeats');
+  fill(s, B, all.slice(3)); const done = incubate(s, B, 1, 'none'); assert.equal(done.ok, false); assert.equal(eggsLeft(s, B), false); s.caps.freeAt = 0; for (let i = 0; i < 60; i++) { s.caps.used = 0; assert.ok(turnCapsule(s, B, 'free').ok, 'the capsules still pay, with repeats'); }
   s.biomes.petal_creek.unlocked = true; assert.ok(eggsLeft(s, 'petal_creek')); assert.ok(buyEgg(s, 'petal_creek', 0).ok); assert.equal(eggPrice(s, 'petal_creek') > 25 * biomeScale('petal_creek'), true);
 });
 test('a player can really collect all 440, inside the limit', () => {

@@ -67,7 +67,7 @@ def body():
     add(head('Global features')); add(para('These features work the same way in every biome.'))
     for f in chapters.features(D): add(feature(f))
 
-    add(head('Biomes')); add(para('Each biome has its own map, Mochi, buildings, ingredients and recipes. The hatchery, Egg Merchant, food cart, Lucky Mochi Machine and decorations are in all of them.'))
+    add(head('Biomes')); add(para('Each biome has its own map, Mochi, buildings, ingredients and recipes. The hatchery, Egg Merchant, food cart, three machines and decorations are in all of them.'))
     add(table([22, 33, 13, 14, 18], [['Biome', 'Opens when', 'Mochi', 'Most homes', 'Prices'], *[[bold(b['name']), f'{b["unlock"]["biome"]} reaches level {b["unlock"]["level"]}' if b['unlock'] else 'Open from the start', str(len(b['mochi'])), str(b['most']), '1x' if b['scale'] == 1 else word_scale(b['scale'])] for b in B]]))
     for n, b in enumerate(B): add(biome(b, n == 0))
 

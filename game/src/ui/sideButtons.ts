@@ -5,8 +5,8 @@ import { bagFor, capacity, eggSlots, fest, residents } from '../game/economy.ts'
 import { bestOffer, soldOut } from '../game/eggShop.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
-import { machineStage, spinsLeft } from '../game/machine.ts';
-import { secondsToNextDay } from '../game/goals.ts';
+import { clawWaiting, machineFree, machinesOpen } from '../game/machines.ts';
+import { MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { festGiftReady, festLeft } from '../game/winter.ts';
 import { festKey } from '../world/winter.ts';
 import { cartArt, iconKey } from './kitchenArt.ts';
@@ -18,14 +18,26 @@ import { eggPackState } from '../game/packs.ts';
 import { C, CSS, FONT, makeButton, tint } from './theme.ts';
 import { view } from '../core/settings.ts';
 
-export type SideKind = 'shop' | 'builds' | 'bag' | 'fest' | 'cart' | 'eggs' | 'hatchery' | 'machine';
-const ORDER: SideKind[] = ['shop', 'builds', 'fest', 'cart', 'eggs', 'hatchery', 'machine', 'bag'];
+export type SideKind = 'shop' | 'builds' | 'bag' | 'fest' | 'cart' | 'eggs' | 'hatchery' | MachineKind;
+const ORDER: SideKind[] = ['shop', 'builds', 'fest', 'cart', 'eggs', 'hatchery', ...MACHINE_KINDS, 'bag'];
 export const SIDE_W = 84, SIDE_H = 82;
 /** One picture of the Shop button stays this long; a button that calls glows this long. */
 const SHOW_MS = 2000, GLOW_MS = 2400;
-/** How often buttons call for attention (owner's numbers), in ms. Shop: a bright glow and a small wiggle now and then. Hatchery: while an egg is ready. Building list: softly, while something can be upgraded. */
-const CALL = { shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] } } as const;
+/** How often buttons call for attention (owner's numbers), in ms. Shop: a bright glow and a small wiggle now and then. Hatchery: while an egg is ready. Building list: softly, while something can be upgraded.
+ * The machines call while something is free, each with its own colour and its own way to shake: the capsules bounce like a ball, the vending machine rattles, the claw swings. */
+const CALL = { shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] },
+  capsule: { glow: [6000, 9000], glowMs: 2600, strength: 1, wiggle: [6000, 11000] }, mart: { glow: [7000, 10000], glowMs: 2600, strength: 1, wiggle: [7000, 12000] }, claw: { glow: [8000, 11000], glowMs: 2600, strength: 1, wiggle: [8000, 13000] } } as const;
 type Caller = keyof typeof CALL;
+type Shake = { angle?: number; scaleX?: number; scaleY?: number; duration: number; ease: string };
+const WIGGLE: Shake[] = [6, -6, 5, -4, 2, 0].map(angle => ({ angle, duration: 95, ease: 'Sine.InOut' }));
+/** Squash and bounce; a fast rattle; a slow swing. Only turn and size: `refresh` owns the place. */
+const SHAKE: Partial<Record<Caller, Shake[]>> = {
+  capsule: ([[1.1, 0.86], [0.93, 1.09], [1.07, 0.92], [0.97, 1.04], [1, 1]] as const).map(([scaleX, scaleY]) => ({ scaleX, scaleY, duration: 120, ease: 'Sine.InOut' })),
+  mart: [3, -3, 3, -3, 3, -3, 2, -2, 1, 0].map(angle => ({ angle, duration: 45, ease: 'Linear' })),
+  claw: [11, -10, 8, -6, 3, 0].map(angle => ({ angle, duration: 230, ease: 'Sine.InOut' })),
+};
+/** Glow colours (wide, warm, middle, line); every other button glows gold. */
+const GLOW: Partial<Record<SideKind, [number, number, number, number]>> = { capsule: [0xff9ec4, 0xffb3d1, 0xffe6f0, 0xff6fa8], mart: [0x7fe0bd, 0xa0ecd0, 0xe6fff5, 0x35bd8e], claw: [0xc6a4ff, 0xd6bdff, 0xf3eaff, 0x9b6cf0] };
 type Says = { text: string; ready?: boolean } | null;
 
 /** What each button says now; null hides it (not unlocked yet, or out of season). */
@@ -49,8 +61,9 @@ export function sideSays(kind: SideKind): Says {
     return ready ? { text: ready > 1 ? `${ready} ready` : 'Ready', ready: true } : busy ? { text: shortTime(next - now) }
       : bagFor(s, biome).length && busy < eggSlots(b.hatchery.level) && residents(s, biome).length < capacity(b) ? { text: 'Warm egg' } : { text: 'Hatchery' };
   }
-  const at = machineStage(s);
-  return at === 'locked' ? null : at === 'open' ? { text: 'Build', ready: true } : at === 'building' ? { text: shortTime((s.machine.readyAt ?? now) - now) } : spinsLeft(s) ? { text: 'Spin ready', ready: true } : { text: shortTime(secondsToNextDay(s)) };
+  if (!machinesOpen(s)) return null;
+  const { n, wait } = machineFree(s, kind);
+  return n ? { text: kind === 'capsule' ? `${n} free` : kind === 'mart' ? 'Free gift' : 'Free play', ready: true } : kind === 'claw' && clawWaiting(s) ? { text: 'Play', ready: true } : { text: shortTime(wait) };
 }
 const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);
 
@@ -64,7 +77,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
   /** Buttons showing now, and the height they take. */
   shown = 0;
   private row = false; private step = SIDE_H + 8; private show = 0; private nextShow = 0; 
-  private calls: Record<Caller, { glow: number; wiggle: number }> = { shop: { glow: 0, wiggle: 0 }, hatchery: { glow: 0, wiggle: 0 }, builds: { glow: 0, wiggle: 0 } };
+  private calls = Object.fromEntries(Object.keys(CALL).map(k => [k, { glow: 0, wiggle: 0 }])) as Record<Caller, { glow: number; wiggle: number }>;
   /** The Shop's small sparkle waits while its bright glow runs. */
   private bright = 0;
   constructor(scene: Phaser.Scene, tap: (kind: SideKind) => void) {
@@ -79,11 +92,11 @@ export class SideButtons extends Phaser.GameObjects.Container {
   /** Gold light on the button itself and a halo that ends halfway to the next button, so it never lies on a neighbour. */
   private drawGlows(): void {
     const reach = Phaser.Math.Clamp((this.step - (this.row ? SIDE_W : SIDE_H)) / 2, 1, 14), box = (o: number): [number, number, number, number, number] => [-SIDE_W / 2 - o, -SIDE_H / 2 - o, SIDE_W + o * 2, SIDE_H + o * 2, Math.min(SIDE_W, SIDE_H) / 2 + o];
-    for (const { glow: g } of this.tiles.values()) {
-      g.clear();
-      for (let i = 4; i >= 1; i--) g.fillStyle(0xffd257, 0.3).fillRoundedRect(...box(reach * i / 4));
-      g.fillStyle(0xffe071, 0.75).fillRoundedRect(...box(-2)).fillStyle(0xfff6c8, 0.8).fillRoundedRect(...box(-15));
-      g.lineStyle(6, 0xffc21f, 1).strokeRoundedRect(...box(-2)).lineStyle(2, 0xfffbe0, 1).strokeRoundedRect(...box(-3));
+    for (const [kind, { glow: g }] of this.tiles) {
+      const [soft, warm, mid, line] = GLOW[kind] ?? [0xffd257, 0xffe071, 0xfff6c8, 0xffc21f]; g.clear();
+      for (let i = 4; i >= 1; i--) g.fillStyle(soft, 0.3).fillRoundedRect(...box(reach * i / 4));
+      g.fillStyle(warm, 0.75).fillRoundedRect(...box(-2)).fillStyle(mid, 0.8).fillRoundedRect(...box(-15));
+      g.lineStyle(6, line, 1).strokeRoundedRect(...box(-2)).lineStyle(2, 0xfffbe0, 1).strokeRoundedRect(...box(-3));
     }
   }
   /** A row or a column, buttons `step` apart, centred on this container. */
@@ -99,17 +112,17 @@ export class SideButtons extends Phaser.GameObjects.Container {
         if (key === iconKey('shop_crystals_f') && time >= this.bright) this.glow('shop', 0.3);
       }
     }
-    this.call('shop', true, time, calm); for (const kind of ['hatchery', 'builds'] as const) this.call(kind, !!this.tiles.get(kind)!.green, time, calm);
+    this.call('shop', true, time, calm); for (const kind of ['hatchery', 'builds', ...MACHINE_KINDS] as const) this.call(kind, !!this.tiles.get(kind)!.green, time, calm);
   }
   /** Bright glows and wiggles at their own times; `on` false starts the waiting afresh. */
   private call(kind: Caller, on: boolean, time: number, calm: boolean): void {
     const c = CALL[kind], at = this.calls[kind], R = (r: readonly [number, number]) => Phaser.Math.Between(r[0], r[1]);
-    if (!on) { if (at.glow) { at.glow = at.wiggle = 0; const { box, glow } = this.tiles.get(kind)!; this.scene.tweens.killTweensOf([box, glow]); box.setAngle(0); glow.setAlpha(0); } return; }
+    if (!on) { if (at.glow) { at.glow = at.wiggle = 0; const { box, glow } = this.tiles.get(kind)!; this.scene.tweens.killTweensOf([box, glow]); box.setAngle(0).setScale(1); glow.setAlpha(0); } return; }
     if (!at.glow) { at.glow = time + (kind === 'shop' ? R(c.glow) : 400); at.wiggle = time + R(c.wiggle); return; }
     if (time >= at.glow) { at.glow = time + R(c.glow); if (kind === 'shop') this.bright = time + c.glowMs; this.glow(kind, c.strength, c.glowMs); }
     if (time >= at.wiggle) {
       at.wiggle = time + R(c.wiggle);
-      if (!calm) this.scene.tweens.chain({ targets: this.tiles.get(kind)!.box, tweens: [6, -6, 5, -4, 2, 0].map(angle => ({ angle, duration: 95, ease: 'Sine.InOut' })) });
+      if (!calm) this.scene.tweens.chain({ targets: this.tiles.get(kind)!.box, tweens: SHAKE[kind] ?? WIGGLE });
     }
   }
   private glow(kind: SideKind, strength: number, ms = GLOW_MS): void {

@@ -28,16 +28,16 @@ import { clockText, coins as fmt, duration, timer, withCoin } from '../ui/format
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
+import { machineArt } from '../world/views.ts';
 import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
-import { MACHINE } from '../data/machine.ts';
+import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
-import { buildMachine, machineStage, mochiCount } from '../game/machine.ts';
-import { MACHINE_WINDOW_H, MachineWindow } from '../ui/machineWindow.ts';
+import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
 import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
 import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
@@ -468,7 +468,8 @@ export class HudScene extends Phaser.Scene {
 
   private openSheet(sel: Sheet['sel']): void {
     if (this.travelling) return;
-    if (sel.kind === 'machine' && machineStage(game.state) === 'ready') { this.closeSheet(); this.openMachine(); return; }
+    const box = MACHINE_KINDS.find(k => k === sel.kind);
+    if (box && machinesOpen(game.state)) { this.closeSheet(); this.openMachine(box); return; }
     if (sel.kind === 'cart' && cartStage(game.state, game.biome) === 'ready') { this.closeSheet(); this.openCart(); return; }
     this.sheet?.root.destroy();
     this.confirmSkip = null;
@@ -534,7 +535,7 @@ export class HudScene extends Phaser.Scene {
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
       case 'eggs': return eggShopSig();
       case 'fest': return festSig(sel.page);
-      case 'machine': return `${machineStage(s)}:${mochiCount(s)}:${coinsBucket}`;
+      case 'capsule': case 'mart': case 'claw': return `${mochiCount(s)}`;
       case 'land': return `${b.territories.join()}:${coinsBucket}`;
       case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${seenActivityAt(m.seed, now).act}` : 'gone'; }
       default: return 'static';
@@ -762,14 +763,10 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'builds') return drawBuilds(this.kit, rows, live, sel, plot => this.world.select(plot === null ? { kind: 'hatchery' } : { kind: 'station', plot }));
     if (sel.kind === 'fest') return drawFest(this.kit, rows, live, sel.page);
     if (sel.kind === 'eggs') return drawEggShop(this.kit, rows, live);
-    if (sel.kind === 'machine') {
-      const stage = machineStage(s);
-      this.line(rows, 'Spin once a day for free. Every spin wins the egg of a Rare or better Mochi.');
-      if (stage === 'locked') this.line(rows, `You can build it when you have ${MACHINE.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
-      else if (stage === 'open') this.buttons(rows, [{ label: `Build · ${withCoin(sale(s, MACHINE.cost))} · ${duration(MACHINE.buildSec)}`, fn: () => this.act(buildMachine(s), 'The Lucky Machine is on its way!'), enabled: s.ledger.wallet.coins >= sale(s, MACHINE.cost), short: true }]);
-      else if (stage === 'building') this.line(rows, () => `Building… ${duration(Math.max(0, (s.machine.readyAt ?? 0) - now()))} left`, 26, CSS.mochi, live);
-      else this.buttons(rows, [{ label: 'Play', fn: () => this.openSheet({ kind: 'machine' }) }]);
-      return 'Lucky Mochi Machine';
+    if (sel.kind === 'capsule' || sel.kind === 'mart' || sel.kind === 'claw') {
+      for (const t of MACHINES.tips[sel.kind]) this.line(rows, t);
+      this.line(rows, `The machines open when you have ${MACHINES.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
+      return MACHINES.names[sel.kind];
     }
     if (sel.kind === 'land') {
       const t = biomeDef(game.biome).territories.find(x => x.id === sel.id)!;
@@ -897,15 +894,24 @@ export class HudScene extends Phaser.Scene {
     const [dim, panel] = this.modal.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Container], { width: W, height: H } = this.scale;
     this.tweens.killTweensOf(panel); dim.setSize(W, H); dim.input?.hitArea.setTo(0, 0, W, H); panel.setPosition(W / 2, H / 2).setScale(this.modalScale()).setAlpha(1);
   }
-  private openMachine(): void {
+  /** A machine's own mini game. Until it was used once, a card first shows how it works. */
+  openMachine(kind: MachineKind): void {
     if (this.modal) return;
-    const p = this.openModal(MACHINE_WINDOW_H, undefined, true), m = this.modal;
-    new MachineWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
-    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('machine'); });
+    const go = () => kind === 'capsule' ? this.openCapsules() : kind === 'mart' ? this.openVending() : this.openClaw();
+    if (machineUses(game.state, kind) > 0) { go(); return; }
+    const h = 700, p = this.openModal(h), m = this.modal, tips = MACHINES.tips[kind], top = -h / 2;
+    const art = this.add.image(0, top + 190, machineArt(kind), 4).setScale(0.8); p.add(art);
+    p.add(fitText(this.txt(0, top + 52, MACHINES.names[kind], 44, CSS.hollow, FONT.display).setOrigin(0.5), { w: 420, h: 62 }));
+    tips.forEach((t, i) => {
+      const y = top + 344 + i * 74, dot = this.add.graphics().fillStyle(C.honey, 1).fillCircle(-246, y, 22).lineStyle(4, C.plum, 1).strokeCircle(-246, y, 22);
+      p.add([dot, this.txt(-246, y, String(i + 1), 24).setOrigin(0.5), fitText(this.txt(-208, y, t, 21).setOrigin(0, 0.5), { w: 470, h: 68, wrap: true })]);
+    });
+    p.add(makeButton(this, 0, h / 2 - 76, 300, 84, "Let's go!", () => { this.tap(); if (this.modal === m) { this.closeModal(); go(); } }, true, 34));
+    p.add(makeButton(this, 252, top + 48, 60, 56, '✕', () => { this.tap(); if (this.modal === m) this.closeModal(); }, false, 26));
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit(`how to: ${kind}`); });
   }
   clawWin?: ClawWindow;
-  /** The Bunny Claw mini game. Not on the map yet: the owner approves each machine step first, so only test builds open it. */
+  /** The Bunny Claw mini game. */
   openClaw(): void {
     if (this.modal) return;
     const p = this.openModal(CLAW_WINDOW_H, undefined, false, CLAW_WINDOW_W), m = this.modal;
@@ -913,7 +919,7 @@ export class HudScene extends Phaser.Scene {
       close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   vendWin?: VendingWindow;
-  /** Mochi Vending, zoomed in. Not on the map yet either: only test builds open it. */
+  /** Mochi Vending, zoomed in. */
   openVending(): void {
     if (this.modal) return;
     const p = this.openModal(VENDING_WINDOW_H, undefined, false, VENDING_WINDOW_W), m = this.modal;
@@ -921,7 +927,7 @@ export class HudScene extends Phaser.Scene {
       close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   capsWin?: CapsuleWindow;
-  /** Mochi Capsules, zoomed in. Only test builds open it until the machines go on the map. */
+  /** Mochi Capsules, zoomed in. */
   openCapsules(): void {
     if (this.modal) return;
     const p = this.openModal(CAPSULE_WINDOW_H, undefined, false, CAPSULE_WINDOW_W), m = this.modal;

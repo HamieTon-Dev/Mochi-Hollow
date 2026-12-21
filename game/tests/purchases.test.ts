@@ -7,8 +7,8 @@ import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/ga
 import { grantPurchase, owns } from '../src/game/purchases.ts';
 import { credit, debit, debitEarned, earnedCrystals } from '../src/game/ledger.ts';
 import { decorSlots, packDecor, placeDecor } from '../src/game/goals.ts';
-import { buySpin } from '../src/game/machine.ts';
-import { MACHINE } from '../src/data/machine.ts';
+import { buyClawPlay } from '../src/game/claw.ts';
+import { CLAW } from '../src/data/claw.ts';
 import { PACK_DECOR } from '../src/data/goals.ts';
 import { PRODUCTS } from '../src/data/products.ts';
 import { Shopkeeper, type Grant } from '../src/core/purchases.ts';
@@ -31,12 +31,12 @@ test('a purchase is handed out once, even after hundreds of other rewards', () =
   for (const [id, tok, n] of [['nope', 'a', 1], ['crystals_100', '', 1], ['crystals_100', 'b', 0], ['crystals_100', 'c', 1.5]] as const) assert.equal(grantPurchase(s, id, tok, n), 'unknown');
   assert.equal(s.ledger.bought, 850); assert.deepEqual(validate(s), []);
 });
-test('bought Crystals are spent first and never pay for a spin', () => {
-  const s = fresh(); s.machine.readyAt = 0; s.ledger.wallet.crystals = 5;
+test('bought Crystals are spent first and never pay in the machines', () => {
+  const s = fresh(); s.ledger.wallet.crystals = 5;
   grantPurchase(s, 'crystals_100', 't'); assert.equal(earnedCrystals(s.ledger), 5);
-  assert.equal(buySpin(s).ok, false); assert.equal(s.ledger.wallet.crystals, 105);
+  assert.equal(buyClawPlay(s).ok, false); assert.equal(s.ledger.wallet.crystals, 105);
   assert.ok(debit(s.ledger, 'crystals', 40)); assert.equal(s.ledger.bought, 60); assert.equal(earnedCrystals(s.ledger), 5);
-  credit(s.ledger, 'crystals', MACHINE.spinCrystals); assert.ok(buySpin(s).ok); assert.equal(earnedCrystals(s.ledger), 5); assert.equal(s.ledger.bought, 60);
+  credit(s.ledger, 'crystals', CLAW.playCrystals); assert.ok(buyClawPlay(s).ok); assert.equal(earnedCrystals(s.ledger), 5); assert.equal(s.ledger.bought, 60);
   assert.ok(debit(s.ledger, 'crystals', 63)); assert.equal(s.ledger.bought, 0); assert.equal(earnedCrystals(s.ledger), 2);
   assert.equal(debitEarned(s.ledger, 3), false); assert.equal(debitEarned(s.ledger, NaN), false);
 });

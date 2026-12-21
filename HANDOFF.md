@@ -22,11 +22,13 @@ The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` secti
 | 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.0` (version set in `game/package.json`, tracker section 32). **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 14 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the Lucky Mochi Machine, choosing eggs from the bag, and day and night (tracker section 12).
+Saves are version 18 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
-1. Owner: approve or change the slot machine price and odds (`game/src/data/machine.ts`), the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
+**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8), then Adventures (item 9) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** The three machines are on the map (tracker section 39).
+
+1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
@@ -42,6 +44,8 @@ Saves are version 14 (12 shipped in test 4). Cooking, ingredients, journeys, hat
    - A button drops a coin, the joystick moves where it drops; tap for one coin, hold for one coin a second. Play goes on until the player closes it (small close button, top right). The coins left to play are always shown on screen.
    - Cost: 2 x (coin income per minute) coins buys 100 coins to drop; 10 of these coin plays a day, refreshing every 2 hours (exact refresh rule to confirm with the owner). When they are used up, offer 150 Crystals for 100 coins to drop.
    - Still to design with the owner: the machine's look, prize mix and odds, how often prizes are added, how physics stays fair when the reward rules (not the animation) must decide prizes, and saving a game in progress.
+
+9. Adventures (after the coin pusher; the owner inputs all mechanics, characters and tasks throughout): roads leaving each biome; visiting Mochi with a notification icon; the player steers a Mochi by joystick with 5-10 duplicates following; themed towns and tasks (cooking, bridge repair, house building, lost gems, mini games); procedural maps that never block the way; an awards screen; duplicates may stay; pause and leave any time, state survives closing; never breaks normal play or saves; some Mochi are aquatic, Forged ones fire-like.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 

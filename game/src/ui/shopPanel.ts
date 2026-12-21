@@ -71,7 +71,7 @@ export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
       const b = makeButton(k.scene, left + w - 96, y + 36, 168, 56, mine ? 'Yours' : onSale(p) ? shop!.offers.get(p.id)!.price : 'Soon', () => { k.tap(); buy(k, p); }, onSale(p), 24);
       b.setEnabled(!mine && !shop?.busy); k.put(b);
     } });
-    k.line(rows, 'Bought Crystals cannot pay for Lucky Machine spins.', 18, CSS.shadow);
+    k.line(rows, 'Bought Crystals cannot pay in the prize machines.', 18, CSS.shadow);
     if (shop) k.buttons(rows, [{ label: 'Restore purchases', fn: () => void shop.restore().then(n => { if (k.scene.sys.isActive() && !n) k.toast(n === null ? 'The store cannot be reached right now.' : 'Everything you bought is already here.'); }), primary: false }]);
     return;
   }

@@ -5,7 +5,10 @@ import {
 } from '../src/game/economy.ts';
 import { awards, claimAward, claimGift, claimGoal, refreshGoals } from '../src/game/goals.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
-import { buildMachine, freeSpins, machineStage, spin } from '../src/game/machine.ts';
+import { machinesOpen } from '../src/game/machines.ts';
+import { capsuleFree, turnCapsule } from '../src/game/capsules.ts';
+import { freeItem, vendBuy, vendFreeLeft } from '../src/game/vending.ts';
+import { clawFree, clawGrab, endClaw, startClaw } from '../src/game/claw.ts';
 import { buildCart, cartStage, cooksFor, finishCook, recipeOpen, sellFood, startCook, stock } from '../src/game/kitchen.ts';
 import { buyEgg, offers } from '../src/game/eggShop.ts';
 import { feedEgg, journeyStage, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
@@ -37,7 +40,7 @@ function collect(s: GameState): void {
   for (const span of ['daily', 'weekly'] as const) s.goals[span].list.forEach((_, i) => claimGoal(s, span, i));
   for (const x of awards(s)) if (x.done && !x.claimed) claimAward(s, x.id);
 }
-/** MACHINE=0 plays without the Lucky Mochi Machine. Only its free spins are used; Crystals are never spent. */
+/** MACHINE=0 plays without the three machines. Only what is free is used, the claw aims at random; Crystals are never spent. */
 const USE_MACHINE = process.env.MACHINE !== '0';
 /** KITCHEN=0 plays without cooking, journeys and fruit. DISHES: how many dishes a visit, cooked with middling skill. No ad resets. */
 const USE_KITCHEN = process.env.KITCHEN !== '0', DISHES = Number(process.env.DISHES ?? 3), SKILL = 0.6;
@@ -62,9 +65,12 @@ function kitchen(s: GameState): void {
 export function act(s: GameState, p: Profile): void {
   if (USE_KITCHEN) kitchen(s);
   if (USE_MACHINE) {
-    if (machineStage(s) === 'open') buildMachine(s);
     const at = Object.values(s.biomes).filter(b => b.unlocked).pop()!.id;   // the newest biome pays best
-    while (freeSpins(s) > 0) spin(s, at);
+    if (machinesOpen(s)) {
+      while (capsuleFree(s) > 0 && turnCapsule(s, at, 'free').ok);
+      while (vendFreeLeft(s) > 0 && vendBuy(s, at, freeItem(s, at), 'free').ok);
+      while (clawFree(s) > 0 && startClaw(s, at)) { for (let i = 0; i < 3; i++) clawGrab(s, ((s.clock.simNow / 60 + i * 37) % 97) / 97, ((s.clock.simNow / 60 + i * 53) % 89) / 89); endClaw(s); }
+    }
   }
   if (REWARDS) collect(s);
   for (const b of Object.values(s.biomes)) if (b.unlocked) b.hatchery.slots.forEach((_, i) => claim(s, b.id, i));

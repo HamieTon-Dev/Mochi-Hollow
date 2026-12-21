@@ -11,7 +11,7 @@ export type Place = { x: number; y: number; scale: number; row: boolean; step: n
 
 const MARGIN = 12, PAD = 10, GAP_MIN = 6, GAP_MORE = 22;
 /** Smallest size a group may shrink to, compared with the size the player chose. */
-export const SHRINK = 0.6;
+export const SHRINK = 0.52;
 export const isRow = (e: Edge): boolean => e === 'top' || e === 'bottom';
 export const touch = (a: Rect, b: Rect, pad = 0): boolean => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad;
 export const middle = (s: Screen): Rect => ({ x0: s.w / 3, x1: s.w * 2 / 3, y0: s.h / 3, y1: s.h * 2 / 3 });

@@ -1,8 +1,11 @@
-// Mochi Capsules: turn the handle, a capsule rolls out. One free turn every 24 hours, then Crystals.
-// The kinds of prizes and their ranges are the owner's; the Crystal price, chances and fruit amounts are PROVISIONAL.
+// Mochi Capsules: turn the handle, a capsule rolls out. Five free turns every 3 hours, then Crystals.
+// Numbers: owner, 2026-12-20 (do not change without the owner).
 export const CAPSULES = {
-  freeEverySec: 24 * 3600,
-  turnCrystals: 8,
+  /** This many free turns; all of them are back this long after the first one was used. */
+  freeTurns: 5, freeEverySec: 3 * 3600,
+  turnCrystals: 10,
+  /** A Forged or rarer egg comes at the latest on a turn between these two, drawn anew each time one is won. */
+  rareTier: 6, rareMin: 13, rareMax: 20,
   /** Chance of each kind of prize; they add up to 1. */
   odds: { coins: 0.15, fruit: 0.3, eggs: 0.25, pantry: 0.24, crystals: 0.06 },
   /** Coins: 30 to 120 minutes of income, and seldom (owner, 2026-12-20). */

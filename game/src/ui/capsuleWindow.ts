@@ -10,7 +10,7 @@ import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
 import { eggKeyForTier } from '../world/views.ts';
 import { sfx } from '../core/sfx.ts';
-import type { MachineHost } from './machineWindow.ts';
+import type { MachineHost } from './machineHost.ts';
 
 // Mochi Capsules, zoomed in. game/capsules.ts draws and gives the prize when the handle is turned; the balls, the roll and the pop are for show.
 const DIR = 'assets/mochi_hollow/world/capsule/', VEND = 'assets/mochi_hollow/world/vending/';
@@ -141,7 +141,7 @@ export class CapsuleWindow {
   private tick(_t: number, delta: number): void {
     if (!this.alive || !this.built) return;
     if (this.awake > 0) { this.awake -= delta / 1000; this.lag = Math.min(100, this.lag + delta); while (this.lag > 16) { this.lag -= 16; this.step(); } this.drawBalls(); }
-    const ready = !this.busy && !this.open && capsuleFree(game.state), g = this.glow.clear();
+    const ready = !this.busy && !this.open && capsuleFree(game.state) > 0, g = this.glow.clear();
     if (ready) { const a = this.calm ? 0.6 : 0.45 + 0.35 * Math.sin(this.scene.time.now / 260); g.lineStyle(7, 0xffd45e, a).strokeCircle(KNOB.x, KNOB.y, 19.5 * K); }
   }
 
@@ -223,11 +223,11 @@ export class CapsuleWindow {
   // ------------------------------------------------------------ buttons and text
   private refresh(): void {
     if (!this.alive) return;
-    const s = game.state, wait = capsuleWait(s), free = wait === 0, n = CAPSULES.turnCrystals, mine = earnedCrystals(s.ledger), idle = this.built && !this.busy && !this.open;
-    setFitted(this.status, this.said || (this.open ? 'What is inside?' : this.busy ? 'Here it comes!' : free ? 'Your free turn is ready!' : 'One more turn?'), { w: 600, h: 40 });
-    this.main.setLabel(free ? 'Free turn' : timer(wait)); this.main.setEnabled(idle && free);
+    const s = game.state, wait = capsuleWait(s), left = capsuleFree(s), free = left > 0, n = CAPSULES.turnCrystals, mine = earnedCrystals(s.ledger), idle = this.built && !this.busy && !this.open;
+    setFitted(this.status, this.said || (this.open ? 'What is inside?' : this.busy ? 'Here it comes!' : free ? `${left} free turn${left > 1 ? 's' : ''} ready!` : 'One more turn?'), { w: 600, h: 40 });
+    this.main.setLabel(free ? `Free turn · ${left}` : timer(wait)); this.main.setEnabled(idle && free);
     this.buy.setLabel(this.confirming ? `Yes, spend ${n} ◆` : `Turn for ${n} ◆`); this.buy.setEnabled(idle && mine >= n);
-    setFitted(this.note, free ? 'Drag the handle all the way round, or just tap it.' : 'A free turn comes back every 24 hours.', { w: 600, h: 28 });
+    setFitted(this.note, free ? 'Drag the handle all the way round, or just tap it.' : `${CAPSULES.freeTurns} free turns come back when the timer ends.`, { w: 600, h: 28 });
     setFitted(this.wallet, `You have ${fmt(mine)} ◆${s.ledger.bought ? ' earned' : ''}`, { w: 600, h: 28 });
   }
 }

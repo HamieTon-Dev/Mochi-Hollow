@@ -1,7 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newCaps, newClaw, newFruit, newGame, newKitchen, newGoals, newMachine, newVend, newWinter, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newCaps, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -113,7 +113,7 @@ const MIGRATIONS: Record<number, Migration> = {
     return old;
   },
   // v9 -> v10: the Lucky Mochi Machine starts unbuilt. Bag eggs may now hold a known Mochi; old ones stay surprises.
-  9: old => { (old as unknown as GameState).machine ??= newMachine(); return old; },
+  9: old => { old.machine ??= { readyAt: null, day: -1, used: 0, bought: 0, spins: 0 }; return old; },
   // v10 -> v11: pantry, food cart, journeys and hatching fruit start empty. Every biome gets its new build spots on land already owned.
   10: old => {
     const s = old as unknown as GameState;
@@ -131,6 +131,12 @@ const MIGRATIONS: Record<number, Migration> = {
   14: old => { (old as unknown as GameState).claw ??= newClaw(); return old; },
   15: old => { (old as unknown as GameState).vend ??= newVend(); return old; },
   16: old => { (old as unknown as GameState).caps ??= newCaps(); return old; },
+  // v17 -> v18: the three machines took the place of the slot machine. What it cost and spins bought but not used are paid back, as earned Crystals.
+  17: old => {
+    const s = old as unknown as GameState, slot = old.machine as { readyAt?: number | null; bought?: number } | undefined;
+    if (slot) { s.ledger.wallet.crystals += 10 * Math.max(0, slot.bought ?? 0); if (typeof slot.readyAt === 'number') s.ledger.wallet.coins += 2500; }
+    s.caps = { ...newCaps(), ...s.caps }; delete old.machine; return old;
+  },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -158,11 +164,7 @@ export function validate(s: GameState): string[] {
   if (!count(s.ads?.used)) errs.push('ads.used');
   if (!count(s.ads?.watched)) errs.push('ads.watched');
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
-  const mc = s.machine;
-  if (mc?.readyAt !== null) num(mc?.readyAt, 'machine.readyAt');
-  num(mc?.day, 'machine.day');
-  if (![mc?.used, mc?.bought, mc?.spins].every(count)) errs.push('machine counters');
-  if (!amount(s.caps?.freeAt) || !count(s.caps?.turns)) errs.push('caps');
+  if (!amount(s.caps?.freeAt) || ![s.caps?.used, s.caps?.turns, s.caps?.dry, s.caps?.due].every(count)) errs.push('caps');
   const ve = s.vend;
   num(ve?.day, 'vend.day');
   if (![ve?.used, ve?.buys].every(count) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');

@@ -4,7 +4,7 @@
 // library here when the simulator shows balances near 1e15.)
 export type Currency = 'coins' | 'crystals';
 export type Wallet = { coins: number; crystals: number };
-export type LedgerState = { wallet: Wallet; applied: string[]; lifetime: Wallet; spent: Wallet; /** Crystals in the wallet that were paid for with money. They are spent first, and never in the Lucky Machine. */ bought: number };
+export type LedgerState = { wallet: Wallet; applied: string[]; lifetime: Wallet; spent: Wallet; /** Crystals in the wallet that were paid for with money. They are spent first, and never in the prize machines. */ bought: number };
 
 const MAX_APPLIED = 200;
 const valid = (n: number) => Number.isFinite(n) && n >= 0;

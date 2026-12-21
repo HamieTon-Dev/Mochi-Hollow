@@ -10,7 +10,7 @@ import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
 import { eggKeyForTier } from '../world/views.ts';
 import { sfx } from '../core/sfx.ts';
-import type { MachineHost } from './machineWindow.ts';
+import type { MachineHost } from './machineHost.ts';
 
 // The Bunny Claw mini game. game/claw.ts decides every grab from where the claw is dropped; this window only shows it.
 // The pile, its bounces and the swinging are for show: nothing here changes a prize.
