@@ -10,6 +10,7 @@ import { MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { festGiftReady, festLeft } from '../game/winter.ts';
 import { festKey } from '../world/winter.ts';
 import { cartArt, iconKey } from './kitchenArt.ts';
+import { journeyStage } from '../game/journey.ts';
 import { visitHere } from '../game/adventures.ts';
 import { advKey } from '../world/visitors.ts';
 import { barPlace, calling, EGG_CALL, faces, type Face, type Says } from '../game/sideGroups.ts';
@@ -69,6 +70,7 @@ export function sideSays(kind: SideKind): Says {
   }
   if (kind === 'hatchery') {
     const slots = b.hatchery.slots, ready = slots.filter(x => x && x.readyAt <= now).length, next = Math.min(...slots.map(x => x ? x.readyAt : Infinity)), busy = slots.filter(Boolean).length;
+    if (!ready && journeyStage(s, biome) === 'back') return { text: 'Welcome!', ready: true };   // a journey is home; its gifts wait in the hatchery window
     return ready ? { text: ready > 1 ? `${ready} ready` : 'Ready', ready: true } : busy ? { text: shortTime(next - now) }
       : bagFor(s, biome).length && busy < eggSlots(b.hatchery.level) && residents(s, biome).length < capacity(b) ? { text: 'Warm egg' } : { text: 'Hatchery' };
   }

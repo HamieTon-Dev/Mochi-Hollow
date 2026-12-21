@@ -528,3 +528,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - "Reduce motion" keeps the glow and leaves out the shake.
 - Tested with real taps at 390x844, 844x390, 320x568, largest text, and the buttons on the left, right, top and bottom: 0 overlaps.
 - `tests/pusher.test.ts` failed now and then because an old coin at the lowest peg may or may not count as falling after a restart. No coin was lost in 51 closings; the test now checks the coins themselves.
+
+## 45. The Mochipedia is a book; small screen changes (built 2026-12-20)
+
+- Owner: the window must not bounce and vanish on every page; pages turn like a book. **First version, waiting for the owner's changes.**
+- `src/game/book.ts` (page order, how the paper bends; tested), `src/ui/pediaBook.ts` (`PediaBook`), opened by `HudScene.openBook` as a window of its own. Cover, bookmarks and buttons stay; only the paper moves. Upright one page, sideways or on a wide screen two.
+- A turn takes a picture of the page into a dynamic texture and draws it as 30 bending strips; the textures are removed when the page lies still. A jump over several pages lets three sheets fly. Pictures of the pages before and after are loaded ahead. "Reduce motion" changes pages without the animation.
+- Sound `kitchen/page.wav`, own work from `tools/make_page_sound.py`. Owner: quieter, and no thud at the end.
+- Owner: no Hatchery button in the bottom menu (it is under the Eggs side button). A Mochi team back from a journey now shows there as "Welcome!".
+- Owner: the version number stands small beside the clock (some phones draw their home button at the bottom). This replaces the strip described in section 32.
+- Owner: the Celestial egg stands beside "Egg packs" in the shop.
+- Asked for next: village tasks "egg gathering" and "food cart", HANDOFF item 9a.

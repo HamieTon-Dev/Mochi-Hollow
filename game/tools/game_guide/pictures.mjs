@@ -45,7 +45,7 @@ async function play(biome, { winter = false, hour = 12, locked = false, w = 390,
   await until(`game.scene.getScene('World').agents.size>3`); await js(`(()=>{H=game.scene.getScene('Hud');V=game.scene.getScene('World');H.closeModal();H.closeSheet();H.devText?.setVisible(false);return 1})()`); await zz(6500);
 }
 const look = (u, v, zoom) => js(`(()=>{const c=V.cameras.main,W=V.size?.w??2160,HH=V.size?.h??3840;c.setZoom(${zoom});c.centerOn(330+1500*${u},500+3040*${v});return [W,HH,c.width,c.height,c.zoom]})()`);
-const sheet = async (n, sel, ms = 1600) => { if (!want(n)) return; await js(`(H.openSheet(${JSON.stringify(sel)}),1)`); await zz(ms); await shot(n); };
+const sheet = async (n, sel, ms = 1600) => { if (!want(n)) return; await js(`(H.openSheet(${JSON.stringify(sel)}),1)`); await zz(ms); await shot(n); if (await js(`!!H.book`)) { await js(`(H.closeModal(),1)`); await zz(300); } };
 const some = l => l.some(want);
 
 if (some(BIOMES.flatMap(b => [`map_${b}`, `near_${b}`]))) for (const b of BIOMES) if (some([`map_${b}`, `near_${b}`])) {
@@ -53,7 +53,7 @@ if (some(BIOMES.flatMap(b => [`map_${b}`, `near_${b}`]))) for (const b of BIOMES
   await look(0.5, 0.44, 0.9); await zz(2500); await shot(`near_${b}`);
   await size(540, 960, 2); await zz(700); await js(`(()=>{const c=V.cameras.main;c.setZoom(V.minZoom());c.centerOn(1080,1920);return 1})()`); await zz(2500); await shot(`map_${b}`);
 }
-const panels = ['main', 'machine_bar', 'egg_bar', 'twins', 'twin_egg', 'adventure_ask', 'adventure', 'adventure_awards', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
+const panels = ['main', 'machine_bar', 'egg_bar', 'twins', 'twin_egg', 'adventure_ask', 'adventure', 'adventure_awards', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'pedia_contents', 'pedia_turn', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
 if (some(panels)) {
   await play('sprout_meadow'); await look(0.5, 0.45, 0.9);
   // enough Mochi that the machines are open
@@ -65,6 +65,8 @@ if (some(panels)) {
   await sheet('station', { kind: 'station', plot: await js(`(()=>{const n={};for(const m of Object.values(mh.state.mochi))if(m.home)n[m.home.split(':')[1]]=(n[m.home.split(':')[1]]||0)+1;return ['p_berry','p_flower','p_hive','p_mill'].sort((a,b)=>(n[b]||0)-(n[a]||0))[0]})()`) }, 2200); await sheet('cottage', { kind: 'station', plot: 'p_home1' }, 2200);
   await js(`(()=>{const s=mh.state;for(let t=0;t<4;t++)eco.kindsOf('sprout_meadow',t);for(const t of [0,1,2,3,4])for(let i=33;i<51;i++)s.pedia[10000+t*500+i]={first:1.79e9,count:1+i%3};return 1})()`);
   await sheet('pedia', { kind: 'pedia', biome: 'sprout_meadow', tier: 4, part: 1 }, 2600); await sheet('friend', { kind: 'friend', biome: 'sprout_meadow', art: 'sproutbun' }, 2600);
+  if (want('pedia_contents')) await sheet('pedia_contents', { kind: 'pedia', biome: 'sprout_meadow' }, 2600);
+  if (want('pedia_turn')) { await js(`(H.openSheet({kind:'pedia',biome:'sprout_meadow',tier:0}),1)`); await zz(2600); await js(`(()=>{const b=H.book;b.begin(b.beside(1));b.pose(0.36);return 1})()`); await zz(200); await shot('pedia_turn'); await js(`(H.book.finish(1),H.closeModal(),1)`); await zz(300); }
   await sheet('goals', { kind: 'goals' }); await sheet('awards', { kind: 'awards', page: 0 }); await sheet('decor', { kind: 'decor' }); await sheet('decor_shed', { kind: 'decorSpot', slot: 'core:1' }, 2600);
   await sheet('shop', { kind: 'shop' }); await sheet('coin_packs', { kind: 'shop', tab: 'coins' }); await sheet('egg_packs', { kind: 'shop', tab: 'eggs' }); await sheet('bag', { kind: 'items', tab: 'fruit' }); await sheet('travel', { kind: 'biomes' });
   await sheet('mochi', { kind: 'mochi', uid: 'm_z0' }, 2600); await sheet('settings', { kind: 'settings' });

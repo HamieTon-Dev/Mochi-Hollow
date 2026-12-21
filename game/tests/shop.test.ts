@@ -62,7 +62,7 @@ const SCREENS: [string, number, number, number][] = [['phone', 720, 1558, 60], [
 const setup = (w: number, h: number, inset: number, ui: number, n: number, coach: boolean) => {
   const side = h < 1000 && w > h * 1.3, k = Math.min(ui, side ? (w - 48) / 1380 : (w - 24) / 690), tall = Math.max(1, ui / k), bar = side ? 16 + 345 * k : w / 2;
   const s: Screen = { w, h, inset: { top: side ? 0 : inset, bottom: inset / 2, left: side ? inset : 0, right: side ? inset : 0 }, taken: [{ x0: bar - 345 * k, x1: bar + 345 * k, y0: 0, y1: (side ? 0 : inset) + 12 + 48 * k + (coach ? 224 : 112) * k }] };
-  const menu = (edge: Edge, along: number, gap: number): Group => ({ n: 5, w: 154, h: 66 * tall, slim: 112, scale: k, dock: { edge, along, gap } }), buttons = (edge: Edge, along: number, gap: number): Group => ({ n, w: 84, h: 82, scale: k * tall, dock: { edge, along, gap } });
+  const menu = (edge: Edge, along: number, gap: number): Group => ({ n: 4, w: edge === 'top' || edge === 'bottom' ? 196 : 154, h: 66 * tall, slim: 112, scale: k, dock: { edge, along, gap } }), buttons = (edge: Edge, along: number, gap: number): Group => ({ n, w: 84, h: 82, scale: k * tall, dock: { edge, along, gap } });
   return { s, side, menu, buttons };
 };
 test('button groups never overlap anything, on any screen, in any allowed place', () => {

@@ -14,9 +14,10 @@ import { isWinter, speciesFor } from '../data/roster.ts';
 import { WINTER, setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
 import { callButton, type Call } from '../ui/callButton.ts';
+import { PediaBook, type BookAt } from '../ui/pediaBook.ts';
 import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
 import { VERSION_LABEL } from '../core/version';
-import { arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
+import { isRow, arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
 import { ArrangeScreen } from '../ui/arrange.ts';
 import { StickMover } from '../ui/stick.ts';
 import { TASKS, VISITORS, villageName } from '../data/adventures.ts';
@@ -75,11 +76,16 @@ const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, 
 
 type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
 
+/** The drawn part of an egg picture: size, and how far its middle lies from the picture's middle. */
+function eggBox(scene: Phaser.Scene, key: string): { w: number; h: number; cx: number; cy: number } {
+  const f = scene.textures.get(key).get(), W = f.width, H = f.height; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if ((scene.textures.getPixelAlpha(x, y, key) ?? 0) > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return x1 > x0 ? { w: x1 - x0, h: y1 - y0, cx: (x0 + x1 - W) / 2, cy: (y0 + y1 - H) / 2 } : { w: W, h: H, cx: 0, cy: 0 };
+}
+
 /** Top of the clock, measured from the top of the coin pills. */
 const CLOCK_Y = -48;
 
-/** Height kept free at the bottom for the version line. */
-const VERSION_STRIP = 36;
 
 export class HudScene extends Phaser.Scene {
   private top!: Phaser.GameObjects.Container;
@@ -93,7 +99,6 @@ export class HudScene extends Phaser.Scene {
   private clockShown = '';
   private levelBar!: Phaser.GameObjects.Graphics;
   private bottom!: Phaser.GameObjects.Container;
-  private versionText!: Phaser.GameObjects.Text;
   private docks!: Pair; private arranging?: ArrangeScreen; private mover?: StickMover; private sheetBox?: Rect;
   private side!: SideButtons;
   /** The Goals button glows and shakes while a reward waits. */
@@ -131,8 +136,6 @@ export class HudScene extends Phaser.Scene {
     this.coach = undefined; this.coachStep = -1; this.barKey = '';
     this.arranging = undefined; this.mover = undefined; this.sheetBox = undefined;
     this.buildTop();
-    // the version, always shown at the bottom centre in a strip of its own (VERSION_STRIP), so nothing ever lies on it
-    this.versionText = this.txt(0, 0, VERSION_LABEL, 25, CSS.plum).setOrigin(0.5).setStroke(CSS.cream, 4).setDepth(10000);
     this.bottom = this.add.container(0, 0).setDepth(10);
     this.buildSide();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -195,7 +198,9 @@ export class HudScene extends Phaser.Scene {
     markFrame(cg, -86, CLOCK_Y, 172, 40);
     this.clockFace = this.add.graphics({ x: -64, y: CLOCK_Y + 20 }); this.clockShown = '';
     this.clockLabel = this.txt(14, CLOCK_Y + 20, '', 22).setOrigin(0.5);
-    this.top.add([cg, this.clockFace, this.clockLabel]);
+    // the version, small, right beside the clock: some phones draw their home button over the bottom of the screen
+    const version = fitText(this.txt(100, CLOCK_Y + 21, VERSION_LABEL, 16, CSS.plum).setOrigin(0, 0.5).setStroke(CSS.cream, 4), { w: 90, h: 28 });
+    this.top.add([cg, this.clockFace, this.clockLabel, version]);
     cg.setInteractive(new Phaser.Geom.Rectangle(-88, CLOCK_Y, 176, 40), Phaser.Geom.Rectangle.Contains);
     this.fitTop();
     for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
@@ -235,7 +240,6 @@ export class HudScene extends Phaser.Scene {
     this.barKey = key;
     this.bottom.removeAll(true); this.dots.clear(); this.goalCall = undefined;
     const all: [string, () => void, boolean?][] = [
-      ['Hatchery', () => this.world.select({ kind: 'hatchery' })],
       ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
       ['Goals', () => this.openSheet({ kind: 'goals' }), open.goals],
       ['Map', () => this.openSheet({ kind: 'biomes' })],
@@ -250,7 +254,7 @@ export class HudScene extends Phaser.Scene {
     probe.destroy();
     btns.forEach(([label, fn], i) => {
       const off = (i - (btns.length - 1) / 2) * at.step, x = at.row ? off : 0, y = at.row ? 0 : off;
-      const b = makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size / view.text); this.bottom.add(b);
+      const b = makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, false, size / view.text); this.bottom.add(b);
       if (label === 'Goals') this.goalCall = callButton(this, b, w, 66 * tall);
       const dot = this.add.circle(x + w / 2 - 12, y - 30 * tall, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
       this.bottom.add(dot); this.dots.set(label, dot);
@@ -272,13 +276,13 @@ export class HudScene extends Phaser.Scene {
     }, () => this.tap());
   }
   /** Buttons in the menu bar right now. */
-  private menuCount(): number { return 3 + (['mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
+  private menuCount(): number { return 2 + (['mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
   private usual(): { menu: Dock; side: Dock } { return { menu: { edge: 'bottom', along: this.frame().side ? 0 : 0.5, gap: 0.1 }, side: { edge: 'right', along: 1, gap: 0.1 } }; }
   /** Works out both groups. A wish that does not fit this screen (the phone was turned, say) falls back to the usual place. */
   private planDocks(wish: { menu?: Dock; side?: Dock } = loadSettings().docks, strict = false): Pair {
     const f = this.frame(), { width: w, height: h } = this.scale, half = 345 * f.k, usual = this.usual(), n = this.menuCount();
     const screen = { w, h, inset: this.edge, taken: [{ x0: f.bar - half, x1: f.bar + half, y0: 0, y1: this.topY() + (this.coach ? 224 : 112) * f.k }] };
-    const plan = (d: { menu: Dock; side: Dock }) => arrange(screen, { n, w: 154, h: 66 * f.tall, slim: 112, scale: f.k, dock: d.menu }, { n: this.side.shown, w: SIDE_W, h: SIDE_H, scale: f.k * f.tall, dock: d.side });
+    const plan = (d: { menu: Dock; side: Dock }) => arrange(screen, { n, w: isRow(d.menu.edge) ? Math.min(196, 800 / n) : 154, h: 66 * f.tall, slim: 112, scale: f.k, dock: d.menu }, { n: this.side.shown, w: SIDE_W, h: SIDE_H, scale: f.k * f.tall, dock: d.side });
     const first = plan({ menu: wish.menu ?? usual.menu, side: wish.side ?? usual.side });
     return strict || first.ok ? first : plan(usual);
   }
@@ -318,8 +322,7 @@ export class HudScene extends Phaser.Scene {
   private layout(): void {
     const h = this.scale.height;
     const px = h / Math.max(1, this.scale.displaySize.height), safe = safeInsets();
-    this.edge = { top: safe.top * px, bottom: safe.bottom * px + VERSION_STRIP, left: safe.left * px, right: safe.right * px };
-    this.versionText.setScale(Math.min(1, VERSION_STRIP / this.versionText.height)).setPosition(this.scale.width / 2, h - safe.bottom * px - VERSION_STRIP / 2);
+    this.edge = { top: safe.top * px, bottom: safe.bottom * px, left: safe.left * px, right: safe.right * px };
     const f = this.frame();
     this.top.setPosition(f.bar, this.topY()).setScale(f.k);
     this.placeDocks();
@@ -365,7 +368,6 @@ export class HudScene extends Phaser.Scene {
     const s = game.state, c = claimable(s), now = s.clock.simNow;
     const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
     this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0); this.goalCall?.set(c.goals + c.awards > 0);
-    this.dots.get('Hatchery')?.setVisible(ready(s.biomes[game.biome]) || journeyStage(s, game.biome) === 'back');
     this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
   }
   private onPurchased(id: string): void { const p = productDef(id); if (!p) return; sfx(this, 'mh_sfx_discover', 0.6); this.toast(`Thank you! ${p.name} is yours.`, '#4d7a45'); }
@@ -493,6 +495,7 @@ export class HudScene extends Phaser.Scene {
 
   private openSheet(sel: Sheet['sel']): void {
     if (this.travelling) return;
+    if (sel.kind === 'pedia' || sel.kind === 'friend') { this.closeSheet(); this.openBook(sel); return; }
     if (sel.kind === 'visitor') { this.closeSheet(); this.openVisitor(); return; }
     const box = MACHINE_KINDS.find(k => k === sel.kind);
     if (box && machinesOpen(game.state)) { this.closeSheet(); this.openMachine(box); return; }
@@ -580,7 +583,7 @@ export class HudScene extends Phaser.Scene {
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
     } });
   }
-  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]) {
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg' }[]) {
     const tall = Math.min(view.ui, 1) * this.frame().tall / Math.min(1, this.frame().k), high = 70 * Math.max(0.86, tall);
     rows.push({ h: high + 22, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
@@ -588,8 +591,12 @@ export class HudScene extends Phaser.Scene {
         const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 3 + high / 2, w, high, d.label, () => { if (!this.travelling) { this.tap(); d.fn(); } }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
         b.setEnabled(d.enabled ?? true, d.short);
         if (d.icon) {   // the same round badge as in the top bar, so Crystals and coins are never mixed up
-          const t = b.list[1] as Phaser.GameObjects.Text, r = Math.min(16, high * 0.24), half = t.displayWidth / 2, gap = 8;
+          const t = b.list[1] as Phaser.GameObjects.Text, r = Math.min(16, high * 0.24), gap = 8; fitText(t, { w: w - r * 2 - gap - 40, h: high - 14 }); const half = t.displayWidth / 2;
           t.x = r + gap / 2;
+          if (d.icon === 'egg') {   // the Celestial egg (owner, 2026-12-20), feet and top measured from its picture
+            const egg = this.add.image(0, -2, eggKeyForTier(8)), e = eggBox(this, eggKeyForTier(8)), z = Math.min(44, high * 0.6) / e.h, ew = e.w * z; fitText(t, { w: w - ew - gap - 40, h: high - 14 }); t.x = (ew + gap) / 2;
+            egg.setScale(z).setPosition(t.x - t.displayWidth / 2 - gap - ew / 2 - e.cx * z, -2 - e.cy * z); b.addAt(egg, 2); this.sheet!.root.add(b); return;
+          }
           const at = t.x - half - gap - r, badge = this.add.graphics().fillStyle(d.icon === 'crystal' ? 0x9fd8ff : C.honey, 1).fillCircle(at, -2, r).lineStyle(3, C.plum, 1).strokeCircle(at, -2, r);
           b.addAt([badge, this.txt(at, -2, d.icon === 'crystal' ? '◆' : '¢', d.icon === 'crystal' ? r * 1.05 : r * 1.3, CSS.plum).setOrigin(0.5)], 2);
         }
@@ -910,16 +917,24 @@ export class HudScene extends Phaser.Scene {
     markFrame(g, -w / 2, -h / 2, w, h, 8);
     if (bare) g.destroy(); else panel.add(g);
     m.add([dim, panel]);
-    this.modal = m; this.modalSize = { w: bare ? 700 : w, h };
+    this.modal = m; this.modalSize = { w: bare ? Math.max(700, w) : w, h };
     const z = this.modalScale(); panel.setScale(0.85 * z).setAlpha(0);
     this.tweens.add({ targets: panel, scale: z, alpha: 1, duration: 220, ease: 'Back.Out' });
     return panel;
+  }
+  /** The Mochipedia. It has its own window: the pages turn, everything else stays still. */
+  private book?: PediaBook;
+  private bookSpread(): boolean { const { width: W, height: H } = this.scale, e = this.edge, w = W - e.left - e.right - 16, h = H - e.top - e.bottom - 16, z = (bw: number, bh: number) => Math.min(view.ui, w / bw, h / bh); return z(1508, 752) >= z(700, 908) * 0.9; }
+  private openBook(at: BookAt): void {
+    const spread = this.bookSpread(), book = new PediaBook(this, spread, { close: () => { this.tap(); if (this.book === book) this.closeModal(); }, tap: () => this.tap(), rustle: () => sfx(this, 'mh_k_page', 0.4), audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (this.book === book) this.devAudit('mochipedia'); }); } }, at);
+    const p = this.openModal(book.h, () => { this.book = undefined; }, true, book.w); this.book = book; book.build(p);
   }
   private modalSize = { w: 600, h: 600 };
   /** Windows shrink to fit a short screen and follow the button size where there is room. */
   private modalScale(): number { const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
   private fitModal(): void {
     if (!this.modal) return;
+    if (this.book && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openBook(at); }
     const [dim, panel] = this.modal.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Container], { width: W, height: H } = this.scale;
     this.tweens.killTweensOf(panel); dim.setSize(W, H); dim.input?.hitArea.setTo(0, 0, W, H); panel.setPosition(W / 2, H / 2).setScale(this.modalScale()).setAlpha(1);
   }
