@@ -19,14 +19,14 @@ The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` secti
 | 0-4 | Done |
 | 5 Expanded Biomes | Done: five biomes, 4,984 Mochi and 24 Adventure Mochi, plus 180 Winter Mochi; cloud travel |
 | 6 Mochipedia, awards, daily gift, goals, tutorial, decorations | Built and browser-tested. **Reward amounts and decoration prices are provisional** |
-| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.2` (version set in `game/package.json`, tracker sections 51 to 54). **No phone test reported yet** |
+| 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.3` (version set in `game/package.json`, tracker sections 51 to 55). **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
 Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
-**Open after 1.9.2 (2026-12-21):** all 10 adventure places and the Angel, Fairy and Elemental Mochi (item 8b) are built. The pace is decided and built (Petal Creek after about 18 h, tracker section 55; newer than the 1.9.2 build). Owner decision: the provisional Hearts, coins and egg goals of the lands (`game/src/data/lands.ts`).
+**Open after 1.9.2 (2026-12-21):** all 10 adventure places and the Angel, Fairy and Elemental Mochi (item 8b) are built. The pace is decided and built (Petal Creek after about 18 h, tracker section 55, in 1.9.3). Owner decision: the provisional Hearts, coins and egg goals of the lands (`game/src/data/lands.ts`).
 
 **Owner, 2026-12-20: push an Android update (1.9.1) before building any more Adventure. This replaces the earlier order below about waiting with the release.** After it: Paradise Island (9b), when the owner returns to it.
 

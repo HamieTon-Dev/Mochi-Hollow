@@ -598,4 +598,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Result, median: 17.5 h for somebody who plays without sleeping (24 seeds; was 9.2 h). With a night's sleep it opens the next morning (24 h). A very active player reaches Honey Orchard on day 3 (was 1.4) and Tide Lagoon on day 7 to 8 (was 3); 2 to 4 seeds. The first 10 levels take 3.3 h (was 3.0). Finishing an egg with Crystals costs more because the wait is longer.
 - **Duplicate Mochis:** the new egg shows on a card over the page (tap or 2.2 s), then the player goes on. "Combine more" is gone; only the X leaves, back to the Mochi screen. Turning pages no longer bounces the window.
 - **Mochi Push:** holding Drop drops a coin every 0.25 s (`holdSec`); the first repeat waits 0.4 s (`holdFirst`) so a slow tap drops one. Held coins do not count as quick fingers: only taps win a free stack, as before.
-- Not in the 1.9.2 build on GitHub: it was made before these changes.
+- Shipped in 1.9.3.

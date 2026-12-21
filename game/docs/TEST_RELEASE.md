@@ -8,7 +8,12 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build (1.9.2)**
+**New in this build (1.9.3)**
+- Duplicate Mochis: the new egg shows on top of the page and you can go straight on with the next two. The X closes it
+- Mochi Push: hold Drop and a coin falls every quarter of a second. A tap still drops one
+- Eggs from Uncommon up take longer to hatch, so new biomes open at a calmer pace. Eggs that are already warming keep their time
+
+**New in 1.9.2**
 - Five new adventure lands: Mystical Forest, Snowglobe Valley, Sugarplum Fair, Cloudsong Heights and Coral Deep. Paradise Island is complete, with Palm Village, Lagoon, Jungle and Volcano Hot Spring
 - Nine new mini games with 10 levels each, 18 new friends with their own stories, and a new wish every day
 - Six new eggs with 24 Mochi that hatch only from the adventure lands
