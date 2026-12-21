@@ -1,7 +1,7 @@
 // The concert: when it comes, and the order of the evening.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND, BAND_NAME, bandFile, CONCERT_EVERY, CONCERT_PLAN, MEMBERS, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
+import { BAND, BAND_NAME, bandFile, CONCERT_EVERY, CONCERT_PLAN, MEMBERS, WINK, winking, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
 import { beginConcert, concertDue, concertOf, concertWait, retime } from '../src/game/concert.ts';
 import { newGame } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
@@ -101,4 +101,15 @@ test('the poster at the stage: the band, every member by name, and the time unti
   s.clock.simNow += 3600; assert.equal(concertWait(s, two), 3600); s.clock.simNow += 7200; assert.equal(concertWait(s, two), 0, 'due: any moment');
   // at night only: a concert that falls into the day waits for 20 o'clock; one that falls into the night does not
   assert.equal(concertWait(s, night, () => 14), 6 * 3600); assert.equal(concertWait(s, night, () => 22), 0); assert.equal(concertWait(s, night, () => 3), 0);
+});
+
+test('the fox winks now and then, never in step with his strumming', () => {
+  for (const song of [0, 1, 2, 3, 4]) {
+    const starts: number[] = []; let on = false, lit = 0;
+    for (let i = 0; i < 150 * 20; i++) { const w = winking(i / 20, song); if (w) lit++; if (w && !on) starts.push(i / 20); on = w; }
+    assert.ok(starts.length >= 6 && starts.length <= 18, `song ${song}: ${starts.length} winks in 150 s`);
+    assert.ok(lit / 20 < starts.length * (WINK.long + 0.06), 'each wink is short'); assert.ok(lit / (150 * 20) < 0.08, 'his eyes are open nearly all the time');
+    const gaps = starts.slice(1).map((v, i) => +(v - starts[i]).toFixed(1)); assert.ok(Math.min(...gaps) >= 1.5, 'no two winks in a row'); assert.ok(new Set(gaps).size >= gaps.length - 1, 'the gaps differ');
+  }
+  assert.notDeepEqual([...Array(600)].map((_, i) => winking(i / 4, 0)), [...Array(600)].map((_, i) => winking(i / 4, 1)), 'another song, other moments');
 });

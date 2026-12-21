@@ -30,6 +30,17 @@ export const ROAM: readonly { x: number; front: number; acts: readonly (readonly
  * face, for the songs (owner: "piano cat is tweaking out too", "guitarist on left tweaks out too"; in the first nine the eyes and mouth
  * change with every picture). A strip without them plays the first nine as before. */
 export const ROUND = { first: 9, count: 8 } as const;
+/** The fox winks now and then (owner, 2026-12-21: "let the fox wink sometimes but not every time strum or every motion that way its not a
+ * static wink"). His strip ends with a winking copy of the resting picture and of the round (tools/concert_fox_eyes.py), from `first` on.
+ * A song is cut into stretches of `slot` seconds; in about `odds` of them he winks once for `long` seconds, at a moment that differs from
+ * stretch to stretch and from song to song, so it never falls into step with the strumming. */
+export const WINK = { first: 17, slot: 7, long: 0.55, odds: 0.55 } as const;
+const chance = (n: number, salt: number) => { const v = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453; return v - Math.floor(v); };
+/** Whether the fox winks `t` seconds into song number `song`. */
+export function winking(t: number, song: number): boolean {
+  const n = Math.floor(t / WINK.slot); if (t < 0 || chance(n + 1, song + 1) >= WINK.odds) return false;
+  const from = n * WINK.slot + 1 + chance(n + 1, song + 7.5) * (WINK.slot - 2 - WINK.long); return t >= from && t < from + WINK.long;
+}
 /** Snow Baby's 135 pictures are kept as lossless WebP (a tenth of the PNG's size, the same pixels); the others are short PNG strips. */
 export const bandFile = (role: Role, outfit: string): string => `band_${role}_${outfit}.${role === 'singer' ? 'webp' : 'png'}`;
 /** The band and its members, as the poster at the stage shows them (owner, 2026-12-21: band name "Mochi Hollow J-pop Kraze").

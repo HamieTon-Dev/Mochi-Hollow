@@ -1,7 +1,9 @@
 """Opens the fox guitarist's eyes (owner, 2026-12-21: "why is foxes eye always closed. fine to wink sometimes but this doesnt look so good
 for him to look like this all the time"). Two of his outfits were drawn with happy shut eyes, and the picture he rests on between strums
 is one of them, so he looked asleep. This puts his own open eye (taken from outfit 1, first picture) over every shut eye in the pictures the
-show uses: the first one and the calm round. Run it after tools/concert_art.py; running it twice changes nothing.
+show uses: the first one and the calm round. Then it adds a winking copy of each of those nine pictures at the end of the strip (pictures
+17 to 25, WINK in src/data/concert.ts), so he can wink now and then (owner: "let the fox wink sometimes but not every time strum").
+Run it after tools/concert_art.py; running it twice changes nothing.
   py -3.13 -I tools/concert_fox_eyes.py [outfits...]"""
 import sys
 import numpy as np
@@ -37,6 +39,18 @@ def fix(a, eye):
                 if mask[dy, dx]: a[y0 + dy, x0 + dx] = pix[dy, dx]
         n += 1
     return n
+ARC = ['..####..', '.######.', '##....##']   # a happy shut eye
+def wink(fr):
+    """The picture with the eye on the right shut."""
+    a = fr.copy(); ps = parts(a); mid = middle(ps)
+    eyes = [p for p in ps if 6 <= p[2] <= 10 and 6 <= p[3] <= 11 and 40 <= p[1] <= 56 and 7 <= p[0] + p[2] / 2 - mid <= 24]; assert len(eyes) == 1, eyes
+    x, y, w, h, m = eyes[0]; full = binary_fill_holes(m); dark = a[m][:, :3].min(0)
+    box = a[y - 2:y + h + 2, x - 2:x + w + 2, :3].reshape(-1, 3); fur = np.median(box[(box.sum(1) > 330) & (box.sum(1) < 640)], axis=0).astype(int)
+    a[full, :3] = fur; x0, y0 = x + (w - 8) // 2, y + h // 2 - 2
+    for dy, row in enumerate(ARC):
+        for dx, c in enumerate(row):
+            if c == '#': a[y0 + dy, x0 + dx, :3] = dark
+    return a
 eye = stamps()
 for o in sys.argv[1:] or ['0', '1', '2', '3']:
     im = Image.open(f'{D}band_guitar_{o}.png').convert('RGBA'); a = np.array(im).astype(int); done = []
@@ -44,4 +58,5 @@ for o in sys.argv[1:] or ['0', '1', '2', '3']:
         if i * F >= a.shape[1]: break
         fr = a[:, i * F:(i + 1) * F]; n = fix(fr, eye)
         if n: done.append(f'{i}:{n}')
+    if a.shape[1] >= 17 * F: a = np.concatenate([a[:, :17 * F]] + [wink(a[:, i * F:(i + 1) * F]) for i in USED], axis=1)
     Image.fromarray(a.astype(np.uint8)).save(f'{D}band_guitar_{o}.png', optimize=True); print('outfit', o, 'eyes opened in pictures', ' '.join(done) or 'none')

@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { music } from '../core/music.ts';
 import { sfx } from '../core/sfx.ts';
-import { BAND, BAND_FRAMES, bandFile, bandKey, CONCERT_PLAN, DIR, encoreSteps, outfitOf, PROPS, ROAM, ROLES, ROUND, SFX, SINGER, type Cue, type Role, type Step } from '../data/concert.ts';
+import { BAND, BAND_FRAMES, bandFile, bandKey, CONCERT_PLAN, DIR, encoreSteps, outfitOf, PROPS, ROAM, ROLES, ROUND, SFX, SINGER, WINK, winking, type Cue, type Role, type Step } from '../data/concert.ts';
 import { glitchPet } from '../ui/cardHolo.ts';
 import type { MochiAgent } from './agent.ts';
 import type { NavGrid, Pt } from './nav.ts';
@@ -325,7 +325,8 @@ export class ConcertShow {
       } else if (song && m.role !== 'drums' && m.pic.texture.frameTotal > ROUND.first + ROUND.count) {
           // the keys go round every two beats; the guitar is strummed once a beat and rests until the next one (owner: "he can strum less frequent and follow rythm of song")
         const v = ((beat * pace) % 1 + 1) % 1, part = m.role === 'guitar' ? (v < 0.55 ? v / 0.55 : 0) : ((beat * pace / 2) % 1 + 1) % 1;
-        const i = still ? 0 : Math.floor(part * (ROUND.count + 1)) % (ROUND.count + 1); m.pic.setFrame(i ? ROUND.first + i - 1 : 0);
+        const i = still ? 0 : Math.floor(part * (ROUND.count + 1)) % (ROUND.count + 1), wink = m.role === 'guitar' && m.pic.texture.frameTotal > WINK.first + ROUND.count + 1 && winking(this.songT, this.songNo);
+        m.pic.setFrame(wink ? WINK.first + i : i ? ROUND.first + i - 1 : 0);
         m.pic.y = still ? 0 : -Math.abs(Math.sin(beat * pace * Math.PI)) * (1 + 2 * bass);
       } else if (m.role === 'drums' && song) {
         // the sticks come down when a drum sounds: every hit moves the drummer two pictures on, and the kick drum gives a small dip
