@@ -715,4 +715,5 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Release:** `tools/stage.ts` ships `world/concert/` and the four songs (`SONGS`, not in the usual shuffle); size limit 110 → 120 MB (`tests/stage.test.ts`).
 - **PixelLab:** 263 generations (five log lines in `pixellab_jobs.jsonl`).
 - **Tests:** `tests/concert.test.ts` (7). Played at 390x844 on Sprout Meadow from the news to the band leaving, with the encore; a song photographed on all five stages (`design/concert_five_stages_test.png`).
-- **Open for the owner:** watching a whole concert and deciding changes; the encore song; all seconds in `CONCERT_PLAN`; the stage piano stands beside a cat that plays a keytar.
+- **Encore: New Game+ (`new_game_plus`), chosen by the owner after listening (2026-12-21).**
+- **Open for the owner:** watching a whole concert on each stage and deciding changes; all seconds in `CONCERT_PLAN`; the stage piano stands beside a cat that plays a keytar.

@@ -41,7 +41,7 @@ export const CONCERT_PLAN = {
   every: { min: 1.5 * 3600, max: 3.4 * 3600 },
   /** The secret: tap Mochi this often during the last applause and the band plays one more song (owner). */
   encoreTaps: 15,
-  /** PROVISIONAL: the owner listens to the candidates and chooses ("New game+"). */
+  /** The owner listened to every song of the game and chose New Game+ (2026-12-21): "this one is so perfect". */
   encore: { id: 'new_game_plus', name: 'New Game+', choices: ['new_game_plus', 'new_game_remix'] },
   /** PROVISIONAL seconds: the news of the show, the longest walk in, putting up the instruments, the last applause, the wave, the longest walk out. */
   announce: 6, arrive: 34, setup: 5, applause: 11, wave: 5, leave: 40,
