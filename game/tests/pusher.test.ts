@@ -6,7 +6,7 @@ import { beginPushAd, grantPushAd } from '../src/game/pusher.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, type GameState } from '../src/game/economy.ts';
-import { buyPush, collectPush, drawPrize, dropCoin, openPusher, payPush, pushBagCoins, pushCoinValue, pushPlays, pushPrice, pushWait } from '../src/game/pusher.ts';
+import { buyPush, collectPush, drawPrize, dropCoin, openPusher, payPush, pushBagCoins, pushCoinValue, pushPlays, pushPrice, pushWait, testPacks } from '../src/game/pusher.ts';
 import { M, pegsOf } from '../src/game/pusherSim.ts';
 import { PUSHER } from '../src/data/pusher.ts';
 import { migrate, validate } from '../src/game/save.ts';
@@ -79,4 +79,15 @@ test('pusher: five coins within three seconds bring a free stack of 15; slower o
 
 test('holding Drop: a coin every quarter of a second, and the first repeat waits long enough for a slow tap', () => {
   assert.equal(PUSHER.holdSec, 0.25); assert.ok(PUSHER.holdFirst >= 0.35 && PUSHER.holdFirst <= 0.5);
+});
+
+test('card packs in Mochi Push: only the test button brings them; one that falls lands in the binder and is saved with the pile', () => {
+  const s = newGame(0), sim = openPusher(s, 'sprout_meadow'), n = sim.bodies.length;
+  assert.ok(!('pack' in PUSHER.odds), 'no play ever draws a pack');
+  testPacks(s, sim); const packs = sim.bodies.filter(b => b.kind === 'pack');
+  assert.equal(sim.bodies.length, n + 3); assert.equal(packs.length, 3); assert.ok(packs.every(b => b.tier >= 0 && b.tier < 15));
+  assert.equal(s.push.pile!.filter(r => r[0] === 6).length, 3); assert.deepEqual(validate(s), []);
+  assert.equal(openPusher(s, 'sprout_meadow').bodies.filter(b => b.kind === 'pack').length, 3, 'still there after closing the game');
+  const win = payPush(s, 'sprout_meadow', 'pack', 13); assert.equal(win.kind, 'pack');
+  assert.deepEqual(s.cards.packs.map(p => [p.biome, p.kind]), [['sprout_meadow', 13]]); assert.deepEqual(validate(s), []);
 });

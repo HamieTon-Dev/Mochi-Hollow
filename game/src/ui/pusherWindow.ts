@@ -3,7 +3,9 @@ import { game } from '../game/service.ts';
 import { countdown } from '../core/ads.ts';
 import { adStatus } from '../game/economy.ts';
 import { earnedCrystals } from '../game/ledger.ts';
-import { buyPush, collectPush, dropCoin, dropStack, quickDrop, stackRest, openPusher, pushPlays, pushPrice, pushWait, type PushWin } from '../game/pusher.ts';
+import { packName } from '../data/cards.ts';
+import { packFrames, packKey, queueCardArt } from './cardArt.ts';
+import { buyPush, collectPush, dropCoin, dropStack, quickDrop, stackRest, openPusher, pushPlays, pushPrice, pushWait, testPacks, type PushWin } from '../game/pusher.ts';
 import { drawOrder, M, pegsOf, type Body, type Pusher } from '../game/pusherSim.ts';
 import { PUSHER } from '../data/pusher.ts';
 import { itemName } from '../data/kitchen.ts';
@@ -56,7 +58,7 @@ export class PusherWindow {
   private status!: Phaser.GameObjects.Text; private list!: Phaser.GameObjects.Text; private note!: Phaser.GameObjects.Text; private wallet!: Phaser.GameObjects.Text;
   private main!: Button; private buy!: Button; private adBtn?: Button;
   private scene: Phaser.Scene; private p: Phaser.GameObjects.Container; private host: MachineHost;
-  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private shut!: Button; private room: Room;
+  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private shut!: Button; private devPacks?: Button; private room: Room;
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, room: Room, ad?: () => void) {
     this.scene = scene; this.p = panel; this.host = host; this.room = room; const p = panel;
@@ -65,11 +67,13 @@ export class PusherWindow {
     const tones = [0xffd98a, 0xffb4dc, 0xbfe6ff, 0xd9c2ff]; for (let i = 0; i < 26; i++) { const im = scene.add.image(0, 0, 'mh_soft_glow').setTint(tones[i % 4]).setBlendMode(Phaser.BlendModes.ADD); this.stars.push({ im, u: (i * 0.618) % 1, v: (i * 0.7549 + 0.3) % 1, o: i * 1.7, s: 34 + (i * 37) % 80 }); p.add(im); }
     this.ad = ad; this.card = scene.add.container(0, 0); p.add(this.card); this.layCard(false);
     this.shut = makeButton(scene, 0, 0, 62, 58, '✕', () => { host.tap(); host.close(); }, false, 26);
-    p.add(this.shut); this.place();
+    p.add(this.shut);
+    if (import.meta.env.DEV) { this.devPacks = makeButton(scene, 0, 0, 210, 58, 'DEV: 3 card packs', () => { host.tap(); if (this.sim) testPacks(game.state, this.sim); }, false, 20); p.add(this.devPacks); }
+    this.place();
     for (const k of SOUNDS) if (!scene.cache.audio.exists(snd(k))) scene.load.audio(snd(k), `${DIR}${k}.wav`);
-    const missing = PICS.filter(k => !scene.textures.exists(key(k)));
+    const packs = queueCardArt(scene), missing = PICS.filter(k => !scene.textures.exists(key(k)));
     for (const k of missing) scene.load.image(key(k), `${DIR}${k}.png`);
-    if (missing.length) scene.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.alive) this.build(); }); else this.build();
+    if (missing.length || !packs) scene.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.alive) this.build(); }); else this.build();
     if (!scene.load.isLoading()) scene.load.start();
     const e = scene.time.addEvent({ delay: 250, loop: true, callback: () => { if (this.alive) this.refresh(); else e.remove(); } });
     this.refresh();
@@ -113,7 +117,7 @@ export class PusherWindow {
       const c = full, room = H - CARD.h * c - 14; z = Math.min((W - 4) / BODY.w, (room - HEAD - 6) / BODY.h); const spare = room - HEAD - BODY.h * z;
       mx = (x0 + x1) / 2; my = y0 + HEAD + spare / 2 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - CARD.h * c - 10 - spare * 0.12);
     }
-    this.shut.setPosition(x1 - 42, y0 + 40);
+    this.shut.setPosition(x1 - 42, y0 + 40); this.devPacks?.setPosition(wide ? this.card.x - CARD.w * this.card.scale / 2 + 110 : x0 + 116, y0 + 40);
     // behind the machine: rays from its sign, and light on the floor
     g.fillStyle(0xffffff, 0.05); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.13, l = r.w + r.h, y = my - BODY.h * z * 0.3; g.fillTriangle(mx, y, mx + Math.cos(a) * l, y + Math.sin(a) * l, mx + Math.cos(a + 0.24) * l, y + Math.sin(a + 0.24) * l); }
     g.fillStyle(0x3e2a5c, 0.3).fillEllipse(mx, my + BODY.h * z / 2 - 6, BODY.w * z * 1.04, 54 * z);
@@ -125,7 +129,7 @@ export class PusherWindow {
   // ------------------------------------------------------------ the machine
   private build(): void {
     const s = this.scene, pic = (n: string, x: number, y: number, z = 1) => s.add.image(x, y, key(n)).setOrigin(0).setScale(z);
-    for (const n of PICS) s.textures.get(key(n)).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    queueCardArt(s); for (const n of PICS) s.textures.get(key(n)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.sim = openPusher(game.state, game.biome); this.wasUp = this.sim.up;
     this.back = s.add.graphics(); this.water = s.add.graphics(); this.chute = s.add.graphics(); this.lamps = s.add.graphics(); this.rod = s.add.graphics();
     this.pile = s.add.container(0, 0); this.trayBox = s.add.container(0, 0);
@@ -179,7 +183,7 @@ export class PusherWindow {
     this.ball.setPosition(jx, jy); this.dome.setY(720 + M.tall + (this.press > 0 || this.holds.size ? 6 : 0));
   }
   private dress(img: Phaser.GameObjects.Image, kind: Body['kind'], tier: number): void {
-    if (kind === 'egg') { img.setTexture(eggKeyForTier(tier)).setOrigin(0.5, 114 / 128).setScale(0.5); if (img instanceof Phaser.GameObjects.Sprite) stir(img); } else img.setTexture(key(kind === 'coin' ? 'coin0' : kind)).setOrigin(0.5, 1);
+    if (kind === 'egg') { img.setTexture(eggKeyForTier(tier)).setOrigin(0.5, 114 / 128).setScale(0.5); if (img instanceof Phaser.GameObjects.Sprite) stir(img); } else if (kind === 'pack') img.setTexture(packKey(tier), packFrames(tier) > 1 ? 0 : undefined).setOrigin(0.5, 116 / 128).setScale(0.55); else img.setTexture(key(kind === 'coin' ? 'coin0' : kind)).setOrigin(0.5, 1);
   }
 
   // ------------------------------------------------------------ fingers and keys
@@ -256,6 +260,7 @@ export class PusherWindow {
   }
   private nameOf(w: PushWin): string {
     if (w.kind === 'egg') { const n = eggName(w.tier); return `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`; }
+    if (w.kind === 'pack') { const n = packName(w.tier); return `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n} of cards`; }
     return w.kind === 'bag' ? `a coin pack: ${fmt(w.n)} coins` : w.kind === 'basket' ? `a basket: ${w.n} ${itemName(w.item)}` : w.kind === 'gold' ? 'a gold Mochi fruit' : w.kind === 'fruit' ? 'a Mochi fruit' : `${fmt(w.n)} coins`;
   }
   private toTray(w: PushWin, x: number): void {
@@ -295,7 +300,7 @@ export class PusherWindow {
     if (!this.alive) return;
     const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: string) => this.won[k] ? `${fmt(this.won[k])} ${this.won[k] === 1 ? a : b}` : '';
     const slim = this.slim; setFitted(this.status, `${PUSH_COIN} left: ${fmt(n)}`, { w: slim ? 240 : 600, h: 42 });
-    const list = [one('coin', PUSH_COIN, PUSH_COIN), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs')].filter(Boolean).join(', ');
+    const list = [one('coin', PUSH_COIN, PUSH_COIN), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs'), one('pack', 'card pack', 'card packs')].filter(Boolean).join(', ');
     const won = this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`);
     this.main.setEnabled(!!this.sim && n > 0);
     this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${PUSHER.playCrystals} ◆`);

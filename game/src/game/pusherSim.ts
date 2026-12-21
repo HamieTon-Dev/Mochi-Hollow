@@ -6,9 +6,9 @@ export const M = {
 };
 /** Where the pegs of a row sit. A peg closer to a wall than a coin is wide would trap coins, so there is none. */
 export const pegsOf = (row: number): number[] => { const o: number[] = []; for (let i = -5; i <= 5; i++) { const x = i * M.pegGap + (row % 2 ? M.pegGap / 2 : 0); if (Math.abs(x) + M.pegR + 44 < M.half) o.push(x); } return o; };
-export type PushKind = 'coin' | 'egg' | 'fruit' | 'gold' | 'basket' | 'bag';
+export type PushKind = 'coin' | 'egg' | 'fruit' | 'gold' | 'basket' | 'bag' | 'pack';
 /** Radius, height, weight. */
-export const SHAPE: Record<PushKind, [number, number, number]> = { coin: [20, 8, 1], egg: [19, 40, 1.6], fruit: [18, 36, 1.5], gold: [18, 36, 1.5], basket: [24, 36, 2.4], bag: [21, 34, 2.4] };
+export const SHAPE: Record<PushKind, [number, number, number]> = { coin: [20, 8, 1], egg: [19, 40, 1.6], fruit: [18, 36, 1.5], gold: [18, 36, 1.5], basket: [24, 36, 2.4], bag: [21, 34, 2.4], pack: [20, 44, 1.6] };
 /** on: 0 in the air, 1 on the bed, 2 on the pusher, 3 on another body. fall: still among the pegs. The rest is only used inside a step. */
 export type Body = { id: number; kind: PushKind; tier: number; r: number; h: number; m: number; x: number; z: number; y: number; vx: number; vz: number; vy: number; on: number; fall: boolean; air: number; hit: boolean; /** Part of a free stack: it falls flat instead of tumbling. */ neat?: boolean;
   lx: number; lz: number; sx: number; sz: number; n: number; px: number; py: number; pz: number };

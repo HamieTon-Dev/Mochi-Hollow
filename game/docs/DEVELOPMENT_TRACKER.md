@@ -628,3 +628,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Mochi Push:** the text bubble with its name is gone (owner).
 - **Checked:** 390x844, 360x640, 768x1024, 844x390, turning the screen in the middle, reduced motion, no text overlaps; all tests; release build. Not tried on a real phone.
 - **Not done:** players cannot get packs yet. Only the development panel gives them ("One pack of each"). Sources and odds (mini games, adventures, visitors, Mochi Push, claw, capsules) come next.
+- **Test button in Mochi Push** (owner, development builds only): "DEV: 3 card packs" drops three packs of a random kind (0-14, all equally likely) on the pile. They ride, fall and go into the binder like other prizes. No normal play brings packs (`PUSHER.odds` has none). The release check now fails if "DEV: " is in a player build.
