@@ -23,6 +23,10 @@ import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
 import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
+import { tickVisits, visitHere } from '../game/adventures.ts';
+import { VISITORS } from '../data/adventures.ts';
+import { roadsOf } from '../world/roads.ts';
+import { crispAdvArt, evenly, onRoad, paintRoads, queueAdvArt, VisitorView } from '../world/visitors.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
@@ -39,7 +43,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'fest'; page?: number };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -88,6 +92,7 @@ export class WorldScene extends Phaser.Scene {
     const carts = [CART.at[this.biome.id], EGG_SHOP.at[this.biome.id]].filter(Boolean).map(p => this.toWorld(p.u, p.v)).filter(p => p.y > r.y1 && p.x > r.x0 && p.x < r.x1);
     return { ...r, y1: Math.min(r.y1, ...carts.map(p => p.y - CART_TOP - CLOUD_REACH)) };
   }
+  visitor?: VisitorView;
   private landClouds: LandClouds[] = [];
   private turning = false;
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
@@ -98,7 +103,7 @@ export class WorldScene extends Phaser.Scene {
     this.biome = biomeDef(game.biome);
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    queueWinterArt(this); queueWater(this);
+    queueWinterArt(this); queueWater(this); queueAdvArt(this);
     const art = this.stationArt();
     for (const k of Object.keys(PIXEL_STATION_ART)) if (!art.has(k) && this.textures.exists(k)) { this.anims.remove(`a_${k}`); this.textures.remove(k); }   // another biome's stations
     for (const [k, a] of art) if (!this.textures.exists(k)) {
@@ -123,7 +128,7 @@ export class WorldScene extends Phaser.Scene {
     const sizeId = loadSettings().worldSize;
     this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
-    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this);
+    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispAdvArt(this);
     setSnowy(this, fest(game.state) !== null);
     for (const [k, a] of this.stationArt()) {
       this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -154,13 +159,17 @@ export class WorldScene extends Phaser.Scene {
     const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
     // and away from the warming eggs
     const onEggs = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return boxesTouch({ x0: r.x, y0: r.y, x1: r.right, y1: r.bottom }, { x0: hub.x + EGG_ZONE.x0, y0: hub.y + EGG_ZONE.y0, x1: hub.x + EGG_ZONE.x1, y1: hub.y + EGG_ZONE.y1 }); };
+    // and off the roads that visitors walk in on
+    const roadPts = roadsOf(this.biome.id, this.size).flatMap(r => evenly(r.way, 40));
     for (const p of built.placed) {
       const o = p.obj as Phaser.GameObjects.Image;
-      if (o.depth > 0 && (inClearing(o.x, o.y) || onName(o) || onEggs(o))) { gone.push({ x: o.x, y: o.y }); o.destroy(); } else this.culler.add(p);
+      if (o.depth > 0 && (inClearing(o.x, o.y) || onName(o) || onEggs(o) || onRoad(roadPts, o.x, o.y, o.displayWidth * (p.detail ? 0.8 : 0.6), o.displayHeight))) { gone.push({ x: o.x, y: o.y }); o.destroy(); } else this.culler.add(p);
     }
     this.nav = new NavGrid(this.size.w, this.size.h);
     built.obstacles.filter(o => !inClearing(o.x, o.y + 12) && !gone.some(g => Math.abs(g.x - o.x) < 30 && Math.abs(g.y - o.y) < 40)).forEach(o => this.nav.mark(o));
     this.nav.blockOutside(250, 380, this.size.w - 250, this.size.h - 250);
+
+    paintRoads(this, this.biome, this.size, this.nav).forEach(p => { this.culler.add(p); built.placed.push(p); }); this.visitor = undefined;
 
     this.sceneLamps = built.placed.flatMap(p => { const im = p.obj as Phaser.GameObjects.Image; return im.active && LAMP_PROP.test(im.texture?.key ?? '') ? orPlain(lightsOf(im.texture.key, im.x, im.y, im.scaleX, im.flipX), { x: im.x, y: im.y - im.displayHeight * 0.45, r: 105 }) : []; });
 
@@ -427,6 +436,7 @@ export class WorldScene extends Phaser.Scene {
     this.merchant.refresh(special === null ? '' : eggName(special), soldOut(s, this.biome.id), this.reduce, m => void this.walkHome(m));
     if (stall !== 'none') this.cart?.refresh(stall, CART.level, 1 - ((s.kitchen.carts[this.biome.id] ?? now) - now) / CART.buildSec, canCookSomething(s, this.biome.id), this.reduce);
     this.sky.setHour(hourAt(now));
+    this.refreshVisitor();
     if (full) {
       this.refreshGround();
       this.refreshDecor();
@@ -437,6 +447,21 @@ export class WorldScene extends Phaser.Scene {
       for (const [uid, a] of this.agents) if (!a.info.ghost && (!s.mochi[uid] || isAway(s, uid))) { a.destroy(); this.agents.delete(uid); }
       for (const a of this.agents.values()) if (a.activity === 'work' || a.activity === 'wander') a.replan();
     }
+  }
+
+  /** Someone walks in on a road, waits for three minutes and goes home again. */
+  private refreshVisitor(): void {
+    const s = game.state, came = tickVisits(s, this.biome.id), v = visitHere(s, this.biome.id);
+    if (this.visitor && !this.visitor.active) this.visitor = undefined;
+    if (this.visitor && this.visitor.seed !== v?.seed) { void this.visitor.leave(); this.visitor = undefined; }
+    if (v && !this.visitor) {
+      const id = VISITORS[v.npc].art;
+      if (!petReady(this, id)) { this.loadArt([id], () => undefined); return; }
+      preparePixelArt(this, [id]);
+      const all = roadsOf(this.biome.id, this.size), open = all.filter(r => r.way.slice(1).every(p => this.landOpen(p.x, p.y))), road = (open.length ? open : all)[v.road % (open.length || all.length)];
+      this.visitor = new VisitorView(this, v, road, s.clock.simNow, this.reduce); this.visitor.on('pointerup', () => this.wasTap() && this.select({ kind: 'visitor' }));
+    }
+    if (came && v) { sfx(this, 'mh_sfx_discover', 0.5); this.scene.get('Hud').events.emit('visitor'); }
   }
 
   /** The Egg Merchant walks to the nearer side of the map and is gone. */
@@ -578,6 +603,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
     const box = this.machines.find(m => m.kind === sel.kind); if (box) this.focusOn(box.x, box.y - 60);
     if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
+    if (sel.kind === 'visitor' && this.visitor) this.focusOn(this.visitor.x, this.visitor.y - 40);
     if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
       const a = this.agents.get(sel.uid);

@@ -10,6 +10,8 @@ import { MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { festGiftReady, festLeft } from '../game/winter.ts';
 import { festKey } from '../world/winter.ts';
 import { cartArt, iconKey } from './kitchenArt.ts';
+import { visitHere } from '../game/adventures.ts';
+import { advKey } from '../world/visitors.ts';
 import { shortTime } from './format.ts';
 import { setFitted } from './fit.ts';
 import { buildList, canPay } from '../game/builds.ts';
@@ -18,14 +20,14 @@ import { eggPackState } from '../game/packs.ts';
 import { C, CSS, FONT, makeButton, tint } from './theme.ts';
 import { view } from '../core/settings.ts';
 
-export type SideKind = 'shop' | 'builds' | 'bag' | 'fest' | 'cart' | 'eggs' | 'hatchery' | MachineKind;
-const ORDER: SideKind[] = ['shop', 'builds', 'fest', 'cart', 'eggs', 'hatchery', ...MACHINE_KINDS, 'bag'];
+export type SideKind = 'shop' | 'builds' | 'bag' | 'fest' | 'adventure' | 'cart' | 'eggs' | 'hatchery' | MachineKind;
+const ORDER: SideKind[] = ['shop', 'adventure', 'builds', 'fest', 'cart', 'eggs', 'hatchery', ...MACHINE_KINDS, 'bag'];
 export const SIDE_W = 84, SIDE_H = 82;
 /** One picture of the Shop button stays this long; a button that calls glows this long. */
 const SHOW_MS = 2000, GLOW_MS = 2400;
 /** How often buttons call for attention (owner's numbers), in ms. Shop: a bright glow and a small wiggle now and then. Hatchery: while an egg is ready. Building list: softly, while something can be upgraded.
  * The machines call while something is free, each with its own colour and its own way to shake: the capsules bounce like a ball, the vending machine rattles, the claw swings, the coin pusher slides out and in. */
-const CALL = { shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] },
+const CALL = { adventure: { glow: [4000, 6000], glowMs: 2600, strength: 1, wiggle: [5000, 9000] }, shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] },
   capsule: { glow: [6000, 9000], glowMs: 2600, strength: 1, wiggle: [6000, 11000] }, mart: { glow: [7000, 10000], glowMs: 2600, strength: 1, wiggle: [7000, 12000] }, claw: { glow: [8000, 11000], glowMs: 2600, strength: 1, wiggle: [8000, 13000] }, pusher: { glow: [9000, 12000], glowMs: 2600, strength: 1, wiggle: [9000, 14000] } } as const;
 type Caller = keyof typeof CALL;
 type Shake = { angle?: number; scaleX?: number; scaleY?: number; duration: number; ease: string };
@@ -48,6 +50,7 @@ export function sideSays(kind: SideKind): Says {
   if (kind === 'bag') return { text: 'Bag' };
   if (kind === 'builds') { const n = buildList(s, biome).filter(x => canPay(s, x)).length; return n ? { text: n > 9 ? '9+ ready' : `${n} ready`, ready: true } : { text: 'Build' }; }
   if (kind === 'fest') return fest(s) === null ? null : festGiftReady(s) ? { text: 'Free gift', ready: true } : { text: shortTime(festLeft(s)) };
+  if (kind === 'adventure') { const v = visitHere(s, biome); return s.adv.trip ? { text: 'Continue', ready: true } : v ? { text: shortTime(v.until - now), ready: true } : null; }
   if (kind === 'cart') {
     const at = cartStage(s, biome);
     return at === 'none' || at === 'locked' ? null : at === 'open' ? { text: 'Build', ready: true } : at === 'building' ? { text: shortTime((s.kitchen.carts[biome] ?? now) - now) }
@@ -67,7 +70,7 @@ export function sideSays(kind: SideKind): Says {
   if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} coins`, ready: true } : n ? { text: n > 1 ? `${n} plays` : '1 play', ready: pushWaiting(s) } : { text: shortTime(wait) };
   return n ? { text: kind === 'capsule' ? `${n} free` : kind === 'mart' ? 'Free gift' : 'Free play', ready: true } : kind === 'claw' && clawWaiting(s) ? { text: 'Play', ready: true } : { text: shortTime(wait) };
 }
-const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);
+const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : kind === 'adventure' ? advKey('bang') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);
 
 /** What the Shop button shows in turn: the big Crystal pile, then packs that can be bought now. */
 function shopShow(): string[] {
@@ -114,7 +117,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
         if (key === iconKey('shop_crystals_f') && time >= this.bright) this.glow('shop', 0.3);
       }
     }
-    this.call('shop', true, time, calm); for (const kind of ['hatchery', 'builds', ...MACHINE_KINDS] as const) this.call(kind, !!this.tiles.get(kind)!.green, time, calm);
+    this.call('shop', true, time, calm); for (const kind of ['hatchery', 'adventure', 'builds', ...MACHINE_KINDS] as const) this.call(kind, !!this.tiles.get(kind)!.green, time, calm);
   }
   /** Bright glows and wiggles at their own times; `on` false starts the waiting afresh. */
   private call(kind: Caller, on: boolean, time: number, calm: boolean): void {

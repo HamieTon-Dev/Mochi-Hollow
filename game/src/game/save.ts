@@ -1,8 +1,9 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
+import { ADV } from '../data/adventures.ts';
 import { PILE_MAX } from '../data/pusher.ts';
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -140,6 +141,8 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // v18 -> v19: Mochi Push starts full, with all its coin plays.
   18: old => { (old as unknown as GameState).push ??= newPush(); return old; },
+  // v19 -> v20: Adventures. Nobody has visited yet.
+  19: old => { (old as unknown as GameState).adv ??= newAdv(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -168,6 +171,10 @@ export function validate(s: GameState): string[] {
   if (!count(s.ads?.watched)) errs.push('ads.watched');
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
   if (!amount(s.caps?.freeAt) || ![s.caps?.used, s.caps?.turns, s.caps?.dry, s.caps?.due].every(count)) errs.push('caps');
+  const ad = s.adv, tr = ad?.trip, whole = (x: unknown) => count(x) && (x as number) <= 0xffffffff;
+  if (!count(ad?.visits) || !count(ad?.done) || !ad.next || !Object.values(ad.next).every(amount) || !ad.here || !Object.values(ad.here).every(v => whole(v?.npc) && whole(v?.village) && whole(v?.seed) && count(v?.road) && amount(v?.until))) errs.push('adventures');
+  else if (tr && !(typeof tr.biome === 'string' && tr.biome in s.biomes && whole(tr.npc) && whole(tr.village) && whole(tr.seed) && typeof tr.lead === 'string' && count(tr.team) && tr.team <= 10 && amount(tr.at) && (tr.pos === null || (Array.isArray(tr.pos) && tr.pos.length === 2 && tr.pos.every(Number.isFinite)))
+    && Array.isArray(tr.got) && tr.got.length === ADV.tasks && tr.got.every(whole) && Array.isArray(tr.made) && tr.made.length === ADV.tasks)) errs.push('adventure');
   const pu = s.push;
   if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
   const ve = s.vend;

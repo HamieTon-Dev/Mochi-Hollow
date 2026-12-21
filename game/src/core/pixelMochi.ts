@@ -200,6 +200,14 @@ export class PixelMochi extends Phaser.GameObjects.Container {
     }); });
   }
 
+  /** Moved from outside (adventures): shows it walking that way, or standing. */
+  step(dx: number, dy: number): void {
+    const on = Math.abs(dx) + Math.abs(dy) > 0.01, d: Dir = !on ? 'south' : Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx < 0 ? 'west' : 'east') : dy < 0 ? 'north' : 'south';
+    if (on === this.walking && (!on || d === this.dir)) return;
+    this.walking = on; if (!on) { this.sprite.y = 0; this.sprite.angle = 0; }
+    this.face(d);
+  }
+
   /** Walk through waypoints; resolves false if interrupted by stop(). */
   async walkPath(points: { x: number; y: number }[], speed = 70): Promise<boolean> {
     const token = ++this.pathToken;

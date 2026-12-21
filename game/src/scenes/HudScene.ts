@@ -17,6 +17,11 @@ import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
 import { VERSION_LABEL } from '../core/version';
 import { arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
 import { ArrangeScreen } from '../ui/arrange.ts';
+import { StickMover } from '../ui/stick.ts';
+import { TASKS, VISITORS, villageName } from '../data/adventures.ts';
+import { tasksOf } from '../game/advMap.ts';
+import { leaders, startTrip, teamSize, visitHere } from '../game/adventures.ts';
+import { advKey } from '../world/visitors.ts';
 import { buildsSig, drawBuilds } from '../ui/buildPanel.ts';
 import { ADS, HATCHERY, PITY } from '../data/economy.ts';
 import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
@@ -85,7 +90,7 @@ export class HudScene extends Phaser.Scene {
   private levelBar!: Phaser.GameObjects.Graphics;
   private bottom!: Phaser.GameObjects.Container;
   private versionText!: Phaser.GameObjects.Text;
-  private docks!: Pair; private arranging?: ArrangeScreen; private sheetBox?: Rect;
+  private docks!: Pair; private arranging?: ArrangeScreen; private mover?: StickMover; private sheetBox?: Rect;
   private side!: SideButtons;
   private sheet?: Sheet;
   private modal?: Phaser.GameObjects.Container;
@@ -104,21 +109,21 @@ export class HudScene extends Phaser.Scene {
   private barKey = '';
   private dots = new Map<string, Phaser.GameObjects.Arc>();
   private lastDots = 0;
-  private edge = { top: 0, bottom: 0, left: 0, right: 0 };
+  edge = { top: 0, bottom: 0, left: 0, right: 0 };
 
   constructor() { super('Hud'); }
 
   get world(): WorldScene { return this.scene.get('World') as WorldScene; }
 
   /** World asks this before starting a drag/zoom: is the pointer over HUD UI? */
-  hitsUI(p: Phaser.Input.Pointer): boolean { return this.travelling || !!this.modal || !!this.arranging || this.input.hitTestPointer(p).length > 0; }
+  hitsUI(p: Phaser.Input.Pointer): boolean { return this.travelling || !!this.modal || !!this.arranging || !!this.mover || this.input.hitTestPointer(p).length > 0; }
 
   create(): void {
     this.travelling = this.tripEnding = false;
     this.sheet = this.modal = undefined;
     this.toasts = [];
     this.coach = undefined; this.coachStep = -1; this.barKey = '';
-    this.arranging = undefined; this.sheetBox = undefined;
+    this.arranging = undefined; this.mover = undefined; this.sheetBox = undefined;
     this.buildTop();
     // the version, always shown at the bottom centre in a strip of its own (VERSION_STRIP), so nothing ever lies on it
     this.versionText = this.txt(0, 0, VERSION_LABEL, 25, CSS.plum).setOrigin(0.5).setStroke(CSS.cream, 4).setDepth(10000);
@@ -128,6 +133,7 @@ export class HudScene extends Phaser.Scene {
     this.events.on('select', this.openSheet, this);
     this.events.on('deselect', this.closeSheet, this);
     this.events.on('world-ready', this.onWorldReady, this);
+    this.events.on('visitor', this.onVisitor, this); this.events.on('adventure-over', this.onAdventureOver, this);
     game.on('changed', this.onChanged, this);
     game.on('unlocked', this.onUnlocked, this);
     game.on('goals-paid', this.onGoalsPaid, this);
@@ -139,6 +145,7 @@ export class HudScene extends Phaser.Scene {
       this.events.off('select', this.openSheet, this);
       this.events.off('deselect', this.closeSheet, this);
       this.events.off('world-ready', this.onWorldReady, this);
+      this.events.off('visitor', this.onVisitor, this); this.events.off('adventure-over', this.onAdventureOver, this);
       this.clearTripTimer();
       ++this.tripToken;
       this.travelling = this.tripEnding = false;
@@ -212,9 +219,9 @@ export class HudScene extends Phaser.Scene {
 
   private menuActs: (() => void)[] = [];
   /** Number keys on a PC: the same as a click on that menu button. */
-  pressMenu(i: number): void { if (this.travelling || this.modal || this.arranging || !this.menuActs[i]) return; this.tap(); this.menuActs[i](); }
+  pressMenu(i: number): void { if (this.travelling || this.modal || this.arranging || this.mover || !this.menuActs[i]) return; this.tap(); this.menuActs[i](); }
   /** Keys may move the map: no window lies over it. */
-  get mapFree(): boolean { return !this.travelling && !this.modal && !this.arranging; }
+  get mapFree(): boolean { return !this.travelling && !this.modal && !this.arranging && !this.mover; }
   private buildBottom(): void {
     const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals') };
     const tall = this.frame().tall, at = this.docks.menu, key = JSON.stringify(open) + tall + at.row + Math.round(at.step * 10) + Math.round(at.w);
@@ -253,6 +260,7 @@ export class HudScene extends Phaser.Scene {
       if (this.travelling) return;
       if (kind === 'fest' || kind === 'shop' || kind === 'builds') { this.tap(); this.openSheet({ kind }); }
       else if (kind === 'bag') { this.tap(); this.openSheet({ kind: 'items', tab: 'ingredients' }); }
+      else if (kind === 'adventure') { if (game.state.adv.trip) { this.tap(); this.closeSheet(); this.openTrip(); } else this.world.select({ kind: 'visitor' }); }
       else this.world.select({ kind });
     });
   }
@@ -274,6 +282,13 @@ export class HudScene extends Phaser.Scene {
     this.side.lay(side.row, side.step).setPosition(side.x, side.y).setScale(side.scale);
     this.arranging?.follow(plan);
   }
+  /** The joystick of the adventures, moved from Settings. */
+  private moveStick(): void {
+    if (this.mover || this.arranging || this.modal || this.travelling) return;
+    this.closeSheet(); this.mover = new StickMover(this, () => ({ w: this.scale.width, h: this.scale.height, inset: this.edge }), () => this.tap(), () => this.endMove());
+    this.time.delayedCall(300, () => { if (this.mover) this.devAudit('move joystick'); });
+  }
+  private endMove(): void { this.mover?.destroy(); this.mover = undefined; this.openSheet({ kind: 'settings' }); }
   private rearrange(): void {
     if (this.arranging || this.modal || this.travelling) return;
     this.closeSheet();
@@ -354,6 +369,7 @@ export class HudScene extends Phaser.Scene {
     if (this.travelling) return true;
     if (this.modal) { this.closeModal(); return true; }
     if (this.arranging) { this.arranging.close(); return true; }
+    if (this.mover) { this.endMove(); return true; }
     if (this.sheet) { this.closeSheet(); return true; }
     return false;
   }
@@ -365,7 +381,7 @@ export class HudScene extends Phaser.Scene {
     line: (...a) => this.line(...a), buttons: (...a) => this.buttons(...a),
     txt: (x, y, s, size, color) => this.txt(x, y, s, size, color),
     put: o => { this.sheet!.root.add(o); },
-    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
+    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), moveStick: () => this.moveStick(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
     need: (what, keys) => {
@@ -405,7 +421,7 @@ export class HudScene extends Phaser.Scene {
     if (this.travelling || !this.world?.sys.isActive()) return;
     if (this.shownSave !== game.saveNo) {
       this.shownSave = game.saveNo;
-      this.arranging?.close(); this.closeModal(); this.closeSheet(); this.barKey = '';
+      this.arranging?.close(); if (this.mover) this.endMove(); this.closeModal(); this.closeSheet(); this.barKey = '';
       this.toast('Loaded your newer progress from Google Play.', '#4d7a45');
       this.world.scene.restart(); return;
     }
@@ -470,6 +486,7 @@ export class HudScene extends Phaser.Scene {
 
   private openSheet(sel: Sheet['sel']): void {
     if (this.travelling) return;
+    if (sel.kind === 'visitor') { this.closeSheet(); this.openVisitor(); return; }
     const box = MACHINE_KINDS.find(k => k === sel.kind);
     if (box && machinesOpen(game.state)) { this.closeSheet(); this.openMachine(box); return; }
     if (sel.kind === 'cart' && cartStage(game.state, game.biome) === 'ready') { this.closeSheet(); this.openCart(); return; }
@@ -805,6 +822,7 @@ export class HudScene extends Phaser.Scene {
       this.buttons(rows, [{ label: '+10 test Mochi', fn: () => this.world.addGhosts(10) }, { label: '+50 test Mochi', fn: () => this.world.addGhosts(50) }, { label: 'Clear test', fn: () => this.world.clearGhosts(), primary: false }]);
       this.buttons(rows, [{ label: 'Map size', fn: () => this.openSizePicker(), primary: false }, { label: 'Walk grid', fn: () => this.world.toggleNavDebug(), primary: false }, { label: 'Reset save', fn: () => { game.reset(); this.closeSheet(); this.world.scene.restart(); }, primary: false }]);
       this.buttons(rows, [...([['Winter on', true], ['Winter off', false], ['Real date', null]] as const).map(([label, on]) => ({ label, fn: () => { setDevWinter(on); game.tick(); }, primary: false }))]);
+      this.buttons(rows, [{ label: 'Visitor now', fn: () => { s.adv.next[game.biome] = s.clock.simNow; s.adv.here = {}; this.closeSheet(); }, primary: false }]);
       this.buttons(rows, [{ label: 'Unlock next biome', fn: () => {
         const d = BIOMES.find(x => !s.biomes[x.id].unlocked);
         if (d) { s.biomes[d.id].unlocked = true; s.biomes[d.id].unlockedAt = now(); game.commit(); this.toast(`${d.name} unlocked (dev)`); }
@@ -912,6 +930,58 @@ export class HudScene extends Phaser.Scene {
     p.add(makeButton(this, 252, top + 48, 60, 56, '✕', () => { this.tap(); if (this.modal === m) this.closeModal(); }, false, 26));
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit(`how to: ${kind}`); });
   }
+  // ---------------------------------------------------------------- adventures
+  private onVisitor(): void { const v = visitHere(game.state, game.biome); this.side.refresh(); this.placeDocks(); if (v && !this.travelling) this.toast(`${VISITORS[v.npc].name} is here and needs help!`, '#8a5a14'); }
+  private leadPick = 0;
+  /** Someone asks for help: who they are, what the village needs, and who leads the way. */
+  private openVisitor(): void {
+    const s = game.state, v = visitHere(s, game.biome); if (this.modal || this.travelling) return;
+    if (s.adv.trip) { this.openTrip(); return; }
+    if (!v) { this.toast('The visitor has left.'); return; }
+    const who = VISITORS[v.npc], kinds = tasksOf(v.seed).kinds, crew = leaders(s, game.biome).filter(m => petReady(this, speciesFor(m.biome, m.tier, m.index).art)); if (!crew.length) return;
+    const h = 950, top = -h / 2, p = this.openModal(h, () => clock.remove()), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); }, small = (x: number, y: number, str: string, size: number, box: { w: number; h: number; wrap?: boolean }, color: string = CSS.plum) => fitText(this.txt(x, y, str, size, color).setOrigin(0.5), box);
+    const seen = (x: number, y: number, art: string, high: number) => this.add.sprite(x, y, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, high, 2.2));
+    const left = small(0, 0, '', 22, { w: 180, h: 32 }, CSS.shadow), tell = () => { const now = visitHere(game.state, game.biome); if (now?.seed !== v.seed) { shut(); this.toast('The visitor has left.'); return; } const n = Math.ceil(now.until - game.state.clock.simNow); setFitted(left, `Leaves in ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`, { w: 240, h: 32 }); };
+    const clock = this.time.addEvent({ delay: 500, loop: true, callback: tell }); left.setPosition(0, top + 148);
+    p.add([fitText(this.txt(0, top + 56, `${who.name} needs help!`, 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 440, h: 60 }), small(0, top + 108, `from ${villageName(v.village)}`, 26, { w: 500, h: 38 }), left,
+      makeButton(this, 252, top + 48, 60, 56, '✕', () => { this.tap(); shut(); }, false, 26)]);
+    const box = this.add.graphics(); box.fillStyle(0xffffff, 0.75).fillRoundedRect(-120, top + 184, 384, 176, 26).lineStyle(3, C.honey, 1).strokeRoundedRect(-120, top + 184, 384, 176, 26).fillStyle(C.honey, 1).fillTriangle(-120, top + 262, -120, top + 290, -142, top + 278);
+    p.add([box, seen(-206, top + 352, who.art, 140), this.add.image(-150, top + 356, advKey('bindle')).setOrigin(0.5, 0.8).setScale(1.5), small(72, top + 272, TASKS[kinds[0]].ask, 25, { w: 340, h: 150, wrap: true })]);
+    kinds.forEach((k, i) => { const y = top + 398 + i * 36; p.add([this.add.graphics().fillStyle(C.honey, 1).fillCircle(-190, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-190, y, 9), fitText(this.txt(-164, y, k === 'kids' ? TASKS[k].find : TASKS[k].make ?? TASKS[k].find, 23).setOrigin(0, 0.5), { w: 380, h: 32 })]); });
+    // who goes: one of every kind that lives here, best first
+    this.leadPick = Math.min(this.leadPick, crew.length - 1); const team = teamSize(v.seed), name = small(0, top + 764, '', 27, { w: 340, h: 38 }); let pic: Phaser.GameObjects.Sprite | undefined, copies: Phaser.GameObjects.Sprite[] = [];
+    const show = () => {
+      const c = crew[this.leadPick], art = speciesFor(c.biome, c.tier, c.index).art; pic?.destroy(); copies.forEach(o => o.destroy()); copies = [-122, 122, -76, 76].map(x => seen(x, top + 724, art, 50)); pic = seen(0, top + 734, art, 100); p.add([...copies, pic]);
+      setFitted(name, c.name, { w: 340, h: 38 });
+    };
+    const turn = (d: number) => { this.tap(); this.leadPick = (this.leadPick + d + crew.length) % crew.length; show(); };
+    p.add([small(0, top + 600, 'Who leads the way?', 26, { w: 420, h: 38 }, CSS.shadow), name, small(0, top + 802, `${team} duplicates come along`, 21, { w: 420, h: 32 }, CSS.shadow)]);
+    if (crew.length > 1) p.add([makeButton(this, -222, top + 692, 74, 84, '‹', () => turn(-1), false, 40), makeButton(this, 222, top + 692, 74, 84, '›', () => turn(1), false, 40)]);
+    show(); tell();
+    p.add([makeButton(this, -132, h / 2 - 66, 230, 84, 'Later', () => { this.tap(); shut(); }, false, 30), makeButton(this, 132, h / 2 - 66, 230, 84, "Let's go!", () => { this.tap(); const r = startTrip(game.state, game.biome, crew[this.leadPick].uid); if (!this.act(r)) return; shut(); void this.enterAdventure(); }, true, 32)]);
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('visitor'); });
+  }
+  /** An adventure is still open: go on with it, or give it up. */
+  private openTrip(): void {
+    const t = game.state.adv.trip; if (!t || this.modal || this.travelling) return;
+    const p = this.openModal(400), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); };
+    p.add([fitText(this.txt(0, -136, 'Your adventure waits', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 58 }), fitText(this.txt(0, -46, `${VISITORS[t.npc].name} from ${villageName(t.village)} still needs you.`, 26).setOrigin(0.5).setAlign('center'), { w: 500, h: 90, wrap: true }),
+      makeButton(this, -132, 112, 230, 84, 'Later', () => { this.tap(); shut(); }, false, 30), makeButton(this, 132, 112, 230, 84, 'Continue', () => { this.tap(); shut(); void this.enterAdventure(); }, true, 32)]);
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('open adventure'); });
+  }
+  /** Through the clouds to the village. The map sleeps until the player is back. */
+  private async enterAdventure(): Promise<void> {
+    const t = game.state.adv.trip; if (!t || this.travelling || !this.world.sys.isActive()) return;
+    this.travelling = true; this.closeSheet();
+    await CloudScene.of(this).cover(villageName(t.village));
+    if (!this.sys.isActive() || game.state.adv.trip !== t) { this.travelling = false; await CloudScene.of(this).reveal(); return; }
+    this.scene.sleep('World'); this.scene.launch('Adventure'); this.scene.sleep();
+  }
+  private onAdventureOver(): void {
+    this.layout(); this.world.refreshViews(true); this.onChanged();
+    void CloudScene.of(this).reveal().then(() => { this.travelling = false; });
+  }
+
   clawWin?: ClawWindow;
   /** The Bunny Claw mini game. */
   openClaw(): void {

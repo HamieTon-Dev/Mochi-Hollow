@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -95,6 +95,7 @@ export type GameState = {
   vend: VendState;
   caps: CapsState;
   push: PushState;
+  adv: AdvState;
   kitchen: KitchenState;
   journeys: Record<string, JourneyBook>;
   fruit: Record<FruitId, number>;
@@ -104,6 +105,12 @@ export type GameState = {
 };
 export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
+/** Adventures (game/adventures.ts). npc and village are places in the lists of data/adventures.ts; seed draws the village and its tasks. */
+export type AdvVisit = { npc: number; village: number; seed: number; /** Which road, taken modulo the roads there are. */ road: number; until: number };
+export type AdvTrip = { biome: string; npc: number; village: number; seed: number; /** uid of the Mochi that leads. */ lead: string; team: number; at: number; pos: [number, number] | null;
+  /** Per task: things found, one bit each, and whether the final job is done. */ got: number[]; made: boolean[] };
+export type AdvState = { /** Per biome: when the next visitor comes, and who is there. */ next: Record<string, number>; here: Record<string, AdvVisit>; visits: number; done: number; trip: AdvTrip | null };
+export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0, trip: null });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
 const OK: Result = { ok: true };
@@ -193,7 +200,7 @@ export function biomeLevel(s: GameState, biome: string) {
   while (level < BIOME_LEVEL.maxLevel && score >= scoreForLevel(level + 1)) level++;
   return { level, score, prev: scoreForLevel(level), next: scoreForLevel(level + 1) };
 }
-function refreshProgress(s: GameState): string[] {
+export function refreshProgress(s: GameState): string[] {
   for (const b of Object.values(s.biomes)) if (b.unlocked) b.bestScore = Math.max(b.bestScore, liveScore(s, b.id));
   const opened: string[] = [];
   for (const d of BIOMES) {
@@ -341,7 +348,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), adv: newAdv(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

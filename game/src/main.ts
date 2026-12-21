@@ -5,6 +5,8 @@ import { TitleScene } from './scenes/TitleScene';
 import { WorldScene } from './scenes/WorldScene.ts';
 import { HudScene } from './scenes/HudScene.ts';
 import { SnowScene } from './scenes/SnowScene.ts';
+import { AdventureScene } from './scenes/AdventureScene.ts';
+import { AdventureHud } from './scenes/AdventureHud.ts';
 import { CloudScene } from './scenes/CloudScene.ts';
 import { DESIGN_H, DESIGN_W } from './ui/theme';
 import { game as mochi, devSkip } from './game/service.ts';
@@ -36,7 +38,7 @@ const game = new Phaser.Game({
   },
   render: { antialias: true },
   input: { activePointers: 2 },
-  scene: [BootScene, SplashScene, TitleScene, WorldScene, SnowScene, HudScene, CloudScene],
+  scene: [BootScene, SplashScene, TitleScene, WorldScene, AdventureScene, SnowScene, HudScene, AdventureHud, CloudScene],
 });
 
 setupNative(game); setupKeys(game, () => goBack(game));

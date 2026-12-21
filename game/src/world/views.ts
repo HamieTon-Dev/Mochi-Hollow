@@ -228,7 +228,7 @@ export class MachineView extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, kind: MachineKind, still: boolean) {
     super(scene, x, y); this.kind = kind;
     scene.add.existing(this);
-    const tex = kind === 'mart' ? machineArt(kind) : snowed(scene, machineArt(kind));   // snow would hide the lit letters
+    const tex = kind === 'mart' ? machineArt(kind) : snowed(scene, machineArt(kind), kind === 'pusher' ? [40, 40, 208, 90] : undefined);   // snow would hide the lit letters
     scene.textures.get(machineArt(kind)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.art = scene.add.image(0, 0, tex, 0).setOrigin(0.5, MACHINE_OY).setScale(MACHINE_SCALE);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');

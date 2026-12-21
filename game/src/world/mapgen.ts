@@ -35,7 +35,7 @@ export function dropOtherGround(scene: Phaser.Scene, tiles: string): void {
 }
 
 /** Soft-edged painted blob made from a seamless swatch (built once per swatch). */
-function blobTexture(scene: Phaser.Scene, key: string, swatch: string, seed: number): string {
+export function blobTexture(scene: Phaser.Scene, key: string, swatch: string, seed: number): string {
   if (scene.textures.exists(key)) return key;
   const S = 256;
   const img = scene.textures.get(swatch).getSourceImage() as HTMLImageElement;

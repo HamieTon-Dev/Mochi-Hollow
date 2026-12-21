@@ -23,8 +23,8 @@ const wave = (x: number, seed: number) => { const i = Math.floor(x), f = x - i, 
 const cloud = (x: number, y: number, seed: number) => { const j = Math.floor(y), f = y - j, e = f * f * (3 - 2 * f); return wave(x, seed + j * 57) * (1 - e) + wave(x, seed + (j + 1) * 57) * e; };
 const LEAFY = /tree|fern|cluster|succulent|bush|shrub|pine|palm|coral|reed|kelp|mushroom|flower/;
 
-/** The key of this picture with snow on top, or the picture itself outside winter. */
-export function snowed(scene: Phaser.Scene, key: string): string {
+/** The key of this picture with snow on top, or the picture itself outside winter. `clear`: a box in every frame that stays free of snow (x0, y0, x1, y1), for signs. */
+export function snowed(scene: Phaser.Scene, key: string, clear?: readonly [number, number, number, number]): string {
   if (!on || key.endsWith(END) || !scene.textures.exists(key)) return key;
   const to = key + END;
   if (scene.textures.exists(to)) return to;
@@ -50,7 +50,7 @@ export function snowed(scene: Phaser.Scene, key: string): string {
           const light = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, n = cloud(x / (w * 0.055), y / (h * 0.04), seed) + light * 0.35 - y / h * 0.28;
           if (n > 0.62) { a = Math.min(0.92, (n - 0.62) * 9); shade = n < 0.68 ? 1 : 0; }
         }
-        if (!a) continue;
+        if (!a || (clear && x >= clear[0] && x < clear[2] && y >= clear[1] && y < clear[3])) continue;
         const [r, g, b] = shade ? [196, 214, 238] : [247, 251, 255];
         d[i] += (r - d[i]) * a; d[i + 1] += (g - d[i + 1]) * a; d[i + 2] += (b - d[i + 2]) * a;
       }

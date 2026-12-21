@@ -46,6 +46,13 @@ export class NavGrid {
         this.blocked[r * this.cols + c]++;
   }
 
+  /** A second grid with the same blocks, mirrored left to right if asked. */
+  copy(flip = false): NavGrid {
+    const n = new NavGrid(this.w, this.h, this.cell);
+    for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) n.blocked[r * this.cols + (flip ? this.cols - 1 - c : c)] = this.blocked[r * this.cols + c];
+    return n;
+  }
+
   isOpen(x: number, y: number): boolean {
     const c = Math.floor(x / this.cell), r = Math.floor(y / this.cell);
     return c >= 0 && r >= 0 && c < this.cols && r < this.rows && !this.blocked[r * this.cols + c];
