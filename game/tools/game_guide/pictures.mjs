@@ -104,7 +104,7 @@ if (want('title')) { await size(390, 844); await send('Page.navigate', { url: UR
 
 if (some(['adventure_map', 'island', 'island_talk', 'island_harbor', 'fishing'])) {
   await play('sprout_meadow'); await js(`(()=>{const s=mh.state;s.adv.done=1;s.adv.trip=null;H.openAdvMap();return 1})()`); await until(`game.scene.getScene('AdvMap').ready`); await zz(3000); await shot('adventure_map');
-  const go = async step => { await js(`(()=>{const s=mh.state;s.isle.step=${step};s.isle.hearts=${'${step>4?10:0}'};s.isle.lead=Object.keys(s.mochi)[3];s.isle.pos=null;const M=game.scene.getScene('AdvMap'),I=game.scene.getScene('Isle');(I.sys.isActive()?I:M).scene.start('Isle');return 1})()`); await until(`game.scene.getScene('Isle').sys.isActive()&&game.scene.getScene('Isle').lead`); await zz(3200); };
+  const go = async step => { await js(`(()=>{const s=mh.state;s.isle.step=${step};s.isle.hearts=${step > 4 ? 10 : 0};s.isle.lead=Object.keys(s.mochi)[3];s.isle.pos=null;const M=game.scene.getScene('AdvMap'),I=game.scene.getScene('Isle');if(M.sys.isActive()){M.scene.launch('Isle');M.scene.stop()}else{I.ready=false;I.scene.restart()}return 1})()`); await until(`game.scene.getScene('Isle').ready`); await zz(3200); };
   const stand = (x, y) => js(`(game.scene.getScene('Isle').lead.setPosition(${x},${y}),1)`);
   await go(1); await stand(1330, 1180); await zz(1800); await shot('island');
   await go(0); await stand(1390, 1190); await zz(1500); await js(`(game.scene.getScene('IsleHud').talk(),1)`); await zz(1300); await shot('island_talk');

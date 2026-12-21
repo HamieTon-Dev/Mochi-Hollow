@@ -8,7 +8,14 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build (1.9.1)**
+**New in this build (1.9.2)**
+- Paradise Island: help a visitor once and the purple Adventure Mode button opens in the Map menu. Meet Captain Coco on the Beach, mend the pier, fish, and bring the boats back
+- Mochi Push fills the whole screen, and its drop button moved to the right, away from the joystick
+- Fixed: the Goals button was missing for new players who passed the first hints by, for example on a PC
+- Journeys open at 40 Mochi; a team that is already out still comes home
+- Fixed: Picnicoon has two legs and two arms
+
+**New in 1.9.1**
 - Four machines on every map, open at 20 Mochi: Mochi Capsules, the Mochi Mart vending machine, the Bunny Claw and the Mochi Push coin pusher. Each has its own mini game
 - Adventures: visitors walk in on the roads and ask for help. Choose one Mochi, steer it with the joystick and do the tasks of its village
 - Duplicate Mochis: on the Mochi screen, combine two duplicates into an egg
