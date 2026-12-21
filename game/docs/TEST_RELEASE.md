@@ -8,7 +8,10 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build (1.9.4)**
+**New in this build (1.9.5)**
+- The same game as 1.9.4, with a higher version number for Google Play
+
+**New in 1.9.4**
 - Mochi Cards: every Mochi has its own trading card. Packs of 3 cards are won on adventures, in the mini games and in Mochi Push, and they stand in the Mochi Mart. Collect them in the Mochi Cards book
 - Larger towns: from biome level 25 a town can be expanded. Everything you built comes along, with more room and more places for decorations
 - Card displays: two storybooks in every larger town show 8 of your favourite cards each. Tap one and it fills the screen
