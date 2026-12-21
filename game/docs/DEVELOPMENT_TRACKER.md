@@ -672,3 +672,19 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Wording is the owner's to change:** all of it is in `data/tips.ts`; numbers come from the game's data. "No more tips" ends them, Settings has "Show all tips again".
 - **Older saves:** somebody who has played for a while is told only what is new to them (`beginTips` in `game/tips.ts`). Saved in `goals.tutorial.seen` as `tip_…`, no migration.
 - **Checked:** `tests/tips.test.ts`; one walk through the game at 390x844. Not opened in that walk: station, builds, land, twins, first pack, visitor, new place, fishing and blue "!" cards (same code path). No other screen sizes, by the owner's word.
+
+## 65. Large towns: room everywhere, card displays, longer visits (2026-12-21)
+- **Owner ("D"):** everything spread out, a concert area of its own in every biome, two card displays per biome from level 25 that show cards chosen from the book.
+- **Built:** `data/venues.ts` (sizes, how a layout is spread, concert areas, displays), `data/places.ts` (where everything stands, small or large; always ask there). Large map 5400x3840, small 2160x3840. Roads and paths follow each size (`world/roads.ts`, `mapgen.ts`).
+- **Visitors** stay four minutes and are at the meeting place within 40 seconds, however long the road; the Egg Merchant's walk home follows the same rule.
+- **Decorations:** two places per land in a small town, 10 to 18 in a large one (owner: "up to 18", fewer is fine so there is lots of room).
+- **Card book:** "New cards" leafs through every new card by itself; a tap stops it.
+- **PROVISIONAL:** three cards per display; building a display is free.
+
+## 66. Expanding a town (2026-12-21)
+- **Owner:** every biome starts small; from biome level 25 it can be expanded for 1.5 days of coin earnings or 1,000 Crystals. A sign top left on the map, a button in the strip under the coins line ("no button on right if there is a button at the top"). The button glows, shakes slightly after 19 to 29 seconds, bounces after 19 to 29 more, and so on. Its window shows the town now, an arrow, the larger town with the concert stage, and both prices.
+- **Built:** `game/town.ts` (rules; saved as `BiomeState.wide`, no migration needed), `ui/townWindow.ts` (button and window), `world/townSign.ts`. Coin price = what all Mochi earn now in 36 hours. Crystals ask once more before they are spent. The number of homes does not change.
+- **Pictures** in `world/town/` are photographs of the real maps; take them again when a layout changes. The stage drawing (`drawStage`) is a stand-in until the owner has chosen the design.
+- **Fixed on the way:** a book left open while the biome changes would draw freed pictures and stop the screen; windows now close behind the clouds (`restartWorld`).
+- **Checked:** `tests/town.test.ts`, layout, roads and decorations for both sizes; the whole upgrade played at 390x844. No other screen sizes, by the owner's word.
+- **Next:** concert areas and stage design (owner chooses), then the concert, then 1.9.4 with guide and news PDF.

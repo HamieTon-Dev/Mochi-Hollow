@@ -96,7 +96,9 @@ export const PACK_DECOR = [
   { id: 'golden_dome', name: 'Golden Dome', prop: 'mh_b2_prop_golden_incubator_empty', scale: 0.65 },
   { id: 'crystal_dome', name: 'Crystal Dome', prop: 'mh_b2_prop_crystal_incubator_empty', scale: 0.65 },
 ] as const;
-/** Spots in a land at most (owner, 2026-12-21: 18 instead of 2, so the wide maps never feel empty; a land may have fewer, so there is room for Mochi). The first two keep their names in the save, so what was placed stays placed. */
+/** Spots in every land of a small town. */
+export const DECOR_SMALL = 2;
+/** Spots in a land of a large town at most (owner, 2026-12-21: 18 instead of 2, so the wide maps never feel empty; a land may have fewer, so there is room for Mochi). The first two keep their names in the save, so what was placed stays placed. */
 export const DECOR_PER_LAND = 18;
 /** Two decorations stand at least this far apart: room for Mochi to walk between them. */
 export const DECOR_GAP = 270;

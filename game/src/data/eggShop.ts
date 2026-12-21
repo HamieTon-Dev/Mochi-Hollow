@@ -1,4 +1,3 @@
-import { spreadAll } from './venues.ts';
 // Mochi Egg Merchant (owner's idea, 2026-12-19): sells the eggs, so the hatchery only hatches. Open from the start, nothing to build.
 // Ten eggs per biome on rotation; a sold egg leaves its spot empty until the countdown ends. Each egg shows a rarity and holds that one or better.
 // Most spots hold the lowest rarity the player still misses: the normal egg, at the normal price. A finished rarity is never on the shelf (owner, 2026-12-19).
@@ -18,5 +17,5 @@ export const EGG_SHOP = {
   /** The Mochi behind the counter. */
   seller: 'gnomebear',
   /** Where the cart stands, per biome: always on land that is open from the start. */
-  at: spreadAll({ sprout_meadow: { u: 0.68, v: 0.306 }, petal_creek: { u: 0.7, v: 0.49 }, honey_orchard: { u: 0.3, v: 0.48 }, tide_lagoon: { u: 0.7, v: 0.49 }, starlight_grotto: { u: 0.3, v: 0.48 } }),
+  at: { sprout_meadow: { u: 0.68, v: 0.306 }, petal_creek: { u: 0.7, v: 0.49 }, honey_orchard: { u: 0.3, v: 0.48 }, tide_lagoon: { u: 0.7, v: 0.49 }, starlight_grotto: { u: 0.3, v: 0.48 } } as Record<string, { u: number; v: number }>,
 } as const;

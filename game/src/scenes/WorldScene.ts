@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
 import { cardOf } from '../data/cards.ts';
-import { CONCERT, DISPLAY } from '../data/venues.ts';
+import { type Places, placesOf } from '../data/places.ts';
+import { CONCERT } from '../data/venues.ts';
+import { isWide, TOWN, townStage } from '../game/town.ts';
+import { TownSign } from '../world/townSign.ts';
 import { displayStage, shelfOf } from '../game/displays.ts';
 import { queueCardArt } from '../ui/cardArt.ts';
 import { DisplayView } from '../world/displays.ts';
@@ -9,7 +12,7 @@ import { loadSettings } from '../core/settings.ts';
 import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
 import { game } from '../game/service.ts';
 import { biomeLevel, crewCounts, fest, gatherRate, isAway, residents, sale, workRate, type Activity, type Mochi } from '../game/economy.ts';
-import { biomeDef, type BiomeDef } from '../data/biomes.ts';
+import { type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/workstations.ts';
 import { music } from '../core/music.ts';
 import { hourAt } from '../game/daytime.ts';
@@ -17,7 +20,7 @@ import { SkyView, type Lamp } from '../world/sky.ts';
 import { lightsOf } from '../world/life.ts';
 import { addWater, queueWater } from '../world/water.ts';
 import type { PixelMochi } from '../core/pixelMochi.ts';
-import { MACHINE_KINDS, MACHINES, machineSpot, type MachineKind } from '../data/machines.ts';
+import { MACHINE_KINDS, MACHINES, type MachineKind } from '../data/machines.ts';
 import { clawWaiting, machineFree, machinesOpen, mochiCount, pushWaiting } from '../game/machines.ts';
 import { sfx } from '../core/sfx.ts';
 import { CART } from '../data/kitchen.ts';
@@ -26,7 +29,7 @@ import { bestOffer, eggName, soldOut } from '../game/eggShop.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { indicesFor, speciesFor } from '../data/roster.ts';
-import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, WORLD_SIZES, type WorldSize } from '../world/mapgen.ts';
+import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, type WorldSize } from '../world/mapgen.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { tickVisits, visitHere } from '../game/adventures.ts';
 import { VISITORS } from '../data/adventures.ts';
@@ -48,7 +51,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'display'; no: number } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -88,6 +91,7 @@ export class WorldScene extends Phaser.Scene {
 
   private stationGround = new Map<string, Obstacle[]>();
   private machines: MachineView[] = [];
+  private places!: Places; private sign?: TownSign;
   private shows: DisplayView[] = []; private cardArt = false;
   private cart?: CartView;
   private merchant!: EggCartView; private corner?: FestCorner;
@@ -95,7 +99,7 @@ export class WorldScene extends Phaser.Scene {
   private sceneLamps: Lamp[] = [];
   /** Clouds over locked land end above the carts that stand just below it, so the whole cart and its smoke can be seen. */
   private cloudRect(r: Rect): Rect {
-    const carts = [CART.at[this.biome.id], EGG_SHOP.at[this.biome.id]].filter(Boolean).map(p => this.toWorld(p.u, p.v)).filter(p => p.y > r.y1 && p.x > r.x0 && p.x < r.x1);
+    const carts = [...(this.places.cart ? [this.places.cart] : []), this.places.shop].map(p => this.toWorld(p.u, p.v)).filter(p => p.y > r.y1 && p.x > r.x0 && p.x < r.x1);
     return { ...r, y1: Math.min(r.y1, ...carts.map(p => p.y - CART_TOP - CLOUD_REACH)) };
   }
   visitor?: VisitorView;
@@ -106,7 +110,7 @@ export class WorldScene extends Phaser.Scene {
 
   preload(): void {
     this.reduce = loadSettings().reduceMotion;
-    this.biome = biomeDef(game.biome);
+    this.places = placesOf(game.biome, isWide(game.state, game.biome)); this.biome = this.places.def;
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
     queueWinterArt(this); queueLandEggs(this); queueWater(this); queueAdvArt(this);
@@ -131,8 +135,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
-    const sizeId = loadSettings().worldSize;
-    this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
+    this.size = { id: this.places.wide ? 'large' : 'small', ...this.places.size };
     this.cardArt = false;
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
     preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this);
@@ -153,17 +156,17 @@ export class WorldScene extends Phaser.Scene {
 
     this.sky = new SkyView(this, this.size, this.reduce);   // first: it also makes the soft glow the snow uses
     startLights(this, this.reduce);
-    const tree = isSnowy() ? festSpot(this.biome.id) : null;
+    const tree = isSnowy() ? festSpot(this.biome.id, this.places.wide) : null;
     // ground, paths, scenery
-    const stage = this.toWorld(CONCERT.at(this.biome.id).u, CONCERT.at(this.biome.id).v), roadPts = roadsOf(this.biome.id, this.size).flatMap(r => evenly(r.way, 40));
-    const built = buildWorld(this, this.biome, this.size, [...anchors, ...[CART.at[this.biome.id], EGG_SHOP.at[this.biome.id], ...DISPLAY.at[this.biome.id], ...MACHINE_KINDS.map(k => machineSpot(this.biome.id, k))].filter(Boolean).map(p => this.toWorld(p.u, p.v))], hub, roadPts, { x0: stage.x - CONCERT.w / 2, x1: stage.x + CONCERT.w / 2, y0: stage.y - CONCERT.h / 2, y1: stage.y + CONCERT.h / 2 });
+    const L = this.places, stage = L.concert ? this.toWorld(L.concert.u, L.concert.v) : null, more = [...Object.values(L.machine), ...(L.cart ? [L.cart] : []), L.shop, ...L.displays, ...(L.sign ? [L.sign] : [])], roadPts = roadsOf(this.biome.id, this.size).flatMap(r => evenly(r.way, 40));
+    const built = buildWorld(this, this.biome, this.size, [...anchors, ...more.map(p => this.toWorld(p.u, p.v))], hub, roadPts, stage ? { x0: stage.x - CONCERT.w / 2, x1: stage.x + CONCERT.w / 2, y0: stage.y - CONCERT.h / 2, y1: stage.y + CONCERT.h / 2 } : undefined);
     this.culler = new Culler();
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
-    const clearings = [...decorSlots(this.biome.id), ...MACHINE_KINDS.map(k => machineSpot(this.biome.id, k)), ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id], ...DISPLAY.at[this.biome.id], ...(tree ? [tree] : [])].map(d => this.toWorld(d.u, d.v));
-    const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120) || (Math.abs(x - stage.x) < CONCERT.w / 2 + 60 && y > stage.y - CONCERT.h / 2 && y < stage.y + CONCERT.h / 2 + 130);
+    const clearings = [...decorSlots(this.biome.id, this.places.wide), ...more, ...(tree ? [tree] : [])].map(d => this.toWorld(d.u, d.v));
+    const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120) || (!!stage && Math.abs(x - stage.x) < CONCERT.w / 2 + 60 && y > stage.y - CONCERT.h / 2 && y < stage.y + CONCERT.h / 2 + 130);
     // and off the names under stations, carts and machines
-    const names = [...plots, ...MACHINE_KINDS.map(k => machineSpot(this.biome.id, k)), ...(CART.at[this.biome.id] ? [CART.at[this.biome.id]] : []), EGG_SHOP.at[this.biome.id], ...DISPLAY.at[this.biome.id]].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
+    const names = [...plots, ...more].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
     const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
     // and away from the warming eggs
     const onEggs = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return boxesTouch({ x0: r.x, y0: r.y, x1: r.right, y1: r.bottom }, { x0: hub.x + EGG_ZONE.x0, y0: hub.y + EGG_ZONE.y0, x1: hub.x + EGG_ZONE.x1, y1: hub.y + EGG_ZONE.y1 }); };
@@ -211,19 +214,21 @@ export class WorldScene extends Phaser.Scene {
     this.nav.blockRect(hub.x + EGG_NO_WALK.x0, hub.y + EGG_NO_WALK.y0, hub.x + EGG_NO_WALK.x1, hub.y + EGG_NO_WALK.y1);
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
     this.machines = MACHINE_KINDS.map(kind => {
-      const spot = machineSpot(this.biome.id, kind), at = this.toWorld(spot.u, spot.v), v = new MachineView(this, at.x, at.y, kind, this.reduce);
+      const spot = L.machine[kind], at = this.toWorld(spot.u, spot.v), v = new MachineView(this, at.x, at.y, kind, this.reduce);
       this.nav.mark(footprint(at.x, at.y, kind === 'mart' ? 95 : kind === 'pusher' ? 90 : 80));
       v.on('pointerup', () => this.wasTap() && this.select({ kind }));
       v.setVisible(this.landOpen(at.x, at.y));   // under the clouds of a locked land it waits unseen
       return v;
     });
 
-    this.shows = DISPLAY.at[this.biome.id].map((spot, no) => {
+    this.shows = L.displays.map((spot, no) => {
       const at = this.toWorld(spot.u, spot.v), v = new DisplayView(this, at.x, at.y, this.biome.id, no); this.nav.mark(footprint(at.x, at.y, 125));
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'display', no })); return v;
     });
+    this.sign = undefined;
+    if (L.sign) { const at = this.toWorld(L.sign.u, L.sign.v), v = this.sign = new TownSign(this, at.x, at.y); this.nav.mark(footprint(at.x, at.y, 70)); v.on('pointerup', () => this.wasTap() && this.select({ kind: 'town' })); }
     this.cart = undefined;
-    const stall = CART.at[this.biome.id];
+    const stall = L.cart;
     if (stall) {
       const c = this.toWorld(stall.u, stall.v);
       this.cart = new CartView(this, c.x, c.y, this.biome.id);
@@ -231,7 +236,7 @@ export class WorldScene extends Phaser.Scene {
       this.cart.on('pointerup', () => this.wasTap() && this.select({ kind: 'cart' }));
     }
 
-    const m = this.toWorld(EGG_SHOP.at[this.biome.id].u, EGG_SHOP.at[this.biome.id].v);
+    const m = this.toWorld(L.shop.u, L.shop.v);
     this.merchant = new EggCartView(this, m.x, m.y, EGG_SHOP.seller);
     this.nav.mark(footprint(m.x, m.y, 110));
     this.merchant.on('pointerup', () => this.wasTap() && this.select({ kind: 'eggs' }));
@@ -447,6 +452,7 @@ export class WorldScene extends Phaser.Scene {
       const n = machineFree(s, m.kind).n;
       m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? `${n} free ${n > 1 ? 'turns' : 'turn'}!` : '' : m.kind === 'mart' ? n ? 'Free treat!' : '' : m.kind === 'pusher' ? s.push.coins ? `${s.push.coins} coins left` : pushWaiting(s) ? 'Ready to play' : '' : n ? 'Free play!' : clawWaiting(s) ? 'Play waiting' : '', this.reduce);
     }
+    this.sign?.refresh(townStage(s, this.biome.id) === 'ready', TOWN.level, this.reduce);
     this.refreshShows();
     const stall = cartStage(s, this.biome.id);
     const special = bestOffer(s, this.biome.id);
@@ -504,7 +510,7 @@ export class WorldScene extends Phaser.Scene {
   /** Match the world to the saved decorations. Mochi walk around them. */
   private refreshDecor(): void {
     const want = decorIn(game.state, this.biome.id).placed;
-    for (const slot of decorSlots(this.biome.id)) {
+    for (const slot of decorSlots(this.biome.id, this.places.wide)) {
       const have = this.decor.get(slot.id), id = want[slot.id], def = id ? decorDef(id) : undefined;
       if (have?.id === id) continue;
       const p = this.toWorld(slot.u, slot.v), size = (d?: { scale: number }) => footprint(p.x, p.y, PROP_BASE * (d?.scale ?? 0) * WORLD_SCALE);
@@ -518,7 +524,7 @@ export class WorldScene extends Phaser.Scene {
   /** Ring around the spot being decorated (null hides it). */
   showSpot(slotId: string | null): void {
     this.marker?.destroy(); this.marker = undefined;
-    const slot = slotId ? decorSlots(this.biome.id).find(x => x.id === slotId) : undefined;
+    const slot = slotId ? decorSlots(this.biome.id, this.places.wide).find(x => x.id === slotId) : undefined;
     if (!slot) return;
     const p = this.toWorld(slot.u, slot.v);
     this.marker = this.add.graphics({ x: p.x, y: p.y - 6 }).setDepth(p.y - 200);
@@ -628,6 +634,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
     const box = this.machines.find(m => m.kind === sel.kind); if (box) this.focusOn(box.x, box.y - 60);
+    if (sel.kind === 'town' && this.sign) this.focusOn(this.sign.x, this.sign.y - 60);
     if (sel.kind === 'display') { const v = this.shows[sel.no]; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
     if (sel.kind === 'visitor' && this.visitor) this.focusOn(this.visitor.x, this.visitor.y - 40);

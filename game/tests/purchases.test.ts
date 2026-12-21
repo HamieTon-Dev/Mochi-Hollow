@@ -41,7 +41,7 @@ test('bought Crystals are spent first and never pay in the machines', () => {
   assert.equal(debitEarned(s.ledger, 3), false); assert.equal(debitEarned(s.ledger, NaN), false);
 });
 test('packs with decorations: once each, free to place in every biome, locked without the pack', () => {
-  const s = fresh(), slot = decorSlots(B).find(x => x.land === 'core')!.id, coins = s.ledger.wallet.coins;
+  const s = fresh(), slot = decorSlots(B, false).find(x => x.land === 'core')!.id, coins = s.ledger.wallet.coins;
   assert.equal(placeDecor(s, B, slot, 'golden_dome').ok, false);
   grantPurchase(s, 'supporter_pack', 't'); assert.ok(owns(s, 'supporter_pack')); assert.equal(packDecor(s).length, 2);
   assert.ok(placeDecor(s, B, slot, 'golden_dome').ok); assert.equal(s.ledger.wallet.coins, coins); assert.equal(s.ledger.bought, 0);

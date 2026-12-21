@@ -13,7 +13,7 @@ import { AWARDS, DECOR, GIFTS, TUTORIAL } from '../src/data/goals.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 import { indicesFor } from '../src/data/roster.ts';
 import { BIOMES } from '../src/data/biomes.ts';
-import { FIELD } from '../src/data/venues.ts';
+import { placesOf } from '../src/data/places.ts';
 import { RARITIES } from '../src/data/rarity.ts';
 import { workstationDef } from '../src/data/workstations.ts';
 
@@ -93,17 +93,17 @@ test('tutorial: skipping opens everything and pays nothing', () => {
   assert.ok(featureOpen(s, 'mochi') && featureOpen(s, 'goals'));
 });
 test('decorations: bought once per biome, only on owned land, never change income', () => {
-  const s = fresh(); hatchOne(s); const [a, b] = decorSlots(B), far = decorSlots(B).find(x => x.land !== 'core')!, id = DECOR[0].id;
+  const s = fresh(); hatchOne(s); const [a, b] = decorSlots(B, false), far = decorSlots(B, false).find(x => x.land !== 'core')!, id = DECOR[0].id;
   s.ledger.wallet.coins = 0; assert.equal(placeDecor(s, B, a.id, id).ok, false);
   s.ledger.wallet.coins = 1000; assert.ok(placeDecor(s, B, a.id, id).ok); assert.equal(s.ledger.wallet.coins, 1000 - decorCost(B, id));
   assert.ok(placeDecor(s, B, b.id, id).ok); assert.equal(s.ledger.wallet.coins, 1000 - decorCost(B, id));
-  assert.equal(placeDecor(s, B, far.id, id).ok, false); assert.equal(placeDecor(s, 'petal_creek', decorSlots('petal_creek')[0].id, id).ok, false);
+  assert.equal(placeDecor(s, B, far.id, id).ok, false); assert.equal(placeDecor(s, 'petal_creek', decorSlots('petal_creek', false)[0].id, id).ok, false);
   assert.ok(placeDecor(s, B, a.id, null).ok); assert.deepEqual(Object.keys(decorIn(s, B).placed), [b.id]);
 });
 test('decorations: every spot sits in its land, clear of stations, play spots and other decorations', () => {
-  for (const d of BIOMES) {
-    const slots = decorSlots(d.id), px = (p: { u: number; v: number }) => [p.u * FIELD.w, p.v * FIELD.h];
-    for (const t of d.territories) { const n = slots.filter(x => x.land === t.id).length; assert.ok(n >= 6 && n <= 18, `${d.id} ${t.id}: ${n} spots`); }
+  for (const wide of [false, true]) for (const { id } of BIOMES) {
+    const { def: d, field: FIELD } = placesOf(id, wide), slots = decorSlots(id, wide), px = (p: { u: number; v: number }) => [p.u * FIELD.w, p.v * FIELD.h];
+    for (const t of d.territories) { const n = slots.filter(x => x.land === t.id).length; assert.ok(wide ? n >= 6 && n <= 18 : n === 2, `${d.id} ${t.id}: ${n} spots`); }
     const busy = [d.hatchery, ...d.territories.flatMap(t => [...t.plots, ...t.spots])];
     for (const x of slots) {
       const r = d.territories.find(t => t.id === x.land)!.region;

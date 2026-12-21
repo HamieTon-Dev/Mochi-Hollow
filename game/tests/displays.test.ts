@@ -14,7 +14,7 @@ const grow = (s: ReturnType<typeof newGame>, to: number) => { const b = s.biomes
 test('displays: every biome has two, locked below level 25, then built and filled', () => {
   for (const b of BIOMES) assert.equal(DISPLAY.at[b.id].length, 2); assert.equal(DISPLAY.level, 25);
   const s = newGame(5e6, 3); assert.equal(displayStage(s, B, 0), 'locked'); assert.equal(buildDisplay(s, B, 0), false); assert.equal(s.cards.shows, undefined);
-  grow(s, 25); assert.ok(biomeLevel(s, B).level >= 25); assert.equal(displayStage(s, B, 0), 'ready'); assert.equal(displayStage(s, 'petal_creek', 0), 'locked'); assert.ok(buildDisplay(s, B, 0)); assert.equal(displayStage(s, B, 1), 'ready'); assert.equal(buildDisplay(s, B, 0), false); assert.equal(buildDisplay(s, B, 2), false);
+  grow(s, 25); assert.ok(biomeLevel(s, B).level >= 25); assert.equal(displayStage(s, B, 0), 'locked', 'only in a large town'); s.biomes[B].wide = true; assert.equal(displayStage(s, B, 0), 'ready'); assert.equal(displayStage(s, 'petal_creek', 0), 'locked'); assert.ok(buildDisplay(s, B, 0)); assert.equal(displayStage(s, B, 1), 'ready'); assert.equal(buildDisplay(s, B, 0), false); assert.equal(buildDisplay(s, B, 2), false);
   const [a, c] = CARDS[B]; assert.equal(showCard(s, B, 0, 0, a.id), false, 'a card the player does not have'); s.cards.own[a.id] = 1; s.cards.own[c.id] = 2;
   assert.ok(showCard(s, B, 0, 0, a.id)); assert.ok(showCard(s, B, 0, 2, c.id)); assert.equal(showCard(s, B, 0, 3, a.id), false); assert.equal(showCard(s, B, 1, 0, a.id), false, 'not built yet');
   assert.ok(buildDisplay(s, B, 1)); assert.ok(showCard(s, B, 1, 1, a.id)); assert.deepEqual(shelfOf(s, B, 0), [null, null, c.id], 'one card stands in one place'); assert.deepEqual(onShow(s).sort(), [a.id, c.id].sort());

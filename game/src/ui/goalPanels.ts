@@ -11,6 +11,7 @@ import {
 import { DECOR, GIFTS } from '../data/goals.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
+import { isWide } from '../game/town.ts';
 import { resetTips } from '../game/tips.ts';
 import { swatches } from './arrange.ts';
 import type { ShopTab } from './shopPanel.ts';
@@ -146,7 +147,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return 'Awards';
   }
   if (sel.kind === 'decor') {
-    const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = decorSlots(game.biome).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
+    const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = decorSlots(game.biome, isWide(s, game.biome)).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
     if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return 'Decorate'; }
     k.line(rows, 'Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this biome.', 20, CSS.shadow);
     if (lands.length > 1) for (let i = 0; i < lands.length; i += 2) k.buttons(rows, lands.slice(i, i + 2).map(t => ({ label: t.name, fn: () => k.open({ kind: 'decor', land: t.id }), primary: t === land })));
@@ -159,7 +160,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return 'Decorate';
   }
   if (sel.kind === 'decorSpot') {
-    const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome).find(x => x.id === sel.slot)!;
+    const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome, isWide(s, game.biome)).find(x => x.id === sel.slot)!;
     if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
     const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= sale(s, decorCost(game.biome, id));
     cards(k, rows, [...mine, ...DECOR], 5, 148, (x, cx, y, w) => {

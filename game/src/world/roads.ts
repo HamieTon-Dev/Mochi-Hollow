@@ -1,10 +1,7 @@
 // Four or five roads from the edges of every map to its middle, for visitors (owner, 2026-12-20). Worked out from the layout, so they never run
 // through a building, a machine, a cart or a name on the ground. No engine here: tests/roads.test.ts checks every biome.
-import { biomeDef } from '../data/biomes.ts';
-import { CART } from '../data/kitchen.ts';
-import { EGG_SHOP } from '../data/eggShop.ts';
-import { MACHINE_KINDS, machineSpot } from '../data/machines.ts';
-import { CONCERT, DISPLAY } from '../data/venues.ts';
+import { placesOf } from '../data/places.ts';
+import { CONCERT, LARGE } from '../data/venues.ts';
 import { decorSlots } from '../game/goals.ts';
 import { type Box, festSpot, worldPoint } from './layout.ts';
 import type { Pt } from './nav.ts';
@@ -13,28 +10,29 @@ export type Side = 'north' | 'south' | 'west' | 'east';
 export type Road = { side: Side; /** From outside the map to the place where a visitor waits. */ way: Pt[]; /** The gate or signpost at the edge. */ post: Pt };
 const CELL = 40, HALF = 62;
 
+const isLarge = (size: { w: number }) => size.w === LARGE.w;
 /** Ground that roads keep off, with the names under things. */
 export function kept(biome: string, size: { w: number; h: number }): Box[] {
-  const d = biomeDef(biome), at = (p: { u: number; v: number }, l: number, t: number, r: number, b: number): Box => { const q = worldPoint(size, p.u, p.v); return { x0: q.x - l, y0: q.y - t, x1: q.x + r, y1: q.y + b }; };
-  return [at(d.hatchery, 120, 180, 120, 190), at(CONCERT.at(biome), CONCERT.w / 2, CONCERT.h / 2, CONCERT.w / 2, CONCERT.h / 2), ...(DISPLAY.at[biome] ?? []).map(p => at(p, 150, 190, 150, 92)), ...d.territories.flatMap(t => [...t.plots.map(p => at(p, 118, 125, 118, 92)), ...t.spots.map(p => at(p, p.prop.includes('hot_spring') ? 135 : 85, 70, p.prop.includes('hot_spring') ? 135 : 85, 45))]),
-    ...MACHINE_KINDS.map(k => at(machineSpot(biome, k), 105, 120, 105, 98)), ...[CART.at[biome], EGG_SHOP.at[biome]].filter(Boolean).map(p => at(p, 118, 120, 118, 92)), at(festSpot(biome), 150, 90, 180, 40)];
+  const l = placesOf(biome, isLarge(size)), d = l.def, at = (p: { u: number; v: number }, l: number, t: number, r: number, b: number): Box => { const q = worldPoint(size, p.u, p.v); return { x0: q.x - l, y0: q.y - t, x1: q.x + r, y1: q.y + b }; };
+  return [at(d.hatchery, 120, 180, 120, 190), ...(l.concert ? [at(l.concert, CONCERT.w / 2, CONCERT.h / 2, CONCERT.w / 2, CONCERT.h / 2)] : []), ...l.displays.map(p => at(p, 150, 190, 150, 92)), ...(l.sign ? [at(l.sign, 95, 150, 95, 88)] : []), ...d.territories.flatMap(t => [...t.plots.map(p => at(p, 118, 125, 118, 92)), ...t.spots.map(p => at(p, p.prop.includes('hot_spring') ? 135 : 85, 70, p.prop.includes('hot_spring') ? 135 : 85, 45))]),
+    ...Object.values(l.machine).map(p => at(p, 105, 120, 105, 98)), ...[...(l.cart ? [l.cart] : []), l.shop].map(p => at(p, 118, 120, 118, 92)), at(festSpot(biome, l.wide), 150, 90, 180, 40)];
 }
 
-/** Decoration spots: no road runs through one. */
-const soft = (biome: string, size: { w: number; h: number }) => decorSlots(biome).map(p => worldPoint(size, p.u, p.v));
+/** Decoration spots: in a large town no road runs through one, in a small one it goes round them where it can. */
+const soft = (biome: string, size: { w: number; h: number }) => decorSlots(biome, isLarge(size)).map(p => worldPoint(size, p.u, p.v));
 
 const memory = new Map<string, Road[]>();
 export function roadsOf(biome: string, size: { id?: string; w: number; h: number }): Road[] {
   const key = `${biome}:${size.w}`, hit = memory.get(key); if (hit) return hit;
-  const { w: W, h: H } = size, C = Math.ceil(W / CELL), N = Math.ceil(H / CELL), boxes = kept(biome, size), d = biomeDef(biome), hub = worldPoint(size, d.hatchery.u, d.hatchery.v), land = d.territories[0].region;
+  const { w: W, h: H } = size, C = Math.ceil(W / CELL), N = Math.ceil(H / CELL), boxes = kept(biome, size), wide = isLarge(size), d = placesOf(biome, wide).def, hub = worldPoint(size, d.hatchery.u, d.hatchery.v), land = d.territories[0].region;
   const mid = (i: number) => ({ x: (i % C + 0.5) * CELL, y: (Math.floor(i / C) + 0.5) * CELL }), away = (p: Pt) => Math.min(...boxes.map(b => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1))));
   const decorAt = soft(biome, size).map(p => ({ x0: p.x - 70, y0: p.y - 50, x1: p.x + 70, y1: p.y + 30 })), offDecor = (p: Pt) => Math.min(...decorAt.map(b => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1))));
-  const room = Float32Array.from({ length: C * N }, (_, i) => Math.min(away(mid(i)), offDecor(mid(i)) + 10)), cost = new Float64Array(C * N).fill(Infinity), from = new Int32Array(C * N).fill(-1);
+  const room = Float32Array.from({ length: C * N }, (_, i) => wide ? Math.min(away(mid(i)), offDecor(mid(i)) + 10) : away(mid(i))), cost = new Float64Array(C * N).fill(Infinity), from = new Int32Array(C * N).fill(-1);
   // spread out from the middle; ground close to a building costs more, so roads keep their distance where they can
   const top = worldPoint(size, 0, land[1]).y + 60, low = worldPoint(size, 0, land[3]).y - 60, heap: [number, number][] = [];
   const decor = soft(biome, size), extra = Float32Array.from({ length: C * N }, (_, i) => { const p = mid(i); return decor.some(q => Math.abs(q.x - p.x) < 85 && Math.abs(q.y - p.y) < 60) ? 2.5 : 0; });
   /** Land that is still for sale costs more: a road from the west or the east keeps to the middle land, so visitors have open roads from the start. */
-  const sale = Float32Array.from({ length: C * N }, (_, i) => { const y = mid(i).y; return y < top + 40 || y > low - 40 ? 1.6 : 0; });
+  const sale = Float32Array.from({ length: C * N }, (_, i) => { const y = mid(i).y; return wide && (y < top + 40 || y > low - 40) ? 1.6 : 0; });
   const push = (f: number, n: number) => { heap.push([f, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const t = heap[0], l = heap.pop()!; if (heap.length) { heap[0] = l; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
   for (let i = 0; i < C * N; i++) { const p = mid(i), r = Math.hypot(p.x - hub.x, p.y - hub.y); if (room[i] >= HALF * 0.6 && r < 480 && p.y > top && p.y < low) { cost[i] = r * 1.5; push(cost[i], i); } }

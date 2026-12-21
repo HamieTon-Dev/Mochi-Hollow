@@ -36,7 +36,7 @@ export type BiomeState = {
   id: string; unlocked: boolean; unlockedAt: number | null;
   /** Permanent progression (high-water mark): never decreases. */
   bestScore: number;
-  lifetimeIncome: number; territories: string[];
+  lifetimeIncome: number; territories: string[]; /** Grown into a large town (game/town.ts). */ wide?: boolean;
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (from the old slot machine). Every other egg is a surprise decided when it is warmed. */

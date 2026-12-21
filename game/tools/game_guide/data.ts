@@ -68,7 +68,7 @@ const out = {
       cart: { pic: `${OWN}world/kitchen/cart${b.id === 'sprout_meadow' ? '' : '_' + b.id}.png`, cost: n(CART.cost * biomeScale(b.id)) },
       ingredients: INGREDIENTS.filter(i => i.biome === b.id).map(i => ({ name: i.name, pic: `${OWN}world/kitchen/${i.id}.png`, from: WORKSTATIONS.filter(w => w.yields === i.id).map(w => w.name).join(', ') })),
       recipes: recipesOf(b.id).map(r => ({ name: r.name, pic: `${OWN}world/kitchen/${r.id}.png`, level: r.level, price: n(r.price), best: n(r.price * (1 + CART.skillBonus)), needs: Object.entries(r.needs).map(([id, k]) => `${k} ${itemName(id)}`).join(', ') })),
-      mochi: (SPECIES[b.id] ?? []).map(mochi), winter: (WINTER_SPECIES[b.id] ?? []).map(mochi), decorSpots: decorSlots(b.id).length,
+      mochi: (SPECIES[b.id] ?? []).map(mochi), winter: (WINTER_SPECIES[b.id] ?? []).map(mochi), decorSpots: decorSlots(b.id, true).length,
       songs: MUSIC.filter(m => m.biome === b.id).map(m => m.id),
       hatchery: [2, 5, 10, 20, 30].map(l => ({ level: l, cost: n(hatcheryUpgradeCost(l - 1, b.id)), time: t(hatcheryUpgradeSec(l - 1, b.id)), common: t(incubationTime(0, l, b.id)), legendary: t(incubationTime(4, l, b.id)), top: t(incubationTime(11, l, b.id)) })) };
   }),

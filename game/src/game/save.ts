@@ -184,6 +184,7 @@ export function validate(s: GameState): string[] {
   const count = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
   if (!amount(s.ledger?.bought)) errs.push('bought Crystals');
   if (!Array.isArray(s.store?.owned) || !Array.isArray(s.store?.done)) errs.push('store');
+  for (const b of Object.values(s.biomes ?? {})) if (b.wide !== undefined && b.wide !== true) errs.push(`${b.id} town size`);
   if (!count(s.ads?.used)) errs.push('ads.used');
   if (!count(s.ads?.watched)) errs.push('ads.watched');
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');

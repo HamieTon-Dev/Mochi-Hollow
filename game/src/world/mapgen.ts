@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { MAP } from '../data/venues.ts';
 import type { BiomeDef } from '../data/biomes.ts';
 import { footprint } from './nav.ts';
 import { snowed, snowGround } from './winter.ts';
@@ -8,12 +7,7 @@ import { snowed, snowGround } from './winter.ts';
 // softened by stamped painted patches and paths; scenery is individual props
 // that the culler hides when off-screen.
 
-export type WorldSize = { id: 'compact' | 'expanded' | 'massive'; name: string; w: number; h: number };
-export const WORLD_SIZES: WorldSize[] = [
-  { id: 'compact', name: 'Compact', w: 1440, h: 2560 },
-  { id: 'expanded', name: 'Expanded', ...MAP },
-  { id: 'massive', name: 'Massive', w: 4320, h: 7680 },
-];
+export type WorldSize = { id: 'small' | 'large'; w: number; h: number };
 
 export type Obstacle = { x: number; y: number; rx: number; ry: number };
 export type Placed = { obj: Phaser.GameObjects.Image | Phaser.GameObjects.TileSprite; x: number; y: number; r: number; detail: boolean };

@@ -1,12 +1,13 @@
-// Card displays (owner, 2026-12-21): two in every biome, each can be built from biome level 25 on. Tap a slot, then choose the card from the card book.
+// Card displays (owner, 2026-12-21): two in every large town (game/town.ts), each can be built from biome level 25 on. Tap a slot, then choose the card from the card book.
 // Cards stay in the book. A card stands in one slot at a time: choosing it again moves it. Saved in CardState.shows, which older saves simply do not have.
 import { cardOf } from '../data/cards.ts';
 import { DISPLAY } from '../data/venues.ts';
 import { biomeLevel, type GameState } from './economy.ts';
+import { isWide } from './town.ts';
 
 export type Shelf = (string | null)[];
 export const shelfOf = (s: GameState, biome: string, i: number): Shelf | null => s.cards.shows?.[biome]?.[i] ?? null;
-export function displayStage(s: GameState, biome: string, i: number): 'locked' | 'ready' | 'built' { return shelfOf(s, biome, i) ? 'built' : s.biomes[biome]?.unlocked && biomeLevel(s, biome).level >= DISPLAY.level ? 'ready' : 'locked'; }
+export function displayStage(s: GameState, biome: string, i: number): 'locked' | 'ready' | 'built' { return shelfOf(s, biome, i) ? 'built' : isWide(s, biome) && biomeLevel(s, biome).level >= DISPLAY.level ? 'ready' : 'locked'; }
 export function buildDisplay(s: GameState, biome: string, i: number): boolean {
   if (!DISPLAY.at[biome]?.[i] || displayStage(s, biome, i) !== 'ready') return false;
   const all = (s.cards.shows ??= {})[biome] ??= [null, null]; all[i] = Array.from({ length: DISPLAY.slots }, () => null); return true;

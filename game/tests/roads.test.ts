@@ -2,13 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BIOMES } from '../src/data/biomes.ts';
-import { MAP } from '../src/data/venues.ts';
+import { LARGE, SMALL } from '../src/data/venues.ts';
 import { worldPoint } from '../src/world/layout.ts';
 import { kept, roadsOf } from '../src/world/roads.ts';
 import { STICK_R, stickAt, USUAL_STICK } from '../src/ui/stickSpot.ts';
 
 
-for (const b of BIOMES) test(`roads: ${b.name} has four or five, clear of everything`, () => {
+for (const MAP of [SMALL, LARGE]) for (const b of BIOMES) test(`roads: ${b.name}, ${MAP === LARGE ? 'large' : 'small'} town, has four or five, clear of everything`, () => {
   const roads = roadsOf(b.id, MAP), boxes = kept(b.id, MAP); assert.ok(roads.length >= 4 && roads.length <= 5); assert.equal(new Set(roads.map(r => r.side)).size, 4);
   for (const r of roads) {
     const [out] = r.way, end = r.way[r.way.length - 1]; assert.ok(out.x < 0 || out.y < 0 || out.x > MAP.w || out.y > MAP.h); assert.ok(end.x > 300 && end.x < MAP.w - 300);
