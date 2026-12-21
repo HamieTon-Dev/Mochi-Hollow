@@ -588,7 +588,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Cottages above level 10 give one more home per level than the level before (`housing.more`), so there is room for the new ones. Provisional.
 - PixelLab for sections 52 and 53: 3,568 generations; 5,577 left.
 
-## 54. Pace check (2026-12-21) - OWNER DECISION OPEN
+## 54. Pace check (2026-12-21) - decided, see section 55
 - `docs/sim_report.md` is new (the old one was from Dec 19). A very active player opens Petal Creek after about **9 hours**; the approved pace was about 30 hours. Casual players: 2.6 days instead of 3.4.
 - Found by simulating every economy commit: the jump came with "1,000 more Mochi, bigger cottages" (Dec 20, 4 homes per cottage level instead of 2; 26.5 h to 10-12 h), already in 1.9.1. The lands and families of today do not change the time to Petal Creek (same result with and without them), but double the number of Mochi after a week.
 - Nothing was changed: prices and pace are the owner's decision.
+
+## 55. Slower pace, duplicates page, holding Drop (2026-12-21)
+- **Owner:** Petal Creek after about 18 hours, not 30; later biomes may be slower. Simulation: prices, building times and cottage prices hardly move the pace; hatching times do. `INCUBATION_PACE` in `src/data/rarity.ts` stretches Uncommon to Glitched Encrypted (up to 3.4x in the middle, 1.3x at the top); Common stays 60 s. Eggs already warming keep their time.
+- Result, median: 17.5 h for somebody who plays without sleeping (24 seeds; was 9.2 h). With a night's sleep it opens the next morning (24 h). A very active player reaches Honey Orchard on day 3 (was 1.4) and Tide Lagoon on day 7 to 8 (was 3); 2 to 4 seeds. The first 10 levels take 3.3 h (was 3.0). Finishing an egg with Crystals costs more because the wait is longer.
+- **Duplicate Mochis:** the new egg shows on a card over the page (tap or 2.2 s), then the player goes on. "Combine more" is gone; only the X leaves, back to the Mochi screen. Turning pages no longer bounces the window.
+- **Mochi Push:** holding Drop drops a coin every 0.25 s (`holdSec`); the first repeat waits 0.4 s (`holdFirst`) so a slow tap drops one. Held coins do not count as quick fingers: only taps win a free stack, as before.
+- Not in the 1.9.2 build on GitHub: it was made before these changes.

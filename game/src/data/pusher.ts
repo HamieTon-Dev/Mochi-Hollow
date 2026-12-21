@@ -16,8 +16,8 @@ export const PUSHER = {
   bagMinutes: 10,
   /** A basket holds this many of one ingredient, the one the player has least of. */
   basketMin: 5, basketMax: 15,
-  /** Seconds between two coins while the button is held. */
-  holdSec: 1,
+  /** Seconds between two coins while the button is held (owner, 2026-12-21: 0.25). The first repeat waits `holdFirst`, so a slow tap still drops one coin. */
+  holdSec: 0.25, holdFirst: 0.4,
   /** Quick fingers (owner, 2026-12-20): this many coins dropped within these seconds bring a free stack this tall. */
   quickCoins: 5, quickSec: 3, stack: 15,
   /** Seconds after a free stack dropped before quick coins count again (owner: 7-10). */

@@ -66,7 +66,7 @@ test('pusher: an ad gives 250 coins once, shares the 3 ads, and takes no coin pl
 
 test('pusher: five coins within three seconds bring a free stack of 15; slower ones do not', () => {
   const s = newGame(1e9, 4), sim = openPusher(s, 'sprout_meadow'), t: number[] = []; s.push.coins = 50;
-  for (const at of [0, 1, 2, 3, 4, 5, 6]) assert.equal(quickDrop(s, t, at), false, 'holding the button is one a second: never quick');
+  for (const at of [0, 1, 2, 3, 4, 5, 6]) assert.equal(quickDrop(s, t, at), false, 'one tap a second is never quick');
   t.length = 0; assert.deepEqual([10, 10.7, 11.4, 12.1, 12.8, 13].map(at => quickDrop(s, t, at)), [false, false, false, false, true, false]); assert.equal(s.push.stacks, 1);
   const had = sim.bodies.length; assert.ok(dropStack(s, sim, 0.3)); assert.equal(sim.bodies.length, had + PUSHER.stack); assert.equal(s.push.coins, 50, 'no coin of the player is used'); assert.equal(s.push.dropped, 0); assert.equal(dropStack(s, sim, 0), false);
   assert.deepEqual([20, 20.2, 20.4, 20.6, 20.8, 21].map(at => quickDrop(s, t, at)), Array(6).fill(false), 'it rests after a stack'); s.clock.simNow += PUSHER.stackRestSec; assert.deepEqual([28, 28.2, 28.4, 28.6, 28.8].map(at => quickDrop(s, t, at)), [false, false, false, false, true]); assert.deepEqual([29, 29.1, 29.2, 29.3, 29.4].map(at => quickDrop(s, t, at)), Array(5).fill(false), 'one at a time'); assert.ok(dropStack(s, sim, 0));
@@ -75,4 +75,8 @@ test('pusher: five coins within three seconds bring a free stack of 15; slower o
   s.push.coins = 300; let most = 0; const clock: number[] = [];
   for (let i = 0; i < 300 * 12 + 6000; i++) { if (i % 12 === 0 && s.push.coins) { dropCoin(s, sim, 'sprout_meadow', Math.sin(i)); quickDrop(s, clock, i / 60); } s.clock.simNow += 1 / 60; if (i % 54 === 0) dropStack(s, sim, Math.sin(i * 0.7)); sim.step(); collectPush(s, sim, 'sprout_meadow'); most = Math.max(most, sim.bodies.length); }
   assert.ok(sim.bodies.every(b => Number.isFinite(b.x + b.y + b.z) && Math.abs(b.x) <= 262)); assert.deepEqual(validate(s), []); console.log('most bodies', most, 'left', sim.bodies.length, 'stacks waiting', s.push.stacks);
+});
+
+test('holding Drop: a coin every quarter of a second, and the first repeat waits long enough for a slow tap', () => {
+  assert.equal(PUSHER.holdSec, 0.25); assert.ok(PUSHER.holdFirst >= 0.35 && PUSHER.holdFirst <= 0.5);
 });

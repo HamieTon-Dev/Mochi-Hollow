@@ -76,7 +76,7 @@ if (some(panels)) {
   for (const [n, k] of [['capsules', 'capsule'], ['vending', 'mart'], ['claw', 'claw'], ['pusher', 'pusher']]) if (want(n)) { await js(`(H.openMachine('${k}'),1)`); await zz(2500); await shot(n); await js(`(H.closeModal(),1)`); await zz(500); }
   if (some(['twins', 'twin_egg'])) {
     await js(`(()=>{const s=mh.state,m=Object.values(s.mochi).filter(m=>m.biome==='sprout_meadow');for(let i=0;i<12;i++){const u='zz_'+i;s.mochi[u]={...m[i%6],uid:u,seed:m[i%6].seed+i*977,home:null,pinned:false}}H.openTwins(0,['zz_0','zz_1']);return 1})()`); await zz(1500); await shot('twins'); await js(`(H.closeModal(),1)`);
-    await js(`(H.twinEgg(3,0),1)`); await zz(1500); await shot('twin_egg'); await js(`(()=>{H.closeModal();for(let i=0;i<12;i++)delete mh.state.mochi['zz_'+i];return 1})()`); await zz(400);
+    await js(`(H.openTwins(0,[],true,3),1)`); await zz(1200); await shot('twin_egg'); await js(`(()=>{H.closeModal();for(let i=0;i<12;i++)delete mh.state.mochi['zz_'+i];return 1})()`); await zz(400);
   }
   if (some(['adventure_ask', 'adventure', 'adventure_awards'])) {
     await js(`(()=>{const s=mh.state;s.adv.trip=null;s.adv.here={};s.adv.next.sprout_meadow=s.clock.simNow;return 1})()`); await until(`V.visitor`); await zz(1500);

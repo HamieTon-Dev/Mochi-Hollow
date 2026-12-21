@@ -187,14 +187,15 @@ export class PusherWindow {
       if (this.sim) { collectPush(game.state, this.sim, game.biome); game.commit(); }   // whatever fell in the last moment is paid
     });
   }
-  private hold(id: number): void { if (!this.sim) return; if (!this.holds.size) this.holdT = 0; this.holds.add(id); this.main.setScale(0.96); this.drop(); }
+  private hold(id: number): void { if (!this.sim) return; if (!this.holds.size) this.holdT = PUSHER.holdSec - PUSHER.holdFirst; this.holds.add(id); this.main.setScale(0.96); this.drop(); }
   private letGo(id: number): void { if (this.holds.delete(id) && !this.holds.size) this.main.setScale(1); }
-  private drop(): void {
+  /** `held`: the button is being held down. Those coins never count as quick fingers; only taps win a free stack. */
+  private drop(held = false): void {
     if (!this.sim) return;
     if (this.sim.out.length) this.pay();   // first pay what fell, so the saved pile and the wallet always fit together
     this.press = 0.16; this.play('button', 0, 1);
     if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = `No ${PUSH_COIN} left. Get ${PUSHER.coinsPerPlay} more!`; this.refresh(); return; }
-    const quick = quickDrop(game.state, this.quick, this.clock);
+    const quick = !held && quickDrop(game.state, this.quick, this.clock);
     game.commit();   // the coin is out of the bag and on the pile, and saved; so is a free stack that was just won
     this.said = quick ? `Quick fingers! A free stack of ${PUSHER.stack} ${PUSH_COIN}!` : '';
     if (quick) { this.cheer = 1.6; this.spin = this.clock; this.host.chime('mh_sfx_discover'); this.stackAt = Math.max(this.stackAt, this.clock + 0.35); }
@@ -212,7 +213,7 @@ export class PusherWindow {
     const sim = this.sim!, dt = STEP, k = this.keys; this.clock += dt;
     const want = (k?.right.isDown ? 1 : 0) - (k?.left.isDown ? 1 : 0) || this.leanTo || 0;
     this.lean += (want - this.lean) * Math.min(1, dt * 16); this.aim = Phaser.Math.Clamp(this.aim + want * dt * 1.1, -1, 1);
-    if (this.holds.size) { this.holdT += dt; if (this.holdT >= PUSHER.holdSec) { this.holdT -= PUSHER.holdSec; this.drop(); } }
+    if (this.holds.size) { this.holdT += dt; if (this.holdT >= PUSHER.holdSec) { this.holdT -= PUSHER.holdSec; if (game.state.push.coins > 0) this.drop(true); } }
     this.press = Math.max(0, this.press - dt); this.cheer = Math.max(0, this.cheer - dt);
     const falling = sim.bodies.filter(b => b.vy < -250); sim.step(dt);
     for (const b of falling) if (b.on) this.play(b.kind === 'coin' ? (b.id % 2 ? 'land_b' : 'land_a') : 'prize', 0.06, 0.8);
@@ -285,6 +286,6 @@ export class PusherWindow {
     const ads = adStatus(s);
     this.adBtn?.setLabel(ads.left ? `Watch an ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN} (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
     setFitted(this.note, `${plays} of ${PUSHER.plays} coin plays ready${wait ? ` · next in ${duration(wait)}` : ''}`, { w: 600, h: 28 });
-    setFitted(this.wallet, n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick drops bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? `Hold Drop for one ${PUSH_COIN} a second.` : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
+    setFitted(this.wallet, n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick taps bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? `Hold Drop to keep the ${PUSH_COIN} coming.` : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
   }
 }

@@ -1033,14 +1033,16 @@ export class HudScene extends Phaser.Scene {
     void CloudScene.of(this).reveal().then(() => { this.travelling = false; });
   }
 
-  /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg. Closing goes back to the Mochi screen. */
-  private openTwins(page = 0, picked: string[] = []): void {
+  /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg, shown on top of this window; the player stays here until they tap the X, which goes back to the Mochi screen.
+   *  `made`: the rarity of the egg that was just made. `still`: the window is already open, so it changes in place without a bounce. */
+  private openTwins(page = 0, picked: string[] = [], still = false, made?: number): void {
     if (this.modal) return;
-    const s = game.state, all = duplicates(s, game.biome), per = CELL.cols * CELL.rows, pages = Math.max(1, Math.ceil(all.length / per)), at = Math.min(page, pages - 1), shown = all.slice(at * per, at * per + per), crews = crewCounts(s), h = all.length ? 940 : 280, top = -h / 2;
+    const s = game.state, all = duplicates(s, game.biome), per = CELL.cols * CELL.rows, pages = Math.max(1, Math.ceil(all.length / per)), at = Math.min(page, pages - 1), shown = all.slice(at * per, at * per + per), crews = crewCounts(s), h = all.length || made !== undefined ? 940 : 280, top = -h / 2;
     const p = this.openModal(h, undefined, false, 620), m = this.modal, two = [...picked], line = this.txt(0, top + 752, '', 25).setOrigin(0.5), back = () => { this.tap(); this.closeModal(); this.openSheet({ kind: 'roster' }); };
+    if (still) { this.tweens.killTweensOf(p); p.setScale(this.modalScale()).setAlpha(1); }
     p.add([fitText(this.txt(-30, top + 54, 'Duplicate Mochis', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 450, h: 58 }), makeButton(this, 262, top + 50, 60, 56, '✕', back, false, 26),
       fitText(this.txt(0, top + 124, all.length ? 'Select two. Together they become an egg.' : 'No duplicates here yet. When you own two of the same Mochi, they show up here.', 25, CSS.shadow).setOrigin(0.5).setAlign('center'), { w: 540, h: 76, wrap: true })]);
-    const go = makeButton(this, 0, h / 2 - 72, 400, 88, 'Combine into an egg', () => { this.tap(); const r = combine(game.state, game.biome, two); if (!r.ok) { tell(r.why); return; } game.commit(); game.save(); this.closeModal(); this.twinEgg(r.tier, at); }, true, 32);
+    const go = makeButton(this, 0, h / 2 - 72, 400, 88, 'Combine into an egg', () => { this.tap(); const r = combine(game.state, game.biome, two); if (!r.ok) { tell(r.why); return; } game.commit(); game.save(); this.closeModal(); this.openTwins(at, [], true, r.tier); }, true, 32);
     const tell = (why?: string | null) => {
       const tier = two.length === 2 ? combineTier(s, game.biome, two) : 0;
       setFitted(line, why ?? (!all.length ? '' : two.length < 2 ? `${two.length} of 2 selected` : tier === null ? noEggsWhy(s, game.biome) : `Makes ${anEgg(tier).replace('A', 'a')}`), { w: 540, h: 60, wrap: true }); go.setEnabled(two.length === 2 && tier !== null);
@@ -1052,17 +1054,21 @@ export class HudScene extends Phaser.Scene {
         if (k >= 0) two.splice(k, 1); else if (two.length > 1) why = 'Two are selected. Tap one of them to change it.'; else { why = combineWhy(s, game.biome, [...two, d.uid]); if (!why) two.push(d.uid); }
         tell(why); return two.includes(d.uid); }));
     });
-    if (pages > 1) { for (const [x, sign, d] of [[-160, '‹', -1], [160, '›', 1]] as const) p.add(makeButton(this, x, top + 672, 92, 64, sign, () => { this.tap(); this.closeModal(); this.openTwins((at + d + pages) % pages, two); }, false, 36)); p.add(fitText(this.txt(0, top + 672, `${at + 1} of ${pages}`, 24, CSS.shadow).setOrigin(0.5), { w: 180, h: 36 })); }
+    if (pages > 1) { for (const [x, sign, d] of [[-160, '‹', -1], [160, '›', 1]] as const) p.add(makeButton(this, x, top + 672, 92, 64, sign, () => { this.tap(); this.closeModal(); this.openTwins((at + d + pages) % pages, two, true); }, false, 36)); p.add(fitText(this.txt(0, top + 672, `${at + 1} of ${pages}`, 24, CSS.shadow).setOrigin(0.5), { w: 180, h: 36 })); }
     p.add([line, go]); go.setVisible(all.length > 0); tell();
-    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('duplicate mochis'); });
+    if (made !== undefined) this.twinEgg(p, made, h, () => { if (this.modal === m && !all.length) { this.closeModal(); this.openTwins(0, [], true); } });
+    else this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('duplicate mochis'); });
   }
-  /** The egg two duplicates became. */
-  private twinEgg(tier: number, page: number): void {
-    const h = 560, top = -h / 2, p = this.openModal(h), m = this.modal, egg = this.add.image(0, -36, PIXEL_EGGS[EGG_BY_TIER[tier]].key), k = 190 / Math.max(egg.width, egg.height), glow = this.add.image(0, -36, 'mh_soft_glow').setTint(0xffe9a8).setDisplaySize(400, 400);
-    p.add([glow, egg, fitText(this.txt(0, top + 62, `${anEgg(tier)}!`, 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 60 }), fitText(this.txt(0, 116, 'It waits in your bag. Warm it at the hatchery.', 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 44 }),
-      makeButton(this, -146, h / 2 - 72, 260, 84, 'Combine more', () => { this.tap(); this.closeModal(); this.openTwins(page); }, false, 28), makeButton(this, 146, h / 2 - 72, 260, 84, 'Lovely!', () => { this.tap(); this.closeModal(); }, true, 32)]);
-    this.kit.chime('mh_k_ding'); egg.setScale(k); if (!loadSettings().reduceMotion) { egg.setScale(0); this.tweens.add({ targets: egg, scale: k, duration: 420, ease: 'Back.Out' }); }
-    this.time.delayedCall(600, () => { if (this.modal === m) this.devAudit('duplicate egg'); });
+  /** The egg two duplicates became, on a card over the Duplicate Mochis window. A tap puts it away, and so does a short wait. The X of the window stays free. */
+  private twinEgg(p: Phaser.GameObjects.Container, tier: number, h: number, gone: () => void): void {
+    const m = this.modal, top = -h / 2, y = 30, w = 480, ch = 480, still = loadSettings().reduceMotion;
+    const veil = this.add.graphics().fillStyle(C.plumDeep, 0.55).fillRoundedRect(-305, top + 90, 610, h - 95, { tl: 0, tr: 0, bl: 36, br: 36 }), zone = this.add.zone(0, top + 90 + (h - 95) / 2, 610, h - 95).setInteractive({ useHandCursor: true });
+    const back = this.add.graphics().fillStyle(C.cream, 1).fillRoundedRect(-w / 2, -ch / 2, w, ch, 36).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, -ch / 2, w, ch, 36);
+    const egg = this.add.image(0, 0, PIXEL_EGGS[EGG_BY_TIER[tier]].key), glow = this.add.image(0, 0, 'mh_soft_glow').setTint(0xffe9a8).setDisplaySize(340, 340); egg.setScale(180 / Math.max(egg.width, egg.height));
+    const card = this.add.container(0, y, [back, glow, egg, fitText(this.txt(0, -ch / 2 + 58, `${anEgg(tier)}!`, 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: w - 50, h: 58 }), fitText(this.txt(0, ch / 2 - 54, 'It waits in your bag.', 25, CSS.shadow).setOrigin(0.5), { w: w - 50, h: 40 })]);
+    p.add([veil, zone, card]); this.kit.chime('mh_k_ding'); if (!still) { card.setScale(0); this.tweens.add({ targets: card, scale: 1, duration: 320, ease: 'Back.Out' }); }
+    let open = true; const shut = () => { if (!open || this.modal !== m) return; open = false; veil.destroy(); zone.destroy(); card.destroy(); gone(); };
+    zone.on('pointerup', shut); this.time.delayedCall(2200, shut);
   }
 
   clawWin?: ClawWindow;
