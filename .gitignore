@@ -7,3 +7,5 @@ dist/
 *.p12
 *.pem
 __pycache__/
+# separated voice and drum tracks of the concert songs: made by game/tools/concert_stems.py, only songs.json is kept
+work/music/concert_stems/

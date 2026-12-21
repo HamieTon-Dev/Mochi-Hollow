@@ -238,7 +238,9 @@ export class WorldScene extends Phaser.Scene {
     if (stage && this.textures.exists(stageKey(this.biome.id))) { const sv = new StageView(this, stage.x, stage.y, this.biome.id), pw = sv.pic.width, ph = sv.pic.height;
       // a tap on the stage shows the band's poster (owner, 2026-12-21); the Mochi in front of it are tapped first
       sv.pic.setInteractive({ hitArea: new Phaser.Geom.Rectangle(pw * 0.12, ph * 0.22, pw * 0.76, ph * 0.76), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true }).on('pointerup', () => this.wasTap() && this.select({ kind: 'poster' }));
-      this.stageAt = { x: stage.x, y: stage.y + STAGE.feet }; for (const dy of [70, 190, 310]) for (const dx of [-250, -125, 0, 125, 250]) this.nav.mark(footprint(stage.x + dx, stage.y + STAGE.feet - dy, 125)); }
+      this.stageAt = { x: stage.x, y: stage.y + STAGE.feet };
+      // nobody walks where the stage and its speakers stand, in any biome and at any time: a Mochi there looked as if it stood under a speaker (owner, 2026-12-21)
+      const half = sv.pic.displayWidth / 2 + STAGE.keep; this.nav.blockRect(stage.x - half, this.stageAt.y - sv.pic.displayHeight, stage.x + half, this.stageAt.y + STAGE.keep / 2); }
     this.sign = undefined;
     if (L.sign) { const at = this.toWorld(L.sign.u, L.sign.v), v = this.sign = new TownSign(this, at.x, at.y); this.nav.mark(footprint(at.x, at.y, 70)); v.on('pointerup', () => this.wasTap() && this.select({ kind: 'town' })); }
     this.cart = undefined;

@@ -7,8 +7,8 @@ Per song, 20 values a second, one digit each:
   hits  0    no drum, 1 kick, 2 snare or cymbal, 3 both: the drummer strikes on these (owner, 2026-12-21)
 and sec (length) and bpm (tempo).
 Two ways to know what is voice and what is band (each song says which one it used, in "from"):
-  stems     the song was taken apart into voice, drums, bass and the rest (tools/concert_stems.py; files <song>_vocals.wav and
-            <song>_drums.wav in work/music/concert_stems, or the owner's own exports under the same names). The mouth follows the voice
+  stems     the song was taken apart into voice, drums, bass and the rest (tools/concert_stems.py; files <song>_vocals and
+            <song>_drums, .ogg or .wav, in work/music/concert_stems, or the owner's own exports under the same names). The mouth follows the voice
             track alone and the drummer the drum track alone: this is the one to trust.
   estimate  no such files: a lead voice sits in the middle of the stereo picture and does not repeat the way the backing does
             (REPET-SIM: the backing of a moment is the median of the moments most like it elsewhere in the song). Other instruments
@@ -24,8 +24,8 @@ STEMS = os.environ.get('MH_STEMS', '../work/music/concert_stems')
 
 def stem(ff, work, name, part):
     """One separated track of a song as 16 kHz mono, or None when the song was not taken apart."""
-    src = f'{STEMS}/{name}_{part}.wav'
-    if not os.path.exists(src): return None
+    src = next((p for p in (f'{STEMS}/{name}_{part}.ogg', f'{STEMS}/{name}_{part}.wav') if os.path.exists(p)), None)
+    if not src: return None
     wav = f'{work}/{name}_{part}_16k.wav'; subprocess.run([ff, '-y', '-loglevel', 'error', '-i', src, '-ac', '1', '-ar', str(SR), wav], check=True)
     w = wave.open(wav); return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
 def loud(x):

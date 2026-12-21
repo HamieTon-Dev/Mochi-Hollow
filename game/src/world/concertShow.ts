@@ -11,6 +11,10 @@ import { STAGE, stageKey } from './stage.ts';
 
 const LIT = 1.5e6 + 6, K = STAGE.scale, sKey = (n: string) => `mh_show_${n}`, propKey = (p: string) => `mh_show_prop_${p}`;
 /** Per stage picture, in its own pixels (x from its middle, heights above its lower edge): the row of lights (height in the middle, half its width, how much lower its ends hang), the floor (where the front row stands, half its width) and the tops of the speaker towers, where the lasers sit. */
+/** Where the crowd stands, measured from the front foot of the stage: the first row, the gap between rows and between neighbours, how far
+ * beyond the stage floor the first row reaches to each side, how much wider a row gets per step back, the widest row, and the patch around
+ * the words "Concert Stage" that stays free. */
+export const CROWD = { first: 66, row: 42, slot: 58, side: 55, spread: 0.85, max: 640, words: { x: 152, d: 165 } };
 const RIG: Record<string, { top: number; half: number; sag: number; floor: number; wide: number; tx: number; ty: number }> = {
   sprout_meadow: { top: 244, half: 72, sag: 8, floor: 58, wide: 140, tx: 230, ty: 335 }, petal_creek: { top: 318, half: 150, sag: 90, floor: 62, wide: 150, tx: 215, ty: 335 },
   honey_orchard: { top: 215, half: 80, sag: 25, floor: 48, wide: 122, tx: 215, ty: 305 }, tide_lagoon: { top: 380, half: 130, sag: 85, floor: 98, wide: 160, tx: 235, ty: 335 }, starlight_grotto: { top: 322, half: 120, sag: 40, floor: 70, wide: 140, tx: 215, ty: 335 },
@@ -189,17 +193,17 @@ export class ConcertShow {
 
   // ---------------------------------------------------------------- the crowd
   /** Everybody on the map comes to watch (owner). Rows of 7, 9, 11... below the name of the stage, which stays readable. */
-  /** The crowd stands in bows around the stage. While the band arrives it waits a little further back, in front of the stage only, so the
-   * band can line up there; when the first song starts it pushes close and spreads around the front and the sides (owner: "push the crowd
-   * closer once the song starts and they can be around the stage"). Every bow fills from the middle outwards; the words "Concert Stage"
-   * on the ground stay free: the nearest bow passes below them. */
+  /** The crowd stands in front of the stage only, in rows that grow wider the further back they are (owner's drawing, 2026-12-21: the
+   * ground beside the stage and its speakers stays empty). While the band arrives the crowd waits a little further back, so the band can
+   * line up in front; when the first song starts it pushes close to the stage. Every row fills from the middle outwards; the words
+   * "Concert Stage" on the ground stay free. */
   private place(n: number): Pt {
-    const from = this.close ? -25 : 12, to = 180 - from, back = this.close ? 0 : 90;
+    const back = this.close ? 0 : 90;
     for (let k = 0; ; k++) {
-      const rx = this.rig.wide * K + 75 + k * 58, ry = 176 + k * 46, m = Math.max(5, Math.round((to - from) * Math.PI / 180 * Math.sqrt((rx * rx + ry * ry) / 2) / 62));
-      if (n >= m) { n -= m; continue; }
-      const j = Math.floor((m - 1) / 2) + (n % 2 ? Math.ceil(n / 2) : -n / 2), turn = (from + (to - from) * (j + 0.5) / m) * Math.PI / 180;
-      return { x: this.x + rx * Math.cos(turn), y: this.y - 10 + ry * Math.sin(turn) + back };
+      const d = CROWD.first + k * CROWD.row, half = Math.min(CROWD.max, this.rig.wide * K + CROWD.side + CROWD.spread * (d - CROWD.first)), shift = k % 2 ? CROWD.slot / 2 : 0;
+      const xs: number[] = []; for (let x = shift; x <= half; x += CROWD.slot) { for (const sx of x ? [x, -x] : [0]) if (d >= CROWD.words.d || Math.abs(sx) >= CROWD.words.x) xs.push(sx); }
+      if (n >= xs.length) { n -= xs.length; continue; }
+      return { x: this.x + xs[n], y: this.y + d + back };
     }
   }
   private seat(a: MochiAgent): void {

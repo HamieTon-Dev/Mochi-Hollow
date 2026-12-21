@@ -11,7 +11,7 @@ export function queueStage(scene: Phaser.Scene, biome: string): boolean {
   if (!STAGE_NAMES[biome] || scene.textures.exists(stageKey(biome))) return false; scene.load.image(stageKey(biome), `assets/mochi_hollow/world/stage/${biome}.png`); return true;
 }
 /** How far below the middle of the concert area the stage stands, and how far half of it reaches to the sides. */
-export const STAGE = { feet: CONCERT.h / 2 - 80, half: 370, scale: WORLD_SCALE };
+export const STAGE = { feet: CONCERT.h / 2 - 80, half: 370, scale: WORLD_SCALE, /** Room kept free around the picture, so no Mochi overlaps a speaker. */ keep: 24 };
 export class StageView extends Phaser.GameObjects.Container {
   readonly pic: Phaser.GameObjects.Image;
   /** x, y: the middle of the concert area. */
