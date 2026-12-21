@@ -312,7 +312,7 @@ export class HudScene extends Phaser.Scene {
     const h = this.scale.height;
     const px = h / Math.max(1, this.scale.displaySize.height), safe = safeInsets();
     this.edge = { top: safe.top * px, bottom: safe.bottom * px + VERSION_STRIP, left: safe.left * px, right: safe.right * px };
-    this.versionText.setPosition(this.scale.width / 2, h - safe.bottom * px - VERSION_STRIP / 2);
+    this.versionText.setScale(Math.min(1, VERSION_STRIP / this.versionText.height)).setPosition(this.scale.width / 2, h - safe.bottom * px - VERSION_STRIP / 2);
     const f = this.frame();
     this.top.setPosition(f.bar, this.topY()).setScale(f.k);
     this.placeDocks();

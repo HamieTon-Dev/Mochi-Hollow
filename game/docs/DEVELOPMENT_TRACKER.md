@@ -498,7 +498,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   - Sign: the coin turns now and then, in the window and on the map (second row of `machines/pusher.png`), made from the approved coin by `spin.py` (0 generations); glow like MOCHI MART (`HALO`, `glow` in the window). The map sign is about 20% wider with taller letters (owner).
   - One play is 250 coins (owner, 2026-12-20: prizes were too hard to win). Applies to coins, Crystals and ads. Price stays 2 minutes of income and a fallen coin stays 0.02 minutes, so a play's coins pay back about 5 minutes. Measured: 18-25 prizes a play, was 7-10.
 
-## 42. Adventures (design, nothing built yet)
+## 42. Adventures (built 2026-12-20)
 
 - Owner (2026-12-20): every biome has 4-5 roads. Characters arrive on them, walk in and ask for help with an adventure.
 - Sample drawn for approval, 43 generations: five roads (north, south, two west, east) on the real Sprout Meadow map, a traveller Mochi with a "!", and a river village with three tasks. Pieces and the script that composes them: `work/raw/adventures/` (`sample.mjs`, needs a dev build and a headless browser). Not in the game.
+- **Built.** Owner approved the sample and set: a visitor every 3-14 minutes, stays 3 minutes, about 200 different visitors with names, thousands of village names, joystick movable in Settings.
+- `src/data/adventures.ts` (all numbers, 9 tasks, village names), `src/data/visitors.json` (200; order is saved, append only), `src/game/advMap.ts` (village from a seed, everything reachable), `src/game/adventures.ts` (visits, trip, paid once), `src/world/roads.ts` and `visitors.ts` (map), `src/scenes/AdventureScene.ts` and `AdventureHud.ts`, `src/ui/stick.ts` and `stickSpot.ts`. **Save version 20** (`adv`).
+- World and Hud sleep during a trip; the simulation goes on. Village and tasks come from the trip's seed: changing `makeVillage` changes villages that are open at that moment.
+- **Provisional, owner has not decided:** awards (10 minutes of income, 1 fruit, 1 egg by the capsule odds), a duplicate stays 20% with a Common leader and x0.75 per rarity, 5 tasks a village, 3 Mochi needed.
+- Visitors are the existing Mochi with a traveller's bindle; 10 generations spent.
+- Tested: 1,500 villages all reachable; every biome played by a robot; real touches for joystick, hammer, stirring, Pause, moving the joystick; closed and continued; 390x844, 844x390, 320x568, 768x1024 and largest text: 0 overlaps. A robot that never searches needs 58-67 s; how long people take has not been measured (aim: 5-8 minutes).
+- Snow no longer lies on the MOCHI PUSH letters.

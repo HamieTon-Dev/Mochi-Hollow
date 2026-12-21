@@ -26,7 +26,7 @@ Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 
 ## 2. Next tasks
 
-**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8, done), Adventures (item 9, next), then angel Mochi (item 8b) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** All four machines are on the map (tracker sections 39 and 41). The coin pusher is done; Adventures is next (owner, 2026-12-20).
+**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8, done), Adventures (item 9, built, waits for the owner's play test), then angel Mochi (item 8b) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** All four machines are on the map (tracker sections 39 and 41). The coin pusher is done; Adventures is next (owner, 2026-12-20).
 
 1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.
@@ -46,7 +46,7 @@ Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hat
    - Still to design with the owner: the machine's look, prize mix and odds, how often prizes are added, how physics stays fair when the reward rules (not the animation) must decide prizes, and saving a game in progress.
 
 8b. Angel Mochi (owner, 2026-12-20; after Adventures): 20 new angel-like Mochi, similar to Angelbun, for every rarity in every biome (12 x 5 x 20 = 1,200). The owner approves all of them: send them in sets, one phase at a time, and apply tweaks before the next set. Start with one small set to settle the look. Estimated from earlier batches at about 5,500 generations; confirm the spend after the first set.
-9. Adventures (sample of roads, visitor and village waits for approval, tracker section 42; 4-5 roads per biome, characters walk in on them; the owner inputs all mechanics, characters and tasks throughout): roads leaving each biome; visiting Mochi with a notification icon; the player steers a Mochi by joystick with 5-10 duplicates following; themed towns and tasks (cooking, bridge repair, house building, lost gems, mini games); procedural maps that never block the way; an awards screen; duplicates may stay; pause and leave any time, state survives closing; never breaks normal play or saves; some Mochi are aquatic, Forged ones fire-like.
+9. Adventures (BUILT 2026-12-20, tracker section 42; awards are provisional until the owner decides; 4-5 roads per biome, characters walk in on them; the owner inputs all mechanics, characters and tasks throughout): roads leaving each biome; visiting Mochi with a notification icon; the player steers a Mochi by joystick with 5-10 duplicates following; themed towns and tasks (cooking, bridge repair, house building, lost gems, mini games); procedural maps that never block the way; an awards screen; duplicates may stay; pause and leave any time, state survives closing; never breaks normal play or saves; some Mochi are aquatic, Forged ones fire-like.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 

@@ -68,6 +68,14 @@ if (some(panels)) {
   if (want('arrange')) { await js(`(H.rearrange(),1)`); await zz(900); await shot('arrange'); await js(`(H.arranging.host.done(),H.closeSheet(),1)`); await zz(600); }
   await js(`(()=>{const s=mh.state;s.caps.turns=s.vend.buys=s.claw.plays=s.push.plays=1;s.push.coins=64;return 1})()`);
   for (const [n, k] of [['capsules', 'capsule'], ['vending', 'mart'], ['claw', 'claw'], ['pusher', 'pusher']]) if (want(n)) { await js(`(H.openMachine('${k}'),1)`); await zz(2500); await shot(n); await js(`(H.closeModal(),1)`); await zz(500); }
+  if (some(['adventure_ask', 'adventure', 'adventure_awards'])) {
+    await js(`(()=>{const s=mh.state;s.adv.trip=null;s.adv.here={};s.adv.next.sprout_meadow=s.clock.simNow;return 1})()`); await until(`V.visitor`); await zz(1500);
+    await js(`(V.select({kind:'visitor'}),1)`); await zz(1800); await shot('adventure_ask'); await js(`(H.closeModal(),1)`);
+    await js(`(()=>{const s=mh.state;s.adv.trip={biome:'sprout_meadow',npc:20,village:77,seed:9,lead:Object.keys(s.mochi)[3],team:7,at:s.clock.simNow,pos:null,got:[0,0,0,0,0],made:[false,false,false,false,false]};H.enterAdventure();return 1})()`);
+    await until(`game.scene.getScene('AdvHud').sys.isActive()`); await zz(3500); await shot('adventure');
+    await js(`(game.scene.getScene('AdvHud').awards({coins:482500,fruit:1,egg:2,stays:'Sproutbun'},'px_adv_gem'),1)`); await zz(1500); await shot('adventure_awards');
+    await js(`(game.scene.getScene('AdvHud').home(),mh.state.adv.trip=null,1)`); await until(`!H.travelling&&V.sys.isActive()`); await zz(800);
+  }
   if (some(['cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done'])) { await js(`(H.openCart(),1)`); await zz(2500); await shot('cook_menu');
     const at = (x, y) => js(`(()=>{const m=H.modal.list[1].getWorldTransformMatrix(),c=game.canvas.getBoundingClientRect(),k=c.width/game.scale.width;return [c.left+(m.tx+${x}*m.scaleX)*k,c.top+(m.ty+${y}*m.scaleY)*k]})()`);
     const tap = async (x, y) => { const q = await at(x, y); await mouse('mousePressed', ...q); await zz(60); await mouse('mouseReleased', ...q); };
