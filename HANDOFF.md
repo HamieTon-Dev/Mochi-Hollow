@@ -26,7 +26,7 @@ Saves are version 18 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 
 ## 2. Next tasks
 
-**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8), then Adventures (item 9) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** The three machines are on the map (tracker section 39).
+**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8), angel Mochi (item 8b), then Adventures (item 9) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** The three machines are on the map (tracker section 39).
 
 1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.
@@ -45,6 +45,7 @@ Saves are version 18 (12 shipped in test 4). Cooking, ingredients, journeys, hat
    - Cost: 2 x (coin income per minute) coins buys 100 coins to drop; 10 of these coin plays a day, refreshing every 2 hours (exact refresh rule to confirm with the owner). When they are used up, offer 150 Crystals for 100 coins to drop.
    - Still to design with the owner: the machine's look, prize mix and odds, how often prizes are added, how physics stays fair when the reward rules (not the animation) must decide prizes, and saving a game in progress.
 
+8b. Angel Mochi (owner, 2026-12-20; start once the coin pusher is done, before Adventures): 20 new angel-like Mochi, similar to Angelbun, for every rarity in every biome (12 x 5 x 20 = 1,200). The owner approves all of them: send them in sets, one phase at a time, and apply tweaks before the next set. Start with one small set to settle the look. Estimated from earlier batches at about 5,500 generations; confirm the spend after the first set.
 9. Adventures (after the coin pusher; the owner inputs all mechanics, characters and tasks throughout): roads leaving each biome; visiting Mochi with a notification icon; the player steers a Mochi by joystick with 5-10 duplicates following; themed towns and tasks (cooking, bridge repair, house building, lost gems, mini games); procedural maps that never block the way; an awards screen; duplicates may stay; pause and leave any time, state survives closing; never breaks normal play or saves; some Mochi are aquatic, Forged ones fire-like.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
