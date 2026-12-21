@@ -1,7 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newFruit, newGame, newKitchen, newGoals, newMachine, newWinter, type GameState } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newClaw, newFruit, newGame, newKitchen, newGoals, newMachine, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -127,6 +127,8 @@ const MIGRATIONS: Record<number, Migration> = {
   12: old => { const s = old as unknown as GameState; s.store ??= newStore(); s.ledger.bought ??= 0; return old; },
   // v13 -> v14: Winter Mochi Fest. Nobody has taken its gift yet.
   13: old => { (old as unknown as GameState).winter ??= newWinter(); return old; },
+  // v14 -> v15: the Bunny Claw starts with its free play and an empty pit.
+  14: old => { (old as unknown as GameState).claw ??= newClaw(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -158,6 +160,11 @@ export function validate(s: GameState): string[] {
   if (mc?.readyAt !== null) num(mc?.readyAt, 'machine.readyAt');
   num(mc?.day, 'machine.day');
   if (![mc?.used, mc?.bought, mc?.spins].every(count)) errs.push('machine counters');
+  const cl = s.claw, cp = cl?.play, kinds = ['egg', 'coins', 'fruit', 'gold'];
+  num(cl?.day, 'claw.day');
+  if (![cl?.used, cl?.bought, cl?.plays].every(count)) errs.push('claw counters');
+  if (cp && !(typeof cp.biome === 'string' && count(cp.left) && Array.isArray(cp.won) && cp.won.every(w => kinds.includes(w.kind) && count(w.tier) && w.tier < 12 && amount(w.n)) && Array.isArray(cp.eggs)
+    && cp.eggs.every(e => count(e.id) && kinds.includes(e.kind) && count(e.n) && count(e.tier) && e.tier < 12 && amount(e.x) && e.x <= 1.1 && amount(e.z) && e.z <= 1.1 && count(e.col) && count(e.row) && count(e.lvl)))) errs.push('claw play');
   for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`);
   const k = s.kitchen;
   if (!k || ![k.pantry, k.foods, k.carts, k.cooked].every(o => o && typeof o === 'object') || !amount(k.earned)) errs.push('kitchen');

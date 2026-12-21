@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -52,6 +52,14 @@ export type Chest = { coins: number; fruit: Record<FruitId, number>; items: Reco
 export type JourneyBook = { trip: Trip | null; rest?: Record<string, number> };
 export const newFruit = (): Record<FruitId, number> => ({ common: 0, gold: 0, glitched: 0 });
 export const newMachine = (): MachineState => ({ readyAt: null, day: -1, used: 0, bought: 0, spins: 0 });
+/** One prize in the Bunny Claw pit: an egg of a rarity, a coin bag, or a pack of Mochi fruit (n pieces). x runs 0..1 across the pit, z 0..1 from the front glass to the back wall.
+ * The pit is a pile: prizes lie in stacks (col across, row deep), lvl 0 at the bottom, and only the top one of a stack can be grabbed. */
+export type ClawEgg = { id: number; kind: 'egg' | 'coins' | 'fruit' | 'gold'; tier: number; n: number; x: number; z: number; col: number; row: number; lvl: number };
+/** A prize already won: coins holds the amount paid, fruit the pieces. */
+export type ClawWin = { kind: ClawEgg['kind']; tier: number; n: number };
+export type ClawPlay = { biome: string; eggs: ClawEgg[]; left: number; won: ClawWin[] };
+export type ClawState = { day: number; used: number; bought: number; plays: number; play: ClawPlay | null };
+export const newClaw = (): ClawState => ({ day: -1, used: 0, bought: 0, plays: 0, play: null });
 export type OfflineReport = { id: string; away: number; credited: number; coins: number; jobs: number; eggsReady: number; finished: string[] };
 /** used: ads rewarded this round. readyAt: game time the next round opens (null = round open). watched: all-time count. */
 export type AdState = { used: number; readyAt: number | null; watched: number };
@@ -78,6 +86,7 @@ export type GameState = {
   ads: AdState;
   goals: GoalState;
   machine: MachineState;
+  claw: ClawState;
   kitchen: KitchenState;
   journeys: Record<string, JourneyBook>;
   fruit: Record<FruitId, number>;
@@ -324,7 +333,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), machine: newMachine(), claw: newClaw(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;
