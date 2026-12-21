@@ -10,7 +10,10 @@ const cues = (s: Step) => 'cues' in s ? s.cues : [];
 test('concert: the four songs in the owner\'s order, a pause between each two', () => {
   const sc = concertScript(() => 0.3), kinds = sc.map(s => s.kind);
   assert.deepEqual(sc.filter(s => s.kind === 'song').map(s => s.kind === 'song' && s.name), ['Wanna Trade?', 'Wanna team up?', '1508 Hours Played', 'Lost my GBA']);
-  assert.deepEqual(kinds, ['announce', 'arrive', 'setup', 'check', 'song', 'pause', 'song', 'pause', 'song', 'pause', 'song', 'applause', 'wave', 'leave']);
+  assert.deepEqual(kinds, ['announce', 'arrive', 'greet', 'setup', 'check', 'song', 'pause', 'song', 'pause', 'song', 'pause', 'song', 'applause', 'wave', 'leave']);
+});
+test('concert: the band waves for two seconds in front of the stage before it jumps up', () => {
+  const sc = concertScript(), i = sc.findIndex(s => s.kind === 'greet'); assert.equal(sc[i].sec, 2); assert.equal(sc[i - 1].kind, 'arrive'); assert.equal(sc[i + 1].kind, 'setup');
 });
 test('concert: the soundcheck tries every instrument once, guitar cable first', () => {
   const check = concertScript().find(s => s.kind === 'check')!, list = cues(check).map(c => c.sfx);
@@ -54,6 +57,7 @@ test('concert: its songs, pictures and sounds are in the release, and the songs 
   assert.ok(MUSIC.some(m => m.id === CONCERT_PLAN.encore.id));
   for (const r of ROLES) for (const o of BAND[r].outfits) assert.ok(files.has(`assets/mochi_hollow/world/concert/band_${r}_${o}.png`), `${r} ${o}`);
   for (const k of Object.keys(SFX_SEC)) assert.ok(files.has(`assets/mochi_hollow/world/concert/sfx_${k}.ogg`), k);
-  for (const p of ['drums', 'piano', 'booth', 'amp', 'mic']) assert.ok(files.has(`assets/mochi_hollow/world/concert/prop_${p}.png`), p);
+  for (const p of ['drums', 'piano', 'booth', 'amp']) assert.ok(files.has(`assets/mochi_hollow/world/concert/prop_${p}.png`), p);
+  assert.ok(!files.has('assets/mochi_hollow/world/concert/prop_mic.png'), 'Snow Baby holds her own microphone');
   assert.ok(files.has('assets/mochi_hollow/world/concert/songs.json')); assert.ok(existsSync('public/assets/mochi_hollow/world/concert/songs.json'));
 });

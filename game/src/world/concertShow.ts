@@ -3,7 +3,7 @@
 import Phaser from 'phaser';
 import { music } from '../core/music.ts';
 import { sfx } from '../core/sfx.ts';
-import { BAND, BAND_FRAMES, bandKey, CONCERT_PLAN, DIR, encoreSteps, MOUTH, outfitOf, PROPS, ROLES, SFX, type Cue, type Role, type Step } from '../data/concert.ts';
+import { BAND, BAND_FRAMES, bandKey, CONCERT_PLAN, DIR, encoreSteps, outfitOf, PROPS, ROLES, SFX, SINGER, type Cue, type Role, type Step } from '../data/concert.ts';
 import { glitchPet } from '../ui/cardHolo.ts';
 import type { MochiAgent } from './agent.ts';
 import type { NavGrid, Pt } from './nav.ts';
@@ -18,12 +18,15 @@ const RIG: Record<string, { top: number; half: number; sag: number; floor: numbe
 /** Colours of the lights, one set per song. */
 const PALETTES = [[0xff5fb8, 0x5fd8ff, 0xfff06a, 0xb47cff], [0x5fffc0, 0xff7ad9, 0x6aa8ff, 0xffffff], [0xffa24a, 0xff4f8a, 0xffe45f, 0x9b6bff], [0x6ad1ff, 0xc58bff, 0xff8fd0, 0x7dffb2], [0xff5fb8, 0xfff06a, 0x5fd8ff, 0x7dffb2]];
 /** Where everybody stands, as parts of the floor's half width (x) and in picture pixels towards the back; and where the instrument of each stands (px, and pixels in front of its player). */
-const SPOT: Record<Role, { x: number; back: number; prop: typeof PROPS[number]; px: number; front: number; size: number }> = {
-  singer: { x: 0, back: 0, prop: 'mic', px: -0.2, front: 3, size: 0.56 }, guitar: { x: -0.85, back: 4, prop: 'amp', px: -1.12, front: -8, size: 0.66 }, keys: { x: 0.85, back: 4, prop: 'piano', px: 1.12, front: -8, size: 0.62 },
+const SPOT: Record<Role, { x: number; back: number; prop?: typeof PROPS[number]; px: number; front: number; size: number }> = {
+  singer: { x: 0, back: 0, px: 0, front: 0, size: 0 }, guitar: { x: -0.85, back: 4, prop: 'amp', px: -1.12, front: -8, size: 0.66 }, keys: { x: 0.85, back: 4, prop: 'piano', px: 1.12, front: -8, size: 0.62 },
   drums: { x: -0.42, back: 34, prop: 'drums', px: -0.42, front: 5, size: 0.62 }, dj: { x: 0.42, back: 34, prop: 'booth', px: 0.42, front: 5, size: 0.62 },
 };
 const BAND_SIZE = 0.84;
-type Songs = Record<string, { sec: number; bpm: number; bass: string; voice: string }>;
+/** Per song, 20 signs a second (tools/concert_song_data.py): bass 0-9; sing 0 = nobody sings, 1-9 = the mouth; hits 0 none, 1 kick, 2 snare, 3 both. */
+type Songs = Record<string, { sec: number; bpm: number; bass: string; sing: string; hits: string }>;
+/** Back and forth over 0..n-1: a row of pictures that is not a loop plays smoothly this way. */
+const sweep = (k: number, n: number): number => { const span = (n - 1) * 2, q = ((Math.floor(k) % span) + span) % span; return q < n ? q : span - q; };
 export type ShowHost = { nav: NavGrid; agents(): MochiAgent[]; /** The road the band comes and goes by, from outside the map. */ road: Pt[]; still: boolean; /** 0 = the real time of day, 1 = night. */ night(f: number): void; toast(msg: string): void; phase(step: Step | null): void };
 
 /** Asks for everything the show needs. True when something still has to load. */
@@ -62,7 +65,7 @@ const stickTex = (scene: Phaser.Scene) => tex(scene, sKey('stick'), 8, 26, g => 
 
 /** Somebody of the band: walks in with a hop, then plays. */
 class Member extends Phaser.GameObjects.Container {
-  readonly pic: Phaser.GameObjects.Sprite; private shadow: Phaser.GameObjects.Ellipse; walking = false; private t = Math.random() * 9; waving = false; readonly role: Role; readonly outfit: string;
+  readonly pic: Phaser.GameObjects.Sprite; private shadow: Phaser.GameObjects.Ellipse; walking = false; /** In the air, on the way up to the stage. */ jumping = false; private t = Math.random() * 9; waving = false; readonly role: Role; readonly outfit: string;
   constructor(scene: Phaser.Scene, role: Role, outfit: string, x: number, y: number, still: boolean) {
     super(scene, x, y); this.role = role; this.outfit = outfit; scene.add.existing(this); const key = bandKey(role, outfit); scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.shadow = scene.add.ellipse(0, -2, 58, 15, 0x3e3242, 0.22); this.pic = scene.add.sprite(0, 0, key, 0).setOrigin(0.5, BAND[role].feet / 128).setScale(BAND_SIZE); this.add([this.shadow, this.pic]);
@@ -87,7 +90,7 @@ export class ConcertShow {
   private steps: Step[]; private at = -1; private t = 0; private fired = 0; private band: Member[] = []; private props: Phaser.GameObjects.Image[] = []; private onStage = false;
   private gfx: Phaser.GameObjects.Graphics; private lit: Phaser.GameObjects.Image; private fog: Phaser.GameObjects.Image[] = []; private glow: Phaser.GameObjects.Image[] = []; private beams: Phaser.GameObjects.Image[] = []; private rays: Phaser.GameObjects.Image[] = []; private cores: Phaser.GameObjects.Image[] = []; private pools: Phaser.GameObjects.Image[] = []; private fogLit: Phaser.GameObjects.Image[] = []; private aim: number[] = []; private air: Phaser.GameObjects.Image;
   private sticks = new Map<MochiAgent, Phaser.GameObjects.Image>(); private song: { time(): number; stop(): void } | null = null; private songNo = -1; private songT = 0; private songs: Songs;
-  private light = 0; private night = 0; private wantNight = 0; private taps = 0; private encore = false; private playing: Role | null = null; private clock = 0; private nextHeart = 0; private over = false; private heard = 0; private rig: typeof RIG[string];
+  private light = 0; private night = 0; private wantNight = 0; private taps = 0; private encore = false; private playing: Role | null = null; private clock = 0; private nextHeart = 0; private over = false; private slot = -1; private strokes = 0; private drumAt = 0; private kick = 0; private mouth = 0; private mouthWait = 0; private heard = 0; private rig: typeof RIG[string];
   private fx: Phaser.GameObjects.GameObject[] = []; private scene: Phaser.Scene; private host: ShowHost; private x: number; private y: number; private played: number; private done: () => void;
   /** x, y: where the stage stands on the ground (the middle of its lower edge). */
   constructor(scene: Phaser.Scene, host: ShowHost, biome: string, x: number, y: number, played: number, script: Step[], done: () => void) {
@@ -122,13 +125,14 @@ export class ConcertShow {
     if (!s) { this.finish(); return; }
     if (s.kind === 'announce') { music.show(0.3); this.wantNight = 1; this.callCrowd(); }
     else if (s.kind === 'arrive') this.arrive();
+    else if (s.kind === 'greet') this.greet();
     else if (s.kind === 'setup') { music.show(0); this.setUp(); }
     else if (s.kind === 'song') this.startSong(s);
     else if (s.kind === 'wave') { for (const m of this.band) m.waving = true; }
     else if (s.kind === 'leave') this.leave();
   }
   private startSong(s: Extract<Step, { kind: 'song' }>): void {
-    this.songNo++; this.songT = 0; this.heard = 0; this.host.toast(`♪ ${s.name}`); const no = this.at;
+    this.songNo++; this.songT = 0; this.slot = -1; this.mouth = 0; this.heard = 0; this.host.toast(`♪ ${s.name}`); const no = this.at;
     this.song = music.song(s.song, () => { if (this.at === no && !this.over) this.next(); });
   }
   private floor(role: Role): Pt { const p = SPOT[role], r = this.rig; return { x: this.x + p.x * r.wide * K, y: this.y - (r.floor + p.back) * K }; }
@@ -138,18 +142,29 @@ export class ConcertShow {
     const way = [...road.slice(0, 3), ...path], far = way.reduce((a, p, i) => i ? a + Math.hypot(p.x - way[i - 1].x, p.y - way[i - 1].y) : 0, 0), speed = Math.max(120, far / (CONCERT_PLAN.arrive - 9));
     ROLES.forEach((role, i) => {
       const m = new Member(this.scene, role, outfitOf(role, this.played), start.x, start.y, this.host.still); this.band.push(m); m.setVisible(false);
-      this.scene.time.delayedCall(i * 1100, async () => { if (!m.active || this.step?.kind !== 'arrive') return; m.setVisible(true); await m.walk(way.slice(1).map(p => ({ x: p.x + (i % 2 ? 14 : -14), y: p.y })), speed); });
+      this.scene.time.delayedCall(i * 1100, async () => { if (!m.active || this.step?.kind !== 'arrive') return; m.setVisible(true); await m.walk([...way.slice(1, -1).map(p => ({ x: p.x + (i % 2 ? 14 : -14), y: p.y })), this.line(role)], speed); });
     });
   }
-  /** Up on the stage, and the instruments are carried out (they pop up with a sparkle). */
+  /** In a row in front of the stage, in the order they will stand on it (owner, 2026-12-21: "line up in front of the stage, 2 seconds wave at everyone, then jump on stage"). */
+  private line(role: Role): Pt { return { x: this.x + SPOT[role].x * this.rig.wide * K * 1.2, y: this.y + 64 }; }
+  /** Everybody in the row turns to the crowd and waves; the crowd cheers. */
+  private greet(): void {
+    sfx(this.scene, sKey('cheer'), 0.45);
+    for (const m of this.band) { const p = this.line(m.role); m.halt(); m.setVisible(true).setDepth(LIT + 1); if (Math.hypot(m.x - p.x, m.y - p.y) > 4) this.scene.tweens.add({ targets: m, x: p.x, y: p.y, duration: 250 }); }
+  }
+  /** One after the other they jump up on the stage, and the instruments are carried out (they pop up with a sparkle). */
   private setUp(): void {
     this.onStage = true;
-    for (const m of this.band) { const p = this.floor(m.role); m.halt(); m.setVisible(true).setDepth(this.deep(p.y)); this.scene.tweens.add({ targets: m, x: p.x, y: p.y, duration: 900, ease: 'Sine.InOut' }); }
+    this.band.forEach((m, i) => {
+      const p = this.floor(m.role), wait = this.host.still ? 0 : i * 120; m.halt(); m.setVisible(true).setDepth(this.deep(p.y)); m.jumping = true;
+      this.scene.tweens.add({ targets: m, x: p.x, y: p.y, delay: wait, duration: 520, ease: 'Sine.InOut', onComplete: () => { m.jumping = false; } });
+      if (!this.host.still) this.scene.tweens.add({ targets: m.pic, y: -92, delay: wait, duration: 260, ease: 'Quad.Out', yoyo: true, onStart: () => sfx(this.scene, 'mh_sfx_ui_tap', 0.3, 'sound', 300 + i * 120) });
+    });
     ROLES.forEach((role, i) => {
-      const sp = SPOT[role], at = this.floor(role), px = this.x + sp.px * this.rig.wide * K, py = at.y + sp.front;
+      const sp = SPOT[role]; if (!sp.prop) return; const at = this.floor(role), px = this.x + sp.px * this.rig.wide * K, py = at.y + sp.front;
       this.scene.textures.get(propKey(sp.prop)).setFilter(Phaser.Textures.FilterMode.NEAREST);
       const im = this.scene.add.image(px, py, propKey(sp.prop)).setOrigin(0.5, 1).setScale(0).setDepth(this.deep(py)); this.props.push(im);
-      this.scene.tweens.add({ targets: im, scale: sp.size, delay: 700 + i * 380, duration: 360, ease: 'Back.Out', onStart: () => sfx(this.scene, 'mh_sfx_ui_tap', 0.4) });
+      this.scene.tweens.add({ targets: im, scale: sp.size, delay: 1300 + i * 380, duration: 360, ease: 'Back.Out', onStart: () => sfx(this.scene, 'mh_sfx_ui_tap', 0.4) });
     });
   }
   private leave(): void {
@@ -198,11 +213,17 @@ export class ConcertShow {
     // a song ends when its file does; the clock is only the net below it (no sound allowed yet, or the file is missing)
     const limit = song ? (s.sec || this.songs[s.song]?.sec || 200) + 4 : s.kind === 'arrive' ? (this.band.length && this.band.every(m => !m.walking) && this.t > ROLES.length * 1.1 + 1 ? 0 : s.sec) : s.sec;
     if (this.t >= limit) { this.next(); return; }
-    const env = song ? this.songs[s.song] : undefined, i = Math.floor(this.songT * 20), level = (str?: string) => str ? Number(str[Math.min(str.length - 1, i)] ?? 0) / 9 : 0, bass = level(env?.bass), voice = level(env?.voice);
-    this.light += ((song ? 1 : s.kind === 'pause' || s.kind === 'applause' || s.kind === 'wave' ? 0.35 : s.kind === 'check' ? 0.2 : 0) - this.light) * Math.min(1, dt * 2.2);
+    const env = song ? this.songs[s.song] : undefined, i = Math.floor(this.songT * 20), level = (str?: string) => str ? Number(str[Math.min(str.length - 1, i)] ?? 0) / 9 : 0, bass = level(env?.bass);
+    // a drum is hit: the drummer strikes. One stroke per sign of the song, however many frames it lasts
+    if (song && i !== this.slot) { this.slot = i; const hit = Number(env?.hits?.[i] ?? 0); if (hit) { this.strokes++; this.kick = hit & 1 ? 1 : 0.6; } }
+    this.kick = Math.max(0, this.kick - dt * 6); this.drumAt += (this.strokes * 2 - this.drumAt) * Math.min(1, dt * 28);
+    // the voice: 0 = nobody sings, the mouth rests; otherwise closed, half open or wide open, and not faster than a mouth can move
+    const sung = song ? Number(env?.sing?.[Math.min((env?.sing?.length ?? 1) - 1, i)] ?? 0) : 0, want = sung >= 7 ? 2 : sung >= 4 ? 1 : 0;
+    this.mouthWait -= dt; if (want !== this.mouth && this.mouthWait <= 0) { this.mouth += Math.sign(want - this.mouth); this.mouthWait = 0.085; }
+    this.light += ((song ? 1 : s.kind === 'pause' || s.kind === 'applause' || s.kind === 'wave' ? 0.35 : s.kind === 'check' || s.kind === 'greet' || s.kind === 'setup' ? 0.2 : 0) - this.light) * Math.min(1, dt * 2.2);
     this.lit.setAlpha(Math.min(0.92, this.light * 0.75 + (this.onStage ? 0.25 : 0)) * Math.min(1, this.night * 1.6 + 0.25));
     const beat = this.songT * (env?.bpm ?? 100) / 60;
-    this.drawLights(song, bass, beat); this.moveFog(dt, song); this.moveBand(dt, s, beat, voice, bass); this.moveCrowd(dt, s, beat, bass);
+    this.drawLights(song, bass, beat); this.moveFog(dt, song); this.moveBand(dt, s, beat, bass); this.moveCrowd(dt, s, beat, bass);
   }
   private cue(c: Cue): void { sfx(this.scene, sKey(c.sfx), c.sfx === 'cheer' ? 0.5 : 0.75, 'sound', c.detune ?? 0); this.playing = c.who ?? null; this.scene.time.delayedCall(2600, () => { if (this.playing === c.who) this.playing = null; }); }
   private lamp(i: number, n: number): Pt { const r = this.rig, f = n > 1 ? i / (n - 1) * 2 - 1 : 0; return { x: this.x + f * r.half * K, y: this.y - (r.top - r.sag * f * f) * K }; }
@@ -248,13 +269,33 @@ export class ConcertShow {
       this.fogLit[i].setPosition(f.x, f.y).setDisplaySize(f.displayWidth * 0.9, f.displayHeight * 0.9).setTint(WARM[by % WARM.length]).setAlpha(Math.min(0.85, f.alpha * best * 1.6 * this.light));
     });
   }
-  private moveBand(dt: number, s: Step, beat: number, voice: number, bass: number): void {
+  private moveBand(dt: number, s: Step, beat: number, bass: number): void {
+    const song = s.kind === 'song', still = this.host.still, env = song ? this.songs[s.song] : undefined, pace = 60 / (env?.bpm ?? 100) < 0.55 ? 0.5 : 1;   // a fast song: one move every two beats
     for (const m of this.band) {
-      m.tick(dt, this.onStage); if (!this.onStage || m.walking) { if (!m.walking && !this.onStage) m.pic.setFrame(0); continue; }
-      const song = s.kind === 'song', busy = song || this.playing === m.role || s.kind === 'wave';
-      if (m.role === 'singer' && song) { const order = MOUTH[m.outfit] ?? [0, 1, 2, 3, 4, 5, 6, 7, 8]; m.pic.setFrame(order[Math.min(order.length - 1, Math.round(voice * 1.25 * (order.length - 1)))]); }   // her mouth follows the voice
-      else m.pic.setFrame(busy ? 1 + Math.floor((song ? beat * 2 : this.clock * 7) + ROLES.indexOf(m.role) * 3) % (BAND_FRAMES - 1) : 0);
-      m.pic.y = busy && !this.host.still ? -Math.abs(Math.sin(song ? beat * Math.PI : this.clock * 6)) * (3 + 5 * bass) : 0; m.pic.setFlipX(s.kind === 'wave' && Math.sin(this.clock * 4 + ROLES.indexOf(m.role)) > 0);
+      const hello = s.kind === 'greet' && !m.walking, no = ROLES.indexOf(m.role), singer = m.role === 'singer', n = singer ? SINGER.bodies : BAND_FRAMES - 1, first = singer ? 0 : 1;
+      m.tick(dt, this.onStage || hello); if (m.jumping) continue;
+      if (hello) {   // waving at everyone: swaying, a little hop, the paws busy
+        m.pic.setFrame(first + sweep(this.clock * 9 + no * 3, n)); m.pic.setFlipX(false);
+        if (!still) { m.pic.angle = Math.sin(this.clock * 9 + no) * 8; m.pic.y = -Math.abs(Math.sin(this.clock * 7 + no * 0.8)) * 7; }
+        continue;
+      }
+      if (!this.onStage || m.walking) { if (!m.walking && !this.onStage) m.pic.setFrame(0); continue; }
+      m.pic.angle = 0; m.pic.setFlipX(s.kind === 'wave' && Math.sin(this.clock * 4 + no) > 0);
+      const busy = song || this.playing === m.role || s.kind === 'wave';
+      if (!busy) { m.pic.setFrame(0); m.pic.y = 0; continue; }
+      if (singer) {
+        // her body and arm go down and up once a beat, smoothly through all nine pictures; her mouth moves only while somebody sings, and her eyes stay open
+        // Two moves take turns, eight beats each; both begin and end in the same pose, so the change is not seen: the arm down and up once a beat, and a dance on the spot
+        const at = song ? beat * pace : this.clock / 0.8, move = song ? Math.floor(at / 8) % SINGER.moves : 0, last = SINGER.bodies - 1;
+        const body = still ? 0 : move === 0 ? Math.round((1 - Math.cos(at * Math.PI * 2)) / 2 * last) : Math.floor((at / 2 % 1) * SINGER.bodies) % SINGER.bodies;
+        m.pic.setFrame((move * SINGER.mouths + (song ? this.mouth : 0)) * SINGER.bodies + body); m.pic.y = 0;
+      } else if (m.role === 'drums' && song) {
+        // the sticks come down when a drum sounds: every hit moves the drummer two pictures on, and the kick drum gives a small dip
+        m.pic.setFrame(1 + sweep(Math.round(this.drumAt), n)); m.pic.y = still ? 0 : this.kick * 3;
+      } else {
+        m.pic.setFrame(1 + sweep(song ? beat * pace * 2 * (n - 1) + no * 3 : this.clock * 8 + no * 3, n));
+        m.pic.y = still ? 0 : -Math.abs(Math.sin(song ? beat * pace * Math.PI : this.clock * 6)) * (2 + 3 * bass);
+      }
     }
   }
   private moveCrowd(dt: number, s: Step, beat: number, bass: number): void {

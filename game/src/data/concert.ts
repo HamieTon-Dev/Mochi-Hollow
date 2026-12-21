@@ -7,24 +7,15 @@ export const BAND: Record<Role, { outfits: string[]; /** Where the feet are in t
   singer: { outfits: ['0', 'legendary', '1', 'forged', '2', 'voltaic', '3', 'celestial', 'abyssal', 'encrypted', 'glitched'], feet: 121 },
   guitar: { outfits: ['0', '1', '2', '3'], feet: 118 }, drums: { outfits: ['0', '1', '2', '3'], feet: 118 }, keys: { outfits: ['0', '1', '2', '3'], feet: 118 }, dj: { outfits: ['0', '1', '2', '3'], feet: 122 },
 };
-/** Snow Baby's pictures 0 to 8, from mouth closed to mouth wide open (checked by eye; kept in work/raw/concert_band/bandmeta.json): the loudness of the voice picks one, so she sings along. */
-export const MOUTH: Record<string, number[]> = {
-  '0': [6, 3, 4, 7, 8, 5, 2, 1, 0],
-  '1': [8, 7, 6, 0, 5, 4, 3, 1, 2],
-  '2': [8, 0, 7, 4, 5, 6, 3, 1, 2],
-  '3': [4, 7, 5, 3, 6, 8, 0, 1, 2],
-  'abyssal': [2, 4, 8, 3, 5, 6, 1, 0, 7],
-  'celestial': [4, 7, 8, 6, 3, 5, 2, 1, 0],
-  'encrypted': [5, 6, 7, 8, 4, 3, 2, 1, 0],
-  'forged': [3, 7, 8, 6, 4, 0, 1, 2, 5],
-  'glitched': [2, 3, 8, 4, 5, 7, 1, 0, 6],
-  'legendary': [8, 4, 7, 3, 5, 6, 0, 2, 1],
-  'voltaic': [8, 4, 6, 2, 3, 5, 7, 1, 0],
-};
+/** Snow Baby has 54 pictures per outfit: (move * 3 + mouth) * 9 + body. Move 0: the arm with the microphone comes down and goes up again (bodies 0 to 8, played back and forth);
+ * move 1: a dance on the spot that ends where it begins (bodies 0 to 8, round and round). Mouth: 0 closed, 1 half open, 2 wide open; her eyes are open in all of them.
+ * So her body can follow the beat and her mouth the voice, each on its own (owner, 2026-12-21; made by tools/concert_singer_faces.py). */
+export const SINGER = { bodies: 9, mouths: 3, moves: 2 } as const;
 export const outfitOf = (role: Role, played: number): string => { const o = BAND[role].outfits; return o[(played + ROLES.indexOf(role) * (role === 'singer' ? 0 : 1)) % o.length]; };
 export const bandKey = (role: Role, outfit: string) => `mh_band_${role}_${outfit}`;
 export const BAND_FRAMES = 9;
-export const PROPS = ['drums', 'piano', 'booth', 'amp', 'mic'] as const;
+/** No microphone stand: Snow Baby holds her own (owner, 2026-12-21). */
+export const PROPS = ['drums', 'piano', 'booth', 'amp'] as const;
 export const SFX = ['guitar_plug', 'mic_tap', 'piano_test', 'guitar_test', 'drums_test', 'dj_scratch', 'dj_beat', 'cheer', 'keys_a', 'keys_b', 'keys_c', 'dj_a', 'dj_b', 'dj_c', 'sticks'] as const;
 export type Sfx = typeof SFX[number];
 /** Seconds until each sound is over: measured to its last audible moment, so the silence at the end of a file does not lengthen a pause. */
@@ -43,8 +34,8 @@ export const CONCERT_PLAN = {
   encoreTaps: 15,
   /** The owner listened to every song of the game and chose New Game+ (2026-12-21): "this one is so perfect". */
   encore: { id: 'new_game_plus', name: 'New Game+', choices: ['new_game_plus', 'new_game_remix'] },
-  /** PROVISIONAL seconds: the news of the show, the longest walk in, putting up the instruments, the last applause, the wave, the longest walk out. */
-  announce: 6, arrive: 34, setup: 5, applause: 11, wave: 5, leave: 40,
+  /** PROVISIONAL seconds: the news of the show, the longest walk in, the wave in front of the stage (2 s: the owner's number), jumping up and putting up the instruments, the last applause, the wave, the longest walk out. */
+  announce: 6, arrive: 34, greet: 2, setup: 5, applause: 11, wave: 5, leave: 40,
   /** PROVISIONAL: how long the game stays in a larger town before a concert that is due begins. */
   settle: 20,
   /** Seconds of quiet between two instruments at the soundcheck (owner, 2026-12-21: "reduce the pause ... to 0.25 seconds"). */
@@ -54,7 +45,7 @@ export const CONCERT_PLAN = {
 };
 export type Cue = { at: number; sfx: Sfx; who?: Role; detune?: number };
 export type Step =
-  | { kind: 'announce' | 'arrive' | 'setup' | 'wave' | 'leave'; sec: number }
+  | { kind: 'announce' | 'arrive' | 'greet' | 'setup' | 'wave' | 'leave'; sec: number }
   | { kind: 'check' | 'pause' | 'applause'; sec: number; cues: Cue[]; last?: boolean }
   | { kind: 'song'; sec: number; song: string; name: string; encore?: boolean };
 /** One after the other, every sound waiting until the one before it is over. */
@@ -71,7 +62,7 @@ export const encoreSteps = (): Step[] => [
 ];
 /** The whole evening. `rnd` shuffles what the keyboard and the DJ try out between the songs. */
 export function concertScript(rnd: () => number = Math.random): Step[] {
-  const P = CONCERT_PLAN, out: Step[] = [{ kind: 'announce', sec: P.announce }, { kind: 'arrive', sec: P.arrive }, { kind: 'setup', sec: P.setup }];
+  const P = CONCERT_PLAN, out: Step[] = [{ kind: 'announce', sec: P.announce }, { kind: 'arrive', sec: P.arrive }, { kind: 'greet', sec: P.greet }, { kind: 'setup', sec: P.setup }];
   // the soundcheck: the guitar is plugged in, the microphone is tapped, then everybody tries their instrument. Each sound once (owner, 2026-12-21, after watching: "they dont need to play them multiple times")
   const check = inTurn([['guitar_plug', 'guitar'], ['mic_tap', 'singer'], ['piano_test', 'keys'], ['guitar_test', 'guitar'], ['drums_test', 'drums'], ['dj_scratch', 'dj'], ['dj_beat', 'dj']], 1, CONCERT_PLAN.checkGap);
   const ready = inTurn([['cheer'], ['sticks', 'drums']], check.end, 0);

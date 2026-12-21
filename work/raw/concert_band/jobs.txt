@@ -28,3 +28,14 @@ dj_2 80a54caa-9f31-48bb-9868-8ab292d3a6b0
 dj_3 3813627f-b046-4193-b3ed-ab92244b5546
 
 recoloured 2026-12-21: singer_encrypted a16ae8e9-f51c-4ca5-9ffe-b429bfcb88ad (still 53881af0-e7d0-419c-8e45-e54bacd98e01), singer_forged a0e8c77e-feb1-438a-9b22-dcfce80ac604 (still 88216ea2-d192-4887-90bc-727eeb1f19d7)
+dance singer_0 19c5cefa-4cae-43ad-b1a1-336be65abd9a
+dance singer_1 bb0e1e48-1465-4444-99c4-fd8a035165ac
+dance singer_2 5613bdac-105b-48a0-aa61-fc0adb3f6f5a
+dance singer_3 a686b502-2b88-45ed-9430-b16dc1067c67
+dance singer_legendary c0f9b3bd-4ef0-4f0b-ae6e-8d8034178599
+dance singer_forged 2b47170b-293b-43ac-8659-28cb8bc5d6bc
+dance singer_voltaic 78a6e69e-088d-42d6-b906-4879e6428a80
+dance singer_celestial ffbb7543-a75d-4531-8823-73ab4ff446e4
+dance singer_abyssal c8d46023-df0a-48b8-a395-2ea7e8beefd5
+dance singer_encrypted a9748303-d3f7-4bf8-b4a1-4cb8aad0dcc9
+dance singer_glitched 19fd4f4a-14d6-4df6-8d15-ebc55c77b6d3
