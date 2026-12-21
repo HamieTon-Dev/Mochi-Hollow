@@ -726,3 +726,10 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Tests:** `tests/concert.test.ts` (7). Played at 390x844 on Sprout Meadow from the news to the band leaving, with the encore; a song photographed on all five stages (`design/concert_five_stages_test.png`).
 - **Encore: New Game+ (`new_game_plus`), chosen by the owner after listening (2026-12-21).**
 - **Open for the owner:** watching a whole concert on each stage and deciding changes; all seconds in `CONCERT_PLAN`; the stage piano stands beside a cat that plays a keytar.
+
+## 70. Release 1.9.4 (2026-12-21)
+- Owner: "good now push the latest update", "sign and push now", then "skip the game guide for now. we can update it later. need to push the update to github and sign and release now".
+- Version 1.9.4 in `package.json`; notes in `docs/TEST_RELEASE.md`; tag `v1.9.4` makes GitHub build the tester APK and the unsigned Google Play bundle. The owner signs the bundle with `tools/sign-for-google-play.cmd`.
+- In it, all unreleased work of sections 56 to 69: cards and packs, Mart packs, tutorials, blue "!" replays, Palm Village's three characters, egg homes, larger towns, card displays (full screen), concert stages, the concert with its setting and poster, any-time music, and the fixes for the egg promise and "Go home".
+- **Owed:** the game guide and the "what's new" PDF were not remade for 1.9.4. Sixteen pictures for it are already in `docs/guide_pictures` (cards_book, cards_page, card_pack, card_display, card_stand, town_expand, town_cloud, town_large, concert_stage, concert, concert_lights, concert_poster, concert_settings, tip, replay, replay_gift); the texts still have to be added to `tools/game_guide/chapters.py` with `added='1.9.4'`, and `news()` in `make.py` is still written for 1.9.2.
+- Checked before the tag: types, all tests, release build and release check passed on the same code (commit 521282d8); only the version number and notes changed after that. Not checked: a phone.

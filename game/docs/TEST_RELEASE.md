@@ -8,7 +8,22 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build (1.9.3)**
+**New in this build (1.9.4)**
+- Mochi Cards: every Mochi has its own trading card. Packs of 3 cards are won on adventures, in the mini games and in Mochi Push, and they stand in the Mochi Mart. Collect them in the Mochi Cards book
+- Larger towns: from biome level 25 a town can be expanded. Everything you built comes along, with more room and more places for decorations
+- Card displays: two storybooks in every larger town show 8 of your favourite cards each. Tap one and it fills the screen
+- Concerts: every larger town has its own stage. The band Mochi Hollow J-pop Kraze walks into town, night falls, and all your Mochi gather in front of the stage to dance. Tap the stage for the poster and the time of the next concert
+- Settings: concerts on or off, every 2 hours, every 4 hours, or only at night
+- First-time tips explain every part of the game. Settings can show them all again
+- A blue "!" lets you help your friends again when the story of their place is finished
+- Three more friends with their own little stories in Palm Village
+- Eggs of the adventure lands hatch in their home biome
+- New songs that play in any biome at any time, in a new order every time
+- Visitors stay longer
+- Fixed: an egg marked with a rarity could hatch a lower one while the hatchery level was low
+- Fixed: "Go home" from an adventure land could show an empty blue screen
+
+**New in 1.9.3**
 - Duplicate Mochis: the new egg shows on top of the page and you can go straight on with the next two. The X closes it
 - Mochi Push: hold Drop and a coin falls every quarter of a second. A tap still drops one
 - Eggs from Uncommon up take longer to hatch, so new biomes open at a calmer pace. Eggs that are already warming keep their time
