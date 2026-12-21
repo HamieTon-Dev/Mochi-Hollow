@@ -168,8 +168,8 @@ export class PediaBook {
     list.forEach((e, i) => {
       const x = 26 + (i % cols) * (w + gap), y = 76 + Math.floor(i / cols) * (h + gap), on = e.hatched > 0, g = add(this.scene.add.graphics());
       g.fillStyle(on ? 0xffffff : 0xeadfc8, on ? 0.95 : 0.6).fillRoundedRect(x, y, w, h, 16).lineStyle(4, hex(e.tier), on ? 1 : 0.4).strokeRoundedRect(x, y, w, h, 16); markFrame(g, x, y, w, h, 2);
-      this.picture(box, e, x + w / 2, y + h - 31, 88);
-      add(this.text(x + w / 2, y + h - 16, on ? e.name : '???', 16, on ? INK : CSS.shadow, { w: w - 10, h: 22 }).setOrigin(0.5));
+      const two = on && e.name.length > 13 && e.name.includes(' '); this.picture(box, e, x + w / 2, y + h - (two ? 42 : 31), two ? 80 : 88);
+      add(this.text(x + w / 2, y + h - (two ? 22 : 16), on ? e.name : '???', two ? 15 : 16, on ? INK : CSS.shadow, two ? { w: w - 8, h: 37, wrap: true } : { w: w - 10, h: 22 }).setOrigin(0.5));
       this.touch(box, x, y, w, h, () => this.go({ biome: p.biome, winter: p.winter, i: p.from + i }));
     });
   }

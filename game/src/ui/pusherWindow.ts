@@ -277,7 +277,7 @@ export class PusherWindow {
     if (!this.alive) return;
     const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: string) => this.won[k] ? `${fmt(this.won[k])} ${this.won[k] === 1 ? a : b}` : '';
     setFitted(this.status, `${PUSH_COIN} left: ${fmt(n)}`, { w: 600, h: 42 });
-    const list = [one('coin', 'coin', 'coins'), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs')].filter(Boolean).join(', ');
+    const list = [one('coin', PUSH_COIN, PUSH_COIN), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs')].filter(Boolean).join(', ');
     setFitted(this.list, this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`), { w: 600, h: 28 });
     this.main.setEnabled(!!this.sim && n > 0);
     this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${PUSHER.playCrystals} ◆`);
