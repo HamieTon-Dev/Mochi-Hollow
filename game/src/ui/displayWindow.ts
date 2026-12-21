@@ -9,27 +9,37 @@ import { fitText, setFitted } from './fit.ts';
 import { BOOK, bookSprite, slotAt } from './displayStand.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
 
-export const SHOW_W = 700, SHOW_H = 900;
+/** The part of the storybook picture that must be seen: its pages from left to right, and from its top down to where the pages end. */
+const PAGES = { w: 184, bottom: 158 };
 type Host = { txt(x: number, y: number, s: string, size: number, color?: string, font?: string): Phaser.GameObjects.Text; tap(): void; close(): void; pick(slot: number): void; down(slot: number): void };
-const K = 2.6;
-export function fillDisplay(scene: Phaser.Scene, p: Phaser.GameObjects.Container, shelf: Shelf, name: string, host: Host): void {
-  const top = -SHOW_H / 2, feet = top + 92 + (BOOK.feet - BOOK.top) * K, still = loadSettings().reduceMotion;
-  p.add(fitText(host.txt(0, top + 50, name, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: 500, h: 56 }));
-  p.add(makeButton(scene, SHOW_W / 2 - 50, top + 48, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
-  p.add(bookSprite(scene, K, still).setPosition(0, feet));
-  const ring = scene.add.graphics(), say = fitText(host.txt(0, feet + 34, '', 22).setOrigin(0.5), { w: SHOW_W - 80, h: 32 }), row = scene.add.container(0, feet + 92); let sel = -1;
+/** Fills a window of `w` x `h` that covers the screen (owner, 2026-12-21: "trading card display can fill screen as much as possible to
+ * show the cards", "Its full like the MOCHI PUSH game"). The storybook is made as large as the screen allows: upright its pages span the
+ * whole width and the stand shows below; sideways the pages fill the height at the left and the words stand beside them. What of the
+ * picture reaches beyond the window is cut off. */
+export function fillDisplay(scene: Phaser.Scene, p: Phaser.GameObjects.Container, shelf: Shelf, name: string, host: Host, w: number, h: number): void {
+  const top = -h / 2, still = loadSettings().reduceMotion, wide = w / h > 1.25, inner = w - 14;
+  const K = wide ? Math.min((h - 112) / (PAGES.bottom - BOOK.top), w * 0.64 / PAGES.w) : Math.min(inner / PAGES.w, (h - 300) / (BOOK.feet - BOOK.top));
+  const bw = Math.min(inner, PAGES.w * K + (wide ? 0 : 1e9)), bx = wide ? -w / 2 + 7 + bw / 2 : 0, feet = top + 92 + (BOOK.feet - BOOK.top) * K;
+  p.add(fitText(host.txt(0, top + 48, name, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: w - 230, h: 56 }));
+  p.add(makeButton(scene, w / 2 - 50, top + 48, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
+  const book = bookSprite(scene, K, still).setPosition(bx, feet), rows = wide ? PAGES.bottom + 2 : BOOK.size;
+  book.setCrop(BOOK.size / 2 - bw / 2 / K, 0, bw / K, rows); p.add(book);
+  // where the words and the two buttons stand: under the book, or beside it
+  const cw = wide ? w - bw - 44 : w - 60, cx = wide ? bx + bw / 2 + 22 + cw / 2 : 0, below = wide ? top + 92 + (PAGES.bottom - BOOK.top) * K : feet, mid = wide ? (top + 92 + below) / 2 : 0;
+  const sayY = wide ? mid - 70 : feet + 44, two = cw >= 580, ring = scene.add.graphics(), say = fitText(host.txt(cx, sayY, '', 24).setOrigin(0.5), { w: cw, h: 34 }), row = scene.add.container(cx, sayY + 70); let sel = -1;
   const draw = () => {
     row.removeAll(true); ring.clear(); const card = sel >= 0 ? cardOf(shelf[sel] ?? '') : undefined;
-    if (!card) { setFitted(say, shelf.some(Boolean) ? 'Tap a card to change it, or an empty frame to add one.' : 'Tap a frame to choose a card from your book.', { w: SHOW_W - 80, h: 32 }); return; }
-    const at = slotAt(sel, K); ring.lineStyle(5, C.honey, 1).strokeRoundedRect(at.x - at.w / 2 - 4, feet + at.y - at.h / 2 - 4, at.w + 8, at.h + 8, 8);
-    setFitted(say, `${card.name} · ${RARITIES[card.tier].name}`, { w: SHOW_W - 80, h: 32 });
-    const i = sel; row.add([makeButton(scene, -150, 0, 270, 62, 'Change card', () => { host.tap(); host.pick(i); }, true, 24), makeButton(scene, 150, 0, 270, 62, 'Take down', () => { host.tap(); host.down(i); }, false, 24)]);
+    if (!card) { setFitted(say, shelf.some(Boolean) ? 'Tap a card to change it, or an empty frame to add one.' : 'Tap a frame to choose a card from your book.', { w: cw, h: 34 }); return; }
+    const at = slotAt(sel, K); ring.lineStyle(6, C.honey, 1).strokeRoundedRect(bx + at.x - at.w / 2 - 5, feet + at.y - at.h / 2 - 5, at.w + 10, at.h + 10, 10);
+    setFitted(say, `${card.name} · ${RARITIES[card.tier].name}`, { w: cw, h: 34 });
+    const i = sel, bwid = Math.min(270, two ? 270 : cw - 10);
+    row.add([makeButton(scene, two ? -150 : 0, 0, bwid, 62, 'Change card', () => { host.tap(); host.pick(i); }, true, 24), makeButton(scene, two ? 150 : 0, two ? 0 : 76, bwid, 62, 'Take down', () => { host.tap(); host.down(i); }, false, 24)]);
   };
   shelf.forEach((id, i) => {
-    const at = slotAt(i, K), card = id ? cardOf(id) : undefined, w = Math.min(at.w - 4, (at.h - 4) * CARD_W / CARD_H);
-    if (card) p.add(drawCard(scene, card, w, true, !still).setPosition(at.x, feet + at.y));
-    else p.add(host.txt(at.x, feet + at.y - 3, '+', 40, '#c9a46a', FONT.display).setOrigin(0.5));
-    const z = scene.add.zone(at.x, feet + at.y, at.w + 10, at.h + 10).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { host.tap(); if (card) { sel = sel === i ? -1 : i; draw(); } else host.pick(i); }); p.add(z);
+    const at = slotAt(i, K), card = id ? cardOf(id) : undefined, cwid = Math.min(at.w - 4, (at.h - 4) * CARD_W / CARD_H);
+    if (card) p.add(drawCard(scene, card, cwid, true, !still).setPosition(bx + at.x, feet + at.y));
+    else p.add(host.txt(bx + at.x, feet + at.y - 3, '+', Math.round(15 * K), '#c9a46a', FONT.display).setOrigin(0.5));
+    const z = scene.add.zone(bx + at.x, feet + at.y, at.w + 10, at.h + 10).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { host.tap(); if (card) { sel = sel === i ? -1 : i; draw(); } else host.pick(i); }); p.add(z);
   });
-  p.add([ring, say, row, fitText(host.txt(0, SHOW_H / 2 - 36, 'Your cards stay in your book. They only show here.', 19, CSS.shadow).setOrigin(0.5), { w: SHOW_W - 70, h: 30 })]); draw();
+  p.add([ring, say, row, fitText(host.txt(cx, wide ? sayY + 230 : h / 2 - 36, 'Your cards stay in your book. They only show here.', 19, CSS.shadow).setOrigin(0.5), { w: cw, h: 30 })]); draw();
 }

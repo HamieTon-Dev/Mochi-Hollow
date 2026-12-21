@@ -7,7 +7,7 @@ import { EXPAND_H, ExpandButton, fillTown, queueTownPics, TOWN_H, TOWN_W, BUILD_
 /** How long the clouds stay closed while a town is made larger. */
 const BUILD_MS = 4600;
 import { buildDisplay, displayStage, shelfOf, showCard } from '../game/displays.ts';
-import { fillDisplay, SHOW_H, SHOW_W } from '../ui/displayWindow.ts';
+import { fillDisplay } from '../ui/displayWindow.ts';
 import { game, devSkip } from '../game/service.ts';
 import {
   biomeLevel, capacity, claim, crewCounts, eggSlots, hatcheryUpgradeCost,
@@ -1052,10 +1052,12 @@ export class HudScene extends Phaser.Scene {
     if (!this.withCards(() => this.openDisplay(no))) return;
     const shelf = shelfOf(s, at, no); if (!shelf) return;
     if (queuePortraits(this, shelf.flatMap(c => cardOf(c ?? '')?.art ?? [])) + (queueDisplayArt(this) ? 1 : 0)) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling) this.openDisplay(no); }); if (!this.load.isLoading()) this.load.start(); return; }
-    const p = this.openModal(SHOW_H, () => undefined, false, SHOW_W), m = this.modal, mine = () => this.modal === m, put = (slot: number, card: string | null) => { if (showCard(s, at, no, slot, card)) { game.commit(); game.save(); this.world.refreshViews(); } };
+    // the window covers the screen, like Mochi Push (owner, 2026-12-21); turning the phone opens it anew in the other shape
+    const e = this.edge, sw = (this.scale.width - e.left - e.right - 16) / view.ui, sh = (this.scale.height - e.top - e.bottom - 16) / view.ui;
+    const p = this.openModal(sh, () => { this.displayOpen = null; }, false, sw), m = this.modal, mine = () => this.modal === m, put = (slot: number, card: string | null) => { if (showCard(s, at, no, slot, card)) { game.commit(); game.save(); this.world.refreshViews(); } };
     fillDisplay(this, p, shelf, `${biomeDef(at).name} Card Display ${no + 1}`, { txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: () => this.tap(), close: () => { if (mine()) this.closeModal(); },
       down: slot => { if (mine()) { put(slot, null); this.closeModal(); this.openDisplay(no); } },
-      pick: slot => { if (!mine()) return; if (!Object.keys(s.cards.own).length) { this.toast('You have no cards yet. Open a pack first!'); return; } this.closeModal(); this.chooseCard(at, card => { if (card) { put(slot, card); sfx(this, 'mh_c_flip', 0.5); } this.openDisplay(no); }); } });
+      pick: slot => { if (!mine()) return; if (!Object.keys(s.cards.own).length) { this.toast('You have no cards yet. Open a pack first!'); return; } this.closeModal(); this.chooseCard(at, card => { if (card) { put(slot, card); sfx(this, 'mh_c_flip', 0.5); } this.openDisplay(no); }); } }, sw, sh); this.displayOpen = no;
     if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (mine()) this.devAudit('card display'); });
   }
   /** The card book with only the player's own cards: the one that is tapped is the answer, null when it was closed. */
@@ -1081,7 +1083,7 @@ export class HudScene extends Phaser.Scene {
       close: () => { if (this.modal === m) { this.closeModal(); this.openCards({ biome: PACK_BOOK }); } }, audit: () => { if (this.modal === m) this.devAudit('card pack'); },
       grant: id => { const got = openPack(game.state, id); if (got) game.commit(); return got; }, next: like => { const all = packPiles(game.state, game.biome); return all.find(q => q.kind === like.kind && q.biome === like.biome) ?? all[0] ?? null; } }, wide, state);
   }
-  private modalSize = { w: 600, h: 600 };
+  private modalSize = { w: 600, h: 600 }; private displayOpen: number | null = null;
   /** Windows shrink to fit a short screen and follow the button size where there is room. */
   private modalScale(): number { if (this.pushWin) return 1; const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
   /** The whole screen with its safe edges, for a window that fills it. */
@@ -1089,6 +1091,7 @@ export class HudScene extends Phaser.Scene {
   private fitModal(): void {
     if (!this.modal) return;
     this.pushWin?.resize(this.wholeScreen());
+    if (this.displayOpen !== null) { const no = this.displayOpen; this.closeModal(); this.openDisplay(no); return; }
     if (this.packWin && this.packWin.wide !== this.packWide()) { const at = this.packWin.state; this.closeModal(); this.openPackWindow(at); }
     if (this.book && this.bookAgain && this.book.spread !== this.bookSpread()) { const at = this.book.place, again = this.bookAgain; this.closeModal(); again(at); }
     if (this.book instanceof CardBook && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openCards(at); }

@@ -227,6 +227,9 @@ export class ConcertShow {
       const v = a.view, d = v.y - this.y, near = !off && d >= -6 && d < CROWD.over && Math.abs(v.x - this.x) < half;
       if (near) v.depthOverride = lo + 0.1 + d / 1000; else if (v.depthOverride !== null && v.depthOverride > lo && v.depthOverride < hi) v.depthOverride = null;
     }
+    // the band too, on its way in and out: as long as a member walks where the stage's picture is, it is drawn over the stage
+    // (owner: "make sure band is drawn over the concert stage and not under it when they leave")
+    if (!off && !this.onStage) for (const m of this.band) { const d = m.y - this.y; if (!m.jumping && d < CROWD.over + 90 && d > -this.lit.displayHeight && Math.abs(m.x - this.x) < half + 60) m.setDepth(lo + 0.3 + d / 1000); }
   }
   private release(): void { this.order(true); for (const a of this.host.agents()) a.call(null); for (const s of this.sticks.values()) s.destroy(); this.sticks.clear(); }
   /** A tap on a Mochi during the show: hearts. Often enough during the last applause, and the band comes back for one more song. */
