@@ -518,3 +518,13 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - `src/game/combine.ts` (rules), `openTwins` and `twinEgg` in `HudScene.ts`, `src/ui/mochiCell.ts`. The egg is an ordinary "this rarity or better" egg, source `combine`.
 - **My choices, owner may change:** the egg takes the first uncompleted rarity from the plainer of the two upwards that the hatchery can hatch (else the best one below); any two duplicates of the biome; one of every kind always stays; free, no limit; a Mochi on a journey, cooking or on an adventure cannot be used.
 - `tools/simcore.ts` bots combine too (`TWINS=0` without).
+
+## 44. Fewer side buttons, and Goals that call (built 2026-12-20)
+
+- Owner: all machines fold into one Machines button, hatchery and Egg Merchant into one Eggs button. A tap opens a bar beside it with the members and their timers; closed, it cycles slowly through them like the Shop button and glows and shakes when something is ready. With everything unlocked the edge now holds 8 buttons at most, was 12.
+- `src/game/sideGroups.ts` (what is shown in turn, where the bar lies; tested), `src/ui/sideButtons.ts` (`GROUPS`, `unfold`). Each member is shown 2.8 s. A new machine joins by itself through `MACHINE_KINDS`.
+- The closed Eggs button shows an egg for sale from Legendary up (`EGG_CALL`); rarer-than-normal eggs below that only show in the bar.
+- Owner: the Goals button glows and shakes while a reward waits; inside the Goals menu, the Goals and Awards buttons do the same, each only for its own rewards. `src/ui/callButton.ts`. The daily gift and the free Winter egg count as rewards, as the red dot always did.
+- "Reduce motion" keeps the glow and leaves out the shake.
+- Tested with real taps at 390x844, 844x390, 320x568, largest text, and the buttons on the left, right, top and bottom: 0 overlaps.
+- `tests/pusher.test.ts` failed now and then because an old coin at the lowest peg may or may not count as falling after a restart. No coin was lost in 51 closings; the test now checks the coins themselves.

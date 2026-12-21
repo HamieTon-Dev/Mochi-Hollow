@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import type { Goal, Result } from '../game/economy.ts';
 import {
-  awards, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
+  awards, claimable, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
   goalReward, pediaFor, winterPedia, pediaStats, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
 } from '../game/goals.ts';
 import { DECOR, GIFTS } from '../data/goals.ts';
@@ -37,7 +37,7 @@ export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { 
 export interface Kit {
   scene: Phaser.Scene; width: number;
   line(rows: Rows, text: string | (() => string), size?: number, color?: string, live?: (() => void)[]): void;
-  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]): void;
+  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]): void;
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
@@ -55,8 +55,8 @@ const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals
 /** Changes when a panel must be rebuilt. */
 export function panelSig(sel: PanelSel): string {
   const s = game.state, g = s.goals;
-  if (sel.kind === 'goals') return `${giftReady(s)}${festGiftReady(s)}:${[...g.daily.list, ...g.weekly.list].map(x => `${fmt(goalProgress(s, x))}${x.claimed}`).join()}`;
-  if (sel.kind === 'awards') return `${sel.page}:${awards(s).map(a => `${a.id}${fmt(a.value)}${a.claimed}`).join()}`;
+  if (sel.kind === 'goals') return `${claimable(s).awards}${giftReady(s)}${festGiftReady(s)}:${[...g.daily.list, ...g.weekly.list].map(x => `${fmt(goalProgress(s, x))}${x.claimed}`).join()}`;
+  if (sel.kind === 'awards') return `${sel.page}:${claimable(s).goals}:${awards(s).map(a => `${a.id}${fmt(a.value)}${a.claimed}`).join()}`;
   if (sel.kind === 'decorSpot') return `${Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20)}:${JSON.stringify(decorIn(s, game.biome))}`;
   return 'static';
 }
@@ -109,8 +109,8 @@ function goalText(g: Goal): string {
   return { jobs: `Finish ${n} job${s}`, earned: `Earn ${n} coins from jobs`, hatch: `Hatch ${n} egg${s}`, upgrades: `Start ${n} build${s} or upgrade${s}`, pets: `Tap Mochi to cuddle them ${n}×` }[g.metric];
 }
 function tabs(k: Kit, rows: Rows, at: 'goals' | 'awards'): void {
-  const ready = awards(game.state).filter(a => a.done && !a.claimed).length;
-  k.buttons(rows, [{ label: 'Goals', fn: () => k.open({ kind: 'goals' }), primary: at === 'goals' }, { label: ready ? `Awards · ${ready} ready` : 'Awards', fn: () => k.open({ kind: 'awards', page: 0 }), primary: at === 'awards' }]);
+  const ready = claimable(game.state), name = (t: string, n: number) => n ? `${t} · ${n} ready` : t;
+  k.buttons(rows, [{ label: name('Goals', ready.goals), call: ready.goals > 0, fn: () => k.open({ kind: 'goals' }), primary: at === 'goals' }, { label: name('Awards', ready.awards), call: ready.awards > 0, fn: () => k.open({ kind: 'awards', page: 0 }), primary: at === 'awards' }]);
 }
 
 export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[]): string {

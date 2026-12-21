@@ -53,9 +53,13 @@ if (some(BIOMES.flatMap(b => [`map_${b}`, `near_${b}`]))) for (const b of BIOMES
   await look(0.5, 0.44, 0.9); await zz(2500); await shot(`near_${b}`);
   await size(540, 960, 2); await zz(700); await js(`(()=>{const c=V.cameras.main;c.setZoom(V.minZoom());c.centerOn(1080,1920);return 1})()`); await zz(2500); await shot(`map_${b}`);
 }
-const panels = ['main', 'twins', 'twin_egg', 'adventure_ask', 'adventure', 'adventure_awards', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
+const panels = ['main', 'machine_bar', 'egg_bar', 'twins', 'twin_egg', 'adventure_ask', 'adventure', 'adventure_awards', 'hatchery', 'merchant', 'builds', 'station', 'cottage', 'pedia', 'friend', 'goals', 'awards', 'decor', 'decor_shed', 'shop', 'coin_packs', 'egg_packs', 'bag', 'journey', 'travel', 'mochi', 'settings', 'capsules', 'vending', 'claw', 'machines_night', 'cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done', 'land', 'arrange'];
 if (some(panels)) {
-  await play('sprout_meadow'); await look(0.5, 0.45, 0.9); await zz(1500); await shot('main');
+  await play('sprout_meadow'); await look(0.5, 0.45, 0.9);
+  // enough Mochi that the machines are open
+  await js(`(()=>{const s=mh.state,m=Object.values(s.mochi)[0];for(let i=0;i<8;i++)s.mochi['zy_'+i]={...m,uid:'zy_'+i,home:null,pinned:false};H.side.refresh();return 1})()`); await zz(1500); await shot('main');
+  for (const [n, k] of [['machine_bar', 'machines'], ['egg_bar', 'nest']]) if (want(n)) { await js(`(H.side.unfold('${k}'),1)`); await zz(700); await shot(n); await js(`(H.side.unfold(null),1)`); }
+  await js(`(()=>{for(let i=0;i<8;i++)delete mh.state.mochi['zy_'+i];return 1})()`);
   await js(`(()=>{const s=mh.state,h=s.biomes.sprout_meadow.hatchery;h.level=13;const put=(i,tier,ready,fed)=>{const now=s.clock.simNow;h.slots[i]={id:'g'+i,tier,index:10000+tier*500+33,speciesId:eco.kindsOf('sprout_meadow',tier)[0],seed:7+i,startedAt:now-600,readyAt:now+ready,...(fed?{fed}:{})}};put(0,4,-5);put(1,1,95);put(2,7,5400,'gold');put(3,2,290);return 1})()`);
   await sheet('hatchery', { kind: 'hatchery' }); await sheet('merchant', { kind: 'eggs' }); await sheet('builds', { kind: 'builds' });
   await sheet('station', { kind: 'station', plot: await js(`(()=>{const n={};for(const m of Object.values(mh.state.mochi))if(m.home)n[m.home.split(':')[1]]=(n[m.home.split(':')[1]]||0)+1;return ['p_berry','p_flower','p_hive','p_mill'].sort((a,b)=>(n[b]||0)-(n[a]||0))[0]})()`) }, 2200); await sheet('cottage', { kind: 'station', plot: 'p_home1' }, 2200);

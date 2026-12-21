@@ -13,6 +13,7 @@ import { workstationDef } from '../data/workstations.ts';
 import { isWinter, speciesFor } from '../data/roster.ts';
 import { WINTER, setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
+import { callButton, type Call } from '../ui/callButton.ts';
 import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
 import { VERSION_LABEL } from '../core/version';
 import { arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
@@ -95,6 +96,8 @@ export class HudScene extends Phaser.Scene {
   private versionText!: Phaser.GameObjects.Text;
   private docks!: Pair; private arranging?: ArrangeScreen; private mover?: StickMover; private sheetBox?: Rect;
   private side!: SideButtons;
+  /** The Goals button glows and shakes while a reward waits. */
+  private goalCall?: Call;
   private sheet?: Sheet;
   private modal?: Phaser.GameObjects.Container;
   private toasts: Phaser.GameObjects.Text[] = [];
@@ -230,7 +233,7 @@ export class HudScene extends Phaser.Scene {
     const tall = this.frame().tall, at = this.docks.menu, key = JSON.stringify(open) + tall + at.row + Math.round(at.step * 10) + Math.round(at.w);
     if (key === this.barKey) return;
     this.barKey = key;
-    this.bottom.removeAll(true); this.dots.clear();
+    this.bottom.removeAll(true); this.dots.clear(); this.goalCall = undefined;
     const all: [string, () => void, boolean?][] = [
       ['Hatchery', () => this.world.select({ kind: 'hatchery' })],
       ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
@@ -247,7 +250,8 @@ export class HudScene extends Phaser.Scene {
     probe.destroy();
     btns.forEach(([label, fn], i) => {
       const off = (i - (btns.length - 1) / 2) * at.step, x = at.row ? off : 0, y = at.row ? 0 : off;
-      this.bottom.add(makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size / view.text));
+      const b = makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, i === 0, size / view.text); this.bottom.add(b);
+      if (label === 'Goals') this.goalCall = callButton(this, b, w, 66 * tall);
       const dot = this.add.circle(x + w / 2 - 12, y - 30 * tall, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
       this.bottom.add(dot); this.dots.set(label, dot);
     });
@@ -265,7 +269,7 @@ export class HudScene extends Phaser.Scene {
       else if (kind === 'bag') { this.tap(); this.openSheet({ kind: 'items', tab: 'ingredients' }); }
       else if (kind === 'adventure') { if (game.state.adv.trip) { this.tap(); this.closeSheet(); this.openTrip(); } else this.world.select({ kind: 'visitor' }); }
       else this.world.select({ kind });
-    });
+    }, () => this.tap());
   }
   /** Buttons in the menu bar right now. */
   private menuCount(): number { return 3 + (['mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
@@ -280,9 +284,9 @@ export class HudScene extends Phaser.Scene {
   }
   private placeDocks(plan = this.planDocks()): void {
     this.docks = plan; this.buildBottom();
-    const { menu, side } = plan;
+    const { menu, side } = plan, h = this.scale.height - this.edge.bottom - 10;
     this.bottom.setPosition(menu.x, menu.y).setScale(menu.scale);
-    this.side.lay(side.row, side.step).setPosition(side.x, side.y).setScale(side.scale);
+    this.side.lay(side.row, side.step).setPosition(side.x, side.y).setScale(side.scale).room(this.edge.left + 10, this.edge.top + 10, this.scale.width - this.edge.right - 10, h);
     this.arranging?.follow(plan);
   }
   /** The joystick of the adventures, moved from Settings. */
@@ -294,7 +298,7 @@ export class HudScene extends Phaser.Scene {
   private endMove(): void { this.mover?.destroy(); this.mover = undefined; this.openSheet({ kind: 'settings' }); }
   private rearrange(): void {
     if (this.arranging || this.modal || this.travelling) return;
-    this.closeSheet();
+    this.closeSheet(); this.side.unfold(null);
     const high = (d: number) => { this.bottom.setDepth(d); this.side.setDepth(d); };
     this.arranging = new ArrangeScreen(this, {
       screen: () => ({ w: this.scale.width, h: this.scale.height, inset: this.edge, taken: [{ x0: 0, x1: 0, y0: 0, y1: this.topY() + (this.coach ? 224 : 112) * this.frame().k }] }),
@@ -360,7 +364,7 @@ export class HudScene extends Phaser.Scene {
   private refreshDots(): void {
     const s = game.state, c = claimable(s), now = s.clock.simNow;
     const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
-    this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0);
+    this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0); this.goalCall?.set(c.goals + c.awards > 0);
     this.dots.get('Hatchery')?.setVisible(ready(s.biomes[game.biome]) || journeyStage(s, game.biome) === 'back');
     this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
   }
@@ -374,7 +378,7 @@ export class HudScene extends Phaser.Scene {
     if (this.arranging) { this.arranging.close(); return true; }
     if (this.mover) { this.endMove(); return true; }
     if (this.sheet) { this.closeSheet(); return true; }
-    return false;
+    return this.side.unfold(null);
   }
   private onGoalsPaid(n: number): void { this.toast(`${n} finished goal${n > 1 ? 's' : ''} from before: reward paid!`, '#4d7a45'); }
 
@@ -576,7 +580,7 @@ export class HudScene extends Phaser.Scene {
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
     } });
   }
-  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]) {
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' }[]) {
     const tall = Math.min(view.ui, 1) * this.frame().tall / Math.min(1, this.frame().k), high = 70 * Math.max(0.86, tall);
     rows.push({ h: high + 22, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
@@ -589,6 +593,7 @@ export class HudScene extends Phaser.Scene {
           const at = t.x - half - gap - r, badge = this.add.graphics().fillStyle(d.icon === 'crystal' ? 0x9fd8ff : C.honey, 1).fillCircle(at, -2, r).lineStyle(3, C.plum, 1).strokeCircle(at, -2, r);
           b.addAt([badge, this.txt(at, -2, d.icon === 'crystal' ? '◆' : '¢', d.icon === 'crystal' ? r * 1.05 : r * 1.3, CSS.plum).setOrigin(0.5)], 2);
         }
+        if (d.call) callButton(this, b, w, high, true);
         this.sheet!.root.add(b);
       });
     } });

@@ -67,7 +67,7 @@ const setup = (w: number, h: number, inset: number, ui: number, n: number, coach
 };
 test('button groups never overlap anything, on any screen, in any allowed place', () => {
   const E: Edge[] = ['left', 'right', 'top', 'bottom']; let good = 0, all = 0; const open = new Map<string, number>();
-  for (const [name, w, h, inset] of SCREENS) for (const ui of [0.8, 1, 1.4]) for (const n of [4, 8, 10]) for (const coach of [false, true]) {
+  for (const [name, w, h, inset] of SCREENS) for (const ui of [0.8, 1, 1.4]) for (const n of [4, 6, 8, 10]) for (const coach of [false, true]) {
     const { s, side, menu, buttons } = setup(w, h, inset, ui, n, coach);
     const usual = arrange(s, menu('bottom', side ? 0 : 0.5, 0.1), buttons('right', 1, 0.1)); assert.ok(usual.ok, `${name} ${ui} ${n} ${coach}: usual place, side scale ${usual.side.scale}`);
     for (const a of E) for (const b of E) for (const u of [0, 0.5, 1]) for (const v of [0, 0.5, 1]) for (const gap of [0, 1]) {
