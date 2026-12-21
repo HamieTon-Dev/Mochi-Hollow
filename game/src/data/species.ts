@@ -14,6 +14,7 @@ import honeyMore from './species_honey_orchard_more.json' with { type: 'json' };
 import tideMore from './species_tide_lagoon_more.json' with { type: 'json' };
 import starMore from './species_starlight_grotto_more.json' with { type: 'json' };
 import lands from './species_lands.json' with { type: 'json' };
+import sproutLate from './species_sprout_meadow_late.json' with { type: 'json' };   // one by one, after the big batches
 import { familiesOf, type Family } from './families.ts';
 import winter from './species_winter.json' with { type: 'json' };
 
@@ -34,7 +35,7 @@ export const CORE_SPECIES: Record<string, Species[]> = {
 };
 /** Mochi added later. Each has its own egg number, taken from its rarity and concept number (roster.ts). */
 export const EXTRA_SPECIES: Record<string, Species[]> = {
-  sprout_meadow: [...sproutExtra, ...sproutMore, ...familiesOf('sprout_meadow')] as Species[],
+  sprout_meadow: [...sproutExtra, ...sproutLate, ...sproutMore, ...familiesOf('sprout_meadow')] as Species[],
   petal_creek: [...petalMore, ...familiesOf('petal_creek')] as Species[],
   honey_orchard: [...honeyMore, ...familiesOf('honey_orchard')] as Species[],
   tide_lagoon: [...tideMore, ...familiesOf('tide_lagoon')] as Species[],

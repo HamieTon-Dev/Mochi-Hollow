@@ -2,8 +2,8 @@
 import { FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, type FruitId } from '../data/kitchen.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { PITY } from '../data/economy.ts';
-import { isWinter, speciesFor } from '../data/roster.ts';
-import { assignHomes, crewCounts, drawTier, openOdds, incomePerHour, isAway, pickIndex, pickWinter, rand, residents, winterOdds, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
+import { familyOf, isWinter, speciesFor } from '../data/roster.ts';
+import { assignHomes, crewCounts, drawTier, familyOdds, openOdds, incomePerHour, isAway, pickIndex, pickWinter, rand, residents, winterOdds, workRate, type Chest, type GameState, type Mochi, type Result } from './economy.ts';
 import { credit } from './ledger.ts';
 
 const OK: Result = { ok: true }, fail = (why: string): Result => ({ ok: false, why });
@@ -99,6 +99,8 @@ export function rareChance(base: number[], k: FruitId | null): number {
   const below = (o: number[]) => o.slice(0, PITY.rareTier).reduce((a, x) => a + x, 0);
   return 1 - below(base) * (k ? Math.pow(below(fruitOdds(base, k)), FRUIT[k].tries) : 1);
 }
+/** The chances fruit draws from: those of the kind of egg in the slot. */
+export const feedOdds = (s: GameState, biome: string, inc: { index: number }): number[] => { const f = familyOf(inc.index); return isWinter(inc.index) ? winterOdds(s, biome) : f ? familyOdds(s, biome, f) : openOdds(s, biome); };
 /** Once per egg: less waiting, and extra rarity draws that can only improve it. A prize egg keeps its Mochi and only warms faster. */
 export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): Result {
   const b = s.biomes[biome], inc = b?.hatchery.slots[slot], now = s.clock.simNow;
@@ -108,13 +110,13 @@ export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): 
   s.fruit[k]--; inc.fed = k;
   inc.readyAt = now + Math.max(1, Math.round((inc.readyAt - now) * (1 - FRUIT[k].cut)));
   if (inc.prize) return OK;
-  const winter = isWinter(inc.index), odds = fruitOdds(winter ? winterOdds(s, biome) : openOdds(s, biome), k);
+  const winter = isWinter(inc.index), odds = fruitOdds(feedOdds(s, biome, inc), k), family = familyOf(inc.index), own = winter || !!family;   // own: its own kind of egg; the guarantees count only normal ones
   let best = inc.tier;
   for (let i = 0; i < FRUIT[k].tries; i++) best = Math.max(best, drawTier(odds, rand(s)));
   if (best > inc.tier) {
-    inc.tier = best; inc.index = winter ? pickWinter(s, biome, best) : pickIndex(s, biome, best); inc.speciesId = speciesFor(biome, best, inc.index).id;
-    if (!winter && best >= PITY.rareTier) b.hatchery.pity.rare = 0;
-    if (!winter && best >= PITY.highTier) b.hatchery.pity.high = 0;
+    inc.tier = best; inc.index = winter ? pickWinter(s, biome, best) : pickIndex(s, biome, best, family); inc.speciesId = speciesFor(biome, best, inc.index).id;
+    if (!own && best >= PITY.rareTier) b.hatchery.pity.rare = 0;
+    if (!own && best >= PITY.highTier) b.hatchery.pity.high = 0;
   }
   return OK;
 }

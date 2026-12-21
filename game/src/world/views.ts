@@ -3,14 +3,15 @@ import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenA
 import type { StationState, HatcheryState } from '../game/economy.ts';
 import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
-import { isLand, isWinter, landOf } from '../data/roster.ts';
+import { familyOf, isLand, isWinter, landOf } from '../data/roster.ts';
 import { LANDS, landKey } from '../data/lands.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
 import type { Obstacle } from './mapgen.ts';
 import { EGG_SCALE, eggSpots, EXTRAS, PROP_OY, STATUS_DEPTH, STATUS_Y, WORLD_SCALE } from './layout.ts';
-import { EGG_BY_TIER, idleKey, PixelMochi, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
+import { FAMILY_NAMES, familyOfEgg } from '../data/families.ts';
+import { EGG_BY_TIER, familyEggKey, idleKey, PixelMochi, petFitScale, petOriginY, petReady, PIXEL_EGGS } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { festKey, roofLights, snowed } from './winter.ts';
 import { bees, bubbles, lightsOf } from './life.ts';
@@ -21,12 +22,20 @@ import { MACHINE_KINDS, MACHINES, type MachineKind } from '../data/machines.ts';
 // World-space views for workstations and the hatchery. Pure presentation:
 // they are redrawn from economy state and never change it.
 
+/** The picture of a rarity's egg, or of a family's (the numbers of data/families.ts). */
 export function eggKeyForTier(tier: number): string {
+  const f = familyOfEgg(tier); if (f) return familyEggKey(f);
   return PIXEL_EGGS[EGG_BY_TIER[Math.max(0, Math.min(EGG_BY_TIER.length - 1, tier))]].key;
 }
+/** Frame colour of an egg card. */
+export const eggHex = (tier: number): number => { const f = familyOfEgg(tier); return f ? Phaser.Display.Color.HexStringToColor(FAMILY_NAMES[f].color).color : tierColor(tier); };
+/** The family eggs move, unless the player asked for less motion. */
+export function stir(egg: Phaser.GameObjects.Sprite): Phaser.GameObjects.Sprite { const k = egg.texture.key; if (k.startsWith('px_egg_') && egg.scene.anims.exists(k) && !loadSettings().reduceMotion) egg.play(k); return egg; }
+/** Any egg as a picture, standing on x, y. */
+export const eggPic = (scene: Phaser.Scene, x: number, y: number, key: string): Phaser.GameObjects.Sprite => stir(scene.add.sprite(x, y, key).setOrigin(0.5, 114 / 128));
 export const winterEggKey = (tier: number) => festKey(tier >= 4 ? 'egg_gold' : 'egg');
 /** The picture of any egg: a land's own egg, a Winter egg, or the one of its rarity. */
-export const eggKeyOf = (e: { tier: number; index: number }): string => isLand(e.index) ? landKey(`egg_${landOf(e.index)}`) : isWinter(e.index) ? winterEggKey(e.tier) : eggKeyForTier(e.tier);
+export const eggKeyOf = (e: { tier: number; index: number }): string => isLand(e.index) ? landKey(`egg_${landOf(e.index)}`) : isWinter(e.index) ? winterEggKey(e.tier) : familyOf(e.index) ? familyEggKey(familyOf(e.index)!) : eggKeyForTier(e.tier);
 export const queueLandEggs = (scene: Phaser.Scene): void => { for (const l of LANDS) { const k = landKey(`egg_${l.id}`); if (!scene.textures.exists(k)) scene.load.image(k, `assets/mochi_hollow/world/lands/egg_${l.id}.png`); } };
 export const crispLandEggs = (scene: Phaser.Scene): void => { for (const l of LANDS) { const k = landKey(`egg_${l.id}`); if (scene.textures.exists(k)) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); } };
 export const tierColor = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
@@ -188,7 +197,7 @@ export class HatcheryView extends Phaser.GameObjects.Container {
 
   refresh(h: HatcheryState, now: number, reduceMotion: boolean): void {
     const n = eggSlots(h.level);
-    const key = `${n}:${h.slots.map(s => s ? `${s.tier}:${s.readyAt <= now}` : '-').join(',')}`;
+    const key = `${n}:${h.slots.map(s => s ? `${eggKeyOf(s)}:${s.readyAt <= now}` : '-').join(',')}`;
     if (key !== this.key) {
       this.key = key;
       this.eggs.forEach(e => e.destroy()); this.eggs = [];
@@ -197,7 +206,7 @@ export class HatcheryView extends Phaser.GameObjects.Container {
         const base = this.scene.add.ellipse(x, y, 50, 16, inc ? C.honey : C.cream, inc ? 0.5 : 0.7).setStrokeStyle(2, C.plum, 0.5);
         this.add(base); this.eggs.push(base as unknown as Phaser.GameObjects.Image);
         if (!inc) continue;
-        const egg = this.scene.add.image(x, y + 4, eggKeyOf(inc)).setOrigin(0.5, 114 / 128).setScale(EGG_SCALE);
+        const egg = eggPic(this.scene, x, y + 4, eggKeyOf(inc)).setScale(EGG_SCALE);
         this.add(egg); this.eggs.push(egg);
         if (inc.readyAt <= now && !reduceMotion) this.scene.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, repeatDelay: 0, loop: -1, loopDelay: 1400 });
       }

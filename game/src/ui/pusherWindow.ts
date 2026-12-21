@@ -7,14 +7,14 @@ import { buyPush, collectPush, dropCoin, dropStack, quickDrop, stackRest, openPu
 import { drawOrder, M, pegsOf, type Body, type Pusher } from '../game/pusherSim.ts';
 import { PUSHER } from '../data/pusher.ts';
 import { itemName } from '../data/kitchen.ts';
-import { RARITIES } from '../data/rarity.ts';
 import { music } from '../core/music.ts';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { duration, num as fmt, PUSH_COIN, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
-import { eggKeyForTier } from '../world/views.ts';
+import { eggKeyForTier, stir } from '../world/views.ts';
+import { eggName } from '../game/eggShop.ts';
 import type { MachineHost } from './machineHost.ts';
 
 // The Mochi Push mini game. game/pusherSim.ts moves every coin, game/pusher.ts pays what falls and saves it before the tray shows it; this window draws and steers.
@@ -137,7 +137,7 @@ export class PusherWindow {
     const seen = new Set<number>(), order = drawOrder(sim.bodies); let i = 0;
     for (const b of order) {
       seen.add(b.id); let img = this.pics.get(b.id);
-      if (!img) { img = this.scene.add.image(0, 0, key('coin0')); this.pile.add(img); this.pics.set(b.id, img); if (b.kind !== 'coin') this.dress(img, b.kind, b.tier); }
+      if (!img) { img = b.kind === 'egg' ? this.scene.add.sprite(0, 0, key('coin0')) : this.scene.add.image(0, 0, key('coin0')); this.pile.add(img); this.pics.set(b.id, img); if (b.kind !== 'coin') this.dress(img, b.kind, b.tier); }
       if (b.kind === 'coin') {
         const flat = b.id % 3 ? 'coin0' : 'coin0m', n = b.fall ? 'coin3' : b.on || b.neat || b.vy > -200 ? flat : b.id % 2 ? 'coin2' : 'coin1';
         if (img.texture.key !== key(n)) img.setTexture(key(n)); img.setOrigin(0.5, 0);
@@ -162,7 +162,7 @@ export class PusherWindow {
     this.ball.setPosition(jx, jy); this.dome.setY(720 + M.tall + (this.press > 0 || this.holds.size ? 6 : 0));
   }
   private dress(img: Phaser.GameObjects.Image, kind: Body['kind'], tier: number): void {
-    if (kind === 'egg') img.setTexture(eggKeyForTier(tier)).setOrigin(0.5, 114 / 128).setScale(0.5); else img.setTexture(key(kind === 'coin' ? 'coin0' : kind)).setOrigin(0.5, 1);
+    if (kind === 'egg') { img.setTexture(eggKeyForTier(tier)).setOrigin(0.5, 114 / 128).setScale(0.5); if (img instanceof Phaser.GameObjects.Sprite) stir(img); } else img.setTexture(key(kind === 'coin' ? 'coin0' : kind)).setOrigin(0.5, 1);
   }
 
   // ------------------------------------------------------------ fingers and keys
@@ -238,11 +238,11 @@ export class PusherWindow {
     this.refresh();
   }
   private nameOf(w: PushWin): string {
-    if (w.kind === 'egg') { const n = RARITIES[w.tier].name; return `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n} egg`; }
+    if (w.kind === 'egg') { const n = eggName(w.tier); return `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`; }
     return w.kind === 'bag' ? `a coin pack: ${fmt(w.n)} coins` : w.kind === 'basket' ? `a basket: ${w.n} ${itemName(w.item)}` : w.kind === 'gold' ? 'a gold Mochi fruit' : w.kind === 'fruit' ? 'a Mochi fruit' : `${fmt(w.n)} coins`;
   }
   private toTray(w: PushWin, x: number): void {
-    const img = this.scene.add.image(Phaser.Math.Clamp(sx(x * 0.8), 300, 690), 0, key('coin0')).setAlpha(0), rest = 903 + M.tall + Math.random() * 18;
+    const img = this.scene.add.sprite(Phaser.Math.Clamp(sx(x * 0.8), 300, 690), 0, key('coin0')).setAlpha(0), rest = 903 + M.tall + Math.random() * 18;
     this.dress(img, w.kind, w.tier); if (w.kind === 'coin') img.setOrigin(0.5, 1);
     this.trayBox.add(img); img.setDepth(rest); this.tray.push({ img, y: 890 + M.tall, v: 0, rest, age: 0 });
     while (this.tray.length > TRAY_MAX) this.tray.shift()!.img.destroy();

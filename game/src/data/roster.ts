@@ -1,5 +1,6 @@
 // Egg index -> biome -> species/variant mapping. STABLE: changing this file
 // changes which Mochi an existing egg index hatches, so it needs a migration.
+import type { Family } from './families.ts';
 import { CORE_SPECIES, EXTRA_SPECIES, LAND_SPECIES, SPECIES, WINTER_SPECIES, type Species } from './species.ts';
 import eggIndex from './egg_index.json' with { type: 'json' };
 
@@ -39,6 +40,8 @@ for (const [n, b] of INDEX_BIOME_SLOTS.entries()) (WINTER_SPECIES[b] ?? []).forE
   const i = WINTER_FROM + n * WINTER_PER_BIOME + k, key = `${b}:${x.tier}`;
   extra.set(i, x); winterPools.set(key, [...(winterPools.get(key) ?? []), i]);
 });
+/** Angel, Fairy or Elemental, or null. */
+export const familyOf = (index: number): Family | null => extra.get(index)?.family ?? null;
 export const isWinter = (index: number): boolean => index >= WINTER_FROM && index < LAND_FROM;
 /** The Mochi of the adventure lands: land, then place in its list. They hatch only from the land's own eggs, in any biome. */
 const LAND_FROM = 300000, LAND_PER = 100, LAND_ORDER = Object.keys(LAND_SPECIES);

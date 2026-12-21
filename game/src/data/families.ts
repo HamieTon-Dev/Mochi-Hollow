@@ -6,6 +6,13 @@ import type { Species } from './species.ts';
 
 export type Family = 'angel' | 'fairy' | 'elemental';
 export const FAMILIES: readonly Family[] = ['angel', 'fairy', 'elemental'];
+/** Their own eggs (owner, 2026-12-21): these Mochi hatch only from the egg of their family. An egg shown or won anywhere is one number: 0-11 a rarity, from FAMILY_EGG on a family. */
+export const FAMILY_EGG = 12, EGG_KINDS = FAMILY_EGG + FAMILIES.length;
+export const familyOfEgg = (egg: number): Family | null => FAMILIES[egg - FAMILY_EGG] ?? null;
+export const eggOfFamily = (f: Family): number => FAMILY_EGG + FAMILIES.indexOf(f);
+export const FAMILY_NAMES: Record<Family, { name: string; color: string }> = { angel: { name: 'Angel', color: '#f0c85a' }, fairy: { name: 'Fairy', color: '#7cc8a0' }, elemental: { name: 'Elemental', color: '#a07be8' } };
+/** PROVISIONAL (the owner asked for "sometimes"). Chance that an egg won at a machine is a family egg. */
+export const FAMILY_EGG_WIN = 0.08;
 /** drawn: name, tier, feet, height, scale, blink frame, looks left. special, per tier: [look, drawn one] pairs. */
 type Part = { drawn: [string, number, number, number, number, number, number][]; special: [number, number][][] };
 const data = raw as unknown as { looks: [string, string, string, string][][]; biomes: Record<string, Partial<Record<Family, Part>>> };

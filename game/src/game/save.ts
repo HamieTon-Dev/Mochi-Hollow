@@ -1,6 +1,7 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
+import { EGG_KINDS, FAMILIES } from '../data/families.ts';
 import { ADV } from '../data/adventures.ts';
 import { PILE_MAX } from '../data/pusher.ts';
 import { isleOk } from './isle.ts';
@@ -152,6 +153,8 @@ const MIGRATIONS: Record<number, Migration> = {
   22: old => { (old as unknown as GameState).isle ??= newIsle(); return old; },
   // v23 -> v24: the other places of Adventure Mode
   23: old => { const s = old as unknown as GameState; s.lands ??= {}; s.friends ??= {}; s.landEggs ??= {}; return old; },
+  // v24 -> v25: family eggs (nothing to change, but older versions of the game would not know them). Boltcorgi became Neonpup: the same Mochi with a new look.
+  24: old => { for (const m of Object.values((old as unknown as GameState).mochi)) if (m.name.endsWith('Boltcorgi')) m.name = m.name.replace('Boltcorgi', 'Neonpup'); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -187,16 +190,16 @@ export function validate(s: GameState): string[] {
   if (!isleOk(s)) errs.push('island');
   if (!landsOk(s)) errs.push('lands');
   const pu = s.push;
-  if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
+  if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < EGG_KINDS)))) errs.push('push');
   const ve = s.vend;
   num(ve?.day, 'vend.day');
   if (![ve?.used, ve?.buys].every(count) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');
   const cl = s.claw, cp = cl?.play, kinds = ['egg', 'coins', 'fruit', 'gold'];
   num(cl?.day, 'claw.day');
   if (![cl?.used, cl?.bought, cl?.plays].every(count)) errs.push('claw counters');
-  if (cp && !(typeof cp.biome === 'string' && count(cp.left) && Array.isArray(cp.won) && cp.won.every(w => kinds.includes(w.kind) && count(w.tier) && w.tier < 12 && amount(w.n)) && Array.isArray(cp.eggs)
-    && cp.eggs.every(e => count(e.id) && kinds.includes(e.kind) && count(e.n) && count(e.tier) && e.tier < 12 && amount(e.x) && e.x <= 1.1 && amount(e.z) && e.z <= 1.1 && count(e.col) && count(e.row) && count(e.lvl)))) errs.push('claw play');
-  for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`);
+  if (cp && !(typeof cp.biome === 'string' && count(cp.left) && Array.isArray(cp.won) && cp.won.every(w => kinds.includes(w.kind) && count(w.tier) && w.tier < EGG_KINDS && amount(w.n)) && Array.isArray(cp.eggs)
+    && cp.eggs.every(e => count(e.id) && kinds.includes(e.kind) && count(e.n) && count(e.tier) && e.tier < EGG_KINDS && amount(e.x) && e.x <= 1.1 && amount(e.z) && e.z <= 1.1 && count(e.col) && count(e.row) && count(e.lvl)))) errs.push('claw play');
+  for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`); else if (e.family !== undefined && !FAMILIES.includes(e.family)) errs.push(`egg ${e.id} family`);
   const k = s.kitchen;
   if (!k || ![k.pantry, k.foods, k.carts, k.cooked].every(o => o && typeof o === 'object') || !amount(k.earned)) errs.push('kitchen');
   else if (!Object.values(k.pantry).every(amount) || !Object.values(k.carts).every(amount) || !Object.values(k.foods).every(f => Array.isArray(f) && f.every(amount))) errs.push('kitchen stock');

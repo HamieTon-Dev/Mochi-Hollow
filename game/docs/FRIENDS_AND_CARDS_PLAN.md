@@ -4,14 +4,15 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 
 ## 0. Look-alikes
 - Avoid anything that looks like a character of another company. No new yellow puppies; make them light brown like a Labrador.
-- Boltcorgi becomes **Neonpup** (owner, 2026-12-21; id stays, all special versions too). Two drawn versions shown, waiting for the pick.
+- Boltcorgi becomes **Neonpup** (owner, 2026-12-21; id stays, all special versions too). The owner wants both drawn versions: Neonpup and, as its own Mochi, Glowpup. Done.
 - Done: Sunnypup, Seraphpup and Sunnypix are brown (`tools/brown_pups.py`). The owner looked at the other puppies and wants them kept as they are.
 
 ## 1. Angel, Fairy and Elemental eggs
-- Three new eggs, one per family. Owner picked: Angel = feather and pearl shell with wings and halo; Fairy = wings, flower crown and sparkles around it; Elemental = crystal with a turning ring of four element orbs. Drawn and moving, waiting for approval.
+- Three new eggs, one per family. Owner picked: Angel = feather and pearl shell with wings and halo; Fairy = wings, flower crown and sparkles around it; Elemental = crystal with a turning ring of four element orbs. Approved. **Done**, see section 56 of the tracker; chances and price are provisional.
 - An egg holds only the Mochi of its family **of its own biome** (new tables). Those Mochi come **only** from these eggs, no longer from normal eggs.
 - The Egg Merchant sells them more often than a Legendary egg turns up. They sometimes drop in Mochi Push.
 - Mochi that players already own stay theirs.
+- Every egg in the game cracks open when it hatches (owner, 2026-12-21). Done.
 
 ## 2. Trading cards
 - Card packs, 3 cards each, one pack per rarity like the eggs (12), designed and animated. INPUT: packs.

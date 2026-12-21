@@ -1,5 +1,6 @@
 // Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
 // Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import type { Family } from '../data/families.ts';
 import { festGiftReady } from './winter.ts';
 import { PRODUCTS } from '../data/products.ts';
 import { owns } from './purchases.ts';
@@ -37,7 +38,7 @@ function pay(s: GameState, txn: string, r: Reward): boolean {
 }
 
 // ------------------------------------------------------------------ Mochipedia
-export type PediaEntry = { art: string; name: string; biome: string; tier: number; hatched: number; owned: number; first: number | null };
+export type PediaEntry = { art: string; name: string; biome: string; tier: number; hatched: number; owned: number; first: number | null; family?: Family };
 /** Every species of a biome, in roster order, with what this player knows about it. */
 export function pediaFor(s: GameState, biome: string): PediaEntry[] {
   const seen = new Map<string, { hatched: number; first: number }>();
@@ -49,7 +50,7 @@ export function pediaFor(s: GameState, biome: string): PediaEntry[] {
   const own = new Map<string, number>();
   for (const m of residents(s, biome)) { const art = speciesFor(biome, m.tier, m.index).art; own.set(art, (own.get(art) ?? 0) + 1); }
   return (SPECIES[biome] ?? []).map(x => ({ art: x.id, name: x.name, biome, tier: x.tier,
-    hatched: seen.get(x.id)?.hatched ?? 0, owned: own.get(x.id) ?? 0, first: seen.get(x.id)?.first ?? null }));
+    hatched: seen.get(x.id)?.hatched ?? 0, owned: own.get(x.id) ?? 0, first: seen.get(x.id)?.first ?? null, ...(x.family ? { family: x.family } : {}) }));
 }
 /** The biome's Winter Mochi, in list order, with what this player knows about them. */
 export function winterPedia(s: GameState, biome: string): PediaEntry[] {

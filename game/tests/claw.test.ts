@@ -32,7 +32,7 @@ test('claw: the pit holds fruit packs, one or two coin bags, and only Rare or ra
     const s = fresh(seed), eggs = startClaw(s, B)!.eggs, n = (k: string) => eggs.filter(e => e.kind === k).length;
     assert.equal(n('fruit') + n('gold'), CLAW.fruitPacks);
     assert.ok(n('coins') >= CLAW.bagsMin && n('coins') <= CLAW.bagsMax);
-    assert.ok(eggs.filter(e => e.kind === 'egg').every(e => e.tier >= 2 && e.tier <= 11));
+    assert.ok(eggs.filter(e => e.kind === 'egg').every(e => e.tier >= 2 && e.tier < 15));
     assert.ok(eggs.every(e => e.x > 0 && e.x < 1 && e.z > 0 && e.z < 1));
     firstSpots.add(eggs[0].col * 16 + eggs[0].row * 4 + eggs[0].lvl);
     for (let c = 0; c < CLAW.cols; c++) for (let r = 0; r < CLAW.rows; r++) { const high = eggs.filter(e => e.col === c && e.row === r).map(e => e.lvl).sort(); assert.deepEqual(high, high.map((_, i) => i), 'a column has no holes'); }
@@ -72,13 +72,13 @@ test('claw: an unfinished play survives a save, and old saves gain the claw', ()
 });
 
 test('claw: what 20,000 plays give a careful and a careless player', () => {
-  const run = (pick: (s: GameState) => { x: number; z: number }) => { const got = new Array(13).fill(0); const s = fresh(9);
-    for (let n = 0; n < 20000; n++) { s.claw.bought = 1; s.claw.used = 1; s.claw.day = 1e9; startClaw(s, B); for (let g = 0; g < CLAW.grabs; g++) { const at = pick(s), w = clawGrab(s, at.x, at.z)!.win; got[w.kind === 'egg' ? w.tier : 12]++; } endClaw(s); s.eggs = []; }
+  const run = (pick: (s: GameState) => { x: number; z: number }) => { const got = new Array(16).fill(0); const s = fresh(9);
+    for (let n = 0; n < 20000; n++) { s.claw.bought = 1; s.claw.used = 1; s.claw.day = 1e9; startClaw(s, B); for (let g = 0; g < CLAW.grabs; g++) { const at = pick(s), w = clawGrab(s, at.x, at.z)!.win; got[w.kind === 'egg' ? w.tier : 15]++; } endClaw(s); s.eggs = []; }
     return got.map(n => n / 20000); };
-  const best = run(s => [...tops(s.claw.play!.eggs)].sort((a, b) => b.tier - a.tier)[0]), blind = run(s => ({ x: (s.rng % 1000) / 1000, z: (s.rng % 777) / 777 }));
+  const best = run(s => [...tops(s.claw.play!.eggs)].sort((a, b) => b.tier % 12 - a.tier % 12)[0]), blind = run(s => ({ x: (s.rng % 1000) / 1000, z: (s.rng % 777) / 777 }));
   const high = (g: number[]) => g.slice(6, 12).reduce((a, n) => a + n, 0);
-  console.log('per play, perfect aim (rarities, then packs+bags):', best.map(n => +n.toFixed(4)).join(' '), '| Forged or rarer:', high(best).toFixed(4));
-  console.log('per play, random drop (rarities, then packs+bags):', blind.map(n => +n.toFixed(4)).join(' '), '| Forged or rarer:', high(blind).toFixed(4));
+  console.log('per play, perfect aim (rarities, families, then packs+bags):', best.map(n => +n.toFixed(4)).join(' '), '| Forged or rarer:', high(best).toFixed(4));
+  console.log('per play, random drop (rarities, families, then packs+bags):', blind.map(n => +n.toFixed(4)).join(' '), '| Forged or rarer:', high(blind).toFixed(4));
   assert.ok(high(best) > high(blind) * 3, 'skill must matter');
   assert.ok(Math.abs(best.reduce((a, n) => a + n, 0) - CLAW.grabs) < 1e-9);
 });

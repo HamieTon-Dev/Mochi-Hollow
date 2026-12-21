@@ -1,5 +1,6 @@
 // The Mochipedia (owner, 2026-12-20): a book. The cover, the bookmarks and the buttons stay where they are; only the paper turns.
 // Tap a corner button or a bookmark, or pull a page over with a finger. Upright shows one page, sideways two.
+import { FAMILY_NAMES } from '../data/families.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
@@ -190,7 +191,7 @@ export class PediaBook {
     const pic = (y: number, size: number) => { const g = this.scene.add.graphics().fillStyle(hex(e.tier), 0.3).fillCircle(PW / 2, y, size * 0.62).lineStyle(5, hex(e.tier), 0.9).strokeCircle(PW / 2, y, size * 0.62); box.add(g); this.picture(box, e, PW / 2, y + size * 0.48, size, true); };
     const facts: [string, string][] = e.hatched ? (() => { const st = pediaStats(s, e); return [['Hatched', fmt(e.hatched)], ['Living with you', fmt(e.owned)], ['First met', day(e.first!)], ['Earns together', `${fmt(st.total)} coins/hour`], ['Best earner', `${fmt(st.best)} coins/hour`], ['Jobs done', fmt(st.jobs)], ['Favourite jobs', st.loves.join(', ') || 'None living with you right now']]; })() : [];
     const story = (y: number, step: number) => {
-      if (!facts.length) { add(y + 60, land ? `Not found yet. It hatches only from the ${land.egg} of ${land.name}, in Adventure Mode.` : v.winter ? `Not found yet. It hatches only from Winter eggs of ${where} during the ${WINTER.name}.` : `Not found yet. ${where} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 23, CSS.shadow, 110); return; }
+      if (!facts.length) { add(y + 60, land ? `Not found yet. It hatches only from the ${land.egg} of ${land.name}, in Adventure Mode.` : v.winter ? `Not found yet. It hatches only from Winter eggs of ${where} during the ${WINTER.name}.` : e.family ? `Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}${r.unlockHatcheryLevel > 1 ? `, from hatchery level ${r.unlockHatcheryLevel}` : ''}.` : `Not found yet. ${where} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 23, CSS.shadow, 110); return; }
       facts.forEach(([a, b], i) => { const yy = y + i * step, g = this.scene.add.graphics().lineStyle(2, 0xdcc9a4, 1).lineBetween(56, yy + step / 2, PW - 56, yy + step / 2); box.add([g, this.text(60, yy, a, 20, CSS.shadow, { w: 180, h: 28 }).setOrigin(0, 0.5), this.text(PW - 60, yy, b, 20, INK, { w: 320, h: 28 }).setOrigin(1, 0.5)]); });
     };
     if (two && k === 1) { add(84, 'About this Mochi', 34, CSS.hollow, 48, FONT.display); story(160, 62); return; }

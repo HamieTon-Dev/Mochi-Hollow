@@ -599,3 +599,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Duplicate Mochis:** the new egg shows on a card over the page (tap or 2.2 s), then the player goes on. "Combine more" is gone; only the X leaves, back to the Mochi screen. Turning pages no longer bounces the window.
 - **Mochi Push:** holding Drop drops a coin every 0.25 s (`holdSec`); the first repeat waits 0.4 s (`holdFirst`) so a slow tap drops one. Held coins do not count as quick fingers: only taps win a free stack, as before.
 - Shipped in 1.9.3.
+
+## 56. Family eggs, neon pups, eggs that crack open (2026-12-21)
+- **Family eggs:** Angel, Fairy and Elemental Mochi hatch only from their own three eggs, each egg only from its family and biome (owner). Normal eggs never hold them. `src/data/families.ts` (egg numbers 12-14 after the 12 rarities), `src/game/economy.ts` (`familyOdds`, `machineEgg`, `eggInside`), pictures `tools/make_family_eggs.py`. They show everywhere an egg shows: hatchery in the world, its menu, bag, hatching window, Egg Merchant and its button, Mochi Push, claw, capsules, vending, feeding.
+- **Provisional numbers:** each family 2% per merchant spot (a Legendary egg: 0.4%), price 5x a normal egg, back after 30 min; 8% of the eggs from machines are family eggs. The guarantees (Rare+ by 8, Legendary+ by 30) do not count them. When all of a family are home, its egg brings repeats.
+- **Save version 25:** eggs in the bag may name a family; saved Boltcorgi names become Neonpup.
+- **Neonpup** (glowing heart) took the place of Boltcorgi, id unchanged; **Glowpup** (glowing outline) is a new Glitched Mochi of Sprout Meadow (name is Claude's). `tools/make_neon_pups.py`. 4,985 Mochipedia entries.
+- **Every egg cracks open** (`src/ui/hatchShow.ts`): three cracks, light, the top flies off, the Mochi peeks out and leaps. About 3.7 s; a tap skips; "reduce motion" shows the Mochi at once. Cracks and shell halves are cut from the egg's own picture, so new eggs need no extra art. Sound: `tools/make_crack_sound.py`.
+- Pace after the change, median: Petal Creek 17.3 h nonstop (8 seeds); active player Honey Orchard day 3, Tide Lagoon day 7 (4 seeds).
+- 266 tests pass. Seen in the test browser at 390x844; not tried on a phone. Not released.

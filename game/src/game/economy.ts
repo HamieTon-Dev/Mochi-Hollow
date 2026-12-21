@@ -7,13 +7,14 @@ import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
 import { biomeBuildSec, biomeHatchSec, biomeScale } from '../data/biome_scale.ts';
 import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
 import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, REPEAT_CHANCE, START } from '../data/economy.ts';
-import { indicesFor, isWinter, speciesFor, winterIndices } from '../data/roster.ts';
+import { familyOf, indicesFor, isWinter, speciesFor, winterIndices } from '../data/roster.ts';
+import { FAMILIES, FAMILY_EGG_WIN, eggOfFamily, familyOfEgg, type Family } from '../data/families.ts';
 import { WINTER, winterAt } from '../data/winter.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 24;
+export const SAVE_VERSION = 25;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -38,7 +39,7 @@ export type BiomeState = {
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (from the old slot machine). Every other egg is a surprise decided when it is warmed. */
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack' | 'combine' | 'land'; /** The land of Adventure Mode it comes from (data/lands.ts); such an egg always has a prize. */ land?: string; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack' | 'combine' | 'land'; /** The land of Adventure Mode it comes from (data/lands.ts); such an egg always has a prize. */ land?: string; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; /** An Angel, Fairy or Elemental egg: holds only Mochi of that family. */ family?: Family; prize?: { tier: number; index: number } };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
 export type KitchenState = { pantry: Record<string, number>; foods: Record<string, number[]>; carts: Record<string, number>; cooking: { recipe: string; cook: string } | null;
   cooked: Record<string, number>; earned: number; lastCook: string | null };
@@ -439,18 +440,18 @@ export function pityLeft(b: BiomeState): { rare: number | null; high: number | n
 }
 // ------------------------------------------------------------------ finished rarities (owner, 2026-12-19)
 const kindsCache = new Map<string, string[]>();
-/** Every Mochi (species id) of one rarity in a biome. */
-export function kindsOf(biome: string, tier: number): string[] {
-  const key = `${biome}:${tier}`, hit = kindsCache.get(key); if (hit) return hit;
-  const list = [...new Set(indicesFor(biome, tier).map(i => speciesFor(biome, tier, i).id))]; kindsCache.set(key, list); return list;
+/** Every Mochi (species id) of one rarity in a biome that normal eggs hold, or with `family` those of that family's egg. */
+export function kindsOf(biome: string, tier: number, family: Family | null = null): string[] {
+  const key = `${biome}:${tier}:${family}`, hit = kindsCache.get(key); if (hit) return hit;
+  const list = [...new Set(indicesFor(biome, tier).filter(i => familyOf(i) === family).map(i => speciesFor(biome, tier, i).id))]; kindsCache.set(key, list); return list;
 }
 /** Rarities with nothing new left here: every one lives with the player, is warming, or waits in a prize egg. Eggs no longer hold them. */
-export function finishedTiers(s: GameState, biome: string): Set<number> {
-  const own = ownedSpecies(s, biome); return new Set(RARITIES.map((_, t) => t).filter(t => kindsOf(biome, t).every(k => own.has(k))));
+export function finishedTiers(s: GameState, biome: string, family: Family | null = null): Set<number> {
+  const own = ownedSpecies(s, biome); return new Set(RARITIES.map((_, t) => t).filter(t => kindsOf(biome, t, family).every(k => own.has(k))));
 }
-/** All of this rarity live in the biome: time to celebrate. */
-export function tierComplete(s: GameState, biome: string, tier: number): boolean {
-  const here = new Set(residents(s, biome).map(m => m.speciesId)); return kindsOf(biome, tier).every(k => here.has(k));
+/** All of this rarity from the normal eggs (or of one family) live in the biome: time to celebrate. */
+export function tierComplete(s: GameState, biome: string, tier: number, family: Family | null = null): boolean {
+  const here = new Set(residents(s, biome).map(m => m.speciesId)); return kindsOf(biome, tier, family).every(k => here.has(k));
 }
 /** A finished rarity hands its chance to the next rarer one that is still open, so the rarest stay as rare as they were. With nothing rarer open it goes down. */
 export const without = (odds: readonly number[], done: Set<number>): number[] => {
@@ -466,7 +467,20 @@ export const without = (odds: readonly number[], done: Set<number>): number[] =>
 /** What a surprise egg can still hold here. All zero: nothing new for this hatchery level. */
 export const openOdds = (s: GameState, biome: string): number[] => without(eggOdds(s.biomes[biome].hatchery.level), finishedTiers(s, biome));
 export const eggsLeft = (s: GameState, biome: string): boolean => openOdds(s, biome).some(x => x > 0);
-export const noEggsWhy = (s: GameState, biome: string): string => RARITIES.every((_, t) => finishedTiers(s, biome).has(t)) ? 'You have every Mochi of this biome!' : 'You have every Mochi this hatchery can hatch. Upgrade it for rarer ones!';
+// ------------------------------------------------------------------ Angel, Fairy and Elemental eggs (owner, 2026-12-21)
+/** Chances of a family egg: those of a normal egg at this hatchery level, without the rarities of the family that are complete. All zero: nothing new in it. */
+export const familyOdds = (s: GameState, biome: string, family: Family): number[] => without(eggOdds(s.biomes[biome].hatchery.level), finishedTiers(s, biome, family));
+/** Families that still have a Mochi to find that this hatchery can hatch. */
+export const familiesOpen = (s: GameState, biome: string): Family[] => FAMILIES.filter(f => familyOdds(s, biome, f).some(x => x > 0));
+export const familiesDone = (s: GameState, biome: string): boolean => FAMILIES.every(f => finishedTiers(s, biome, f).size === RARITIES.length);
+/** An egg won at a machine: now and then it is a family egg instead of the rarity drawn. */
+export function machineEgg(s: GameState, biome: string, tier: number): number {
+  if (rand(s) >= FAMILY_EGG_WIN) return tier;
+  const open = familiesOpen(s, biome); return open.length ? eggOfFamily(open[Math.floor(rand(s) * open.length)]) : tier;
+}
+/** What an egg with this number (families.ts) carries in the bag. */
+export const eggInside = (egg: number): Pick<EggItem, 'atLeast' | 'family'> => { const family = familyOfEgg(egg); return family ? { family } : egg > 0 ? { atLeast: egg } : {}; };
+export const noEggsWhy = (s: GameState, biome: string): string => RARITIES.every((_, t) => finishedTiers(s, biome).has(t)) ? familiesDone(s, biome) ? 'You have every Mochi of this biome!' : 'Normal eggs hold nothing new here. Angel, Fairy and Elemental eggs still do!' : 'You have every Mochi this hatchery can hatch. Upgrade it for rarer ones!';
 /** Keep only rarities from `min` up, if any are left. */
 const atLeast = (odds: number[], min: number): number[] => {
   const sum = odds.slice(min).reduce((a, x) => a + x, 0);
@@ -494,8 +508,8 @@ export function eggNumberFor(s: GameState, biome: string, tier: number, species:
   return pick[Math.floor(rand(s) * pick.length)];
 }
 /** Which Mochi of this rarity the egg holds. Picks the Mochi first, then its egg number, so all are equally likely. */
-export function pickIndex(s: GameState, biome: string, tier: number): number {
-  const kinds = kindsOf(biome, tier), owned = ownedSpecies(s, biome);
+export function pickIndex(s: GameState, biome: string, tier: number, family: Family | null = null): number {
+  const kinds = kindsOf(biome, tier, family), owned = ownedSpecies(s, biome);
   const fresh = kinds.filter(k => !owned.has(k)), repeat = kinds.filter(k => owned.has(k));
   const from = !fresh.length ? repeat : !repeat.length ? fresh : rand(s) < REPEAT_CHANCE ? repeat : fresh;
   return eggNumberFor(s, biome, tier, from[Math.floor(rand(s) * from.length)]);
@@ -530,11 +544,14 @@ export function incubate(s: GameState, biome: string, slot: number, choice?: str
   if (!egg) return fail(choice ? 'That egg is gone' : 'No egg in your bag');
   if (egg.winter && fest(s) === null) return fail('This egg sleeps until the next Winter Mochi Fest');
   const done = egg.prize ? new Set<number>() : finishedTiers(s, biome);
-  if (!egg.prize && !egg.winter && !eggsLeft(s, biome)) return fail(noEggsWhy(s, biome));
+  if (!egg.prize && !egg.winter && !egg.family && !eggsLeft(s, biome)) return fail(noEggsWhy(s, biome));
   s.eggs.splice(s.eggs.indexOf(egg), 1);
   let tier = 0, index = 0;
   if (egg.prize) ({ tier, index } = egg.prize);
   else if (egg.winter) { tier = drawTier(winterOdds(s, biome, egg.atLeast), rand(s)); index = pickWinter(s, biome, tier); }
+  else if (egg.family) {   // once a whole family is home, repeats are welcome
+    const open = familyOdds(s, biome, egg.family); tier = drawTier(open.some(x => x > 0) ? open : eggOdds(b.hatchery.level), rand(s)); index = pickIndex(s, biome, tier, egg.family);
+  }
   else if (egg.atLeast) {
     tier = drawTier(atLeast(without(eggOdds(b.hatchery.level), done), egg.atLeast), rand(s));
     index = pickIndex(s, biome, tier);

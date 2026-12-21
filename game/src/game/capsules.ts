@@ -3,9 +3,12 @@ import { CAPSULES, type CapsuleKind } from '../data/capsules.ts';
 import { INGREDIENTS } from '../data/kitchen.ts';
 import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
 import { credit, debitEarned } from './ledger.ts';
-import { finishedTiers, incomePerHour, newId, rand, without, type GameState } from './economy.ts';
+import { FAMILY_EGG } from '../data/families.ts';
+import { eggInside, finishedTiers, incomePerHour, machineEgg, newId, rand, without, type GameState } from './economy.ts';
 
 export type Capsule = { kind: CapsuleKind; coins: number; crystals: number; fruit: number; gold: number; item: string; n: number; eggs: number[] };
+/** Forged or rarer; a family egg does not count as one. */
+const rareEgg = (t: number) => t >= CAPSULES.rareTier && t < FAMILY_EGG;
 const refilled = (s: GameState) => s.caps.freeAt <= s.clock.simNow;
 /** Free turns ready right now. */
 export const capsuleFree = (s: GameState) => refilled(s) ? CAPSULES.freeTurns : Math.max(0, CAPSULES.freeTurns - s.caps.used);
@@ -33,11 +36,11 @@ export function turnCapsule(s: GameState, biome: string, pay: 'free' | 'crystals
   } else {
     const open = without(CAPSULES.eggOdds, finishedTiers(s, biome)), odds = open.some(p => p > 0) ? open : CAPSULES.eggOdds;
     for (let i = between(CAPSULES.eggsMin, CAPSULES.eggsMax); i > 0; i--) {
-      const rare = odds.map((p, t) => t >= CAPSULES.rareTier ? p : 0), last = i === 1 && sure && !got.eggs.some(t => t >= CAPSULES.rareTier);
-      const tier = pick(last ? (rare.some(p => p > 0) ? rare : CAPSULES.eggOdds.map((p, t) => t >= CAPSULES.rareTier ? p : 0)) : odds); got.eggs.push(tier);
-      s.eggs.push({ id: newId(s, 'egg'), biome, source: 'machine', at: s.clock.simNow, ...(tier > 0 ? { atLeast: tier } : {}) });
+      const rare = odds.map((p, t) => t >= CAPSULES.rareTier ? p : 0), last = i === 1 && sure && !got.eggs.some(rareEgg);
+      const tier = pick(last ? (rare.some(p => p > 0) ? rare : CAPSULES.eggOdds.map((p, t) => t >= CAPSULES.rareTier ? p : 0)) : odds), egg = last ? tier : machineEgg(s, biome, tier); got.eggs.push(egg);
+      s.eggs.push({ id: newId(s, 'egg'), biome, source: 'machine', at: s.clock.simNow, ...eggInside(egg) });
     }
   }
-  if (got.eggs.some(t => t >= CAPSULES.rareTier)) { s.caps.dry = 0; s.caps.due = 0; }
+  if (got.eggs.some(rareEgg)) { s.caps.dry = 0; s.caps.due = 0; }
   return { ok: true, got };
 }

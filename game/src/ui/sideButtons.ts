@@ -2,7 +2,8 @@
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { bagFor, capacity, eggSlots, fest, residents } from '../game/economy.ts';
-import { bestOffer, soldOut } from '../game/eggShop.ts';
+import { FAMILY_EGG } from '../data/families.ts';
+import { bestOffer, eggName, eggRank, soldOut } from '../game/eggShop.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { clawWaiting, machineFree, machinesOpen, pushWaiting } from '../game/machines.ts';
@@ -66,7 +67,7 @@ export function sideSays(kind: SideKind): Says {
   }
   if (kind === 'eggs') {
     const best = bestOffer(s, biome);
-    return soldOut(s, biome) ? { text: 'Sold out' } : best !== null ? { text: best === 2 ? 'Rare egg' : RARITIES[best].name, ready: true } : { text: 'For sale' };
+    return soldOut(s, biome) ? { text: 'Sold out' } : best !== null ? { text: best === 2 || best >= FAMILY_EGG ? eggName(best) : RARITIES[best].name, ready: true } : { text: 'For sale' };
   }
   if (kind === 'hatchery') {
     const slots = b.hatchery.slots, ready = slots.filter(x => x && x.readyAt <= now).length, next = Math.min(...slots.map(x => x ? x.readyAt : Infinity)), busy = slots.filter(Boolean).length;
@@ -83,7 +84,7 @@ const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : kin
 
 /** What a closed group shows in turn, or null while it holds nothing. */
 function groupFaces(kind: GroupKind): Face<SideKind>[] | null {
-  const g = GROUPS[kind], list = faces(g.name, g.of.map(k => ({ kind: k, says: sideSays(k), quiet: k === 'eggs' && (bestOffer(game.state, game.biome) ?? 0) < EGG_CALL }))); return list.length > 1 ? list : null;
+  const g = GROUPS[kind], list = faces(g.name, g.of.map(k => ({ kind: k, says: sideSays(k), quiet: k === 'eggs' && eggRank(bestOffer(game.state, game.biome) ?? 0) < EGG_CALL }))); return list.length > 1 ? list : null;
 }
 type Tile = { box: Phaser.GameObjects.Container; icon: Phaser.GameObjects.Image; plate: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; glow: Phaser.GameObjects.Graphics; green?: boolean };
 /** What the Shop button shows in turn: the big Crystal pile, then packs that can be bought now. */

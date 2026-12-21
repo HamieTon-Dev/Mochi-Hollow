@@ -12,6 +12,8 @@ export const EGG_SHOP = {
   normal: row(1, 1, 300),
   tiers: [row(1, 1, 300), row(0.1, 4, 600), row(0.04, 10, 1800), row(0.013, 20, 3600), row(0.004, 40, 2 * 3600), row(0.002, 80, 3 * 3600),
     row(0.001, 160, 4 * 3600), row(0.0005, 320, 6 * 3600), row(0.00025, 640, 8 * 3600), row(0.0001, 1280, 10 * 3600), row(0.00005, 2560, 12 * 3600), row(0.00002, 5120, 12 * 3600)],
+  /** Angel, Fairy and Elemental eggs, each with this chance per spot. More often than a Legendary egg (owner, 2026-12-21); the numbers are PROVISIONAL. */
+  family: row(0.02, 5, 1800),
   /** The Mochi behind the counter. */
   seller: 'gnomebear',
   /** Where the cart stands, per biome: always on land that is open from the start. */

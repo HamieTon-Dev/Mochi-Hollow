@@ -1,3 +1,4 @@
+import { FAMILIES, type Family } from '../data/families.ts';
 import Phaser from 'phaser';
 import { LAND_SPECIES, SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
 import { PaintedFile, type Painted } from './paintedPets.ts';
@@ -55,6 +56,8 @@ export const PIXEL_EGGS = {
 /** The egg of each rarity, Common first. */
 export const EGG_BY_TIER = ['sprout', 'uncommon', 'tide', 'epic', 'honey', 'glitched', 'forged', 'voltaic', 'celestial', 'abyssal', 'encrypted', 'glitched_encrypted'] as const satisfies readonly (keyof typeof PIXEL_EGGS)[];
 
+/** The Angel, Fairy and Elemental egg: 32 frames each, drawn by tools/make_family_eggs.py. */
+export const familyEggKey = (f: Family) => `px_egg_${f}`;
 const rotKey = (id: string, d: Dir) => `px_${id}_${d}`;
 const sheetKey = (id: string, d: Dir, s: string) => `px_${id}_${d}_${s}`;
 const napKey = (id: string) => `${sheetKey(id, 'south', 'idle')}_nap`;
@@ -96,12 +99,14 @@ export function queuePortraits(scene: Phaser.Scene, ids: readonly string[]): num
 
 export function queuePixelEggs(scene: Phaser.Scene): void {
   for (const e of Object.values(PIXEL_EGGS)) if (!scene.textures.exists(e.key)) scene.load.image(e.key, e.path);
+  for (const f of FAMILIES) if (!scene.textures.exists(familyEggKey(f))) scene.load.spritesheet(familyEggKey(f), `assets/mochi_hollow/eggs/family/${f}_8x4_128px.png`, { frameWidth: 128, frameHeight: 128 });
 }
 
 /** Call after loading: crisp filtering + register authored sheet animations. */
 export function preparePixelArt(scene: Phaser.Scene, ids: readonly string[]): void {
   const crisp = (k: string) => scene.textures.exists(k) && scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
   Object.values(PIXEL_EGGS).forEach(e => crisp(e.key));
+  for (const k of FAMILIES.map(familyEggKey)) if (scene.textures.exists(k)) { crisp(k); if (!scene.anims.exists(k)) scene.anims.create({ key: k, frames: scene.anims.generateFrameNumbers(k, { start: 0, end: 31 }), frameRate: 9, repeat: -1 }); }
   crisp('px_incubator');
   for (const id of ids) {
     const def = PIXEL_PETS[id];

@@ -8,7 +8,9 @@ import { RARITIES } from '../data/rarity.ts';
 import { coins as fmt, timer } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
-import { eggKeyForTier } from '../world/views.ts';
+import { eggKeyForTier, eggPic } from '../world/views.ts';
+import { FAMILY_EGG } from '../data/families.ts';
+import { eggName, eggRank } from '../game/eggShop.ts';
 import { sfx } from '../core/sfx.ts';
 import type { MachineHost } from './machineHost.ts';
 
@@ -204,12 +206,12 @@ export class CapsuleWindow {
     const s = this.scene, y = MID.y - 30, eggs = got.eggs.length, title = eggs ? `${eggs} eggs!` : got.coins ? 'Coins!' : got.crystals ? 'Crystals!' : got.gold ? 'Golden Fruit!' : got.fruit ? 'Mochi fruit!' : 'Ingredients!';
     root.add(fitText(this.host.txt(0, MID.y - 158, title, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 50 }));
     const pics: Phaser.GameObjects.Image[] = [];
-    if (eggs) got.eggs.forEach((t, i) => pics.push(s.add.image((i - (eggs - 1) / 2) * Math.min(100, 470 / eggs), y, eggKeyForTier(t)).setScale(Math.min(0.85, 4.2 / eggs))));
+    if (eggs) got.eggs.forEach((t, i) => pics.push(eggPic(s, (i - (eggs - 1) / 2) * Math.min(100, 470 / eggs), y, eggKeyForTier(t)).setOrigin(0.5).setScale(Math.min(0.85, 4.2 / eggs))));
     else { const img = s.add.image(0, y, vend(got.coins ? 'coins' : got.crystals ? 'jar' : got.gold ? 'candy' : got.fruit ? 'fruit' : 'bag')); img.setScale(140 / Math.max(img.width, img.height)); if (got.gold) img.setTint(0xffd76a); pics.push(img); }
     root.add(pics);
     if (!this.calm) pics.forEach((o, i) => { const k = o.scale; o.setScale(0); s.tweens.add({ targets: o, scale: k, duration: 340, delay: i * 90, ease: 'Back.Out' }); });
-    const best = Math.max(0, ...got.eggs);
-    const line = eggs ? (best > 0 ? `Best one: ${RARITIES[best].name} or better` : 'Warm them at the hatchery') : got.coins ? `+${fmt(got.coins)} coins` : got.crystals ? `+${got.crystals} Crystals` : got.gold ? `+${got.gold} Golden Fruit` : got.fruit ? `+${got.fruit} Hatching Fruit` : `+${got.n} ${itemName(got.item)}`;
+    const best = got.eggs.reduce((a, t) => eggRank(t) > eggRank(a) ? t : a, 0);
+    const line = eggs ? (best > 0 ? best >= FAMILY_EGG ? `Best one: ${eggName(best)}` : `Best one: ${RARITIES[best].name} or better` : 'Warm them at the hatchery') : got.coins ? `+${fmt(got.coins)} coins` : got.crystals ? `+${got.crystals} Crystals` : got.gold ? `+${got.gold} Golden Fruit` : got.fruit ? `+${got.fruit} Hatching Fruit` : `+${got.n} ${itemName(got.item)}`;
     root.add(fitText(this.host.txt(0, MID.y + 78, line, 27, CSS.plum).setOrigin(0.5), { w: 480, h: 36 }));
     root.add(makeButton(s, 0, MID.y + 144, 200, 66, 'Yay!', () => { this.host.tap(); this.done(); }, true, 28));
     s.time.delayedCall(700, () => { if (this.alive && this.open) this.host.audit('capsule open'); });

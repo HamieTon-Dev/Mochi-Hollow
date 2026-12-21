@@ -31,7 +31,8 @@ import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
 import { loadSettings, saveSettings, view, type WorldSizeId } from '../core/settings.ts';
 import { WORLD_SIZES } from '../world/mapgen.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
-import { eggKeyForTier, eggKeyOf } from '../world/views.ts';
+import { HatchShow } from '../ui/hatchShow.ts';
+import { eggKeyForTier, eggKeyOf, eggPic } from '../world/views.ts';
 import { clockText, coins as fmt, duration, timer, withCoin } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
@@ -45,6 +46,7 @@ import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
 import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
+import { eggOfFamily, FAMILIES, FAMILY_NAMES } from '../data/families.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
@@ -750,7 +752,7 @@ export class HudScene extends Phaser.Scene {
       for (let i = 0; i < n; i++) {
         const inc = h.slots[i];
         if (!inc) {
-          const eggs = bagFor(s, game.biome), special = eggs.some(e => e.prize || e.winter), nothing = !any && !special, pick = special || eggs.some(e => e.atLeast), bag = `${eggs.length} in bag`;
+          const eggs = bagFor(s, game.biome), special = eggs.some(e => e.prize || e.winter || e.family), nothing = !any && !special, pick = special || eggs.some(e => e.atLeast), bag = `${eggs.length} in bag`;
           const [label, go, primary]: [string, (() => void) | null, boolean] = full ? ['Biome full', null, false] : nothing ? ['Nothing new to hatch', null, false]
             : pick ? [`Choose an egg · ${bag}`, () => { this.bagPage = 0; this.openSheet({ kind: 'bag', slot: i }); }, true]
             : eggs.length ? [`Warm an egg · ${bag}`, () => this.act(incubate(s, game.biome, i), 'Egg is warming up…'), true]
@@ -781,10 +783,11 @@ export class HudScene extends Phaser.Scene {
       return 'Hatchery';
     }
     if (sel.kind === 'bag') {
-      const eggs = bagFor(s, game.biome), plain = eggs.filter(e => !e.prize && !e.atLeast && !e.winter), cold = eggs.filter(e => e.winter), other = s.eggs.length - eggs.length;
+      const eggs = bagFor(s, game.biome), plain = eggs.filter(e => !e.prize && !e.atLeast && !e.winter && !e.family), cold = eggs.filter(e => e.winter), other = s.eggs.length - eggs.length;
       const warm = (id: string) => { if (this.act(incubate(s, game.biome, sel.slot, id), 'Egg is warming up…')) this.openSheet({ kind: 'hatchery' }); };
       const snowy = [WINTER.gift.atLeast, 0].flatMap(n => { const of = cold.filter(e => (e.atLeast ?? 0) === n), x = of.length > 1 ? ` ×${of.length}` : ''; return of.length ? [{ id: of[0].id, art: '', name: `${n ? 'Legendary Winter egg' : 'Winter egg'}${x}`, sub: n ? `${RARITIES[n].name} or better` : 'A Winter Mochi', tier: n, winter: true }] : []; });
       const list = [...snowy, ...(plain.length ? [{ id: plain[0].id, art: '', name: `Surprise egg${plain.length > 1 ? ` ×${plain.length}` : ''}`, sub: 'Could be anyone', tier: 0 }] : []),
+        ...FAMILIES.flatMap(f => { const of = eggs.filter(e => e.family === f), x = eggOfFamily(f); return of.length ? [{ id: of[0].id, art: '', name: `${eggName(x)}${of.length > 1 ? ` ×${of.length}` : ''}`, sub: `Only ${FAMILY_NAMES[f].name} Mochi`, tier: x }] : []; }),
         ...RARITIES.map((_, i) => RARITIES.length - 1 - i).flatMap(x => { const of = x ? eggs.filter(e => e.atLeast === x && !e.winter) : []; return of.length ? [{ id: of[0].id, art: '', name: `${eggName(x)}${of.length > 1 ? ` ×${of.length}` : ''}`, sub: `${RARITIES[x].name} or better`, tier: x }] : []; }),
         ...eggs.flatMap(e => e.prize ? [{ e, sp: speciesFor(e.biome, e.prize.tier, e.prize.index) }] : []).sort((x, y) => y.sp.tier - x.sp.tier)
           .map(({ e, sp }) => ({ id: e.id, art: sp.art, name: sp.name, sub: `${RARITIES[sp.tier].name} · ${duration(incubationTime(sp.tier, b.hatchery.level, game.biome))}`, tier: sp.tier, land: e.land }))];
@@ -1123,7 +1126,7 @@ export class HudScene extends Phaser.Scene {
       if (sub) root.add(fitText(this.txt(X, mid + 17, sub, 19, CSS.shadow).setOrigin(0, 0.5), { w: 240, h: 26 }));
       const spot = this.add.graphics(); spot.fillStyle(inc ? C.honey : 0xffffff, inc ? 0.5 : 0.9).fillEllipse(at, foot, 66, 21).lineStyle(3, C.plum, 0.5).strokeEllipse(at, foot, 66, 21); root.add(spot);
       if (inc) {
-        const egg = this.add.image(at, foot + 4, eggKeyOf(inc)).setOrigin(0.5, 114 / 128).setScale(0.7); root.add(egg);
+        const egg = eggPic(this, at, foot + 4, eggKeyOf(inc)).setScale(0.7); root.add(egg);
         if (inc.readyAt <= game.state.clock.simNow && !loadSettings().reduceMotion) {
           this.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, loop: -1, loopDelay: 1400 });
           egg.once('destroy', () => this.tweens.killTweensOf(egg));
@@ -1281,17 +1284,17 @@ export class HudScene extends Phaser.Scene {
   private showComplete(biome: string, tier: number): void {
     if (this.travelling || game.biome !== biome) return;
     if (this.modal) { this.time.delayedCall(400, () => this.showComplete(biome, tier)); return; }
-    const s = game.state, r = RARITIES[tier], list = pediaFor(s, biome).filter(e => e.tier === tier), place = biomeDef(biome).name, all = RARITIES.every((_, t) => tierComplete(s, biome, t));
+    const s = game.state, r = RARITIES[tier], list = pediaFor(s, biome).filter(e => e.tier === tier && !e.family), place = biomeDef(biome).name, all = RARITIES.every((_, t) => tierComplete(s, biome, t)), kin = !FAMILIES.every(f => RARITIES.every((_, t) => tierComplete(s, biome, t, f)));
     const cols = Math.min(5, list.length), step = cols < 5 ? 150 : 108, lines = Math.ceil(list.length / cols), h = 430 + lines * 104, top = -h / 2, p = this.openModal(h), m = this.modal;
     const t = (y: number, str: string, size: number, color: string, font: string = FONT.body, high = size + 14) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center'), { w: 520, h: high, wrap: high > size * 2 }));
-    t(top + 66, all ? `${place} is complete!` : `${r.name}: all found!`, 44, CSS.hollow, FONT.display, 62);
-    t(top + 130, all ? `Every Mochi of ${place} lives with you.` : `You have all ${list.length} ${r.name} Mochi of ${place}.`, 25, CSS.plum, FONT.body, 40);
+    t(top + 66, all ? kin ? 'All normal eggs found!' : `${place} is complete!` : `${r.name}: all found!`, 44, CSS.hollow, FONT.display, 62);
+    t(top + 130, all ? kin ? `Every Mochi of ${place}'s normal eggs lives with you.` : `Every Mochi of ${place} lives with you.` : `You have all ${list.length} ${r.name} Mochi of the normal eggs.`, 25, CSS.plum, FONT.body, 40);
     list.forEach((e, i) => {
       const x = (i % cols - (cols - 1) / 2) * step, y = top + 212 + Math.floor(i / cols) * 104, g = this.add.graphics();
       g.fillStyle(0xfffbef, 1).fillRoundedRect(x - 48, y - 48, 96, 96, 18).lineStyle(4, Phaser.Display.Color.HexStringToColor(r.color).color, 1).strokeRoundedRect(x - 48, y - 48, 96, 96, 18); p.add(g);
       if (petReady(this, e.art)) p.add(this.add.image(x, y + 38, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, 80, 1.2)));
     });
-    t(h / 2 - 182, all ? 'There is nothing left to hatch here.' : `No more ${r.name} eggs will show up here: the next rarity takes their place, and eggs cost more.`, 22, CSS.shadow, FONT.body, 70);
+    t(h / 2 - 182, all ? kin ? 'Angel, Fairy and Elemental eggs still hold new friends!' : 'There is nothing left to hatch here.' : `No more ${r.name} eggs will show up here: the next rarity takes their place, and eggs cost more.`, 22, CSS.shadow, FONT.body, 70);
     p.add(makeButton(this, 0, h / 2 - 80, 300, 84, 'Hooray!', () => { this.tap(); this.closeModal(); }, true, 34));
     this.kit.chime('mh_sfx_discover');
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('rarity complete'); });
@@ -1309,21 +1312,18 @@ export class HudScene extends Phaser.Scene {
     const whole = !had && tierComplete(s, game.biome, m.tier);
     const p = this.openModal(820, () => { game.emit('hatched', m); if (whole) this.time.delayedCall(260, () => this.showComplete(m.biome, m.tier)); });
     const glow = this.add.circle(0, -90, 170, Phaser.Display.Color.HexStringToColor(r.color).color, 0.35);
-    const egg = this.add.image(0, -40, eggKeyOf(m)).setOrigin(0.5, 114 / 128).setScale(1.6);
-    egg.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    p.add([glow, egg]);
+    p.add(glow);
+    const z = petFitScale(art, 226, 2.4), hue = Phaser.Display.Color.HexStringToColor(r.color).color, tap = this.add.zone(0, 0, 600, 820).setInteractive({ useHandCursor: true });
+    const hint = this.txt(0, 330, 'Tap to skip', 22, CSS.shadow).setOrigin(0.5).setAlpha(0.8); p.add([tap, hint]);
     let waits = 0;   // the world loads a warming egg's picture; one finished at once may need a moment
+    const picture = () => this.add.sprite(0, 0, `px_${art}_south`).setOrigin(0.5, petOriginY(art));
     const reveal = () => {
-      if (!egg.active) return;
-      if (!petReady(this, art) && waits++ < 60) { this.time.delayedCall(60, reveal); return; }
-      this.cameras.main.flash(250, 255, 250, 235);
-      sfx(this, 'mh_sfx_pet_affection', 0.7);
-      egg.destroy();
-      const z = petFitScale(art, 226, 2.4);
-      const pet = this.add.sprite(0, -10, `px_${art}_south`).setOrigin(0.5, petOriginY(art)).setScale(z);
+      tap.destroy(); hint.destroy();
+      if (reduce) sfx(this, 'mh_sfx_pet_affection', 0.7);
+      const pet = picture().setPosition(0, reduce ? -10 : 0).setScale(reduce ? z : z * 0.6);
       if (!reduce && this.anims.exists(idleKey(art))) pet.play(idleKey(art));
       p.add(pet);
-      if (!reduce) this.tweens.chain({ targets: pet, tweens: [{ scaleX: z * 1.17, scaleY: z * 0.83, duration: 90 }, { scaleX: z * 0.92, scaleY: z * 1.1, y: -50, duration: 200, ease: 'Quad.Out' }, { scaleX: z, scaleY: z, y: -10, duration: 260, ease: 'Bounce.Out' }] });
+      if (!reduce) this.tweens.chain({ targets: pet, tweens: [{ scaleX: z * 0.9, scaleY: z * 1.12, y: -80, duration: 230, ease: 'Quad.Out' }, { scaleX: z, scaleY: z, y: -10, duration: 260, ease: 'Bounce.Out' }] });
       const t = (y: number, str: string, size: number, color: string, font: string, h: number) => p.add(fitText(this.txt(0, y, str, size, color, font).setOrigin(0.5).setAlign('center').setStroke(CSS.cream, 6), { w: 540, h, wrap: true }));
       t(-350, first ? 'New Mochi discovered!' : 'Your egg hatched!', 40, CSS.hollow, FONT.display, 60);
       t(60, m.name, 50, CSS.plum, FONT.display, 56);
@@ -1331,8 +1331,8 @@ export class HudScene extends Phaser.Scene {
       t(165, first ? 'Added to your Mochipedia' : 'Another friend joins the meadow', 22, CSS.shadow, FONT.body, 34);
       p.add(makeButton(this, 0, 300, 300, 84, 'Welcome!', () => { this.tap(); this.closeModal(); }, true, 34));
     };
-    if (reduce) reveal();
-    else this.tweens.add({ targets: egg, angle: { from: -12, to: 12 }, duration: 90, yoyo: true, repeat: 5, ease: 'Sine.InOut', onComplete: () => this.time.delayedCall(150, reveal) });
+    const show = new HatchShow(this, eggKeyOf(m), { box: p, color: hue, sound: (k, v, tune) => sfx(this, k, v, 'sound', tune ?? 0), ready: () => petReady(this, art) || waits++ > 60, pet: () => ({ img: picture(), z }), done: reveal });
+    tap.on('pointerup', () => show.skip());
   }
 }
 

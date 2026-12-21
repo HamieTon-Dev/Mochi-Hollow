@@ -22,9 +22,9 @@ test('every prize is given at once and stays inside the owner\'s ranges', () => 
   assert.ok(Math.abs(Object.values(CAPSULES.odds).reduce((a, b) => a + b, 0) - 1) < 1e-9); assert.ok(Math.abs(CAPSULES.eggOdds.reduce((a, b) => a + b, 0) - 1) < 1e-3);
   for (let i = 0; i < N; i++) {
     const c = s.ledger.wallet.coins, f = s.fruit.common, g = s.fruit.gold, pantry = { ...s.kitchen.pantry }; s.eggs.length = 0;
-    const r = turnCapsule(s, B, 'crystals'); assert.ok(r.ok); if (!r.ok) return; const o = r.got; since++; if (o.eggs.some(t => t >= 6)) { gaps.push(since); since = 0; } assert.ok(since < 20, 'never 20 turns without'); seen[o.kind] = (seen[o.kind] ?? 0) + 1;
+    const r = turnCapsule(s, B, 'crystals'); assert.ok(r.ok); if (!r.ok) return; const o = r.got; since++; if (o.eggs.some(t => t >= 6 && t < 12)) { gaps.push(since); since = 0; } assert.ok(since < 20, 'never 20 turns without'); seen[o.kind] = (seen[o.kind] ?? 0) + 1;
     assert.equal(s.ledger.wallet.coins, c + o.coins); assert.equal(s.fruit.common, f + o.fruit); assert.equal(s.fruit.gold, g + o.gold); assert.equal(s.eggs.length, o.eggs.length);
-    if (o.kind === 'eggs') { assert.ok(o.eggs.length >= 3 && o.eggs.length <= 7); eggs += o.eggs.length; forged += o.eggs.filter(t => t >= 6).length; }
+    if (o.kind === 'eggs') { assert.ok(o.eggs.length >= 3 && o.eggs.length <= 7); eggs += o.eggs.length; forged += o.eggs.filter(t => t >= 6 && t < 12).length; }
     if (o.kind === 'pantry') { assert.ok(o.n >= 10 && o.n <= 180); if (o.n > 170) big++; assert.equal(s.kitchen.pantry[o.item], (pantry[o.item] ?? 0) + o.n); assert.equal(pantry[o.item] ?? 0, Math.min(...['berry', 'petal', 'wheat', 'honey', 'sugar'].map(k => pantry[k] ?? 0))); }
     if (o.kind === 'crystals') { assert.ok(o.crystals >= 1 && o.crystals <= 15); gems += o.crystals; }
     if (o.kind === 'coins') assert.ok(o.coins >= Math.max(MIN_COINS_PER_MINUTE * 30, Math.round(incomePerHour(s) / 2)) && o.coins <= Math.max(MIN_COINS_PER_MINUTE * 120, Math.round(incomePerHour(s) * 2))); if (o.kind === 'fruit') assert.ok(o.fruit + o.gold > 0);

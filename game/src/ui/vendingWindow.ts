@@ -1,3 +1,5 @@
+import { FAMILY_EGG } from '../data/families.ts';
+import { eggName } from '../game/eggShop.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { earnedCrystals } from '../game/ledger.ts';
@@ -164,7 +166,7 @@ export class VendingWindow {
     if (got.crystals) lines.push(`+${got.crystals} Crystals`);
     for (const [f, n] of Object.entries(got.fruit)) lines.push(`+${n} ${FRUIT[f as FruitId].name}`);
     for (const [id, n] of Object.entries(got.pantry)) lines.push(`+${n} ${itemName(id)}`);
-    if (got.eggs.length) lines.push(got.eggs.length > 1 ? `+${got.eggs.length} eggs` : got.eggs[0] > 0 ? `+1 egg: ${RARITIES[got.eggs[0]].name} or better` : '+1 egg');
+    if (got.eggs.length) lines.push(got.eggs.length > 1 ? `+${got.eggs.length} eggs${got.eggs.some(t => t >= FAMILY_EGG) ? `: ${got.eggs.filter(t => t >= FAMILY_EGG).map(eggName).join(', ')}!` : ''}` : got.eggs[0] >= FAMILY_EGG ? `+1 ${eggName(got.eggs[0])}` : got.eggs[0] > 0 ? `+1 egg: ${RARITIES[got.eggs[0]].name} or better` : '+1 egg');
     this.flap?.destroy(); this.flap = undefined;
     const w = 460, h = 330 + lines.length * 34, top = -h / 2, veil = s.add.zone(0, 190, 640, 1050).setInteractive();
     g.fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, top + 10, w, h, 32).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, top, w, h, 32).lineStyle(6, 0xe9a3a0, 1).strokeRoundedRect(-w / 2, top, w, h, 32);

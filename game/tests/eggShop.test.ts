@@ -19,8 +19,8 @@ test('shop: open from the start with ten eggs at the normal price, and every bio
 test('shop: buying pays once, fills the bag, and only that spot counts down', () => {
   const s = rich(), o = offers(s, B)[3], had = s.ledger.wallet.coins;
   assert.ok(buyEgg(s, B, 3, o.tier).ok); assert.equal(s.ledger.wallet.coins, had - o.price); assert.equal(s.eggs.length, 1);
-  assert.equal(buyEgg(s, B, 3).ok, false); assert.equal(s.eggs.length, 1); assert.equal(offers(s, B).filter(x => x.wait > 0).length, 1); assert.equal(offers(s, B)[3].wait, (o.normal ? EGG_SHOP.normal : K[o.tier]).restockSec);
-  advance(s, s.clock.simNow + (o.normal ? EGG_SHOP.normal : K[o.tier]).restockSec); assert.equal(offers(s, B)[3].wait, 0); assert.ok(buyEgg(s, B, 3).ok);
+  assert.equal(buyEgg(s, B, 3).ok, false); assert.equal(s.eggs.length, 1); assert.equal(offers(s, B).filter(x => x.wait > 0).length, 1); assert.equal(offers(s, B)[3].wait, (o.normal ? EGG_SHOP.normal : K[o.tier] ?? EGG_SHOP.family).restockSec);
+  advance(s, s.clock.simNow + (o.normal ? EGG_SHOP.normal : K[o.tier] ?? EGG_SHOP.family).restockSec); assert.equal(offers(s, B)[3].wait, 0); assert.ok(buyEgg(s, B, 3).ok);
 });
 test('shop: eggs waiting in the bag count for the price, so stocking up is never cheaper than before', () => {
   const s = rich(), p = eggPrice(s, B); buyEgg(s, B, 0); const q = eggPrice(s, B); assert.ok(q > p); incubate(s, B, 0); assert.equal(eggPrice(s, B), q);
@@ -31,12 +31,13 @@ test('shop: refusals cost nothing', () => {
   s.ledger.wallet.coins = 1e9; const o = offers(s, B)[0]; assert.equal(buyEgg(s, B, 0, o.tier === 2 ? 0 : 2).ok, false, 'the egg was swapped meanwhile'); assert.equal(s.ledger.wallet.coins, 1e9); assert.equal(s.eggs.length, 0);
 });
 test('shop: better eggs turn up as often as set, rarer ones less often, not before the hatchery can hatch them, and rotate', () => {
-  const s = rich(30), n = Array(12).fill(0), W = 6000; let same = 0, last = '';
+  const s = rich(30), n = Array(15).fill(0), W = 6000; let same = 0, last = '';
   for (let i = 0; i < W; i++) { s.clock.simNow = i * EGG_SHOP.rotateSec; const list = offers(s, B); list.forEach(o => n[o.tier]++); const k = list.map(o => o.tier).join(); same += Number(k === last && k.includes('2')); last = k; }
   for (const x of [1, 2, 3, 4]) assert.ok(Math.abs(n[x] / W / 10 - K[x].chance) < K[x].chance * 0.25 + 0.0005, `${x}: ${n[x] / W / 10}`);
+  for (const x of [12, 13, 14]) { assert.ok(Math.abs(n[x] / W / 10 - EGG_SHOP.family.chance) < 0.003, `${x}: ${n[x] / W / 10}`); assert.ok(n[x] > n[4], 'more often than a Legendary egg'); }
   for (let x = 1; x < 12; x++) assert.ok(K[x].chance < K[x - 1].chance && K[x].price > K[x - 1].price && K[x].restockSec >= K[x - 1].restockSec);
   assert.ok(same < W * 0.02);
-  s.biomes[B].hatchery.level = 1; for (let i = 0; i < 2000; i++) { s.clock.simNow = i * EGG_SHOP.rotateSec; assert.ok(offers(s, B).every(o => o.tier <= 2)); }
+  s.biomes[B].hatchery.level = 1; for (let i = 0; i < 2000; i++) { s.clock.simNow = i * EGG_SHOP.rotateSec; assert.ok(offers(s, B).every(o => o.tier <= 2 || o.tier >= 12)); }
   assert.ok(rotateLeft(s) > 0 && rotateLeft(s) <= EGG_SHOP.rotateSec);
 });
 test('shop: a better egg always holds at least its rarity, can hold more, and leaves the guarantees alone', () => {

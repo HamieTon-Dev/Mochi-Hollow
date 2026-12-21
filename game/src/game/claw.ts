@@ -3,7 +3,7 @@ import { CLAW } from '../data/claw.ts';
 import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
 import { credit, debitEarned } from './ledger.ts';
 import { dayOf } from './goals.ts';
-import { finishedTiers, incomePerHour, newId, rand, without, type ClawEgg, type ClawPlay, type ClawWin, type GameState, type Result } from './economy.ts';
+import { eggInside, finishedTiers, incomePerHour, machineEgg, newId, rand, without, type ClawEgg, type ClawPlay, type ClawWin, type GameState, type Result } from './economy.ts';
 
 const fail = (why: string): Result => ({ ok: false, why });
 export type { ClawEgg, ClawPlay, ClawWin } from './economy.ts';
@@ -22,7 +22,7 @@ export function buyClawPlay(s: GameState): Result {
 
 function fillPit(s: GameState, biome: string): ClawEgg[] {
   const open = without(CLAW.odds, finishedTiers(s, biome)), odds = open.some(p => p > 0) ? open : [...CLAW.odds], sum = odds.reduce((a, p) => a + p, 0);
-  const tier = () => { let roll = rand(s) * sum, t = 0; while (t < odds.length - 1 && roll >= odds[t]) roll -= odds[t++]; return t; };
+  const tier = () => { let roll = rand(s) * sum, t = 0; while (t < odds.length - 1 && roll >= odds[t]) roll -= odds[t++]; return machineEgg(s, biome, t); };
   const nudge = () => (rand(s) * 2 - 1) * CLAW.jitter;
   const spots: { x: number; z: number; col: number; row: number; lvl: number }[] = [];
   for (let col = 0; col < CLAW.cols; col++) for (let row = 0; row < CLAW.rows; row++) {
@@ -64,7 +64,7 @@ export function clawGrab(s: GameState, x: number, z: number): { egg: ClawEgg; wi
   if (!e) return null;
   const win: ClawWin = { kind: e.kind, tier: e.tier, n: e.kind === 'coins' ? bagCoins(s) : e.n };
   play.eggs = play.eggs.filter(o => o.id !== e.id);
-  if (e.kind === 'egg') s.eggs.push({ id: newId(s, 'egg'), biome: play.biome, source: 'machine', at: s.clock.simNow, ...(e.tier > 0 ? { atLeast: e.tier } : {}) });
+  if (e.kind === 'egg') s.eggs.push({ id: newId(s, 'egg'), biome: play.biome, source: 'machine', at: s.clock.simNow, ...eggInside(e.tier) });
   else if (e.kind === 'coins') credit(s.ledger, 'coins', win.n);
   else s.fruit[e.kind === 'gold' ? 'gold' : 'common'] += win.n;
   play.won.push(win); play.left--;

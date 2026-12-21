@@ -8,7 +8,9 @@ import { RARITIES } from '../data/rarity.ts';
 import { duration, num as fmt } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
-import { eggKeyForTier } from '../world/views.ts';
+import { eggKeyForTier, stir } from '../world/views.ts';
+import { FAMILY_NAMES, familyOfEgg } from '../data/families.ts';
+import { eggName } from '../game/eggShop.ts';
 import { sfx } from '../core/sfx.ts';
 import type { MachineHost } from './machineHost.ts';
 
@@ -35,7 +37,7 @@ const layer = (z: number, lvl = 0) => Math.round((1 - z) * 1000) + lvl * 10;
 type Phase = 'idle' | 'aim' | 'busy' | 'done';
 type Look = { key: string; scale: number; oy: number };
 const look = (e: Pick<ClawEgg, 'kind' | 'tier'>): Look => e.kind === 'egg' ? { key: eggKeyForTier(e.tier), scale: 1, oy: 114 / 128 } : e.kind === 'coins' ? { key: ART.coins, scale: 0.92, oy: 1 } : { key: ART.fruit, scale: 0.84, oy: 1 };
-const nameOf = (w: ClawWin): string => w.kind === 'egg' ? `${RARITIES[w.tier].name} egg` : w.kind === 'coins' ? `a coin bag: ${fmt(w.n)} coins` : w.kind === 'gold' ? 'a gold Mochi fruit' : `${w.n} Mochi fruit`;
+const nameOf = (w: ClawWin): string => w.kind === 'egg' ? eggName(w.tier) : w.kind === 'coins' ? `a coin bag: ${fmt(w.n)} coins` : w.kind === 'gold' ? 'a gold Mochi fruit' : `${w.n} Mochi fruit`;
 
 export class ClawWindow {
   private phase: Phase = 'idle';
@@ -140,7 +142,7 @@ export class ClawWindow {
     this.eggs.forEach(e => e.destroy()); this.eggs.clear();
     for (const e of this.play!.eggs) {
       const at = this.spot(e), l = look(e), shadeOf = 255 - Math.round(e.z * 34);
-      const img = this.scene.add.image(at.x, at.y, l.key).setOrigin(0.5, l.oy).setScale(at.scale * l.scale).setAngle((e.id * 37) % 21 - 10).setDepth(layer(e.z, e.lvl));
+      const img = stir(this.scene.add.sprite(at.x, at.y, l.key)).setOrigin(0.5, l.oy).setScale(at.scale * l.scale).setAngle((e.id * 37) % 21 - 10).setDepth(layer(e.z, e.lvl));
       img.setTint(Phaser.Display.Color.GetColor(shadeOf, shadeOf, Math.min(255, shadeOf + 6)));
       if (e.kind === 'gold') img.setTint(0xffe28a);
       this.pit.add(img); this.eggs.set(e.id, img);
@@ -310,10 +312,10 @@ export class ClawWindow {
     g.fillStyle(C.plum, 0.3).fillRoundedRect(-262, -166, 524, 348, 34).fillStyle(C.cream, 1).fillRoundedRect(-262, -176, 524, 348, 34).lineStyle(6, C.honey, 1).strokeRoundedRect(-262, -176, 524, 348, 34);
     root.add([g, fitText(this.host.txt(0, -132, 'You won!', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 54 })]);
     won.forEach((w, i) => {
-      const x = (i - (won.length - 1) / 2) * 162, l = look(w), img = s.add.image(x, 58, l.key).setOrigin(0.5, l.oy).setScale(1.1 * l.scale);
+      const x = (i - (won.length - 1) / 2) * 162, l = look(w), img = stir(s.add.sprite(x, 58, l.key)).setOrigin(0.5, l.oy).setScale(1.1 * l.scale);
       if (w.kind === 'gold') img.setTint(0xffe28a);
-      const egg = w.kind === 'egg', text = egg ? RARITIES[w.tier].name.replace('Glitched Encrypted', 'Glitched Enc.') : w.kind === 'coins' ? `+${fmt(w.n)} coins` : w.kind === 'gold' ? '+1 gold fruit' : `+${w.n} Mochi fruit`;
-      const t = this.host.txt(x, 84, text, 22, egg ? RARITIES[w.tier].color : CSS.plum).setOrigin(0.5);
+      const egg = w.kind === 'egg', kin = egg ? familyOfEgg(w.tier) : null, text = kin ? eggName(w.tier) : egg ? RARITIES[w.tier].name.replace('Glitched Encrypted', 'Glitched Enc.') : w.kind === 'coins' ? `+${fmt(w.n)} coins` : w.kind === 'gold' ? '+1 gold fruit' : `+${w.n} Mochi fruit`;
+      const t = this.host.txt(x, 84, text, 22, kin ? FAMILY_NAMES[kin].color : egg ? RARITIES[w.tier].color : CSS.plum).setOrigin(0.5);
       if (egg) t.setStroke(CSS.plum, 4);
       root.add([img, fitText(t, { w: 154, h: 32 })]);
     });

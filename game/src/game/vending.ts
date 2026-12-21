@@ -5,7 +5,7 @@ import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { credit, debit, debitEarned, canAfford, earnedCrystals } from './ledger.ts';
 import { dayOf } from './goals.ts';
-import { incomePerHour, newId, type GameState } from './economy.ts';
+import { incomePerHour, eggInside, machineEgg, newId, type GameState } from './economy.ts';
 
 export type Pay = 'free' | 'coins' | 'crystals';
 /** What came out of the machine. */
@@ -72,7 +72,7 @@ export function vendBuy(s: GameState, biome: string, id: string, pay: Pay): { ok
   else if (g.kind === 'pantry') {
     const mine = INGREDIENTS.filter(i => i.biome === biome), list = (mine.length ? mine : INGREDIENTS).map(i => i.id).sort((a, b) => (s.kitchen.pantry[a] ?? 0) - (s.kitchen.pantry[b] ?? 0));
     for (const item of list.slice(0, g.sorts)) { s.kitchen.pantry[item] = (s.kitchen.pantry[item] ?? 0) + g.n; got.pantry[item] = g.n; }
-  } else for (let i = 0; i < g.n; i++) { s.eggs.push({ id: newId(s, 'egg'), biome, source: 'machine', at: now, ...(g.atLeast > 0 ? { atLeast: g.atLeast } : {}) }); got.eggs.push(g.atLeast); }
+  } else for (let i = 0; i < g.n; i++) { const egg = g.atLeast > 0 ? g.atLeast : machineEgg(s, biome, 0); s.eggs.push({ id: newId(s, 'egg'), biome, source: 'machine', at: now, ...eggInside(egg) }); got.eggs.push(egg); }
   for (const [k, l] of Object.entries(s.vend.lanes)) if (l.at > 0 && l.at <= now) delete s.vend.lanes[k];
   const l = s.vend.lanes[key(biome, id)] ??= { n: 0, at: 0 }; l.n++; if (slot.left === 1) l.at = now + it.restockSec;   // the last one: the timer starts
   s.vend.buys++;
