@@ -217,8 +217,10 @@ export class LandScene extends Phaser.Scene {
     a.people.forEach((p, i) => { const calls = (st?.do === 'talk' && st.who === i) || wait?.who === i || (ready && wish?.who === i); this.bangs[i].setVisible(calls); if (calls) aim({ x: p.at.x, y: p.at.y + 40 }); });
     if (st?.do === 'play' || (wish?.do === 'play' && !ready && !landState(s, a.id).wish!.done)) aim(a.gameAt);
     if (a.nest && this.hud.eggsInHand > 0) aim(a.nest);
-    const who = a.people.map((p, i) => ({ i, d: this.near(p.at) })).sort((x, y) => x.d - y.d)[0], sign = { x: a.sign.x, y: a.sign.y + 10 };
-    this.act = who.d < 150 ? { do: 'talk', who: who.i } : a.nest && nestLive(s, a) && this.near(a.nest) < 150 ? { do: 'nest' } : this.near(a.gameAt) < 155 ? { do: 'play' } : this.near(sign) < 130 ? { do: 'sign' } : null;
+    // whatever is closest and within reach; people are tall, so standing below their name counts too
+    const near: { d: number; far: number; act: LandAct }[] = [...a.people.map((p, who) => ({ d: this.near({ x: p.at.x, y: p.at.y + 30 }), far: 160, act: { do: 'talk', who } as LandAct })), { d: this.near({ x: a.gameAt.x, y: a.gameAt.y + 20 }), far: 165, act: { do: 'play' } }, { d: this.near({ x: a.sign.x, y: a.sign.y + 10 }), far: 130, act: { do: 'sign' } }];
+    if (a.nest && nestLive(s, a)) near.push({ d: this.near(a.nest), far: 165, act: { do: 'nest' } });
+    this.act = near.filter(x => x.d < x.far).sort((x, y) => x.d - y.d)[0]?.act ?? null;
     const to = best as Pt | null, on = !!to && far > 260; this.arrow.setVisible(on);
     if (on) { const q = Math.atan2(to!.y - this.lead.y, to!.x - this.lead.x), r = 118 + (this.reduce ? 0 : 7 * Math.sin(time / 180)); this.arrow.setPosition(this.lead.x + Math.cos(q) * r, this.lead.y - 40 + Math.sin(q) * r * 0.85).setRotation(q); }
   }

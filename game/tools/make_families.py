@@ -3,6 +3,7 @@
 Sheet NN of a family holds the four Mochi of rarity NN. Every drawn one also lends its shape to four special versions in four other rarities;
 those are painted by the game itself (src/core/mochiPaint.ts), so only their look and shape number are written down here.
 What is in the file already keeps its place for ever (egg numbers are save data)."""
+import io, time
 import json, pathlib, random, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -11,10 +12,20 @@ import make_sprout_extra as mse, make_more_mochi as mm
 G = pathlib.Path(__file__).resolve().parent.parent; RAW = G.parent / 'work/raw/roster/families'; OUT = G / 'src/data/species_families.json'; PETS = G / 'public/assets/mochi_hollow/pets'
 BIOMES = dict(sprout='sprout_meadow', petal='petal_creek', honey='honey_orchard', tide='tide_lagoon', star='starlight_grotto'); FAM = dict(an='angel', fa='fairy', el='elemental')
 BAD = json.loads((RAW / 'bad_frames.json').read_text()) if (RAW / 'bad_frames.json').exists() else {}   # name -> frames that must not be shown (replaced by the one before)
+def keep(p, im):
+    """Writes a picture only when it changed; another program may be reading the old one for a moment."""
+    b = io.BytesIO(); im.quantize(200, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(b, 'PNG', optimize=True)
+    if p.exists() and p.read_bytes() == b.getvalue(): return
+    for n in range(20):
+        try: p.write_bytes(b.getvalue()); return
+        except OSError: time.sleep(0.2)
+    raise OSError(str(p))
+
+
 def one(job):
     name, folder = job; sid = name.lower(); F = [mm.clean(np.array(Image.open(RAW / (f'idle/{sid}_{n}.png' if n else f'front/{sid}.png')).convert('RGBA'))) for n in range(8)]
     for n in BAD.get(sid, []): F[n] = F[n - 1]
-    d = PETS / folder / sid; d.mkdir(parents=True, exist_ok=True); Image.fromarray(F[0]).quantize(200, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(d / 'front_128px.png', optimize=True); mse.grid(F, 2).quantize(200, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(d / 'idle_4x2_128px.png', optimize=True)
+    d = PETS / folder / sid; d.mkdir(parents=True, exist_ok=True); keep(d / 'front_128px.png', Image.fromarray(F[0])); keep(d / 'idle_4x2_128px.png', mse.grid(F, 2))
     on, _, _, eyes = mse.fx.parts(F[0].astype(float)); bx = np.nonzero(on)[1]; off = float(np.nonzero(eyes)[1].mean() - (bx.min() + bx.max()) / 2) if eyes.any() else 0; f = mse.facts(F[0])
     return [name, f['feet'], f['height'], f['scale'], int(mse.blink_of(F, [])), int(off < -7)]
 def main():
