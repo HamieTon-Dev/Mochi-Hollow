@@ -4,6 +4,7 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 
 ## 0. Look-alikes
 - Avoid anything that looks like a character of another company. No new yellow puppies; make them light brown like a Labrador.
+- Boltcorgi: full redesign with a new name, all its special versions too (id stays). INPUT: options shown 2026-12-21.
 - Done: Sunnypup, Seraphpup and Sunnypix are brown (`tools/brown_pups.py`). The owner looked at the other puppies and wants them kept as they are.
 
 ## 1. Angel, Fairy and Elemental eggs
