@@ -7,6 +7,8 @@ import { TownSign } from '../world/townSign.ts';
 import { displayStage, shelfOf } from '../game/displays.ts';
 import { queueCardArt } from '../ui/cardArt.ts';
 import { DisplayView } from '../world/displays.ts';
+import { queueDisplayArt } from '../ui/displayStand.ts';
+import { queueStage, STAGE, stageKey, StageView } from '../world/stage.ts';
 import { queueKeys } from '../core/assets.ts';
 import { loadSettings } from '../core/settings.ts';
 import { dropOtherPets, petReady, preparePixelArt, queuePixelEggs, queuePixelPets } from '../core/pixelMochi.ts';
@@ -124,7 +126,7 @@ export class WorldScene extends Phaser.Scene {
     this.artAsked = new Set([...this.artNeeded(), EGG_SHOP.seller]);
     dropOtherPets(this, [...this.artAsked]);
     queuePixelPets(this, [...this.artAsked]);
-    queuePixelEggs(this); queueMachineArt(this); queueKitchenArt(this);
+    queuePixelEggs(this); queueMachineArt(this); if (this.places.wide) { queueDisplayArt(this); queueStage(this, this.biome.id); } queueKitchenArt(this);
     if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
   }
 
@@ -222,9 +224,11 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.shows = L.displays.map((spot, no) => {
-      const at = this.toWorld(spot.u, spot.v), v = new DisplayView(this, at.x, at.y, this.biome.id, no); this.nav.mark(footprint(at.x, at.y, 125));
+      const at = this.toWorld(spot.u, spot.v), v = new DisplayView(this, at.x, at.y, no, this.reduce); this.nav.mark(footprint(at.x, at.y, 125));
       v.on('pointerup', () => this.wasTap() && this.select({ kind: 'display', no })); return v;
     });
+    // the concert stage: Mochi walk around it, the ground in front stays open for the crowd
+    if (stage && this.textures.exists(stageKey(this.biome.id))) { new StageView(this, stage.x, stage.y, this.biome.id); for (const dy of [70, 190, 310]) for (const dx of [-250, -125, 0, 125, 250]) this.nav.mark(footprint(stage.x + dx, stage.y + STAGE.feet - dy, 125)); }
     this.sign = undefined;
     if (L.sign) { const at = this.toWorld(L.sign.u, L.sign.v), v = this.sign = new TownSign(this, at.x, at.y); this.nav.mark(footprint(at.x, at.y, 70)); v.on('pointerup', () => this.wasTap() && this.select({ kind: 'town' })); }
     this.cart = undefined;
@@ -431,6 +435,7 @@ export class WorldScene extends Phaser.Scene {
     for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: v.def.id === 'mushroom_grove' ? 170 : 250, night: v.def.id === 'mushroom_grove' ? 0.45 : 1 }, ...v.lights());
     for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...lightsOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE));
     for (const m of this.machines) out.push(...m.lamps());
+    for (const v of this.shows) out.push(...v.lamps());
     for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push(...orPlain(lightsOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX), { x: d.im.x, y: d.im.y - 70, r: 200 }));
     if (this.corner) out.push({ x: this.corner.x, y: this.corner.y - 165, r: 250, day: 0.12, night: 0.9, sway: 0.1 });
     return [...out, ...this.sceneLamps].filter(l => this.landOpen(l.x, l.y));
@@ -477,7 +482,7 @@ export class WorldScene extends Phaser.Scene {
     const s = game.state, at = this.biome.id, cards = this.shows.flatMap(v => shelfOf(s, at, v.no) ?? []).flatMap(c => cardOf(c ?? '') ?? []);
     if (cards.length && !this.cardArt && !this.load.isLoading()) { this.cardArt = queueCardArt(this); if (!this.cardArt) this.load.start(); }
     this.loadArt(cards.map(c => c.art), () => this.refreshShows());
-    for (const v of this.shows) { const shelf = shelfOf(s, at, v.no); v.refresh(displayStage(s, at, v.no), shelf, this.cardArt && (shelf ?? []).every(c => !c || petReady(this, cardOf(c)!.art))); }
+    for (const v of this.shows) { const shelf = shelfOf(s, at, v.no); v.refresh(displayStage(s, at, v.no), shelf, (shelf ?? []).every(c => !c || petReady(this, cardOf(c)!.art))); }
   }
 
   /** Someone walks in on a road, waits a while (ADV.stay) and goes home again. */
@@ -667,7 +672,7 @@ export class WorldScene extends Phaser.Scene {
       if (a.view.visible !== on) a.view.setVisible(on);
     }
     this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
-    this.sky.update(time, cam.worldView); for (const m of this.machines) m.shine(this.sky.dark, time, this.reduce);
+    this.sky.update(time, cam.worldView); for (const m of this.machines) m.shine(this.sky.dark, time, this.reduce); for (const v of this.shows) v.shine(this.sky.dark, time, this.reduce);
     const c = this.culler.update(cam, cam.zoom < 0.42);
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }

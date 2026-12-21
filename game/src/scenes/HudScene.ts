@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { cardOf } from '../data/cards.ts';
 import { DISPLAY } from '../data/venues.ts';
+import { queueDisplayArt } from '../ui/displayStand.ts';
 import { growTown, isWide, TOWN, townCost, townStage } from '../game/town.ts';
-import { EXPAND_H, ExpandButton, fillTown, queueTownPics, TOWN_H, TOWN_W } from '../ui/townWindow.ts';
+import { EXPAND_H, ExpandButton, fillTown, queueTownPics, TOWN_H, TOWN_W, BUILD_SFX } from '../ui/townWindow.ts';
+/** How long the clouds stay closed while a town is made larger. */
+const BUILD_MS = 4600;
 import { buildDisplay, displayStage, shelfOf, showCard } from '../game/displays.ts';
 import { fillDisplay, SHOW_H, SHOW_W } from '../ui/displayWindow.ts';
 import { game, devSkip } from '../game/service.ts';
@@ -930,7 +933,7 @@ export class HudScene extends Phaser.Scene {
 
   private onWorldReady(): void {
     this.closeSheet();
-    if (this.travelling) void this.endTrip(this.tripToken, true);
+    if (this.travelling) { const token = this.tripToken, wait = this.buildUntil - this.time.now; this.buildUntil = 0; if (wait > 0) this.time.delayedCall(wait, () => void this.endTrip(token, true)); else void this.endTrip(token, true); }
     else this.checkOffline();
   }
 
@@ -1004,14 +1007,18 @@ export class HudScene extends Phaser.Scene {
     if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (mine()) this.devAudit('expand town'); });
   }
   /** Paid and saved first; then the clouds close, and the larger map is built behind them. */
+  /** The clouds stay closed until then, so the building sounds are heard out. */
+  private buildUntil = 0;
   private async expandTown(id: string, pay: 'coins' | 'crystals'): Promise<void> {
     const r = growTown(game.state, id, pay); if (!r.ok) { this.toast(r.reason); return; }
     game.commit(); game.save(); this.closeModal(); this.closeSheet(); sfx(this, 'mh_sfx_discover', 0.6); this.expand.setVisible(false);
     this.travelling = true; const token = ++this.tripToken;
     try {
-      await CloudScene.of(this).cover(biomeDef(id).name); if (token !== this.tripToken || !this.sys.isActive()) return;
+      await CloudScene.of(this).cover(biomeDef(id).name, 'Upgrading'); if (token !== this.tripToken || !this.sys.isActive()) return;
+      // behind the clouds: hammer, saw, hammer; the larger town is built meanwhile and shown when the work is done
+      this.buildUntil = this.time.now + BUILD_MS; [0, 1, 0].forEach((k, i) => this.time.delayedCall(i * 1500, () => { if (token === this.tripToken && this.travelling) sfx(this, BUILD_SFX[k], 0.55); }));
       this.tripTimer = window.setTimeout(() => void this.endTrip(token, false), 30_000); this.restartWorld();
-      this.time.delayedCall(2600, () => this.toast(`${biomeDef(id).name} is a larger town now!`, '#4d7a45'));
+      this.time.delayedCall(BUILD_MS + 1800, () => this.toast(`${biomeDef(id).name} is a larger town now!`, '#4d7a45'));
     } catch (err) { console.error('Expanding the town failed', err); await this.endTrip(token, false); }
   }
 
@@ -1022,9 +1029,9 @@ export class HudScene extends Phaser.Scene {
     if (stage === 'ready') { if (buildDisplay(s, at, no)) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.5); this.world.refreshViews(); } }
     if (!this.withCards(() => this.openDisplay(no))) return;
     const shelf = shelfOf(s, at, no); if (!shelf) return;
-    if (queuePortraits(this, shelf.flatMap(c => cardOf(c ?? '')?.art ?? []))) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling) this.openDisplay(no); }); if (!this.load.isLoading()) this.load.start(); return; }
+    if (queuePortraits(this, shelf.flatMap(c => cardOf(c ?? '')?.art ?? [])) + (queueDisplayArt(this) ? 1 : 0)) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling) this.openDisplay(no); }); if (!this.load.isLoading()) this.load.start(); return; }
     const p = this.openModal(SHOW_H, () => undefined, false, SHOW_W), m = this.modal, mine = () => this.modal === m, put = (slot: number, card: string | null) => { if (showCard(s, at, no, slot, card)) { game.commit(); game.save(); this.world.refreshViews(); } };
-    fillDisplay(this, p, at, shelf, `${biomeDef(at).name} Card Display ${no + 1}`, { txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: () => this.tap(), close: () => { if (mine()) this.closeModal(); },
+    fillDisplay(this, p, shelf, `${biomeDef(at).name} Card Display ${no + 1}`, { txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: () => this.tap(), close: () => { if (mine()) this.closeModal(); },
       down: slot => { if (mine()) { put(slot, null); this.closeModal(); this.openDisplay(no); } },
       pick: slot => { if (!mine()) return; if (!Object.keys(s.cards.own).length) { this.toast('You have no cards yet. Open a pack first!'); return; } this.closeModal(); this.chooseCard(at, card => { if (card) { put(slot, card); sfx(this, 'mh_c_flip', 0.5); } this.openDisplay(no); }); } });
     if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (mine()) this.devAudit('card display'); });

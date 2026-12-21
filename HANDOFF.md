@@ -19,7 +19,7 @@ The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` secti
 | 0-4 | Done |
 | 5 Expanded Biomes | Done: five biomes, 4,984 Mochi and 24 Adventure Mochi, plus 180 Winter Mochi; cloud travel |
 | 6 Mochipedia, awards, daily gift, goals, tutorial, decorations | Built and browser-tested. **Reward amounts and decoration prices are provisional** |
-| Large towns (tracker 65, 66) | Built and tested, unreleased. Every biome starts small and can be expanded from level 25. Ask `data/places.ts` for positions. **Next: the owner picks the concert areas and the stage design** |
+| Large towns (tracker 65, 66) | Built and tested, unreleased. Every biome starts small and can be expanded from level 25. Ask `data/places.ts` for positions. The storybook card displays (8 cards) and the five painted concert stages stand on the larger maps (tracker 68). **Next: build the concert on those stages (fog, lasers, lights animated in the game); the owner sees Snow Baby and the band first** |
 | 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.3` (version set in `game/package.json`, tracker sections 51 to 55). **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 

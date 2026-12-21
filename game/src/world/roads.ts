@@ -14,7 +14,7 @@ const isLarge = (size: { w: number }) => size.w === LARGE.w;
 /** Ground that roads keep off, with the names under things. */
 export function kept(biome: string, size: { w: number; h: number }): Box[] {
   const l = placesOf(biome, isLarge(size)), d = l.def, at = (p: { u: number; v: number }, l: number, t: number, r: number, b: number): Box => { const q = worldPoint(size, p.u, p.v); return { x0: q.x - l, y0: q.y - t, x1: q.x + r, y1: q.y + b }; };
-  return [at(d.hatchery, 120, 180, 120, 190), ...(l.concert ? [at(l.concert, CONCERT.w / 2, CONCERT.h / 2, CONCERT.w / 2, CONCERT.h / 2)] : []), ...l.displays.map(p => at(p, 150, 190, 150, 92)), ...(l.sign ? [at(l.sign, 95, 150, 95, 88)] : []), ...d.territories.flatMap(t => [...t.plots.map(p => at(p, 118, 125, 118, 92)), ...t.spots.map(p => at(p, p.prop.includes('hot_spring') ? 135 : 85, 70, p.prop.includes('hot_spring') ? 135 : 85, 45))]),
+  return [at(d.hatchery, 120, 180, 120, 190), ...(l.concert ? [at(l.concert, CONCERT.w / 2, CONCERT.h / 2, CONCERT.w / 2, CONCERT.h / 2)] : []), ...l.displays.map(p => at(p, 158, 290, 158, 92)), ...(l.sign ? [at(l.sign, 95, 150, 95, 88)] : []), ...d.territories.flatMap(t => [...t.plots.map(p => at(p, 118, 125, 118, 92)), ...t.spots.map(p => at(p, p.prop.includes('hot_spring') ? 135 : 85, 70, p.prop.includes('hot_spring') ? 135 : 85, 45))]),
     ...Object.values(l.machine).map(p => at(p, 105, 120, 105, 98)), ...[...(l.cart ? [l.cart] : []), l.shop].map(p => at(p, 118, 120, 118, 92)), at(festSpot(biome, l.wide), 150, 90, 180, 40)];
 }
 

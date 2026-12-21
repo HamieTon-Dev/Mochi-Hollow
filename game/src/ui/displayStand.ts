@@ -1,11 +1,30 @@
-// The case of a card display, in the colours of its biome: the same drawing on the map and in the window.
-import type Phaser from 'phaser';
-import { C } from './theme.ts';
-/** Wood, inside, trim. */
-const LOOK: Record<string, [number, number, number]> = { sprout_meadow: [0xb07a4c, 0x5f8a56, 0xa9cf84], petal_creek: [0xa8705c, 0xa55f86, 0xf6b9cf], honey_orchard: [0xa9683a, 0xb37a2c, 0xf5c65b], tide_lagoon: [0x9a7a5c, 0x3f8196, 0x8fdbe0], starlight_grotto: [0x6d5a94, 0x43386f, 0xb9a3f0] };
-export const trimOf = (biome: string): number => (LOOK[biome] ?? LOOK.sprout_meadow)[2];
-export function drawStand(g: Phaser.GameObjects.Graphics, biome: string, x: number, y: number, w: number, h: number, r: number): void {
-  const [wood, inside, trim] = LOOK[biome] ?? LOOK.sprout_meadow, e = r * 0.5;
-  g.fillStyle(C.plum, 1).fillRoundedRect(x - 4, y - 4, w + 8, h + 8, r + 3).fillStyle(wood, 1).fillRoundedRect(x, y, w, h, r).fillStyle(0xffffff, 0.22).fillRoundedRect(x + 4, y + 3, w - 8, e * 0.6, e * 0.3);
-  g.fillStyle(trim, 1).fillRoundedRect(x + e * 0.7, y + e * 0.7, w - e * 1.4, h - e * 1.4, r * 0.7).fillStyle(inside, 1).fillRoundedRect(x + e, y + e, w - e * 2, h - e * 2, r * 0.6);
+// The card display: a giant storybook on an easel with eight card frames and two lanterns (owner's choice, 2026-12-21; art: work/raw/card_display). The same picture on the map and in its window.
+import Phaser from 'phaser';
+import type { Card } from '../data/cards.ts';
+import { RARITIES } from '../data/rarity.ts';
+import { portraitKey } from '../core/pixelMochi.ts';
+
+const DIR = 'assets/mochi_hollow/world/cards/';
+export const BOOK_KEY = 'mh_c_display_book', BOOK_LIT = `${BOOK_KEY}_lit`, BOOK_ANIM = 'a_mh_c_display_book';
+/** The picture: 256 px frames; where its feet stand; the eight frames on its pages (left, top, width, height); the middles of the two lanterns. */
+export const BOOK = { size: 256, frames: 9, feet: 238, top: 11, half: 122,
+  slots: [59, 107].flatMap(y => [55, 91, 141, 176].map((x, i) => ({ x, y: y - 1, w: i % 2 ? 27 : 29, h: 39 }))), lanterns: [{ x: 28, y: 138 }, { x: 229, y: 138 }] };
+/** Asks for the pictures; true when something still has to load. */
+export function queueDisplayArt(scene: Phaser.Scene): boolean {
+  const need = [BOOK_KEY, BOOK_LIT].filter(k => !scene.textures.exists(k)); for (const k of need) scene.load.spritesheet(k, `${DIR}${k.slice(5)}.png`, { frameWidth: BOOK.size, frameHeight: BOOK.size }); return need.length > 0;
+}
+/** The book, `k` times its size, standing on (0, 0). The ribbon sways and the candles flicker unless `still`. */
+export function bookSprite(scene: Phaser.Scene, k: number, still: boolean, key = BOOK_KEY): Phaser.GameObjects.Sprite {
+  scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+  if (!scene.anims.exists(BOOK_ANIM)) scene.anims.create({ key: BOOK_ANIM, frames: scene.anims.generateFrameNumbers(BOOK_KEY, { start: 0, end: BOOK.frames - 1 }), frameRate: 6, repeat: -1 });
+  const s = scene.add.sprite(0, 0, key, 0).setOrigin(0.5, BOOK.feet / BOOK.size).setScale(k); if (!still && key === BOOK_KEY) s.play(BOOK_ANIM); return s;
+}
+/** Middle and size of a frame, for a book `k` times its size standing on (0, 0). */
+export const slotAt = (i: number, k: number) => { const s = BOOK.slots[i]; return { x: (s.x + s.w / 2 - BOOK.size / 2) * k, y: (s.y + s.h / 2 - BOOK.feet) * k, w: s.w * k, h: s.h * k }; };
+/** A card as it shows from far away: its Mochi on the colour of its rarity, in a white border. */
+export function miniCard(scene: Phaser.Scene, card: Card, w: number, h: number): Phaser.GameObjects.Container {
+  const c = Phaser.Display.Color.HexStringToColor(RARITIES[card.tier].color), mix = (v: number) => Math.round(v + (255 - v) * 0.62), fill = Phaser.Display.Color.GetColor(mix(c.red), mix(c.green), mix(c.blue));
+  const box = scene.add.container(0, 0), e = Math.max(1.5, w * 0.07); box.add(scene.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -h / 2, w, h, e * 1.6).fillStyle(fill, 1).fillRoundedRect(-w / 2 + e, -h / 2 + e, w - 2 * e, h - 2 * e, e));
+  const key = portraitKey(card.art); if (scene.textures.exists(key)) { const f = scene.textures.getFrame(key); box.add(scene.add.image(0, h * 0.04, key).setScale(Math.min((w - 2 * e) / (f.width * 0.74), (h - 2 * e) / (f.height * 0.8)))); }
+  return box;
 }

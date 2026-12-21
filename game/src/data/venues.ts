@@ -17,9 +17,9 @@ export function spread<T extends Spot>(biome: string, p: T): T {
 /** Free ground for the stage and the Mochi in front of it: its middle, and its size on the map. */
 export const CONCERT = { w: 1000, h: 620, at: (biome: string): Spot => ({ u: (SPLIT[biome] ?? 0.78) * (1 - GAP) + GAP / 2, v: 0.442 }) };
 
-/** Card displays: two in every biome, each can be built from this biome level on (owner). PROVISIONAL: three cards each, building is free. */
+/** Card displays: two in every biome, each can be built from this biome level on (owner). Eight cards each (owner, 2026-12-21). PROVISIONAL: building is free. */
 export const DISPLAY = {
-  level: 25, slots: 3,
+  level: 25, slots: 8,
   // already on the wide map: clear of the roads, far from each other (tests/layout.test.ts and tests/venues.test.ts look after both)
   at: {
     sprout_meadow: [{ u: 0.156, v: 0.313 }, { u: 0.553, v: 0.549 }], petal_creek: [{ u: 0.148, v: 0.313 }, { u: 0.692, v: 0.319 }], honey_orchard: [{ u: 0.152, v: 0.477 }, { u: 0.848, v: 0.319 }],

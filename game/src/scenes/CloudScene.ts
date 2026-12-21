@@ -39,7 +39,7 @@ export class CloudScene extends Phaser.Scene {
   private signCloud!: Phaser.GameObjects.Image;
   private small!: Phaser.GameObjects.Text;
   private name!: Phaser.GameObjects.Text;
-  private title = '';
+  private title = ''; private lead = 'Drifting to';
   private unit = 1;
   private reduce = false;
   private k = 0;
@@ -61,8 +61,8 @@ export class CloudScene extends Phaser.Scene {
   get busy(): boolean { return this.mode !== 'idle'; }
 
   /** Clouds rise from below until the whole screen is hidden. Always resolves. */
-  cover(title: string): Promise<void> {
-    this.title = title;
+  cover(title: string, lead = 'Drifting to'): Promise<void> {
+    this.title = title; this.lead = lead;
     if (this.mode === 'cover' || this.mode === 'covered') { this.layout(); return this.covering ?? Promise.resolve(); }
     // interrupted mid-reveal: the same clouds close again (update() runs r back to 0)
     this.settleReveal();
@@ -190,7 +190,7 @@ export class CloudScene extends Phaser.Scene {
     this.signCloud.setScale(s).setVisible(!this.reduce);
     const bw = TEX_W * 0.62 * s;
     fitText(this.small, { w: bw * 0.8, h: 34 * s, min: 12 });
-    this.name.setText(this.title); fitText(this.name, { w: bw, h: 78 * s, wrap: true, min: 14 });
+    this.small.setText(this.lead); this.name.setText(this.title); fitText(this.name, { w: bw, h: 78 * s, wrap: true, min: 14 });
     const gap = 6, top = -(this.small.height + gap + this.name.height) / 2;   // the pair is stacked and centred together
     this.small.setY(top + this.small.height / 2);
     this.name.setY(top + this.small.height + gap + this.name.height / 2);

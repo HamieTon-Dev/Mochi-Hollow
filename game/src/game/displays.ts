@@ -6,7 +6,8 @@ import { biomeLevel, type GameState } from './economy.ts';
 import { isWide } from './town.ts';
 
 export type Shelf = (string | null)[];
-export const shelfOf = (s: GameState, biome: string, i: number): Shelf | null => s.cards.shows?.[biome]?.[i] ?? null;
+/** A display built while it had three frames gets the other five. */
+export const shelfOf = (s: GameState, biome: string, i: number): Shelf | null => { const x = s.cards.shows?.[biome]?.[i] ?? null; while (x && x.length < DISPLAY.slots) x.push(null); return x; };
 export function displayStage(s: GameState, biome: string, i: number): 'locked' | 'ready' | 'built' { return shelfOf(s, biome, i) ? 'built' : isWide(s, biome) && biomeLevel(s, biome).level >= DISPLAY.level ? 'ready' : 'locked'; }
 export function buildDisplay(s: GameState, biome: string, i: number): boolean {
   if (!DISPLAY.at[biome]?.[i] || displayStage(s, biome, i) !== 'ready') return false;
@@ -21,4 +22,4 @@ export function showCard(s: GameState, biome: string, i: number, slot: number, c
   shelf[slot] = card; return true;
 }
 /** For the save check. */
-export const showsFine = (shows: unknown): boolean => shows === undefined || (typeof shows === 'object' && shows !== null && !Array.isArray(shows) && Object.entries(shows).every(([b, l]) => DISPLAY.at[b] && Array.isArray(l) && l.length === 2 && l.every(x => x === null || (Array.isArray(x) && x.length === DISPLAY.slots && x.every(c => c === null || (typeof c === 'string' && !!cardOf(c)))))));
+export const showsFine = (shows: unknown): boolean => shows === undefined || (typeof shows === 'object' && shows !== null && !Array.isArray(shows) && Object.entries(shows).every(([b, l]) => DISPLAY.at[b] && Array.isArray(l) && l.length === 2 && l.every(x => x === null || (Array.isArray(x) && x.length >= 1 && x.length <= DISPLAY.slots && x.every(c => c === null || (typeof c === 'string' && !!cardOf(c)))))));

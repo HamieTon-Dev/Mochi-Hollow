@@ -78,8 +78,8 @@ export const TIPS = {
     `You have ${MACHINES.needMochi} Mochi, and four machines switched on: ${MACHINES.names.capsule}, ${MACHINES.names.mart}, ${MACHINES.names.claw} and ${MACHINES.names.pusher}.`,
     'Tap the round "Machines" button and a bar opens with all four. Each shows its free goes, or the time until the next one.'] },
   display: { title: 'Card displays', pages: [
-    'Show off your favorite cards! Every larger town has two card displays with three slots each.',
-    'Tap a slot, then tap a card in your card book. It appears on the map for everybody to admire. Your cards always stay in your book.',
+    'Show off your favorite cards! Every larger town has two card displays: giant storybooks with eight frames each.',
+    'Tap a frame, then tap a card in your card book. It appears on the map for everybody to admire. Your cards always stay in your book.',
   ] },
   // The four machines explain themselves the first time they are opened (MACHINES.tips).
   // ---- adventures

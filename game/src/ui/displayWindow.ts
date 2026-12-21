@@ -1,27 +1,35 @@
-// The card display, near by: three slots. Tapping one opens the card book to choose what stands there.
+// The card display, near by: the storybook with its eight frames. Tapping an empty frame opens the card book to choose what stands there; tapping a card offers to change it or take it down.
 import Phaser from 'phaser';
 import { cardOf } from '../data/cards.ts';
+import { RARITIES } from '../data/rarity.ts';
 import type { Shelf } from '../game/displays.ts';
 import { loadSettings } from '../core/settings.ts';
 import { CARD_H, CARD_W, drawCard } from './cardArt.ts';
-import { fitText, markFrame } from './fit.ts';
-import { drawStand } from './displayStand.ts';
+import { fitText, setFitted } from './fit.ts';
+import { BOOK, bookSprite, slotAt } from './displayStand.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
 
-export const SHOW_W = 680, SHOW_H = 560;
+export const SHOW_W = 700, SHOW_H = 900;
 type Host = { txt(x: number, y: number, s: string, size: number, color?: string, font?: string): Phaser.GameObjects.Text; tap(): void; close(): void; pick(slot: number): void; down(slot: number): void };
-const W = 178, H = W * CARD_H / CARD_W, STEP = 206;
-export function fillDisplay(scene: Phaser.Scene, p: Phaser.GameObjects.Container, biome: string, shelf: Shelf, name: string, host: Host): void {
-  const top = -SHOW_H / 2, y = top + 252;
-  p.add(fitText(host.txt(0, top + 50, name, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 56 }));
+const K = 2.6;
+export function fillDisplay(scene: Phaser.Scene, p: Phaser.GameObjects.Container, shelf: Shelf, name: string, host: Host): void {
+  const top = -SHOW_H / 2, feet = top + 92 + (BOOK.feet - BOOK.top) * K, still = loadSettings().reduceMotion;
+  p.add(fitText(host.txt(0, top + 50, name, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: 500, h: 56 }));
   p.add(makeButton(scene, SHOW_W / 2 - 50, top + 48, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
-  const g = scene.add.graphics(); drawStand(g, biome, -SHOW_W / 2 + 22, y - H / 2 - 18, SHOW_W - 44, H + 36, 20); p.add(g); markFrame(g, -SHOW_W / 2 + 22, y - H / 2 - 18, SHOW_W - 44, H + 36, 14);
+  p.add(bookSprite(scene, K, still).setPosition(0, feet));
+  const ring = scene.add.graphics(), say = fitText(host.txt(0, feet + 34, '', 22).setOrigin(0.5), { w: SHOW_W - 80, h: 32 }), row = scene.add.container(0, feet + 92); let sel = -1;
+  const draw = () => {
+    row.removeAll(true); ring.clear(); const card = sel >= 0 ? cardOf(shelf[sel] ?? '') : undefined;
+    if (!card) { setFitted(say, shelf.some(Boolean) ? 'Tap a card to change it, or an empty frame to add one.' : 'Tap a frame to choose a card from your book.', { w: SHOW_W - 80, h: 32 }); return; }
+    const at = slotAt(sel, K); ring.lineStyle(5, C.honey, 1).strokeRoundedRect(at.x - at.w / 2 - 4, feet + at.y - at.h / 2 - 4, at.w + 8, at.h + 8, 8);
+    setFitted(say, `${card.name} · ${RARITIES[card.tier].name}`, { w: SHOW_W - 80, h: 32 });
+    const i = sel; row.add([makeButton(scene, -150, 0, 270, 62, 'Change card', () => { host.tap(); host.pick(i); }, true, 24), makeButton(scene, 150, 0, 270, 62, 'Take down', () => { host.tap(); host.down(i); }, false, 24)]);
+  };
   shelf.forEach((id, i) => {
-    const x = (i - (shelf.length - 1) / 2) * STEP, card = id ? cardOf(id) : undefined;
-    if (card) p.add(drawCard(scene, card, W, true, !loadSettings().reduceMotion).setPosition(x, y));
-    else { const e = scene.add.graphics().fillStyle(C.cream, 0.22).fillRoundedRect(x - W / 2, y - H / 2, W, H, 12).lineStyle(4, C.cream, 0.9).strokeRoundedRect(x - W / 2, y - H / 2, W, H, 12); p.add([e, host.txt(x, y - 14, '+', 64, CSS.cream, FONT.display).setOrigin(0.5), fitText(host.txt(x, y + 44, 'Choose a card', 20, CSS.cream).setOrigin(0.5), { w: W - 20, h: 30 })]); }
-    const z = scene.add.zone(x, y, W, H).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { host.tap(); host.pick(i); }); p.add(z);
-    if (card) p.add(makeButton(scene, x, y + H / 2 + 58, 160, 54, 'Take down', () => { host.tap(); host.down(i); }, false, 21));
+    const at = slotAt(i, K), card = id ? cardOf(id) : undefined, w = Math.min(at.w - 4, (at.h - 4) * CARD_W / CARD_H);
+    if (card) p.add(drawCard(scene, card, w, true, !still).setPosition(at.x, feet + at.y));
+    else p.add(host.txt(at.x, feet + at.y - 3, '+', 40, '#c9a46a', FONT.display).setOrigin(0.5));
+    const z = scene.add.zone(at.x, feet + at.y, at.w + 10, at.h + 10).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { host.tap(); if (card) { sel = sel === i ? -1 : i; draw(); } else host.pick(i); }); p.add(z);
   });
-  p.add(fitText(host.txt(0, SHOW_H / 2 - 38, 'Tap a slot to choose a card from your book. Your cards stay yours.', 20, CSS.shadow).setOrigin(0.5), { w: SHOW_W - 70, h: 32 }));
+  p.add([ring, say, row, fitText(host.txt(0, SHOW_H / 2 - 36, 'Your cards stay in your book. They only show here.', 19, CSS.shadow).setOrigin(0.5), { w: SHOW_W - 70, h: 30 })]); draw();
 }

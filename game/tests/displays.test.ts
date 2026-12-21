@@ -1,4 +1,4 @@
-// Card displays: two per biome, from biome level 25, three cards each, chosen from the player's own.
+// Card displays: two per biome, from biome level 25, eight cards each, chosen from the player's own.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BIOMES } from '../src/data/biomes.ts';
@@ -16,10 +16,14 @@ test('displays: every biome has two, locked below level 25, then built and fille
   const s = newGame(5e6, 3); assert.equal(displayStage(s, B, 0), 'locked'); assert.equal(buildDisplay(s, B, 0), false); assert.equal(s.cards.shows, undefined);
   grow(s, 25); assert.ok(biomeLevel(s, B).level >= 25); assert.equal(displayStage(s, B, 0), 'locked', 'only in a large town'); s.biomes[B].wide = true; assert.equal(displayStage(s, B, 0), 'ready'); assert.equal(displayStage(s, 'petal_creek', 0), 'locked'); assert.ok(buildDisplay(s, B, 0)); assert.equal(displayStage(s, B, 1), 'ready'); assert.equal(buildDisplay(s, B, 0), false); assert.equal(buildDisplay(s, B, 2), false);
   const [a, c] = CARDS[B]; assert.equal(showCard(s, B, 0, 0, a.id), false, 'a card the player does not have'); s.cards.own[a.id] = 1; s.cards.own[c.id] = 2;
-  assert.ok(showCard(s, B, 0, 0, a.id)); assert.ok(showCard(s, B, 0, 2, c.id)); assert.equal(showCard(s, B, 0, 3, a.id), false); assert.equal(showCard(s, B, 1, 0, a.id), false, 'not built yet');
-  assert.ok(buildDisplay(s, B, 1)); assert.ok(showCard(s, B, 1, 1, a.id)); assert.deepEqual(shelfOf(s, B, 0), [null, null, c.id], 'one card stands in one place'); assert.deepEqual(onShow(s).sort(), [a.id, c.id].sort());
+  assert.ok(showCard(s, B, 0, 0, a.id)); assert.ok(showCard(s, B, 0, 2, c.id)); assert.equal(showCard(s, B, 0, 8, a.id), false); assert.equal(DISPLAY.slots, 8); assert.equal(showCard(s, B, 1, 0, a.id), false, 'not built yet');
+  assert.ok(buildDisplay(s, B, 1)); assert.ok(showCard(s, B, 1, 1, a.id)); assert.deepEqual(shelfOf(s, B, 0), [null, null, c.id, null, null, null, null, null], 'one card stands in one place'); assert.deepEqual(onShow(s).sort(), [a.id, c.id].sort());
   const back = migrate(JSON.parse(JSON.stringify(s))); assert.deepEqual(validate(back), []); assert.deepEqual(back.cards.shows, s.cards.shows); assert.ok(showCard(back, B, 1, 1, null)); assert.deepEqual(onShow(back), [c.id]); assert.equal(back.cards.own[a.id], 1, 'taken down, still owned');
 });
 test('displays: a save with a broken display is caught', () => {
   for (const bad of [{ nowhere: [null, null] }, { [B]: [null] }, { [B]: [['x', null, null], null] }, []]) { const s = newGame(5e6, 4); (s.cards as { shows?: unknown }).shows = bad; assert.ok(validate(s).includes('cards'), JSON.stringify(bad)); }
+});
+test('displays: one built with three frames gets all eight', () => {
+  const s = newGame(5e6, 5), [a] = CARDS[B]; s.cards.own[a.id] = 1; s.cards.shows = { [B]: [[a.id, null, null], null] }; assert.deepEqual(validate(s), []);
+  assert.deepEqual(shelfOf(s, B, 0), [a.id, null, null, null, null, null, null, null]); assert.ok(showCard(s, B, 0, 7, a.id)); assert.equal(shelfOf(s, B, 0)![0], null); assert.deepEqual(validate(migrate(JSON.parse(JSON.stringify(s)))), []);
 });

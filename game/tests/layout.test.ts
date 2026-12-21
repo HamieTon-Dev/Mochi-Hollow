@@ -114,7 +114,7 @@ for (const k of MACHINE_KINDS) check(`${k} machine`, [machine(l, k).art]);
     assert.deepEqual([...new Set(hits)], []);
   });
   if (wide) test(`the concert area and both card displays stay free in ${b.name}`, () => {
-    const c = at(l.concert!), hits: string[] = [], shows = l.displays.map(at), areas = [{ n: 'concert', b: { x0: c.x - CONCERT.w / 2, x1: c.x + CONCERT.w / 2, y0: c.y - CONCERT.h / 2, y1: c.y + CONCERT.h / 2 } }, ...shows.map((p, i) => ({ n: `display ${i + 1}`, b: { x0: p.x - 145, x1: p.x + 145, y0: p.y - 215, y1: p.y + 80 } }))];
+    const c = at(l.concert!), hits: string[] = [], shows = l.displays.map(at), areas = [{ n: 'concert', b: { x0: c.x - CONCERT.w / 2, x1: c.x + CONCERT.w / 2, y0: c.y - CONCERT.h / 2, y1: c.y + CONCERT.h / 2 } }, ...shows.map((p, i) => ({ n: `display ${i + 1}`, b: { x0: p.x - 153, x1: p.x + 153, y0: p.y - 284, y1: p.y + 80 } }))];
     const check = (n: string, list: Box[]) => { for (const a of areas) for (const o of list) if (boxesTouch(a.b, o)) hits.push(`${a.n}: ${n}`); };
     for (const p of plots) { for (const lv of [1, 5, 20, 50]) check(p.id, station(p.station, p.x, p.y, lv)); check(`${p.id} name`, [{ x0: p.x - 105, y0: p.y + 20, x1: p.x + 105, y1: p.y + 78 }]); }
     for (const t of b.territories) for (const s of t.spots) { const p = at(s); check(s.prop, [prop(s.prop, p.x, p.y, (s.prop.includes('hot_spring') ? 0.85 : 0.5) * WORLD_SCALE)]); }
