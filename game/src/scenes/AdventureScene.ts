@@ -2,7 +2,7 @@
 // It only shows and asks; what counts is noted in the save by game/adventures.ts, so closing the game never loses a step.
 import Phaser from 'phaser';
 import { queueKeys } from '../core/assets.ts';
-import { petFitScale, PixelMochi, portraitKey, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
+import { petFitScale, PixelMochi, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { TASKS, VISITORS, villageName, type TaskKind } from '../data/adventures.ts';
@@ -48,8 +48,9 @@ export class AdventureScene extends Phaser.Scene {
     queueKeys(this, [...new Set([...ADV_KEYS, ...this.theme.theme.trees, ...this.theme.theme.plants, ...this.theme.theme.logs])]); queueAdvArt(this); queuePixelPets(this, this.cast());
   }
   private leadArt(): string { const m = game.state.mochi[this.trip.lead]; return m ? speciesFor(m.biome, m.tier, m.index).art : VISITORS[this.trip.npc].art; }
+  private crewArt(): string[] { return this.trip.crew.flatMap(u => { const m = game.state.mochi[u]; return m ? [speciesFor(m.biome, m.tier, m.index).art] : []; }); }
   private folkArt(i: number): string { return VISITORS[mix(this.trip.seed + i * 91) % VISITORS.length].art; }
-  private cast(): string[] { return [...new Set([this.leadArt(), VISITORS[this.trip.npc].art, ...[0, 1, 2, 3].map(i => this.folkArt(i))])]; }
+  private cast(): string[] { return [...new Set([this.leadArt(), ...this.crewArt(), VISITORS[this.trip.npc].art, ...[0, 1, 2, 3].map(i => this.folkArt(i))])]; }
 
   create(): void {
     const m = this.map, { w: W, h: H } = LAND, tiles = this.theme.tiles, rnd = new Phaser.Math.RandomDataGenerator([String(this.trip.seed)]), t = (k: string) => `mh_tile_${tiles}_${k}`;
@@ -94,7 +95,7 @@ export class AdventureScene extends Phaser.Scene {
     for (let i = 1; i < way.length; i++) for (let k = 0, [a, b] = [way[i - 1], way[i]], n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 8)); k < n; k++) this.trail.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
     const mochi = (p: Pt, id: string, h: number, max: number) => new PixelMochi(this, p.x, p.y, id, petFitScale(id, h, max), !this.reduce);
     this.lead = mochi(at, art, 96, 0.9);
-    for (let i = 0; i < this.trip.team; i++) this.team.push(mochi(this.spotOf(i), art, 66, 0.62));
+    this.crewArt().forEach((id, i) => this.team.push(mochi(this.spotOf(i), id, 66, 0.62)));
     this.guest = mochi(m.nav.nearestOpen({ x: m.start.x + (m.start.x < W / 2 ? 130 : -130), y: m.start.y + 40 }), VISITORS[this.trip.npc].art, 92, 0.85);
     m.folk.forEach((p, i) => this.folk.push(mochi(p, this.folkArt(i % 4), 84, 0.78)));
 
@@ -188,7 +189,7 @@ export class AdventureScene extends Phaser.Scene {
     this.over = true;
     // paid at once; the window only shows it
     const p = finishTrip(game.state); game.commit(); game.save();
-    this.time.delayedCall(this.reduce ? 500 : 1300, () => { sfx(this, 'mh_sfx_discover', 0.7); [this.lead, ...this.team, ...this.folk, this.guest].forEach(f => f.cheer()); if (p) this.hud.awards(p, portraitKey(this.leadArt())); else void this.leave(); });
+    this.time.delayedCall(this.reduce ? 500 : 1300, () => { sfx(this, 'mh_sfx_discover', 0.7); [this.lead, ...this.team, ...this.folk, this.guest].forEach(f => f.cheer()); if (p) this.hud.awards(p); else void this.leave(); });
   }
   private pop(key: string, x: number, y: number): void {
     if (!this.textures.exists(key)) return;

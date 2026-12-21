@@ -1,5 +1,5 @@
 // Adventures: visitors walk in on the roads and ask for help with their village. Rules by the owner (2026-12-20): a new visitor 3 to 14 minutes after
-// the last one left, gone after 3 minutes, 200 visitors with names, thousands of village names, 5 to 10 duplicates come along, joystick, awards screen.
+// the last one left, gone after 3 minutes, 200 visitors with names, thousands of village names, the player chooses up to 10 duplicates to come along and may let them move to the village for good, joystick, awards screen.
 // Rewards are PROVISIONAL. Visitor order and the two word lists are saved as numbers: never reorder or remove, only append.
 import list from './visitors.json' with { type: 'json' };
 
@@ -10,9 +10,10 @@ export const ADV = {
   gap: [180, 840], stay: 180,
   /** Visits start once this many Mochi live anywhere. */
   needMochi: 3,
-  team: [5, 10], tasks: 5,
-  /** Provisional rewards: minutes of income, fruit, one egg of the biome (rarity odds of the capsules), and the chance that one duplicate stays: base x fall^rarity. */
-  coinMinutes: 10, minCoins: 300, fruit: 1, stay1: 0.2, stayFall: 0.75,
+  /** The most duplicates that come along. The player chooses them. */
+  crew: 10, tasks: 5,
+  /** Provisional rewards: minutes of income, fruit and one egg of the biome (rarity odds of the capsules). */
+  coinMinutes: 10, minCoins: 300, fruit: 1,
 } as const;
 
 const FIRST = `Acorn Amber Apple Apricot Aspen Autumn Barley Berry Birch Bloom Blossom Blue Breeze Briar Bright Butter Button Candle Caramel Cedar Cherry Chestnut Cinder Cinnamon Clear Cloud Clover Cocoa Copper Coral Cotton Cozy Crystal Daisy Dandelion Dawn Dew Dream Dusk Elder Ember Feather Fern Fire Flax Forest Frost Garnet Ginger Glow Golden Green Harvest Hazel Heather Holly Honey Hush Ivy Jasmine Lantern Lark Laurel Lavender Leaf Lemon Lilac Lily Linden Lotus Maple Marble Marigold Meadow Mellow Mint Mist Moon Moss Nectar Nutmeg Oak Olive Opal Orchid Peach Pearl Pebble Pepper Petal Pine Plum Poppy Primrose Pumpkin Quiet Rain Raspberry Reed River Robin Rose Ruby Saffron Sage Silver Sky Snow Song Sparrow Spring Star Stone Sugar Summer Sun Sweet Thistle Thyme Topaz Tulip Vanilla Velvet Violet Walnut Warm Whisper Wild Willow Wind Winter Wisteria Wren`.split(' ');

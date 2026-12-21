@@ -5,7 +5,7 @@ import { ADV, TASKS, VILLAGES, VISITORS, type TaskKind } from '../src/data/adven
 import { PIXEL_STATION_ART } from '../src/data/workstations.ts';
 import { SPECIES } from '../src/data/species.ts';
 import { makeVillage, reach, reached } from '../src/game/advMap.ts';
-import { allDone, finishTrip, gather, leaders, leaveTrip, makeJob, startTrip, teamSize, tickVisits, visitHere } from '../src/game/adventures.ts';
+import { allDone, duplicates, finishTrip, gather, leaders, leaveTrip, makeJob, moveIn, startTrip, tickVisits, visitHere } from '../src/game/adventures.ts';
 import { attrsFromSeed, incomePerHour, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
 import { indicesFor, speciesFor } from '../src/data/roster.ts';
@@ -56,17 +56,28 @@ function play(s: GameState): void {
 }
 test('adventures: start, close the game in the middle, finish, and be paid once', () => {
   const s = game(); assert.equal(startTrip(s, B, 'm_0').ok, false); untilVisit(s); assert.equal(startTrip(s, B, 'nobody').ok, false); assert.ok(leaders(s, B).length >= 1);
-  assert.ok(startTrip(s, B, 'm_0').ok); assert.equal(visitHere(s, B), null); assert.ok(s.adv.trip!.team >= 5 && s.adv.trip!.team <= 10); assert.equal(finishTrip(s), null);
+  assert.ok(startTrip(s, B, 'm_0').ok); assert.equal(visitHere(s, B), null); assert.equal(finishTrip(s), null);
   s.adv.trip!.pos = [500, 600]; const back = migrate(JSON.parse(JSON.stringify(s))); assert.deepEqual(validate(back), []); play(back);
   const coins = back.ledger.wallet.coins, eggs = back.eggs.length, got = finishTrip(back)!;
   assert.equal(back.ledger.wallet.coins - coins, Math.max(ADV.minCoins, Math.round(incomePerHour(back) / 6))); assert.equal(got.coins, back.ledger.wallet.coins - coins); assert.equal(back.eggs.length, eggs + 1); assert.equal(back.fruit.common, 1);
   assert.equal(finishTrip(back), null); assert.equal(back.adv.done, 1); assert.deepEqual(validate(back), []);
   untilVisit(back); assert.ok(startTrip(back, B, 'm_1').ok); untilVisit(back); assert.equal(startTrip(back, B, 'm_1').ok, false, 'one adventure at a time'); leaveTrip(back); assert.ok(startTrip(back, B, 'm_1').ok);
 });
-test('adventures: a duplicate stays now and then, rarer for rare Mochi, and never without room', () => {
-  const stays = (tier: number, full = false) => { let n = 0; for (let i = 0; i < 150; i++) { const s = game(tier); if (full) for (let k = 0; k < 40; k++) s.mochi[`x_${k}`] = { ...s.mochi.m_0, uid: `x_${k}` }; s.adv.trip = { biome: B, npc: 0, village: 0, seed: i * 7717, lead: 'm_0', team: teamSize(i), at: T0, pos: null, got: Array(5).fill(0), made: Array(5).fill(false) }; play(s); const had = Object.keys(s.mochi).length, p = finishTrip(s)!; assert.equal(Object.keys(s.mochi).length - had, p.stays ? 1 : 0); assert.deepEqual(validate(s), []); if (p.stays) n++; } return n; };
-  const common = stays(0), rare = stays(6); assert.ok(common > 15 && common < 50, `${common}`); assert.ok(rare < 15, `${rare}`); assert.equal(stays(0, true), 0);
+test('adventures: the player chooses duplicates, and only those may move to the village for good', () => {
+  const s = game(); for (let k = 0; k < 14; k++) s.mochi[`x_${k}`] = { ...s.mochi.m_0, uid: `x_${k}` };
+  const same = Object.values(s.mochi).filter(m => m.speciesId === s.mochi.m_0.speciesId).map(m => m.uid), alone = Object.values(s.mochi).filter(m => !same.includes(m.uid));
+  assert.deepEqual(duplicates(s, B).map(m => m.uid).sort(), [...same].sort()); untilVisit(s);
+  const no = (crew: string[], why: string) => { assert.equal(startTrip(s, B, 'm_0', crew).ok, false, why); assert.equal(s.adv.trip, null); };
+  no(['m_0'], 'the leader twice'); no(['x_1', 'x_1'], 'one Mochi twice'); no(['nobody'], 'unknown'); no(Array.from({ length: 11 }, (_, i) => `x_${i}`), 'too many'); if (alone.length) no([alone[0].uid], 'the only one of its kind');
+  assert.ok(startTrip(s, B, 'm_0', ['x_1', 'x_2', 'x_3']).ok); const back = migrate(JSON.parse(JSON.stringify(s))); assert.deepEqual(validate(back), []); play(back);
+  const had = Object.keys(back.mochi).length, p = finishTrip(back)!; assert.deepEqual(p.crew, ['x_1', 'x_2', 'x_3']); assert.equal(Object.keys(back.mochi).length, had, 'nobody moves by itself');
+  assert.equal(moveIn(back, ['x_1', 'x_3']), 2); assert.equal(Object.keys(back.mochi).length, had - 2); assert.ok(back.mochi.x_2 && !back.mochi.x_1); assert.equal(moveIn(back, ['x_1', 'x_3']), 0); assert.equal(back.adv.settled[back.mochi.m_0.speciesId], 2); assert.deepEqual(validate(back), []);
+  moveIn(back, Object.keys(back.mochi)); const kinds = new Set(Object.values(back.mochi).map(m => m.speciesId)); assert.equal(Object.keys(back.mochi).length, kinds.size, 'one of every kind stays'); assert.ok(incomePerHour(back) >= 0);
 });
 test('adventures: an older save gets them with everything else unchanged', () => {
   const s = game() as unknown as Record<string, unknown>; delete s.adv; s.version = 19; const m = migrate(JSON.parse(JSON.stringify(s))); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.equal(m.adv.visits, 0); assert.equal(Object.keys(m.mochi).length, 4);
+});
+test('adventures: an adventure open before the player could choose goes on with the leader', () => {
+  const s = game(); untilVisit(s); startTrip(s, B, 'm_0'); const old = JSON.parse(JSON.stringify(s)); old.version = 20; delete old.adv.trip.crew; delete old.adv.settled; old.adv.trip.team = 7;
+  const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.deepEqual(m.adv.trip!.crew, []); play(m); assert.ok(finishTrip(m));
 });

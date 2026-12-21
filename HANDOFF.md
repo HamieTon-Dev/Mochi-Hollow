@@ -47,6 +47,12 @@ Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 
 8b. Angel Mochi (owner, 2026-12-20; after Adventures): 20 new angel-like Mochi, similar to Angelbun, for every rarity in every biome (12 x 5 x 20 = 1,200). The owner approves all of them: send them in sets, one phase at a time, and apply tweaks before the next set. Start with one small set to settle the look. Estimated from earlier batches at about 5,500 generations; confirm the spend after the first set.
 9. Adventures (BUILT 2026-12-20, tracker section 42; awards are provisional until the owner decides; 4-5 roads per biome, characters walk in on them; the owner inputs all mechanics, characters and tasks throughout): roads leaving each biome; visiting Mochi with a notification icon; the player steers a Mochi by joystick with 5-10 duplicates following; themed towns and tasks (cooking, bridge repair, house building, lost gems, mini games); procedural maps that never block the way; an awards screen; duplicates may stay; pause and leave any time, state survives closing; never breaks normal play or saves; some Mochi are aquatic, Forged ones fire-like.
+9b. Adventure map (BACKLOG, owner 2026-12-20: "we will work on this later and i will add to it"; do not build before the owner says so):
+   - The visitors' adventures stay as random events. Finishing the first one unlocks the Adventure map (`adv.done >= 1`).
+   - The Map menu gets a glowing purple button "Adventure Mode". It opens a real, large map (not one portrait scene) that can be dragged left and right and zoomed out.
+   - Everything is under purple clouds except the first open area, "Paradise Island"; the camera starts there. The first area to unlock after it is "Mystical Forest". Each open area can be tapped and visited with the Mochi chosen for the adventure.
+   - Paradise Island: a fairly large island, three characters with quests. The player can ask the duplicates they brought (their own choice) to live in the village there forever, so they leave the biome.
+   - Wording: never "get rid of" or similar in the game; the Mochi move to a village.
 
 No other PixelLab drawing is outstanding. Do not redraw finished art or spend generations without the owner's approval.
 

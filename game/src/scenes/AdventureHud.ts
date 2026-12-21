@@ -6,12 +6,15 @@ import { loadSettings, view } from '../core/settings.ts';
 import { TASKS } from '../data/adventures.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { EGG_BY_TIER, PIXEL_EGGS } from '../core/pixelMochi.ts';
-import type { AdvPrize } from '../game/adventures.ts';
+import { moveIn, type AdvPrize } from '../game/adventures.ts';
+import type { Mochi } from '../game/economy.ts';
 import { auditOverlaps, fitText, markFrame, setFitted } from '../ui/fit.ts';
 import { withCoin } from '../ui/format.ts';
 import { iconKey } from '../ui/kitchenArt.ts';
 import { advKey } from '../world/visitors.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
+import { game } from '../game/service.ts';
+import { CELL, cellAt, mochiCell } from '../ui/mochiCell.ts';
 import type { AdventureScene } from './AdventureScene.ts';
 import type { HudScene } from './HudScene.ts';
 
@@ -150,18 +153,30 @@ export class AdventureHud extends Phaser.Scene {
   }
 
   /** What the village gives. Everything is already paid when this opens. */
-  awards(p: AdvPrize, face: string): void {
+  awards(p: AdvPrize): void {
     if (this.mover) this.endMove();
     const list: { key: string; text: string; size: number }[] = [{ key: iconKey('shop_coins_c'), text: `+${withCoin(p.coins)}`, size: 74 }, { key: iconKey('fruit_common'), text: p.fruit > 1 ? `${p.fruit} Mochi fruits` : 'A Mochi fruit', size: 64 },
-      { key: PIXEL_EGGS[EGG_BY_TIER[p.egg]].key, text: p.egg ? `${RARITIES[p.egg].name} egg` : 'A mystery egg', size: 82 }, ...(p.stays ? [{ key: face, text: `One ${p.stays} stays with you!`, size: 70 }] : [])];
+      { key: PIXEL_EGGS[EGG_BY_TIER[p.egg]].key, text: p.egg ? `${RARITIES[p.egg].name} egg` : 'A mystery egg', size: 82 }];
     const H = 324 + list.length * 96, box = this.window(600, H, 'Thank you!'), calm = loadSettings().reduceMotion;
-    this.home = () => { this.home = undefined; this.tap(); this.close(); void this.adv.leave(); };
+    const crew = p.crew.flatMap(u => game.state.mochi[u] ?? []);
+    this.home = crew.length ? () => { this.tap(); this.invite(crew); } : () => this.goHome();
     box.add(fitText(this.txt(0, -H / 2 + 104, `${this.adv.title} is happy again.`, 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 44 }));
     list.forEach((l, i) => {
       const y = -H / 2 + 186 + i * 96, g = this.add.graphics(); g.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 42, 500, 84, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 42, 500, 84, 24);
       const im = this.add.image(-196, y, this.textures.exists(l.key) ? l.key : advKey('gem')), s = l.size / Math.max(im.width, im.height); im.setScale(calm ? s : 0);
       box.add([g, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 60, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: s, delay: 180 + i * 160, duration: 320, ease: 'Back.Out' });
     });
-    box.add(makeButton(this, 0, H / 2 - 78, 320, 88, 'Go home', () => this.home?.(), true, 34));
+    box.add(makeButton(this, 0, H / 2 - 78, 320, 88, crew.length ? 'Next' : 'Go home', () => this.home?.(), true, 34));
+  }
+  private goHome(): void { this.home = undefined; this.tap(); this.close(); void this.adv.leave(); }
+  /** The duplicates that came along may stay in the village for good. Back or "Everyone home" takes all of them home. */
+  private invite(crew: Mochi[]): void {
+    const rows = Math.ceil(crew.length / CELL.cols), H = 366 + rows * CELL.dy, box = this.window(620, H, 'Who moves in?'), go = new Set(crew.map(m => m.uid)), top = -H / 2;
+    this.home = () => this.goHome();
+    const label = () => yes.setLabel(go.size ? `${go.size} move${go.size > 1 ? '' : 's'} in` : 'Go home');
+    box.add(fitText(this.txt(0, top + 128, `${this.adv.title} would love new neighbors! Ticked friends move there for good.`, 24, CSS.shadow).setOrigin(0.5), { w: 540, h: 70, wrap: true }));
+    crew.forEach((m, i) => { const at = cellAt(i, crew.length); box.add(mochiCell(this, (x, y, s, size, color) => this.txt(x, y, s, size, color), at.x, top + 250 + at.y, m, RARITIES[m.tier].name, true, () => { this.tap(); if (!go.delete(m.uid)) go.add(m.uid); label(); return go.has(m.uid); })); });
+    const yes = makeButton(this, 146, H / 2 - 74, 260, 88, '', () => { if (moveIn(game.state, [...go])) { game.commit(); game.save(); sfx(this, 'mh_sfx_pet_affection', 0.7); } this.goHome(); }, true, 32);
+    box.add([makeButton(this, -146, H / 2 - 74, 260, 88, 'Everyone home', () => this.goHome(), false, 28), yes]); label();
   }
 }

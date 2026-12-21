@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -107,10 +107,10 @@ export type WinterState = { /** Year of the last fest whose gift was taken. */ g
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
 /** Adventures (game/adventures.ts). npc and village are places in the lists of data/adventures.ts; seed draws the village and its tasks. */
 export type AdvVisit = { npc: number; village: number; seed: number; /** Which road, taken modulo the roads there are. */ road: number; until: number };
-export type AdvTrip = { biome: string; npc: number; village: number; seed: number; /** uid of the Mochi that leads. */ lead: string; team: number; at: number; pos: [number, number] | null;
+export type AdvTrip = { biome: string; npc: number; village: number; seed: number; /** uid of the Mochi that leads. */ lead: string; /** uids of the duplicates that came along, chosen by the player. */ crew: string[]; at: number; pos: [number, number] | null;
   /** Per task: things found, one bit each, and whether the final job is done. */ got: number[]; made: boolean[] };
-export type AdvState = { /** Per biome: when the next visitor comes, and who is there. */ next: Record<string, number>; here: Record<string, AdvVisit>; visits: number; done: number; trip: AdvTrip | null };
-export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0, trip: null });
+export type AdvState = { /** Per biome: when the next visitor comes, and who is there. */ next: Record<string, number>; here: Record<string, AdvVisit>; visits: number; done: number; trip: AdvTrip | null; /** Mochi that moved to a village, by kind. */ settled: Record<string, number> };
+export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0, trip: null, settled: {} });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
 const OK: Result = { ok: true };
