@@ -7,6 +7,7 @@ import { ISLE } from '../data/isle.ts';
 import { everyone, LAND, landDef, landKey, sidesOf } from '../data/lands.ts';
 import { againOpen, againReady, againStep, againSteps, againWho, finishAgain, startAgain, bestFriend, eggGoals, finishWish, friendLevel, gameLevel, gameWon, landDone, landLines, landState, landStep, landTalked, nestBag, sideGameOpen, sideLevel, sideState, sideStep, sideTalked, sideWon, takeWish, wishOf, wishReady, wishWaiting, type LandGift } from '../game/lands.ts';
 import { game } from '../game/service.ts';
+import { tipDue } from '../game/tips.ts';
 import { fitText, setFitted } from '../ui/fit.ts';
 import { withCoin } from '../ui/format.ts';
 import { heartKey, iconKey } from '../ui/kitchenArt.ts';
@@ -34,6 +35,7 @@ export class LandHud extends WalkHud {
   protected onAct(): void { const a = this.land.act; if (a?.do === 'talk') this.talk(a.who); else if (a?.do === 'play') this.playGame(); else if (a?.do === 'nest') this.land.warm(); else if (a?.do === 'sign') this.sign(); }
   update(_t: number, delta: number): void {
     const l = this.land; if (!l.ready || !l.sys.isActive()) return;
+    if (!this.modal && !this.tip('beach') && !this.tip('place') && tipDue(game.state, 'again') && this.area.people.some((_, i) => againOpen(game.state, this.area, i))) this.tip('again');
     const lines = landLines(game.state, this.area); if (lines.length !== this.rowCount) this.buildCard(this.area.name, lines); else this.paintLines(lines);
     const n = game.state.isle.hearts; if (n !== this.count) { const up = this.count >= 0; this.count = n; setFitted(this.heartText, String(n), { w: 62, h: 40 }); if (up && !loadSettings().reduceMotion) this.tweens.add({ targets: this.heartText, scale: { from: 1.7, to: 1 }, duration: 420, ease: 'Back.Out' }); }
     const a = l.act, eggs = this.eggsInHand; this.showAct(!a ? null : a.do === 'talk' ? 'Talk' : a.do === 'play' ? this.area.gameLabel : a.do === 'sign' ? 'Read the sign' : l.warming || !eggs ? null : eggs > 1 ? `Warm an egg (${eggs})` : 'Warm the egg');

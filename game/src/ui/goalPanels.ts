@@ -10,6 +10,7 @@ import {
 import { DECOR, GIFTS } from '../data/goals.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
+import { resetTips } from '../game/tips.ts';
 import { swatches } from './arrange.ts';
 import type { ShopTab } from './shopPanel.ts';
 import { applyFrameRate } from '../core/native.ts';
@@ -185,6 +186,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     if (cloud.state === 'out') k.buttons(rows, [{ label: 'Sign in to Google Play', fn: () => { void cloud.signIn().then(redraw); } }]);
     else k.buttons(rows, [cloud.state === 'ask' ? { label: 'Choose a save', fn: () => k.askCloud() } : { label: 'Save to the cloud now', fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
   }
+  k.buttons(rows, [{ label: 'Show all tips again', fn: () => { resetTips(game.state); game.commit(); game.save(); k.toast('Every tip will come once more.', '#4d7a45'); }, primary: false }]);
   k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';

@@ -1,4 +1,6 @@
 // The Adventure map: a wide sea under purple clouds. Drag it, pinch or scroll to zoom, tap an open place and choose the one Mochi that goes.
+import { markTip, stopTips, tipDue } from '../game/tips.ts';
+import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
 import Phaser from 'phaser';
 import { queueKeys } from '../core/assets.ts';
 import { CLOUD_SHAPES, paintCloud } from '../core/cloudArt.ts';
@@ -57,7 +59,7 @@ export class AdvMapScene extends Phaser.Scene {
     this.ui.add([this.title, this.back, ...this.zoomers]);
     this.input.addPointer(1); this.input.on('pointerdown', () => { this.moved = 0; this.pinch = 0; }); this.input.on('pointermove', this.drag, this); this.input.on('pointerup', this.up, this); this.input.on('wheel', (_p: unknown, _o: unknown, _x: number, dy: number) => this.setZoom(this.zoom * (dy > 0 ? 0.88 : 1.14)));
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.ready = false; this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this); });
-    this.zoom = 0; this.layout(); this.setZoom(Math.min(this.scale.width / 1110, this.scale.height / 1350)); cam.centerOn(ISLE.x, ISLE.y - 20); this.ready = true; this.audit(); void CloudScene.of(this).reveal();
+    this.zoom = 0; this.layout(); this.setZoom(Math.min(this.scale.width / 1110, this.scale.height / 1350)); cam.centerOn(ISLE.x, ISLE.y - 20); this.ready = true; this.audit(); void CloudScene.of(this).reveal().then(() => { if (this.sys.isActive()) this.tip(); });
   }
   private audit(): void { if (import.meta.env.DEV) this.time.delayedCall(350, () => { const hits = auditOverlaps(this); const mine = hits.filter(h => h.b !== 'screen edge'); if (mine.length) console.warn('[ui-overlap] adventure map:', mine.map(h => `${h.a} × ${h.b}`).join(' | ')); }); }
 
@@ -163,6 +165,13 @@ export class AdvMapScene extends Phaser.Scene {
     this.card = this.add.container(0, 0, [dim, p]); this.ui.add(this.card); this.layout(); this.audit();
   }
   private shut(): void { this.card?.destroy(); this.card = undefined; }
+  /** The first time on this map: what it is (data/tips.ts). */
+  private tip(): void {
+    const s = game.state; if (this.card || this.leaving || !tipDue(s, 'advmap')) return;
+    markTip(s, 'advmap'); game.save(); const dim = this.add.rectangle(0, 0, 10, 10, C.plumDeep, 0.5).setOrigin(0).setInteractive(), p = this.add.container(0, 0, [this.board(-TIP_W / 2, -TIP_H / 2, TIP_W, TIP_H, 40)]).setData('h', TIP_H);
+    fillTip(this, p, 'advmap', { txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: () => this.tap(), done: () => this.shut(), skipAll: () => { stopTips(s); game.save(); this.shut(); } });
+    this.card = this.add.container(0, 0, [dim, p]); this.ui.add(this.card); this.layout(); this.audit();
+  }
   handleBack(): boolean { if (this.card) this.shut(); else void this.leave(); return true; }
   private async visit(uid: string, area: Area | null): Promise<void> {
     if (this.leaving) return; this.leaving = true; game.state.isle.lead = uid; game.save(); await CloudScene.of(this).cover(area ? area.name : 'Paradise Island'); if (area) this.scene.launch('Land', { area: area.id }); else this.scene.launch('Isle'); this.scene.stop();

@@ -14,7 +14,7 @@ export const MACHINES = {
   /** Shown until the machine is used for the first time. */
   tips: {
     capsule: ['Turn the handle and a surprise ball rolls out.', 'It can hold coins, fruit, eggs, ingredients or Crystals.', 'Free turns come back every few hours.'],
-    mart: ['Tap a shelf to pick a treat, then choose how to pay.', 'One treat is free every day.', 'An empty shelf fills up again after a while.'],
+    mart: ['Tap a shelf to pick a treat, then choose how to pay.', 'One treat is free every day, and a card pack twice a day.', 'An empty shelf fills up again after a while.'],
     claw: ['Push the stick to steer the claw, near or far too.', 'Watch the shadow on the pile, then press Drop.', 'Every play has three grabs, and every grab wins.'],
     pusher: ['Lean the stick to choose where your coin drops.', 'Tap Drop once, or hold it to keep coins coming.', 'Whatever slides off the front edge is yours.'],
   } as Record<MachineKind, string[]>,

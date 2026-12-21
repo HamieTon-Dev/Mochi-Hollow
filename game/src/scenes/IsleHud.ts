@@ -31,6 +31,7 @@ export class IsleHud extends WalkHud {
   protected onAct(): void { const a = this.isle.act; if (a === 'talk') this.talk(); else if (a === 'mend') this.hammer('Mend the pier', () => { sfx(this, 'mh_k_ding', 0.8); this.time.delayedCall(700, () => { this.close(); this.isle.mended(); }); }); else if (a === 'fish') this.fish(); else if (a === 'sign') this.sign(); }
   update(_t: number, delta: number): void {
     const a = this.isle; if (!a.ready || !a.sys.isActive()) return;
+    if (!this.modal && !this.tip('beach') && againOpen(game.state)) this.tip('again');
     const lines = isleLines(game.state); if (lines.length !== this.rowCount) this.buildCard(TITLE, lines); else this.paintLines(lines);
     const n = game.state.isle.hearts; if (n !== this.count) { const up = this.count >= 0; this.count = n; setFitted(this.heartText, String(n), { w: 62, h: 40 }); if (up && !loadSettings().reduceMotion) this.tweens.add({ targets: this.heartText, scale: { from: 1.7, to: 1 }, duration: 420, ease: 'Back.Out' }); }
     this.showAct(a.act === 'talk' ? 'Talk' : a.act === 'mend' ? 'Mend the pier' : a.act === 'fish' ? 'Fish' : a.act === 'sign' ? 'Read the sign' : null);
@@ -80,6 +81,7 @@ export class IsleHud extends WalkHud {
     p.add(makeButton(this, 0, H / 2 - 76, 300, 86, 'Lovely!', () => { this.tap(); this.close(); }, true, 34)); this.audit('island gift');
   }
   private fish(): void {
+    if (this.tip('fishing', () => this.fish())) return;
     const p = this.window(FISHING_W, FISHING_H, 'Fishing'), m = game.state.mochi[this.isle.leadId];
     this.play = fishing(this, p, {
       txt: (x, y, s, size, color, font) => this.txt(x, y, s, size, color, font), tap: this.tap, calm: loadSettings().reduceMotion, night: isNight(hourAt(game.state.clock.simNow)), lucky: luckyFloat(game.state), swimmer: m?.biome === 'tide_lagoon' || m?.biome === 'petal_creek',

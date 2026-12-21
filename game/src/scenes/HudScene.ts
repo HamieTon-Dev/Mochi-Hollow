@@ -47,6 +47,9 @@ import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
 import { landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
+import type { TipId } from '../data/tips.ts';
+import { markTip, stopTips, tipDue, tipNews } from '../game/tips.ts';
+import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
 import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
@@ -94,6 +97,8 @@ function eggBox(scene: Phaser.Scene, key: string): { w: number; h: number; cx: n
 const CLOCK_Y = -48;
 
 
+/** The card that comes before a sheet is opened for the first time. */
+const SHEET_TIPS: Partial<Record<string, TipId>> = { hatchery: 'hatchery', eggs: 'eggs', station: 'station', builds: 'builds', land: 'land', biomes: 'map', roster: 'roster', goals: 'goals', bag: 'bag', items: 'bag', cart: 'cart', shop: 'shop', decor: 'decor', pedia: 'pedia' };
 export class HudScene extends Phaser.Scene {
   private top!: Phaser.GameObjects.Container;
   private coinsText!: Phaser.GameObjects.Text;
@@ -345,6 +350,23 @@ export class HudScene extends Phaser.Scene {
   private sheetY(): number { const f = this.frame(); return this.scale.height - this.edge.bottom - (f.side || !this.docks.menu.row || this.docks.menu.y < this.scale.height / 2 ? 16 : this.scale.height - this.edge.bottom - this.docks.menu.rect.y0 + 15); }
   private coachY(): number { return this.topY() + 166 * this.frame().k; }
 
+  // ---------------------------------------------------------------- first-time cards (data/tips.ts)
+  /** Shows a card; whatever it introduces opens when it was read (or closed). */
+  private openTip(id: TipId, then?: () => void): void {
+    const panel = this.openModal(TIP_H, () => { markTip(game.state, id); game.commit(); game.save(); then?.(); }, false, TIP_W), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); };
+    fillTip(this, panel, id, { txt: (x, y, s, size, color, font) => this.txt(x, y, s, size, color, font), tap: () => this.tap(), done: shut, skipAll: () => { stopTips(game.state); shut(); } });
+    if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit(`tip ${id}`); });
+  }
+  /** True when the card has to be read first; it opens the rest itself. */
+  private tipFirst(id: TipId, then: () => void): boolean { if (!tipDue(game.state, id)) return false; this.openTip(id, then); return true; }
+  private tipAt = 0;
+  /** Cards that come by themselves: the welcome, and what has just opened. */
+  private tipNews(time: number): void {
+    if (time < this.tipAt) return; this.tipAt = time + 700;
+    if (this.modal || this.sheet || this.arranging || this.mover || this.travelling || game.state.pendingOffline || !this.world.sys.isActive()) return;
+    const id = tipNews(game.state); if (id) this.openTip(id);
+  }
+
   // ---------------------------------------------------------------- tutorial banner and badges
   /** One short hint under the top bar until the tutorial is done or skipped. */
   private refreshCoach(): void {
@@ -474,6 +496,7 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- per-frame
   update(time: number): void {
     this.watchCloud(time);
+    this.tipNews(time);
     const s = game.state, lv = biomeLevel(s, game.biome), b = s.biomes[game.biome];
     setFitted(this.coinsText, fmt(s.ledger.wallet.coins), BOX.coins);
     setFitted(this.crystalText, fmt(s.ledger.wallet.crystals), BOX.crystals);
@@ -504,6 +527,7 @@ export class HudScene extends Phaser.Scene {
 
   private openSheet(sel: Sheet['sel']): void {
     if (this.travelling) return;
+    const card = SHEET_TIPS[sel.kind]; if (card && !this.modal && tipDue(game.state, card)) { this.closeSheet(); this.openTip(card, () => this.openSheet(sel)); return; }
     if (sel.kind === 'pedia' || sel.kind === 'friend') { this.closeSheet(); this.openBook(sel); return; }
     if (sel.kind === 'visitor') { this.closeSheet(); this.openVisitor(); return; }
     const box = MACHINE_KINDS.find(k => k === sel.kind);
@@ -947,6 +971,7 @@ export class HudScene extends Phaser.Scene {
   /** Mochi Cards: the book of trading cards, with the packs in front. */
   openCards(at: BookAt = { biome: game.state.cards.packs.length ? PACK_BOOK : game.biome }): void {
     if (!this.withCards(() => this.openCards(at))) return;
+    if (this.tipFirst('cards', () => this.openCards(at))) return;
     this.closeSheet(); const spread = this.bookSpread(), mine = () => this.book === book, book: CardBook = new CardBook(this, spread, { close: () => { this.tap(); if (mine()) this.closeModal(); }, tap: () => this.tap(), rustle: () => sfx(this, 'mh_k_page', 0.4),
       audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (mine()) this.devAudit('cards'); }); }, open: q => { if (mine()) { this.closeModal(); this.openPackWindow({ pack: q, pulled: null, open: [] }); } } }, at);
     const p = this.openModal(book.h, () => { this.book = undefined; }, true, book.w); this.book = book; book.build(p);
@@ -960,7 +985,7 @@ export class HudScene extends Phaser.Scene {
   private packWide(): boolean { return this.scale.width > this.scale.height; }
   /** Tearing a pack open. The cards are given and saved the moment the strip comes off. */
   openPackWindow(state: PackState): void {
-    if (this.modal) return;
+    if (this.modal || this.tipFirst('pack', () => this.openPackWindow(state))) return;
     const wide = this.packWide(), z = packSize(wide), p = this.openModal(z.h, () => { this.packWin = undefined; }, true, z.w), m = this.modal;
     this.packWin = new PackWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), sound: (k, v, tune) => sfx(this, k, v, 'sound', tune ?? 0), reduce: loadSettings().reduceMotion,
       close: () => { if (this.modal === m) { this.closeModal(); this.openCards({ biome: PACK_BOOK }); } }, audit: () => { if (this.modal === m) this.devAudit('card pack'); },
@@ -1004,6 +1029,7 @@ export class HudScene extends Phaser.Scene {
     const s = game.state, v = visitHere(s, game.biome); if (this.modal || this.travelling) return;
     if (s.adv.trip) { this.openTrip(); return; }
     if (!v) { this.toast('The visitor has left.'); return; }
+    if (this.tipFirst('visitor', () => this.openVisitor())) return;
     const who = VISITORS[v.npc], kinds = tasksOf(v.seed).kinds, crew = leaders(s, game.biome).filter(m => petReady(this, speciesFor(m.biome, m.tier, m.index).art)); if (!crew.length) return;
     const h = 930, top = -h / 2, p = this.openModal(h, () => clock.remove()), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); }, small = (x: number, y: number, str: string, size: number, box: { w: number; h: number; wrap?: boolean }, color: string = CSS.plum) => fitText(this.txt(x, y, str, size, color).setOrigin(0.5), box);
     const seen = (x: number, y: number, art: string, high: number) => this.add.sprite(x, y, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, high, 2.2));
@@ -1072,7 +1098,7 @@ export class HudScene extends Phaser.Scene {
   /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg, shown on top of this window; the player stays here until they tap the X, which goes back to the Mochi screen.
    *  `made`: the rarity of the egg that was just made. `still`: the window is already open, so it changes in place without a bounce. */
   private openTwins(page = 0, picked: string[] = [], still = false, made?: number): void {
-    if (this.modal) return;
+    if (this.modal || this.tipFirst('twins', () => this.openTwins(page, picked, still, made))) return;
     const s = game.state, all = duplicates(s, game.biome), per = CELL.cols * CELL.rows, pages = Math.max(1, Math.ceil(all.length / per)), at = Math.min(page, pages - 1), shown = all.slice(at * per, at * per + per), crews = crewCounts(s), h = all.length || made !== undefined ? 940 : 280, top = -h / 2;
     const p = this.openModal(h, undefined, false, 620), m = this.modal, two = [...picked], line = this.txt(0, top + 752, '', 25).setOrigin(0.5), back = () => { this.tap(); this.closeModal(); this.openSheet({ kind: 'roster' }); };
     if (still) { this.tweens.killTweensOf(p); p.setScale(this.modalScale()).setAlpha(1); }

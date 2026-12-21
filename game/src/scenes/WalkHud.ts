@@ -1,5 +1,8 @@
 // What lies over any place the player walks through with the joystick: the card with what to do, Pause, the job button, speech lines and windows.
 // Used by the villages (AdventureHud) and by Paradise Island (IsleHud).
+import type { TipId } from '../data/tips.ts';
+import { markTip, stopTips, tipDue } from '../game/tips.ts';
+import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
 import Phaser from 'phaser';
 import { Joystick, StickMover } from '../ui/stick.ts';
 import { sfx } from '../core/sfx.ts';
@@ -95,6 +98,12 @@ export abstract class WalkHud extends Phaser.Scene {
     this.modal?.destroy(); this.size = { w, h }; this.low = low; const dim = this.add.rectangle(0, 0, 10, 10, C.plumDeep, low ? 0.25 : 0.6).setOrigin(0).setInteractive();
     const panel = this.add.container(0, 0, [this.board(-w / 2, -h / 2, w, h, 40, 5)]); if (title) panel.add(fitText(this.txt(0, -h / 2 + 52, title, 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: w - 70, h: 58 }));
     this.modal = this.add.container(0, 0, [dim, panel]).setDepth(100); this.layout(); this.audit(title || 'window'); return panel;
+  }
+  /** A first-time card (data/tips.ts), if it was not read yet. `then` opens what it introduces. */
+  protected tip(id: TipId, then?: () => void): boolean {
+    const s = game.state; if (this.modal || this.mover || !tipDue(s, id)) return false;
+    markTip(s, id); game.save(); const p = this.window(TIP_W, TIP_H, '');
+    fillTip(this, p, id, { txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: this.tap, done: () => { this.close(); then?.(); }, skipAll: () => { stopTips(s); game.save(); this.close(); then?.(); } }); this.audit(`tip ${id}`); return true;
   }
   protected close(): void { this.modal?.destroy(); this.modal = undefined; this.play = undefined; this.low = false; }
   protected moveStick(): void {
