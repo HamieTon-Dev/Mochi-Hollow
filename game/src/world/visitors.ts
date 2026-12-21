@@ -10,7 +10,7 @@ import { roadsOf, type Road } from './roads.ts';
 import { snowed } from './winter.ts';
 
 const DIR = 'assets/mochi_hollow/world/adventure/';
-export const ADV_ART = ['gate', 'kitchen', 'bridge_broken', 'gem', 'bang', 'planks', 'bindle'] as const;
+export const ADV_ART = ['gate', 'kitchen', 'bridge_broken', 'gem', 'bang', 'bang_blue', 'planks', 'bindle'] as const;
 export const advKey = (id: typeof ADV_ART[number]) => `px_adv_${id}`;
 export function queueAdvArt(scene: Phaser.Scene): void { for (const id of ADV_ART) if (!scene.textures.exists(advKey(id))) scene.load.image(advKey(id), `${DIR}${id}.png`); }
 export function crispAdvArt(scene: Phaser.Scene): void { for (const id of ADV_ART) if (scene.textures.exists(advKey(id))) scene.textures.get(advKey(id)).setFilter(Phaser.Textures.FilterMode.NEAREST); }

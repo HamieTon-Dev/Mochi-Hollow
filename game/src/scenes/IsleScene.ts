@@ -13,7 +13,7 @@ import { speciesFor } from '../data/roster.ts';
 import { leaders } from '../game/adventures.ts';
 import { beachNav } from '../game/beach.ts';
 import { hourAt } from '../game/daytime.ts';
-import { askReady, askWaiting, canFish, did, finds, isleOpen, mendPier, pickUp, stepOf } from '../game/isle.ts';
+import { againNow, againOpen, againReady, againStep, askReady, askWaiting, canFish, did, finds, isleOpen, mendPier, pickUp, stepOf } from '../game/isle.ts';
 import { game } from '../game/service.ts';
 import { blobTexture, dropOtherGround, tileKeys } from '../world/mapgen.ts';
 import type { NavGrid, Pt } from '../world/nav.ts';
@@ -130,7 +130,7 @@ export class IsleScene extends Phaser.Scene {
   // ---------------------------------------------------------------- things to find
   /** Lays out what the story, or the favor of the day, asks for now. */
   private lay(): void {
-    const f = finds(this.s), sig = f ? `${f.what}${this.s.isle.step}${this.s.isle.ask?.day ?? ''}` : ''; if (sig === this.what) return;
+    const f = finds(this.s), R = againNow(this.s), sig = f ? `${f.what}${this.s.isle.step}${this.s.isle.ask?.day ?? ''}${R ? `r${R.k}.${R.step}` : ''}` : ''; if (sig === this.what) return;
     this.what = sig; for (const t of this.things) this.wipe(t); this.things = []; if (!f) return;
     f.at.forEach((p, i) => {
       if (f.got & (1 << i)) return;
@@ -198,7 +198,9 @@ export class IsleScene extends Phaser.Scene {
       if (d >= 118) { t.held = Math.max(0, t.held - dt * 2); continue; }
       t.held += dt; g.lineStyle(12, 0x4a3350, 0.35).strokeCircle(t.at.x, t.at.y - 30, 58).lineStyle(10, 0xffd65a, 1).beginPath().arc(t.at.x, t.at.y - 30, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.held / 0.95)).strokePath(); if (t.held >= 0.95) this.found(t);
     }
-    const calls = now === 'talk' || !!askWaiting(s) || askReady(s), foot = { x: BEACH.pier.x, y: BEACH.pier.y + 70 }, sign = { x: BEACH.sign.x, y: BEACH.sign.y + 10 }; this.bang.setVisible(calls); if (calls) aim({ x: BEACH.coco.x, y: BEACH.coco.y + 40 });
+    const calls = now === 'talk' || !!askWaiting(s) || askReady(s), foot = { x: BEACH.pier.x, y: BEACH.pier.y + 70 }, sign = { x: BEACH.sign.x, y: BEACH.sign.y + 10 }; 
+    // blue: the story is told and he would ask again, or what was done again is ready to be told (owner, 2026-12-21)
+    const told = againReady(s), blue = !calls && (againOpen(s) || told), key = advKey(blue ? 'bang_blue' : 'bang'); if (this.bang.texture.key !== key) this.bang.setTexture(key); this.bang.setVisible(calls || blue); if (calls || told) aim({ x: BEACH.coco.x, y: BEACH.coco.y + 40 }); if (againStep(s)?.do === 'fish') aim(BEACH.end);
     if (now === 'mend') aim(foot); if (now === 'fish' || (s.isle.ask?.kind === 'fish' && !s.isle.ask.done && !askReady(s) && !calls)) aim(BEACH.end);
     this.act = this.near(BEACH.coco) < 150 ? 'talk' : now === 'mend' && this.near(foot) < 150 ? 'mend' : canFish(s) && this.near(BEACH.end) < 130 ? 'fish' : this.near(sign) < 130 ? 'sign' : null;
     const to = best as Pt | null, on = !!to && far > 260; this.arrow.setVisible(on);

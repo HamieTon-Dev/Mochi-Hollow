@@ -1,14 +1,14 @@
 // Rules of the places of Adventure Mode (data/lands.ts), without the engine: stories, daily wishes, friendship, game levels, the nest of Palm Village and the eggs of the lands.
 // Everything done is noted in the save at once and stays for good. Hearts are one purse for the whole Adventure Mode (state.isle.hearts).
-import { packHome, winPack } from './cards.ts';
+import { packHome, winPack, type PackWhy } from './cards.ts';
 import { ISLE } from '../data/isle.ts';
 import { AREAS, areaDef, areasOf, everyone, LAND, landDef, LANDS, sidesOf, type Area, type LandId, type LandStep, type Person, type Side, type Wish } from '../data/lands.ts';
 import { landIndex } from '../data/roster.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { mix, rng } from './advMap.ts';
-import { incomePerHour, type EggItem, type GameState, type LandState, newId, newLand, type SideState } from './economy.ts';
+import { type Again, incomePerHour, type EggItem, type GameState, type LandState, newId, newLand, type SideState } from './economy.ts';
 import { dayOf } from './goals.ts';
-import { storyDone } from './isle.ts';
+import { againEgg, landWhole, storyDone } from './isle.ts';
 import { credit } from './ledger.ts';
 
 export type LandGift = { coins: number; hearts: number; fruit: number; /** The kind of a card pack that came with it. */ pack?: number; egg?: LandId; keepsake?: { name: string; say: string } };
@@ -90,7 +90,7 @@ export function landKept(s: GameState, a: Area): { key: string; at: Pt }[] {
 // ---------------------------------------------------------------- talking and gifts
 export const friendLevel = (s: GameState, id: string): number => Math.min(ISLE.friendHearts, Math.floor((s.friends[id] ?? 0) / ISLE.perHeart));
 export const bestFriend = (s: GameState, id: string): boolean => friendLevel(s, id) >= ISLE.friendHearts;
-function pay(s: GameState, a: Area, p: Person, minutes: number, h: number, fruit: number, points: number, why: 'chapter' | 'wish'): LandGift {
+function pay(s: GameState, a: Area, p: Person, minutes: number, h: number, fruit: number, points: number, why: PackWhy): LandGift {
   const coins = Math.max(ISLE.minCoins, Math.round(incomePerHour(s) * minutes / 60)), was = bestFriend(s, p.id);
   credit(s.ledger, 'coins', coins); s.isle.hearts += h; s.fruit.common += fruit; s.friends[p.id] = (s.friends[p.id] ?? 0) + points;
   const now = !was && bestFriend(s, p.id); if (now) s.fruit.common += 2;
@@ -109,7 +109,7 @@ export function landTalked(s: GameState, a: Area): LandGift | null {
 /** Level that is played next (from 1), and whether it is new. */
 export const gameLevel = (s: GameState, a: Area): number => Math.min(LAND.levels, look(s, a.id).best + 1);
 export function gameWon(s: GameState, a: Area, level: number): { first: boolean; gift: LandGift | null; /** The kind of a card pack the game gave, or null. */ pack: number | null } {
-  const L = landState(s, a.id), st = landStep(s, a), w = wishOf(s, a), first = level > L.best && level <= LAND.levels; L.plays++;
+  const L = landState(s, a.id), st = landStep(s, a), w = wishOf(s, a), first = level > L.best && level <= LAND.levels; L.plays++; againPlayed(s, a, -1);
   if (st?.do === 'play' && ++L.got >= st.n!) next(L, a);
   if (w?.do === 'play' && !L.wish!.done && L.wish!.got < w.n) L.wish!.got++;
   if (!first) return { first, gift: null, pack: winPack(s, packHome(s), 'replay') };
@@ -148,12 +148,64 @@ export const sideLevel = (s: GameState, a: Area, n: number): number => Math.min(
 /** A level of their game was won. Every game played with them makes you better friends; the keepsake comes in the gift. */
 export function sideWon(s: GameState, a: Area, n: number, level: number): { first: boolean; gift: LandGift | null; pack: number | null } {
   const sd = sidesOf(a)[n]; if (!sd || !sideGameOpen(s, a, n)) return { first: false, gift: null, pack: null };
-  const S = sideKeep(s, a, sd), st = sd.steps[S.step], first = level > S.best && level <= LAND.levels, p = sd.person, was = bestFriend(s, p.id); S.plays++;
+  const S = sideKeep(s, a, sd), st = sd.steps[S.step], first = level > S.best && level <= LAND.levels, p = sd.person, was = bestFriend(s, p.id); S.plays++; againPlayed(s, a, n);
   if (st?.do === 'play' && ++S.got >= st.n!) { S.step++; S.got = 0; }
   s.friends[p.id] = (s.friends[p.id] ?? 0) + LAND.sidePlayPoints; const now = !was && bestFriend(s, p.id), keep = now ? { fruit: 2, keepsake: { name: p.gift, say: p.giftSay } } : null; if (now) s.fruit.common += 2;
   if (!first) return { first, gift: keep ? { coins: 0, hearts: 0, ...keep } : null, pack: winPack(s, packHome(s), 'replay') };
   S.best = level; const coins = Math.max(ISLE.minCoins, Math.round(incomePerHour(s) * LAND.levelMinutes / 60)); credit(s.ledger, 'coins', coins); s.isle.hearts += LAND.levelHearts;
   return { first, gift: { coins, hearts: LAND.levelHearts, fruit: 0, ...keep }, pack: winPack(s, packHome(s), 'level') };
+}
+
+// ---------------------------------------------------------------- helping again (owner, 2026-12-21: "Once adventure quests are complete the ! becomes blue and you can replay the missions to earn prizes and possible eggs again")
+// Once every story of a land is told, a blue "!" stands over its people. What they asked for can be done again, as often as you like, one errand at a time in a place. What it gives is in LAND (again…), PROVISIONAL.
+export type Errand = { st: LandStep; /** Its place among the steps it comes from. */ i: number }[];
+const redo = (x: LandStep): boolean => x.do === 'find' || x.do === 'tend' || x.do === 'play';
+/** The errands of somebody (who: their place in everyone(a)): for the people of the story every chapter that ended with them, for the others their own little story. Only what can be done again: gathering, tending, the game. */
+export function errands(a: Area, who: number): Errand[] {
+  const sd = sidesOf(a)[who - a.people.length], pick = (l: LandStep[], ok: (x: LandStep) => boolean): Errand => l.map((st, i) => ({ st, i })).filter(x => redo(x.st) && ok(x.st));
+  if (who >= a.people.length) return sd ? [pick(sd.steps, () => true)].filter(e => e.length) : [];
+  return a.steps.filter(x => x.do === 'talk' && x.ends && x.who === who).map(end => pick(a.steps, x => x.ch === end.ch)).filter(e => e.length);
+}
+/** The errand that is done again here now. */
+export const againOf = (s: GameState, a: Area): Again | null => { const r = look(s, a.id).again; return r && everyone(a).some(p => p.id === r.who) ? r : null; };
+/** Whose it is, as a place in everyone(a); -1 when nothing is done again. */
+export const againWho = (s: GameState, a: Area): number => { const r = againOf(s, a); return r ? everyone(a).findIndex(p => p.id === r.who) : -1; };
+/** Would they ask? Every story of their land is told (and their own little one), and nothing is being done again in this place. */
+export const againOpen = (s: GameState, a: Area, who: number): boolean => !againOf(s, a) && errands(a, who).length > 0 && landWhole(s, a.land) && (who < a.people.length || sideDone(s, a, who - a.people.length));
+/** What they ask for now, or would ask for next: their errands come round and round. */
+export function againSteps(s: GameState, a: Area, who: number): Errand {
+  const e = errands(a, who), r = againOf(s, a), id = everyone(a)[who]?.id; return e.length ? e[(r && r.who === id ? r.k : look(s, a.id).agains?.[id] ?? 0) % e.length] : [];
+}
+export const againStep = (s: GameState, a: Area): Errand[number] | null => { const r = againOf(s, a); return r ? againSteps(s, a, againWho(s, a))[r.step] ?? null : null; };
+/** All of it is done: time to tell them. */
+export const againReady = (s: GameState, a: Area): boolean => { const r = againOf(s, a); return !!r && r.step >= againSteps(s, a, againWho(s, a)).length; };
+export function startAgain(s: GameState, a: Area, who: number): boolean {
+  if (!againOpen(s, a, who)) return false; const L = landState(s, a.id), id = everyone(a)[who].id; L.again = { who: id, k: L.agains?.[id] ?? 0, step: 0, got: 0 }; return true;
+}
+/** What stands somewhere for good: nothing that is gathered again is laid on top of it. */
+const keptSpots = (a: Area): Pt[] => spotsOnce(`${a.id}:kept`, () => [...a.steps.flatMap((x, i) => x.do === 'tend' ? stepSpots(a, i) : []), ...sidesOf(a).flatMap((sd, n) => sd.steps.flatMap((x, i) => x.do === 'tend' ? sideSpots(a, n, i) : []))]);
+/** What lies about for it. Things to gather lie somewhere new every time, in the open; what was tended stands where it always stood and wants care again. */
+export function againFinds(s: GameState, a: Area): Finds | null {
+  const r = againOf(s, a), x = againStep(s, a); if (!r || !x || x.st.do === 'play') return null;
+  const who = againWho(s, a), n = who - a.people.length;
+  const at = x.st.do === 'tend' ? n >= 0 ? sideSpots(a, n, x.i) : stepSpots(a, x.i) : spotsOnce(`${a.id}:a${who}:${r.k}:${x.i}`, () => spots(a, 5000 + who * 977 + r.k * 31 + x.i, x.st.n ?? 0, 240, keptSpots(a), true));
+  return { what: x.st.do as 'find' | 'tend', item: x.st.item!, at, got: r.got };
+}
+const onward = (r: Again): void => { r.step++; r.got = 0; };
+export function againPick(s: GameState, a: Area, i: number): boolean {
+  const f = againFinds(s, a), r = againOf(s, a); if (!f || !r || !f.at[i] || f.got & (1 << i)) return false;
+  r.got |= 1 << i; if (bits(r.got) >= f.at.length) onward(r); return true;
+}
+/** A game was won (side: whose, -1 = the game of the place): it counts for the errand when that asks for this game now. */
+function againPlayed(s: GameState, a: Area, side: number): void {
+  const r = againOf(s, a), x = againStep(s, a); if (!r || x?.st.do !== 'play' || Math.max(-1, againWho(s, a) - a.people.length) !== side) return;
+  if (++r.got >= x.st.n!) onward(r);
+}
+/** They were told. The gift: coins, a little friendship, maybe a card pack, maybe an egg of the land. */
+export function finishAgain(s: GameState, a: Area): LandGift | null {
+  const r = againOf(s, a); if (!r || !againReady(s, a)) return null;
+  const L = landState(s, a.id), p = everyone(a)[againWho(s, a)]; L.again = null; (L.agains ??= {})[p.id] = (L.agains[p.id] ?? 0) + 1;
+  const g = pay(s, a, p, LAND.againMinutes, 0, 0, LAND.againPoints, 'replay'), egg = g.egg ?? againEgg(s, a.land); return egg ? { ...g, egg } : g;
 }
 
 // ---------------------------------------------------------------- eggs of a land: four, each once, for four different kinds of care
@@ -194,9 +246,10 @@ export function nestHatched(s: GameState, a: Area): boolean {
   return true;
 }
 
-/** One line for each of the others whose story was begun and is not over: what to do for them now. */
+/** One line for the errand that is done again, and one for each of the others whose story was begun and is not over: what to do for them now. */
 function sideLines(s: GameState, a: Area): { text: string; done: boolean }[] {
-  return sidesOf(a).flatMap((sd, n) => { const S = sideState(s, a, n), st = sd.steps[S.step]; return !st || !S.step ? [] : [{ done: false, text: st.n ? `${st.list} ${st.do === 'play' ? S.got : bits(S.got)}/${st.n}` : st.list }]; });
+  const r = againOf(s, a), x = againStep(s, a), re = !r ? [] : [{ done: false, text: !x ? `${everyone(a)[againWho(s, a)].name} is waiting` : x.st.n ? `${x.st.list} ${x.st.do === 'play' ? r.got : bits(r.got)}/${x.st.n}` : x.st.list }];
+  return [...re, ...sidesOf(a).flatMap((sd, n) => { const S = sideState(s, a, n), st = sd.steps[S.step]; return !st || !S.step ? [] : [{ done: false, text: st.n ? `${st.list} ${st.do === 'play' ? S.got : bits(S.got)}/${st.n}` : st.list }]; })];
 }
 /** The card stays short, so that it never hides much of the place: at most CARD_ROWS lines; what does not fit is counted in the last one. */
 const CARD_ROWS = 7;
@@ -223,7 +276,8 @@ export const landCalls = (s: GameState, a: Area): boolean => areaOpen(s, a) && (
 export const landsOk = (s: GameState): boolean => {
   const n = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
   return !!s.lands && !!s.friends && !!s.landEggs && Object.values(s.friends).every(n) && Object.values(s.landEggs).every(x => n(x) && x! <= 4) && Object.entries(s.lands).every(([id, L]) => {
-    const a = AREAS.find(x => x.id === id); return !a || ([L.step, L.got, L.best, L.plays, L.wishes, L.pop, L.eggs].every(n) && L.step <= a.steps.length && L.best <= LAND.levels && L.pop <= LAND.neighbors && (L.wish === null || (n(L.wish.day) && n(L.wish.got) && !!a.wishes[L.wish.i])) && (L.pos === null || (Array.isArray(L.pos) && L.pos.length === 2 && L.pos.every(Number.isFinite))) && (L.sides === undefined || (!!L.sides && typeof L.sides === 'object' && Object.entries(L.sides).every(([p, S]) => { const sd = sidesOf(a).find(x => x.person.id === p); return !!S && [S.step, S.got, S.best, S.plays].every(n) && S.best <= LAND.levels && (!sd || S.step <= sd.steps.length); }))));
+    const a = AREAS.find(x => x.id === id); return !a || ([L.step, L.got, L.best, L.plays, L.wishes, L.pop, L.eggs].every(n) && L.step <= a.steps.length && L.best <= LAND.levels && L.pop <= LAND.neighbors && (L.wish === null || (n(L.wish.day) && n(L.wish.got) && !!a.wishes[L.wish.i])) && (L.pos === null || (Array.isArray(L.pos) && L.pos.length === 2 && L.pos.every(Number.isFinite))) && (L.sides === undefined || (!!L.sides && typeof L.sides === 'object' && Object.entries(L.sides).every(([p, S]) => { const sd = sidesOf(a).find(x => x.person.id === p); return !!S && [S.step, S.got, S.best, S.plays].every(n) && S.best <= LAND.levels && (!sd || S.step <= sd.steps.length); })))
+      && (L.again == null || (typeof L.again === 'object' && typeof L.again.who === 'string' && [L.again.k, L.again.step, L.again.got].every(n))) && (L.agains === undefined || (!!L.agains && typeof L.agains === 'object' && Object.values(L.agains).every(n))));
   });
 };
 export { areaDef };

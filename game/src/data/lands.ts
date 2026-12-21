@@ -25,6 +25,9 @@ export const LAND = {
   /** Levels every little game has. */ levels: 10,
   /** Daily wishes in a land that earn its last egg. */ wishes: 20,
   /** Others who live in a place (Area.sides): coins in minutes of income, Hearts and friendship of their little story, friendship of every game played with them. PROVISIONAL. */ sideMinutes: 5, sideHearts: 3, sidePoints: 10, sidePlayPoints: 5,
+  /** Helping again once every story of the land is told (owner, 2026-12-21: the "!" turns blue and the errands can be done again for prizes and maybe eggs). PROVISIONAL, the owner has not set it: coins in minutes of income and friendship of an errand done again (no Hearts: they open the lands);
+   * the chance that an egg of the land comes with it, how many such eggs a day, and how often each of the land's four Mochi is inside, the rarest last. The first can always come, the other three once their own egg was earned. */
+  againMinutes: 4, againPoints: 2, againEgg: 0.08, againEggsPerDay: 1, againKinds: [70, 20, 8, 2],
   /** Eggs warmed for Palm Village: seconds an egg takes, the most neighbors, eggs that lie about at once. */ nestMin: 3, nestMax: 7, neighbors: 24, eggs: 4,
 } as const;
 

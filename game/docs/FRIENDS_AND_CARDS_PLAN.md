@@ -54,5 +54,15 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 - Must work in the released game on Google Play, iOS and Google Play Games on PC, with friends across all three.
 - Needs a server that keeps friend codes, friendships, gifts, trades and a visitable copy of each biome. The game has none yet. Trades must be settled by the server so nothing is doubled or lost. Owner decision: which service, in whose account.
 
+## Tutorials (owner, 2026-12-21)
+First-time tutorials for every feature, each shown once, when the feature first becomes available. Show the owner the wording and the look before building them all.
+- Fresh run: building, how income is earned, where more eggs are bought, the egg hatchery.
+- A tour of the buttons: what each one does, the collapsed button groups and what is inside them.
+- The map: how to open it, clouds go away by paying, 5 biomes under the maps tab.
+- Adventure Mode and what opens it; every adventure; every machine; journeys once they open.
+- First time in the Mochipedia. First card pack: where the cards live in the card book, rarity cards and biome cards.
+
 ## Order
-1. Family eggs. 2. Card look, packs, binder. 3. Wider biomes and card display. 4. Friends page, then server, gifts, visits and trades.
+**Owner, 2026-12-21 (latest):** 1. Blue "!" replays (done, tracker 63). 2. Tutorials. 3. Widen every biome horizontally (room for Mochi, the concert place and the card display). 4. Card display and concert stage at spots the owner chooses, then the concert. 5. Push the update (1.9.4) once the concert is built out. The owner is short on usage: few runs, no testing on every screen size unless something looks risky.
+
+Earlier: 1. Family eggs. 2. Card look, packs, binder. 3. Wider biomes and card display. 4. Friends page, then server, gifts, visits and trades.

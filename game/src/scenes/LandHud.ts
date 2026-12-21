@@ -5,7 +5,7 @@ import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { ISLE } from '../data/isle.ts';
 import { everyone, LAND, landDef, landKey, sidesOf } from '../data/lands.ts';
-import { bestFriend, eggGoals, finishWish, friendLevel, gameLevel, gameWon, landDone, landLines, landState, landStep, landTalked, nestBag, sideGameOpen, sideLevel, sideState, sideStep, sideTalked, sideWon, takeWish, wishOf, wishReady, wishWaiting, type LandGift } from '../game/lands.ts';
+import { againOpen, againReady, againStep, againSteps, againWho, finishAgain, startAgain, bestFriend, eggGoals, finishWish, friendLevel, gameLevel, gameWon, landDone, landLines, landState, landStep, landTalked, nestBag, sideGameOpen, sideLevel, sideState, sideStep, sideTalked, sideWon, takeWish, wishOf, wishReady, wishWaiting, type LandGift } from '../game/lands.ts';
 import { game } from '../game/service.ts';
 import { fitText, setFitted } from '../ui/fit.ts';
 import { withCoin } from '../ui/format.ts';
@@ -60,13 +60,27 @@ export class LandHud extends WalkHud {
       const open = () => this.page(who, st.say!, st.more ? [yes, { label: 'Tell me more', fn: more }] : [yes]), more = () => this.page(who, st.more!, [yes, { label: 'Back', fn: open }]); open(); return;
     }
     if (wishReady(s(), a) && w!.who === who) { this.page(who, w!.thanks, [{ label: 'You are welcome!', fn: () => { const g = finishWish(s(), a); this.save(); this.close(); this.land.heart(who); if (g) this.gift(g, 'Thank you!', 'There will be another wish tomorrow.'); } }]); return; }
+    const mine = againWho(s(), a) === who, x = againStep(s(), a);
+    if (mine && againReady(s(), a)) { this.thankAgain(who); return; }
     if (wait?.who === who) { this.page(who, wait.say, [{ label: 'I will help!', fn: () => { takeWish(s(), a); this.save(); this.close(); this.land.changed(); } }, { label: 'Later', fn: bye }]); return; }
-    if (w && w.who === who && !landState(s(), a.id).wish!.done) { this.page(who, w.say, [{ label: 'On my way!', fn: bye }]); return; }
+    if (mine && x) { this.page(who, x.st.do === 'find' ? 'Follow the little arrow. You only have to walk up to things to pick them up.' : x.st.do === 'tend' ? 'Stand beside each one for a moment. Your Mochi does the rest.' : `${a.gameName} is waiting for you. The arrow shows where.`, [{ label: 'On my way!', fn: bye }]); return; }
+    if (w && w.who === who && !landState(s(), a.id).wish!.done) { this.page(who, w.say, [{ label: 'On my way!', fn: bye }, ...(againOpen(s(), a, who) ? [{ label: 'Help again', fn: () => this.askAgain(who, { label: 'Later', fn: bye }) }] : [])]); return; }
     if (st) {
       const tip = st.do === 'talk' ? `Have a word with ${a.people[st.who!].name}. The little arrow shows the way.` : st.do === 'find' ? 'Follow the little arrow. You only have to walk up to things to pick them up.' : st.do === 'tend' ? 'Stand beside each one for a moment. Your Mochi does the rest.' : st.do === 'nest' ? 'Eggs lie in the grass. Bring them to the big nest and warm them, one after the other.' : `${a.gameName} is waiting for you. The arrow shows where.`;
       this.page(who, tip, [{ label: 'On my way!', fn: bye }]); return;
     }
+    if (againOpen(s(), a, who)) { this.askAgain(who, { label: 'See you!', fn: bye }); return; }
     const h = a.people[who].hello; this.page(who, h[this.hello++ % h.length], [{ label: 'See you!', fn: bye }]);
+  }
+  // ---- helping again (owner, 2026-12-21): the blue "!"
+  /** They ask whether you would do it once more: a word of theirs, and what it is this time. */
+  private askAgain(who: number, other: { label: string; fn: () => void; main?: boolean }): void {
+    const a = this.area, l = againSteps(game.state, a, who).map(x => x.st.list.charAt(0).toLowerCase() + x.st.list.slice(1)), what = l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0], h = everyone(a)[who].hello;
+    this.page(who, `${h[this.hello++ % h.length]}\n\nWould you help me once more: ${what}?`, [{ label: 'I will help!', fn: () => { startAgain(game.state, a, who); this.save(); this.close(); this.land.changed(); }, main: true }, { ...other, main: false }]);
+  }
+  /** It was all done again: thanks, and the gift. */
+  private thankAgain(who: number): void {
+    this.page(who, `You did it all again! Thank you. ${this.area.name} is lucky to have a friend like you. Come back whenever you like.`, [{ label: 'You are welcome!', fn: () => { const g = finishAgain(game.state, this.area); this.save(); this.close(); this.land.changed(); this.land.heart(who); if (g) this.gift(g, 'Thank you!', 'You can help again whenever you like.'); } }]);
   }
   /** One of the others who live here: their own little story, then their game whenever you like. */
   private sideTalk(who: number, n: number): void {
@@ -77,6 +91,10 @@ export class LandHud extends WalkHud {
     }
     if (st?.do === 'play') { this.page(who, st.say!, [play, { label: 'Later', fn: bye }]); return; }
     if (st) { this.page(who, st.do === 'find' ? 'Follow the little arrow. You only have to walk up to things to pick them up.' : 'Stand beside each one for a moment. Your Mochi does the rest.', [{ label: 'On my way!', fn: bye }]); return; }
+    const mine = againWho(s(), a) === who, x = againStep(s(), a);
+    if (mine && againReady(s(), a)) { this.thankAgain(who); return; }
+    if (mine && x) { if (x.st.do === 'play') this.page(who, 'Everything is ready. One more round of our game, and it is done!', [play, { label: 'Later', fn: bye }]); else this.page(who, x.st.do === 'find' ? 'Follow the little arrow. You only have to walk up to things to pick them up.' : 'Stand beside each one for a moment. Your Mochi does the rest.', [{ label: 'On my way!', fn: bye }]); return; }
+    if (againOpen(s(), a, who)) { this.askAgain(who, play); return; }
     const h = sd.person.hello; this.page(who, h[this.hello++ % h.length], [play, { label: 'See you!', fn: bye }]);
   }
   /** What was given. Already paid. */

@@ -122,11 +122,15 @@ export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0,
 /** Paradise Island (game/isle.ts). Nothing here is ever taken away. */
 export type IsleState = { hearts: number; /** Friendship with Captain Coco. */ points: number; /** Step of the story, and what was found in it (bits, or a number for fish). */ step: number; got: number;
   /** Fish caught per kind, casts so far, and what is on the line. */ fish: Record<string, number>; casts: number; line: string | null; ask: { day: number; kind: 'shells' | 'fish'; got: number; done: boolean } | null;
-  /** The Mochi that goes, and where it was left. */ lead: string | null; pos: [number, number] | null };
+  /** The Mochi that goes, and where it was left. */ lead: string | null; pos: [number, number] | null;
+  /** Captain Coco's errand that is done again now, and how many were. */ again?: { k: number; step: number; got: number } | null; agains?: number;
+  /** Eggs from errands done again, in every land: chances drawn so far, and how many eggs came today. */ reEggs?: { rolls: number; day: number; today: number } };
 export const newIsle = (): IsleState => ({ hearts: 0, points: 0, step: 0, got: 0, fish: {}, casts: 0, line: null, ask: null, lead: null, pos: null });
 /** One place: step of its story and what was found in it (bits, or a number), best game level and games won, the wish of the day and wishes granted, neighbors hatched, eggs picked up (bits), and where the Mochi was left. */
-export type LandState = { step: number; got: number; best: number; plays: number; wish: { day: number; i: number; got: number; done: boolean } | null; wishes: number; pop: number; eggs: number; pos: [number, number] | null; /** The others who live there (Area.sides), by the id of the person: step of their story, what was gathered, best level of their game, games played. */ sides?: Record<string, SideState> };
+export type LandState = { step: number; got: number; best: number; plays: number; wish: { day: number; i: number; got: number; done: boolean } | null; wishes: number; pop: number; eggs: number; pos: [number, number] | null; /** The others who live there (Area.sides), by the id of the person: step of their story, what was gathered, best level of their game, games played. */ sides?: Record<string, SideState>; /** The errand that is done again now, and how many were done again for each person. */ again?: Again | null; agains?: Record<string, number> };
 export type SideState = { step: number; got: number; best: number; plays: number };
+/** An errand that is done again: whose (id of the person), which of theirs (counts up for ever), how far. */
+export type Again = { who: string; k: number; step: number; got: number };
 export const newLand = (): LandState => ({ step: 0, got: 0, best: 0, plays: 0, wish: null, wishes: 0, pop: 0, eggs: 0, pos: null });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });

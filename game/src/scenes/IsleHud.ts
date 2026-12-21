@@ -4,8 +4,9 @@ import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { ASKS, FRIEND_GIFT, HELLOS, ISLE, isleKey } from '../data/isle.ts';
 import { isNight, hourAt } from '../game/daytime.ts';
-import { askReady, askToday, askWaiting, castLine, finishAsk, fishKinds, friendHearts, isleLines, landFish, loseFish, luckyFloat, stepOf, takeAsk, talked, type IsleGift } from '../game/isle.ts';
+import { againNow, againOpen, againReady, againStep, againSteps, finishAgain, startAgain, askReady, askToday, askWaiting, castLine, finishAsk, fishKinds, friendHearts, isleLines, landFish, loseFish, luckyFloat, stepOf, takeAsk, talked, type IsleGift } from '../game/isle.ts';
 import { eggGoals, layEgg } from '../game/lands.ts';
+import { landDef, landKey } from '../data/lands.ts';
 import { game } from '../game/service.ts';
 import { fitText, setFitted } from '../ui/fit.ts';
 import { fishing, FISHING_H, FISHING_W } from '../ui/fishing.ts';
@@ -55,15 +56,21 @@ export class IsleHud extends WalkHud {
       const yes = { label: t.yes!, fn: () => { const g = talked(game.state); layEgg(game.state, 'isle'); save(); this.close(); this.isle.changed(); if (g) this.gift(g, 'Thank you!', t.ch === 3 ? 'The harbor is open again, for good.' : t.ch === 2 ? 'The fish are back in the bay.' : 'The pier stands again, for good.'); } }, open = () => this.page(t.say!, t.more ? [yes, { label: 'Tell me more', fn: more }] : [yes]), more = () => this.page(t.more!, [yes, { label: 'Back', fn: open }]);
       open(); return;
     }
-    if (t) { const say = { planks: 'Any plank yet? They washed up all over the beach. Follow the little arrow.', mend: 'That is all of them! Now go to the pier and give those nails a good bonk.', logs: 'Stand by the driftwood for a moment and your Mochi rolls it away.', fish: 'Go to the very end of the pier and cast your line. No hurry!', cargo: 'Look at the edges of the beach, behind the palms. The crates cannot be far.' }[t.do]; this.page(say, [{ label: 'On my way!', fn: bye }]); return; }
+    const tips = { planks: 'Any plank yet? They washed up all over the beach. Follow the little arrow.', mend: 'That is all of them! Now go to the pier and give those nails a good bonk.', logs: 'Stand by the driftwood for a moment and your Mochi rolls it away.', fish: 'Go to the very end of the pier and cast your line. No hurry!', cargo: 'Look at the edges of the beach, behind the palms. The crates cannot be far.' };
+    if (t) { this.page(tips[t.do], [{ label: 'On my way!', fn: bye }]); return; }
     if (askReady(s)) { const kind = ask!.kind; this.page(ASKS[kind].thanks, [{ label: 'You are welcome!', fn: () => { const was = luckyFloat(game.state), g = finishAsk(game.state); layEgg(game.state, 'isle'); save(); this.close(); if (g) this.gift(g, 'Thank you!', !was && luckyFloat(game.state) ? FRIEND_GIFT.say : 'Captain Coco will have another favor tomorrow.', !was && luckyFloat(game.state)); } }]); return; }
+    // ---- helping again (owner, 2026-12-21): the blue "!"
+    const again = () => { const l = againSteps(game.state).map(x => x.list.charAt(0).toLowerCase() + x.list.slice(1)); this.page(`${HELLOS[this.hello++ % HELLOS.length]}\n\nWould you lend me a paw once more: ${l.join(' and ')}?`, [{ label: 'Aye aye!', fn: () => { startAgain(game.state); save(); this.close(); this.isle.changed(); } }, { label: 'See you, Captain!', fn: bye }]); };
+    if (againReady(s)) { this.page('All of it, once more! This harbor is lucky to have you. Come by whenever you like, there is always a little something to do.', [{ label: 'You are welcome!', fn: () => { const was = luckyFloat(game.state), g = finishAgain(game.state); layEgg(game.state, 'isle'); save(); this.close(); this.isle.changed(); if (g) this.gift(g, 'Thank you!', !was && luckyFloat(game.state) ? FRIEND_GIFT.say : g.egg ? 'A Mochi of Paradise Island sleeps inside the egg.' : 'You can help again whenever you like.', !was && luckyFloat(game.state)); } }]); return; }
     const kind = askWaiting(s); if (kind) { this.page(ASKS[kind].say, [{ label: 'I will help!', fn: () => { takeAsk(game.state); save(); this.close(); this.isle.changed(); } }, { label: 'Later', fn: bye }]); return; }
-    if (ask && !ask.done) { this.page(ASKS[ask.kind].say, [{ label: 'On my way!', fn: bye }]); return; }
+    const rs = againStep(s); if (againNow(s) && rs && rs.do !== 'talk') { this.page(tips[rs.do], [{ label: 'On my way!', fn: bye }]); return; }
+    if (ask && !ask.done) { this.page(ASKS[ask.kind].say, [{ label: 'On my way!', fn: bye }, ...(againOpen(s) ? [{ label: 'Help again', fn: again }] : [])]); return; }
+    if (againOpen(s)) { again(); return; }
     this.page(HELLOS[this.hello++ % HELLOS.length], [{ label: 'See you, Captain!', fn: bye }]);
   }
   /** What a chapter or a favor gives. Already paid. */
   private gift(g: IsleGift, title: string, line: string, float = false): void {
-    const list: { key: string; text: string; size: number; frame?: number }[] = [{ key: heartKey(this), text: `+${g.hearts} Island ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }, { key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }, ...(g.fruit ? [{ key: iconKey('fruit_common'), text: 'A Mochi fruit', size: 62 }] : []), ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(float ? [{ key: isleKey('fish_golden'), text: FRIEND_GIFT.name, size: 76 }] : [])];
+    const list: { key: string; text: string; size: number; frame?: number }[] = [...(g.hearts ? [{ key: heartKey(this), text: `+${g.hearts} Island ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }] : []), ...(g.egg ? [{ key: landKey('egg_isle'), text: `${landDef('isle').egg}!`, size: 80 }] : []), { key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }, ...(g.fruit ? [{ key: iconKey('fruit_common'), text: 'A Mochi fruit', size: 62 }] : []), ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(float ? [{ key: isleKey('fish_golden'), text: FRIEND_GIFT.name, size: 76 }] : [])];
     const H = 360 + list.length * 94, p = this.window(600, H, title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
     p.add(fitText(this.txt(0, -H / 2 + 122, line, 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 72, wrap: true }));
     list.forEach((l, i) => {
