@@ -11,6 +11,8 @@ import {
 import { DECOR, GIFTS } from '../data/goals.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
+import { CONCERT_EVERY } from '../data/concert.ts';
+import { retime } from '../game/concert.ts';
 import { isWide } from '../game/town.ts';
 import { resetTips } from '../game/tips.ts';
 import { swatches } from './arrange.ts';
@@ -176,6 +178,14 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
+  // Concerts (owner, 2026-12-21): off, or every 2 hours, every 4 hours, or every 2 hours at night only
+  const concerts = (on: boolean, every = st.concertEvery) => { const n = loadSettings(); n.concerts = on; n.concertEvery = every; saveSettings(n); retime(game.state, { on, every }); game.commit(); k.redraw(); };
+  k.buttons(rows, [{ label: `Concerts: ${st.concerts ? 'on' : 'off'}`, fn: () => concerts(!st.concerts), primary: st.concerts }]);
+  if (st.concerts) {
+    k.buttons(rows, CONCERT_EVERY.slice(0, 2).map(c => ({ label: c.label, fn: () => concerts(true, c.id), primary: st.concertEvery === c.id })));
+    k.buttons(rows, CONCERT_EVERY.slice(2).map(c => ({ label: c.label, fn: () => concerts(true, c.id), primary: st.concertEvery === c.id })));
+  }
+  k.line(rows, st.concerts ? 'The band plays in towns you have made larger.' : 'No band will come. Your Mochi keep to their day.', 20, CSS.shadow);
   rows.push({ h: 178, draw: y => k.put(k.scene.add.container(0, 0, sizeSliders(k.scene, 0, y + 42, k.width - 90, () => k.refit()))) });
   rows.push({ h: 92, draw: y => k.put(swatches(k.scene, 0, y + 40, k.width - 90, () => k.refit())) });
   k.buttons(rows, [{ label: 'Rearrange buttons on screen', fn: () => k.rearrange(), primary: false }]);

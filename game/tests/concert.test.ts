@@ -1,8 +1,8 @@
 // The concert: when it comes, and the order of the evening.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND, bandFile, CONCERT_PLAN, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
-import { beginConcert, concertDue, concertOf } from '../src/game/concert.ts';
+import { BAND, bandFile, CONCERT_EVERY, CONCERT_PLAN, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
+import { beginConcert, concertDue, concertOf, retime } from '../src/game/concert.ts';
 import { newGame } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
 
@@ -38,14 +38,22 @@ test('concert: the encore is one more song after the last applause', () => {
   const e = encoreSteps(); assert.deepEqual(e.map(s => s.kind), ['pause', 'song', 'applause']); assert.ok(e[1].kind === 'song' && e[1].encore && CONCERT_PLAN.encore.choices.includes(e[1].song));
   assert.equal(CONCERT_PLAN.encoreTaps, 15); assert.ok(!SONGS.some(s => s.id === CONCERT_PLAN.encore.id));
 });
-test('concert: only with a larger town, every 1.5 to 3.4 hours', () => {
+test('concert: only with a larger town, and as often as the player chose in Settings', () => {
   const s = newGame(1e6, 5); assert.equal(concertOf(s), null); assert.equal(concertDue(s, 'sprout_meadow'), false);
   s.biomes.sprout_meadow.wide = true;
-  for (const r of [0, 0.5, 0.999]) { delete s.concert; const c = concertOf(s, () => r)!, wait = c.next - s.clock.simNow; assert.ok(wait >= 1.5 * 3600 && wait <= 3.4 * 3600, String(wait)); }
-  assert.equal(concertDue(s, 'sprout_meadow'), false); s.clock.simNow = s.concert!.next + 1; assert.equal(concertDue(s, 'sprout_meadow'), true); assert.equal(concertDue(s, 'petal_creek'), false, 'no stage there yet');
-  assert.equal(beginConcert(s, () => 0), 0); assert.equal(concertDue(s, 'sprout_meadow'), false); assert.equal(s.concert!.next - s.clock.simNow, 1.5 * 3600); assert.equal(s.concert!.played, 1);
+  const two = { on: true, every: 'two' } as const, four = { on: true, every: 'four' } as const, night = { on: true, every: 'night' } as const, off = { on: false, every: 'two' } as const;
+  for (const [wish, hours] of [[two, 2], [four, 4], [night, 2]] as const) { delete s.concert; assert.equal(concertOf(s, wish)!.next - s.clock.simNow, hours * 3600); }
+  delete s.concert; concertOf(s, two);
+  assert.equal(concertDue(s, 'sprout_meadow', two), false); s.clock.simNow = s.concert!.next + 1; assert.equal(concertDue(s, 'sprout_meadow', two), true); assert.equal(concertDue(s, 'petal_creek', two), false, 'no stage there yet');
+  assert.equal(concertDue(s, 'sprout_meadow', off), false, 'switched off in Settings: no concert, however late it is');
+  // at night only: a concert that is due waits for the night (20 to 6 o'clock)
+  for (const [hour, due] of [[12, false], [19.9, false], [20, true], [23, true], [3, true], [5.9, true], [6, false]] as const) assert.equal(concertDue(s, 'sprout_meadow', night, hour), due, `night only at ${hour}`);
+  assert.equal(concertDue(s, 'sprout_meadow', two, 12), true, 'the other choices do not look at the hour');
+  assert.equal(beginConcert(s, four), 0); assert.equal(concertDue(s, 'sprout_meadow', four), false); assert.equal(s.concert!.next - s.clock.simNow, 4 * 3600); assert.equal(s.concert!.played, 1);
+  retime(s, two); assert.equal(s.concert!.next - s.clock.simNow, 2 * 3600, 'a shorter choice brings the next concert nearer'); retime(s, four); assert.equal(s.concert!.next - s.clock.simNow, 2 * 3600, 'a longer one never pushes it away');
+  assert.equal(CONCERT_EVERY.length, 3); assert.deepEqual(CONCERT_EVERY.map(c => c.id), ['two', 'four', 'night']);
   assert.deepEqual(validate(s), []); assert.deepEqual(validate(migrate(JSON.parse(JSON.stringify(s)))), []);
-  (s.concert as { next: number }).next = -1; assert.ok(validate(s).includes('concert'));
+  concertOf(s)!.next = -1; assert.ok(validate(s).includes('concert'));
 });
 test('concert: everybody wears another outfit at the next concert', () => {
   for (const r of ROLES) { const n = BAND[r].outfits.length, seen = new Set(Array.from({ length: n }, (_, i) => outfitOf(r, i))); assert.equal(seen.size, n, r); assert.notEqual(outfitOf(r, 0), outfitOf(r, 1)); }

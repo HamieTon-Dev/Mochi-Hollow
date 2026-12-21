@@ -32,6 +32,9 @@ export const ROAM: readonly { x: number; front: number; acts: readonly (readonly
 export const ROUND = { first: 9, count: 8 } as const;
 /** Snow Baby's 135 pictures are kept as lossless WebP (a tenth of the PNG's size, the same pixels); the others are short PNG strips. */
 export const bandFile = (role: Role, outfit: string): string => `band_${role}_${outfit}.${role === 'singer' ? 'webp' : 'png'}`;
+/** How often concerts come; the player chooses in Settings. */
+export type ConcertEvery = 'two' | 'four' | 'night';
+export const CONCERT_EVERY: readonly { id: ConcertEvery; label: string }[] = [{ id: 'two', label: 'Every 2 hours' }, { id: 'four', label: 'Every 4 hours' }, { id: 'night', label: 'Every 2 hours, at night only' }];
 export const outfitOf = (role: Role, played: number): string => { const o = BAND[role].outfits; return o[(played + ROLES.indexOf(role) * (role === 'singer' ? 0 : 1)) % o.length]; };
 export const bandKey = (role: Role, outfit: string) => `mh_band_${role}_${outfit}`;
 export const BAND_FRAMES = 9;
@@ -49,8 +52,9 @@ export const SONGS = [
   { id: 'hours_played_1508', name: '1508 Hours Played', sec: 171.4 }, { id: 'lost_my_gba', name: 'Lost my GBA', sec: 228.9 },
 ] as const;
 export const CONCERT_PLAN = {
-  /** A concert every 1.5 to 3.4 hours of the game clock, at random (owner). */
-  every: { min: 1.5 * 3600, max: 3.4 * 3600 },
+  /** Seconds between concerts, by the player's choice in Settings (owner, 2026-12-21: off, every 2 hours, every 4 hours, or every 2 hours
+   * at night only; before that a concert came at random every 1.5 to 3.4 hours). 'night': a concert that is due waits for the night. */
+  every: { two: 2 * 3600, four: 4 * 3600, night: 2 * 3600 },
   /** The secret: tap Mochi this often during the last applause and the band plays one more song (owner). */
   encoreTaps: 15,
   /** The owner listened to every song of the game and chose New Game+ (2026-12-21): "this one is so perfect". */

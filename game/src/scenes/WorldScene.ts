@@ -38,7 +38,9 @@ import { VISITORS } from '../data/adventures.ts';
 import { roadsOf } from '../world/roads.ts';
 import { ConcertShow, queueShow, type ShowHost } from '../world/concertShow.ts';
 import { CONCERT_PLAN, concertScript } from '../data/concert.ts';
-import { beginConcert, concertDue } from '../game/concert.ts';
+import { beginConcert, concertDue, type ConcertWish } from '../game/concert.ts';
+/** What the player chose in Settings about concerts. */
+const concertWish = (): ConcertWish => { const st = loadSettings(); return { on: st.concerts, every: st.concertEvery }; };
 import { STAGE_NAMES } from '../world/stage.ts';
 import { crispAdvArt, evenly, onRoad, paintRoads, queueAdvArt, VisitorView, paceOn } from '../world/visitors.ts';
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
@@ -470,7 +472,7 @@ export class WorldScene extends Phaser.Scene {
     if (stall !== 'none') this.cart?.refresh(stall, CART.level, 1 - ((s.kitchen.carts[this.biome.id] ?? now) - now) / CART.buildSec, canCookSomething(s, this.biome.id), this.reduce);
     this.sky.setHour(this.skyHour(hourAt(now)));
     // only a larger town has a stage, so only there a concert ever begins (owner)
-    if (this.stageAt && this.places.wide && !this.show && !this.showComing && this.time.now - this.bornAt > CONCERT_PLAN.settle * 1000 && concertDue(s, this.biome.id)) this.startConcert();
+    if (this.stageAt && this.places.wide && !this.show && !this.showComing && this.time.now - this.bornAt > CONCERT_PLAN.settle * 1000 && concertDue(s, this.biome.id, concertWish())) this.startConcert();
     this.refreshVisitor();
     if (full) {
       this.refreshGround();
@@ -636,7 +638,7 @@ export class WorldScene extends Phaser.Scene {
   /** The band is on its way. False where there is no stage: a town that has not been made larger never has a concert. */
   startConcert(): boolean {
     if (!this.stageAt || !this.places.wide) return false; if (this.show || this.showComing) return true;
-    const at = this.stageAt, played = beginConcert(game.state), hud = this.scene.get('Hud') as Phaser.Scene & { toast?(m: string): void };
+    const at = this.stageAt, played = beginConcert(game.state, concertWish()), hud = this.scene.get('Hud') as Phaser.Scene & { toast?(m: string): void };
     const far = (p: Pt) => Math.hypot(p.x - at.x, p.y - at.y), road = [...roadsOf(this.biome.id, this.size)].sort((a, b) => far(a.way[0]) - far(b.way[0]))[0];
     const host: ShowHost = {
       nav: this.nav, agents: () => [...this.agents.values()], road: road.way, still: this.reduce, toast: m => hud.toast?.(m),
