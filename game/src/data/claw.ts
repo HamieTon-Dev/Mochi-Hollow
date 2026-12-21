@@ -1,6 +1,6 @@
 // Bunny Claw: three grabs a play. The pit holds Mochi fruit packs, one or two coin bags, and eggs from Rare up to Glitched Encrypted;
-// aiming well wins the rare ones (owner, 2026-12-20).
-// Owner approved 2026-12-20 (do not change without the owner): the Crystal price, what the packs hold, the egg odds, the grab widths, and coin bags worth 45 minutes of income.
+// the claw takes the prize its shadow lies on (owner, 2026-12-20), so aiming well wins the rare ones.
+// Owner approved 2026-12-20 (do not change without the owner): the Crystal price, what the packs hold, the egg odds, and coin bags worth 45 minutes of income.
 export const CLAW = {
   /** Free plays per game day (owner, 2026-12-20). */
   freePerDay: 1,
@@ -19,8 +19,6 @@ export const CLAW = {
   aimSec: 12,
   /** Chance of each rarity for one egg in the pit, Common first: only Rare and rarer (owner, 2026-12-20). Adds up to 1. */
   odds: [0, 0, 0.5, 0.25, 0.12, 0.06, 0.035, 0.018, 0.009, 0.005, 0.002, 0.001],
-  /** Half the width of the spot the claw must hit, in pit widths: packs and bags are wide, every rarer egg is a little narrower. */
-  reach: 0.05, reachStep: 0.004, reachMin: 0.018,
-  /** Front to back the spot is this many times deeper than it is wide: depth is harder to judge. */
+  /** Front to back a prize may lie this many times further off than left to right: depth is harder to judge. */
   deep: 2.4,
 } as const;

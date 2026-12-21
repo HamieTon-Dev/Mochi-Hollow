@@ -8,6 +8,8 @@ import { BIOMES, biomeDef } from '../src/data/biomes.ts';
 import { machinesOpen } from '../src/game/machines.ts';
 import { capsuleFree, turnCapsule } from '../src/game/capsules.ts';
 import { freeItem, vendBuy, vendFreeLeft } from '../src/game/vending.ts';
+import { buyPush, drawPrize, payPush, pushPlays } from '../src/game/pusher.ts';
+import { PUSHER } from '../src/data/pusher.ts';
 import { clawFree, clawGrab, endClaw, startClaw } from '../src/game/claw.ts';
 import { buildCart, cartStage, cooksFor, finishCook, recipeOpen, sellFood, startCook, stock } from '../src/game/kitchen.ts';
 import { buyEgg, offers } from '../src/game/eggShop.ts';
@@ -40,8 +42,8 @@ function collect(s: GameState): void {
   for (const span of ['daily', 'weekly'] as const) s.goals[span].list.forEach((_, i) => claimGoal(s, span, i));
   for (const x of awards(s)) if (x.done && !x.claimed) claimAward(s, x.id);
 }
-/** MACHINE=0 plays without the three machines. Only what is free is used, the claw aims at random; Crystals are never spent. */
-const USE_MACHINE = process.env.MACHINE !== '0';
+/** MACHINE=0 plays without the machines. Only what is free is used, and Mochi Push with coins (without its physics: 100 coins fall for 100, a prize for every 12); the claw aims at random; Crystals are never spent. */
+const USE_MACHINE = process.env.MACHINE !== '0', USE_PUSH = process.env.PUSH !== '0';
 /** KITCHEN=0 plays without cooking, journeys and fruit. DISHES: how many dishes a visit, cooked with middling skill. No ad resets. */
 const USE_KITCHEN = process.env.KITCHEN !== '0', DISHES = Number(process.env.DISHES ?? 3), SKILL = 0.6;
 function kitchen(s: GameState): void {
@@ -70,6 +72,7 @@ export function act(s: GameState, p: Profile): void {
       while (capsuleFree(s) > 0 && turnCapsule(s, at, 'free').ok);
       while (vendFreeLeft(s) > 0 && vendBuy(s, at, freeItem(s, at), 'free').ok);
       while (clawFree(s) > 0 && startClaw(s, at)) { for (let i = 0; i < 3; i++) clawGrab(s, ((s.clock.simNow / 60 + i * 37) % 97) / 97, ((s.clock.simNow / 60 + i * 53) % 89) / 89); endClaw(s); }
+      if (USE_PUSH) while (pushPlays(s) > 0 && buyPush(s, 'coins').ok) for (; s.push.coins > 0; s.push.coins--) { payPush(s, at, 'coin', 0); if (++s.push.dropped % PUSHER.prizeEvery === 0) { const p = drawPrize(s, at); payPush(s, at, p.kind, p.tier); } }
     }
   }
   if (REWARDS) collect(s);

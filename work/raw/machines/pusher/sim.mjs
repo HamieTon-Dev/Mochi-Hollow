@@ -4,6 +4,8 @@ export const M = {
   half: 262, top: 44, upMid: 118, upSwing: 40, lowMid: 292, period: 5,   // like the real thing: one pusher block slides on a fixed bed, under a fixed back wall
   dropZ: 24, dropY: 205, pegs: [150, 112], pegGap: 66, pegR: 6, floor: -90, gravity: 1500, grip: 1500,
 };
+/** Where the pegs of a row sit. A peg closer to a wall than a coin is wide would trap coins, so there is none. */
+export const pegsOf = row => { const o = []; for (let i = -5; i <= 5; i++) { const x = i * M.pegGap + (row % 2 ? M.pegGap / 2 : 0); if (Math.abs(x) + M.pegR + 44 < M.half) o.push(x); } return o; };
 export const SHAPE = { coin: [20, 8, 1], egg: [19, 40, 1.6], fruit: [18, 36, 1.5], gold: [18, 36, 1.5], basket: [24, 36, 2.4], bag: [21, 34, 2.4] };
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export class Pusher {
@@ -61,9 +63,9 @@ export class Pusher {
   }
   /** Pegs on the back board knock a falling coin left or right. */
   pins(b) {
-    if (b.y < M.pegs[1] - 40) { b.fall = false; return; }
+    b.air = (b.air || 0) + 1; if (b.y < M.pegs[1] - 40 || b.air > 150) { b.fall = false; return; }
     M.pegs.forEach((py, row) => {
-      const shift = row % 2 ? M.pegGap / 2 : 0, px = Math.round((b.x - shift) / M.pegGap) * M.pegGap + shift, dx = b.x - px || (this.rand() - .5), dy = b.y + b.r - py, d = Math.hypot(dx, dy), R = M.pegR + 15;
+      const px = pegsOf(row).reduce((a, x) => Math.abs(x - b.x) < Math.abs(a - b.x) ? x : a, 1e9), dx = b.x - px || (this.rand() - .5), dy = b.y + b.r - py, d = Math.hypot(dx, dy), R = M.pegR + 15;
       if (d >= R || d < .01) return; const nx = dx / d, ny = dy / d, into = b.vx * nx + b.vy * ny; b.x += nx * (R - d); b.y += ny * (R - d);
       if (into < 0) { b.vx -= 1.35 * into * nx; b.vy -= 1.35 * into * ny; } b.vx += (this.rand() - .5) * 30; b.hit = 1;
     });

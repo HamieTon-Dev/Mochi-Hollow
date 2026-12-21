@@ -1,11 +1,12 @@
-# The lit parts of the three machines (letters, bulbs, lamps, windows), cut from their map drawings. The game lays them above the night shade. Run from game/.
+# The lit parts of the machines (letters, bulbs, lamps, windows), cut from their map drawings. The game lays them above the night shade. Run from game/.
 import numpy as np
 from PIL import Image
 D='public/assets/mochi_hollow/world/machines/'
 # x0,y0,x1,y1 in one 256px frame, strength; windows fade out downwards so a Mochi in front of the machine is not lit through
 PARTS={'capsule':[(74,72,186,158,.8),(64,54,192,70,1),(140,158,192,182,.85),(84,2,174,54,.45)],
  'mart':[(60,72,184,170,.75),(192,84,226,170,.85),(20,20,236,66,.8)],
- 'claw':[(64,64,182,172,.8),(54,52,200,70,.7),(54,70,66,170,.7),(178,70,200,170,.7),(90,2,166,60,.45)]}
+ 'claw':[(64,64,182,172,.8),(54,52,200,70,.7),(54,70,66,170,.7),(178,70,200,170,.7),(90,2,166,60,.45)],
+ 'pusher':[(56,83,191,172,.75),(38,88,52,168,1),(195,88,209,168,1),(57,50,191,82,1),(80,2,166,50,.4)]}
 for k,parts in PARTS.items():
     a=np.array(Image.open(D+k+'.png').convert('RGBA')).astype(float); out=np.zeros_like(a)
     for fy in range(a.shape[0]//256):

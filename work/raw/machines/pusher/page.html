@@ -46,8 +46,8 @@ function tick(dt){ time+=dt; const s=stick||(keys.ArrowRight?1:0)-(keys.ArrowLef
  aim=Math.max(-1,Math.min(1,aim+s*dt*1.1)); if(hold){holdT+=dt;if(holdT>=1){holdT-=1;drop();}} press=Math.max(0,press-dt);
  const y0=p.bodies.filter(b=>b.vy<-250); p.step(dt); for(const b of y0)if(b.on&&!b.quiet){b.quiet=1;snd(b.kind==='coin'?(b.id%2?'land_b':'land_a'):'prize',.06,b.kind==='coin'?.8:.7,b.x/262);} 
  if(p.up>wasUp&&p.up-M.upMid<0&&wasUp-M.upMid<-M.upSwing*.55)snd('shuffle',3,.9); wasUp=p.up;
- if(p.out.length){ const n=p.out.length; for(const b of p.out){won[b.kind]=(won[b.kind]||0)+1; tray.push({b,x:Math.max(-205,Math.min(205,b.x*.8)),y:-46,v:0,t:0}); if(b.kind!=='coin'){lit=1.6;snd('prize',.1,1,b.x/262);}} fell.push(...p.out.map(()=>time)); p.out=[]; fell=fell.filter(t=>time-t<.7); if(fell.length>=6)snd('cascade',1.6,1);else snd('tray',.35,.75,0); show(); }
- for(const t of tray){t.t+=dt;t.v+=900*dt;t.y+=t.v*dt;if(t.y>0){t.y=0;t.v*=-.3;if(Math.abs(t.v)<40)t.v=0;}} tray=tray.filter(t=>t.t<1.9); lit=Math.max(0,lit-dt);
+ if(p.out.length){ const n=p.out.length; for(const b of p.out){won[b.kind]=(won[b.kind]||0)+1; tray.push({b,x:Math.max(-205,Math.min(205,b.x*.8)),y:-46,v:0,t:0,f:Math.random()*18}); if(b.kind!=='coin'){lit=1.6;snd('prize',.1,1,b.x/262);}} fell.push(...p.out.map(()=>time)); p.out=[]; fell=fell.filter(t=>time-t<.7); if(fell.length>=6)snd('cascade',1.6,1);else snd('tray',.35,.75,0); show(); }
+ for(const t of tray){t.t+=dt;t.v+=900*dt;t.y+=t.v*dt;if(t.y>0){t.y=0;t.v*=-.3;if(Math.abs(t.v)<40)t.v=0;}} if(tray.length>26){tray.sort((a,b)=>a.t-b.t);tray.length=26;} lit=Math.max(0,lit-dt);
  if(time>nextTune){tuneN=(tuneN+1+Math.floor(Math.random()*3))%4;snd('tune'+(tuneN+1),0,.9);nextTune=time+22+Math.random()*22;} }
 let fell=[];
 // ---- drawing
@@ -65,7 +65,7 @@ function draw(){ g.setTransform(1,0,0,1,-OX,-OY); g.imageSmoothingEnabled=false;
  g.fillStyle='#ad9fcc';g.fillRect(226,yB,540,yF-yB); g.fillStyle='rgba(255,255,255,.16)';g.fillRect(226,yF-10,540,6);
  g.drawImage(art.rim,226,yF,540,yP-yF); g.drawImage(art.rim,226,yL,540,686-yL);
  g.fillStyle='#5b4470';g.fillRect(226,yB-10,540,10);g.fillStyle='#8d76ab';g.fillRect(226,yB-10,540,3);g.fillStyle='rgba(60,35,70,.3)';g.fillRect(226,yB,540,5);   // the back wall holds the coins back
- for(let r=0;r<2;r++)for(let i=-4;i<=4;i++){const x=i*M.pegGap+(r?M.pegGap/2:0);if(Math.abs(x)<250){const X=sx(x),Y=sy(14,M.pegs[r]);g.fillStyle='#4a2f45';g.fillRect(X-5,Y-6,10,12);g.fillRect(X-6,Y-5,12,10);g.fillStyle='#f3b84e';g.fillRect(X-4,Y-4,8,8);g.fillStyle='#ffe9a8';g.fillRect(X-3,Y-3,3,3);}}
+ for(let r=0;r<2;r++)for(const x of pegsOf(r)){{const X=sx(x),Y=sy(14,M.pegs[r]);g.fillStyle='#4a2f45';g.fillRect(X-5,Y-6,10,12);g.fillRect(X-6,Y-5,12,10);g.fillStyle='#f3b84e';g.fillRect(X-4,Y-4,8,8);g.fillStyle='#ffe9a8';g.fillRect(X-3,Y-3,3,3);}}
  for(const b of order(p.bodies)){shade(b);sprite(b,sx(b.x),sy(b.z,b.y));}
  // coin chute and where the coin will go
  const ax=sx(aim*(M.half-30)); g.fillStyle='rgba(255,240,190,.55)'; for(let y=378;y<470;y+=12)g.fillRect(ax-1,y+Math.floor(time*20)%12,3,5);
@@ -75,11 +75,11 @@ function draw(){ g.setTransform(1,0,0,1,-OX,-OY); g.imageSmoothingEnabled=false;
  g.save();g.globalAlpha=.88+.12*Math.sin(time*2.2);g.drawImage(art.sign,0,0,1024,1024);g.restore();
  for(let i=0;i<5;i++){const y=[388,456,506,563,635][i],on=lit?Math.floor(time*8)%2===i%2:Math.floor(time*1.6)%5===i;if(on)for(const x of [178,810]){const h=g.createRadialGradient(x,y,2,x,y,34);h.addColorStop(0,'rgba(255,240,170,.85)');h.addColorStop(1,'rgba(255,220,120,0)');g.fillStyle=h;g.fillRect(x-34,y-34,68,68);}}
  // tray
- g.save();g.beginPath();g.rect(262,852,466,74);g.clip();for(const t of tray){g.globalAlpha=Math.min(1,(1.9-t.t)*2.5);sprite({...t.b,fall:false,on:1},sx(t.x),914+t.y);}g.restore();
+ g.save();g.beginPath();g.rect(262,852,466,74);g.clip();tray.sort((a,b)=>a.f-b.f).forEach(t=>sprite({...t.b,fall:false,on:1},sx(t.x),898+t.f+t.y));g.restore();
  // joystick and button
  const s=auto?Math.cos(time*.5):stick||(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),jx=335+Math.round(s*14),jy=738+Math.round(Math.abs(s)*4);
  g.strokeStyle='#4a2f55';g.lineWidth=18;g.beginPath();g.moveTo(335,794);g.lineTo(jx,jy+20);g.stroke();g.strokeStyle='#a28cb9';g.lineWidth=11;g.stroke();g.strokeStyle='#d5c6e2';g.lineWidth=4;g.stroke();g.drawImage(art.ball,jx-30,jy-30,60,60);
- const d=press>0?6:0;g.drawImage(art.dome,495-50,723+d,100,80);
+ const d=press>0?6:0;g.drawImage(art.dome,448,720+d,96,84);
 }
 let prev=performance.now(),acc=0; const D=1/60; function frame(now){acc+=Math.min(.1,(now-prev)/1000);prev=now;while(acc>=D){tick(D);acc-=D;}draw();requestAnimationFrame(frame);} show();draw();requestAnimationFrame(frame);
 </script></body></html>

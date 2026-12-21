@@ -8,7 +8,7 @@ import { CART } from '../src/data/kitchen.ts';
 import { EGG_SHOP } from '../src/data/eggShop.ts';
 import { DECOR, PACK_DECOR } from '../src/data/goals.ts';
 import { HATCHERY } from '../src/data/economy.ts';
-import { MACHINE_KINDS, machineSpot } from '../src/data/machines.ts';
+import { MACHINE_KINDS, machineSpot, type MachineKind } from '../src/data/machines.ts';
 import { PIXEL_STATION_ART, workstationDef } from '../src/data/workstations.ts';
 import { decorSlots } from '../src/game/goals.ts';
 import { eggSlots, visualStage } from '../src/game/economy.ts';
@@ -57,7 +57,7 @@ function station(type: string, x: number, y: number, level: number): Box[] {
 }
 
 /** A machine's drawing over all its frames, and the two lines under it. */
-function machine(biome: string, k: 'capsule' | 'mart' | 'claw'): { art: Box; name: Box } {
+function machine(biome: string, k: MachineKind): { art: Box; name: Box } {
   const p = worldPoint(MAP, machineSpot(biome, k).u, machineSpot(biome, k).v), url = `assets/mochi_hollow/world/machines/${k}.png`, d = drawn(url, 8);
   const rows = size(url)[1] / 256, y0 = rows > 1 ? 0 : d.y0;   // two rows of frames: take the whole height
   return { art: { x0: p.x + (d.x0 - 0.5) * 197, x1: p.x + (d.x1 - 0.5) * 197, y0: p.y + (y0 - 251 / 256) * 197, y1: p.y }, name: { x0: p.x - (k === 'claw' ? 68 : 84), x1: p.x + (k === 'claw' ? 68 : 84), y0: p.y + 20, y1: p.y + 76 } };

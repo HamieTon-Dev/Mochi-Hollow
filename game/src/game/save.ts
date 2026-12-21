@@ -1,7 +1,8 @@
 // Versioned, validated, recoverable saves.
 // Write order: temp -> main, and the previous good main rotates into backup.
 // Load order: main -> temp (interrupted write) -> backup -> new game.
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newCaps, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
+import { PILE_MAX } from '../data/pusher.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
 import { speciesFor } from '../data/roster.ts';
@@ -137,6 +138,8 @@ const MIGRATIONS: Record<number, Migration> = {
     if (slot) { s.ledger.wallet.crystals += 10 * Math.max(0, slot.bought ?? 0); if (typeof slot.readyAt === 'number') s.ledger.wallet.coins += 2500; }
     s.caps = { ...newCaps(), ...s.caps }; delete old.machine; return old;
   },
+  // v18 -> v19: Mochi Push starts full, with all its coin plays.
+  18: old => { (old as unknown as GameState).push ??= newPush(); return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -165,6 +168,8 @@ export function validate(s: GameState): string[] {
   if (!count(s.ads?.watched)) errs.push('ads.watched');
   if (s.ads?.readyAt !== null) num(s.ads?.readyAt, 'ads.readyAt');
   if (!amount(s.caps?.freeAt) || ![s.caps?.used, s.caps?.turns, s.caps?.dry, s.caps?.due].every(count)) errs.push('caps');
+  const pu = s.push;
+  if (!amount(pu?.full) || ![pu?.coins, pu?.dropped, pu?.plays].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
   const ve = s.vend;
   num(ve?.day, 'vend.day');
   if (![ve?.used, ve?.buys].every(count) || !ve?.lanes || typeof ve.lanes !== 'object' || !Object.values(ve.lanes).every(l => count(l?.n) && amount(l?.at))) errs.push('vend');

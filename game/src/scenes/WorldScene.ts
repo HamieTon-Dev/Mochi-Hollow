@@ -13,7 +13,7 @@ import { lightsOf } from '../world/life.ts';
 import { addWater, queueWater } from '../world/water.ts';
 import type { PixelMochi } from '../core/pixelMochi.ts';
 import { MACHINE_KINDS, MACHINES, machineSpot, type MachineKind } from '../data/machines.ts';
-import { clawWaiting, machineFree, machinesOpen, mochiCount } from '../game/machines.ts';
+import { clawWaiting, machineFree, machinesOpen, mochiCount, pushWaiting } from '../game/machines.ts';
 import { sfx } from '../core/sfx.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
@@ -196,7 +196,7 @@ export class WorldScene extends Phaser.Scene {
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
     this.machines = MACHINE_KINDS.map(kind => {
       const spot = machineSpot(this.biome.id, kind), at = this.toWorld(spot.u, spot.v), v = new MachineView(this, at.x, at.y, kind, this.reduce);
-      this.nav.mark(footprint(at.x, at.y, kind === 'mart' ? 95 : 80));
+      this.nav.mark(footprint(at.x, at.y, kind === 'mart' ? 95 : kind === 'pusher' ? 90 : 80));
       v.on('pointerup', () => this.wasTap() && this.select({ kind }));
       return v;
     });
@@ -419,7 +419,7 @@ export class WorldScene extends Phaser.Scene {
     const on = machinesOpen(s);
     for (const m of this.machines) {
       const n = machineFree(s, m.kind).n;
-      m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? `${n} free ${n > 1 ? 'turns' : 'turn'}!` : '' : m.kind === 'mart' ? n ? 'Free treat!' : '' : n ? 'Free play!' : clawWaiting(s) ? 'Play waiting' : '', this.reduce);
+      m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? `${n} free ${n > 1 ? 'turns' : 'turn'}!` : '' : m.kind === 'mart' ? n ? 'Free treat!' : '' : m.kind === 'pusher' ? s.push.coins ? `${s.push.coins} coins left` : pushWaiting(s) ? 'Ready to play' : '' : n ? 'Free play!' : clawWaiting(s) ? 'Play waiting' : '', this.reduce);
     }
     const stall = cartStage(s, this.biome.id);
     const special = bestOffer(s, this.biome.id);

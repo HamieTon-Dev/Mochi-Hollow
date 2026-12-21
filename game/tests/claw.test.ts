@@ -1,8 +1,8 @@
-// Bunny Claw: free play, three grabs, what lies in the pit, aiming, slips, saved pit, save migration, and what the numbers give.
+// Bunny Claw: free play, three grabs, what lies in the pit, aiming, saved pit, save migration, and what the numbers give.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, newGame, SAVE_VERSION, type ClawEgg, type GameState } from '../src/game/economy.ts';
-import { aimAt, bagCoins, buyClawPlay, clawFree, clawGrab, clawPlaysLeft, endClaw, reachOf, startClaw, tops } from '../src/game/claw.ts';
+import { bagCoins, buyClawPlay, clawFree, clawGrab, clawPlaysLeft, endClaw, startClaw, tops, under } from '../src/game/claw.ts';
 import { CLAW } from '../src/data/claw.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 
@@ -40,25 +40,21 @@ test('claw: the pit holds fruit packs, one or two coin bags, and only Rare or ra
   assert.ok(firstSpots.size > 8, 'prizes move about from play to play');
 });
 
-test('claw: centred on a prize wins it, off every spot slips to the nearest pack or bag', () => {
+test('claw: it takes the closest prize to the shadow, whatever that is, from any spot', () => {
   const pack: ClawEgg = { id: 0, kind: 'fruit', tier: 0, n: 3, x: 0.2, z: 0.5, col: 0, row: 0, lvl: 0 }, rare = egg(1, 6, 0.5), bag: ClawEgg = { id: 2, kind: 'coins', tier: 0, n: 1, x: 0.8, z: 0.5, col: 2, row: 0, lvl: 0 }, eggs = [pack, rare, bag];
-  assert.deepEqual(aimAt(eggs, 0.5, 0.5), { egg: rare, aimed: true });
-  assert.deepEqual(aimAt(eggs, 0.5, 0.5 + reachOf(rare) * CLAW.deep * 0.99), { egg: rare, aimed: true }, 'depth forgives more');
-  assert.deepEqual(aimAt(eggs, 0.5 + reachOf(rare) * 0.99, 0.5), { egg: rare, aimed: true });
-  assert.deepEqual(aimAt(eggs, 0.5 + reachOf(rare) * 1.2, 0.5), { egg: bag, aimed: false }, 'just off the rare egg: it slips to the nearest bag');
-  assert.deepEqual(aimAt([egg(0, 2, 0.1), egg(1, 7, 0.6)], 0.5, 0.5), { egg: egg(0, 2, 0.1), aimed: false }, 'only eggs left: the lowest rarity');
-  assert.ok(reachOf(pack) > reachOf(egg(0, 2, 0)) && reachOf(egg(0, 2, 0)) > reachOf(egg(0, 6, 0)) && reachOf(egg(0, 11, 0)) >= CLAW.reachMin);
-  assert.equal(aimAt([], 0.5, 0.5), null);
+  assert.equal(under(eggs, 0.5, 0.5), rare); assert.equal(under(eggs, 0.6, 0.5), rare, 'a little off still takes it, never a far pack or bag'); assert.equal(under(eggs, 0.7, 0.5), bag); assert.equal(under([], 0.5, 0.5), null);
   const buried = egg(5, 9, 0.5, 1, 0), lid = egg(6, 2, 0.5, 1, 1);
-  assert.deepEqual(tops([buried, lid]), [lid]); assert.deepEqual(aimAt([buried, lid], 0.5, 0.5), { egg: lid, aimed: true }, 'a buried prize must be dug out first');
-  assert.deepEqual(aimAt([buried], 0.5, 0.5), { egg: buried, aimed: true });
+  assert.equal(under([buried, lid], 0.5, 0.5), lid, 'a buried prize must be dug out first'); assert.equal(under([buried], 0.5, 0.5), buried);
+  for (let seed = 1; seed <= 40; seed++) { const s = fresh(seed); startClaw(s, B);
+    for (let g = 0; g < CLAW.grabs; g++) { const x = (seed * 37 + g * 13) % 101 / 100, z = (seed * 53 + g * 29) % 97 / 96, near = Math.min(...tops(s.claw.play!.eggs).map(e => Math.hypot(e.x - x, (e.z - z) / CLAW.deep))), e = clawGrab(s, x, z)!.egg;
+      const d = Math.hypot(e.x - x, (e.z - z) / CLAW.deep); assert.equal(d, near); assert.ok(d < 0.2, `one stack away at most: ${d}`); } }
 });
 
 test('claw: every prize is paid at once: egg in the bag, coins in the wallet, fruit in the basket', () => {
   const s = fresh(); const play = startClaw(s, B)!;
   const top = tops(play.eggs), e = top.find(o => o.kind === 'egg') ?? top[0]; e.kind = 'egg'; e.tier = 6; e.n = 1;
   const r = clawGrab(s, e.x, e.z)!;
-  assert.equal(r.aimed, true); assert.equal(s.eggs.at(-1)!.atLeast, 6); assert.deepEqual(r.win, { kind: 'egg', tier: 6, n: 1 });
+  assert.equal(s.eggs.at(-1)!.atLeast, 6); assert.deepEqual(r.win, { kind: 'egg', tier: 6, n: 1 });
   const coins = s.ledger.wallet.coins, bag = tops(play.eggs)[0]; bag.kind = 'coins';
   assert.equal(clawGrab(s, bag.x, bag.z)!.win.n, bagCoins(s)); assert.equal(s.ledger.wallet.coins, coins + bagCoins(s)); assert.ok(bagCoins(s) > 0);
   const pack = tops(play.eggs)[0]; pack.kind = 'fruit'; pack.n = 3;

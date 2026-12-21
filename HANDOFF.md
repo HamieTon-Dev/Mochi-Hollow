@@ -22,11 +22,11 @@ The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` secti
 | 7 Android | GitHub builds the tester APK and the Google Play bundle from a tag (`game/docs/ANDROID.md`). Latest: `v1.9.0` (version set in `game/package.json`, tracker section 32). **No phone test reported yet** |
 | 8 Monetization | Not started. Needs the owner |
 
-Saves are version 18 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
+Saves are version 19 (12 shipped in test 4). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
 
-**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8), angel Mochi (item 8b), then Adventures (item 9) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** The three machines are on the map (tracker section 39).
+**Order set by the owner on 2026-12-20: no release build until these are in: coin pusher machine (item 8), angel Mochi (item 8b), then Adventures (item 9) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** All four machines are on the map (tracker sections 39 and 41). The coin pusher is done; angel Mochi is next.
 
 1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
 2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.
@@ -38,7 +38,7 @@ Saves are version 18 (12 shipped in test 4). Cooking, ingredients, journeys, hat
 
 7. Winter Mochi Fest (tracker section 22): the owner creates the six `winter_crystals_*` products (list: `game/docs/ANDROID.md`) in Play Console, and tries it on a phone.
 
-8. Backlog: Coin pusher machine (owner's brief 2026-12-20; build only after the capsule, vending and claw machines are finished; the owner gives design input at every step, as with the other machines):
+8. (Done 2026-12-20, tracker section 41) Coin pusher machine (owner's brief 2026-12-20; build only after the capsule, vending and claw machines are finished; the owner gives design input at every step, as with the other machines):
    - A full physics coin pusher: dropped coins push eggs, coin packs, Mochi fruit and ingredient baskets off the edge; new prizes are added from time to time.
    - A fully animated machine like the other three, Mochi Hollow "Mochi paradise" theme; the game is zoomed in like the Bunny Claw.
    - A button drops a coin, the joystick moves where it drops; tap for one coin, hold for one coin a second. Play goes on until the player closes it (small close button, top right). The coins left to play are always shown on screen.

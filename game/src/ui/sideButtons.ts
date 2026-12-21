@@ -5,7 +5,7 @@ import { bagFor, capacity, eggSlots, fest, residents } from '../game/economy.ts'
 import { bestOffer, soldOut } from '../game/eggShop.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
-import { clawWaiting, machineFree, machinesOpen } from '../game/machines.ts';
+import { clawWaiting, machineFree, machinesOpen, pushWaiting } from '../game/machines.ts';
 import { MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { festGiftReady, festLeft } from '../game/winter.ts';
 import { festKey } from '../world/winter.ts';
@@ -24,9 +24,9 @@ export const SIDE_W = 84, SIDE_H = 82;
 /** One picture of the Shop button stays this long; a button that calls glows this long. */
 const SHOW_MS = 2000, GLOW_MS = 2400;
 /** How often buttons call for attention (owner's numbers), in ms. Shop: a bright glow and a small wiggle now and then. Hatchery: while an egg is ready. Building list: softly, while something can be upgraded.
- * The machines call while something is free, each with its own colour and its own way to shake: the capsules bounce like a ball, the vending machine rattles, the claw swings. */
+ * The machines call while something is free, each with its own colour and its own way to shake: the capsules bounce like a ball, the vending machine rattles, the claw swings, the coin pusher slides out and in. */
 const CALL = { shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] },
-  capsule: { glow: [6000, 9000], glowMs: 2600, strength: 1, wiggle: [6000, 11000] }, mart: { glow: [7000, 10000], glowMs: 2600, strength: 1, wiggle: [7000, 12000] }, claw: { glow: [8000, 11000], glowMs: 2600, strength: 1, wiggle: [8000, 13000] } } as const;
+  capsule: { glow: [6000, 9000], glowMs: 2600, strength: 1, wiggle: [6000, 11000] }, mart: { glow: [7000, 10000], glowMs: 2600, strength: 1, wiggle: [7000, 12000] }, claw: { glow: [8000, 11000], glowMs: 2600, strength: 1, wiggle: [8000, 13000] }, pusher: { glow: [9000, 12000], glowMs: 2600, strength: 1, wiggle: [9000, 14000] } } as const;
 type Caller = keyof typeof CALL;
 type Shake = { angle?: number; scaleX?: number; scaleY?: number; duration: number; ease: string };
 const WIGGLE: Shake[] = [6, -6, 5, -4, 2, 0].map(angle => ({ angle, duration: 95, ease: 'Sine.InOut' }));
@@ -35,9 +35,10 @@ const SHAKE: Partial<Record<Caller, Shake[]>> = {
   capsule: ([[1.1, 0.86], [0.93, 1.09], [1.07, 0.92], [0.97, 1.04], [1, 1]] as const).map(([scaleX, scaleY]) => ({ scaleX, scaleY, duration: 120, ease: 'Sine.InOut' })),
   mart: [3, -3, 3, -3, 3, -3, 2, -2, 1, 0].map(angle => ({ angle, duration: 45, ease: 'Linear' })),
   claw: [11, -10, 8, -6, 3, 0].map(angle => ({ angle, duration: 230, ease: 'Sine.InOut' })),
+  pusher: [1.14, 0.97, 1.1, 1].map(scaleX => ({ scaleX, duration: 260, ease: 'Sine.InOut' })),
 };
 /** Glow colours (wide, warm, middle, line); every other button glows gold. */
-const GLOW: Partial<Record<SideKind, [number, number, number, number]>> = { capsule: [0xff9ec4, 0xffb3d1, 0xffe6f0, 0xff6fa8], mart: [0x7fe0bd, 0xa0ecd0, 0xe6fff5, 0x35bd8e], claw: [0xc6a4ff, 0xd6bdff, 0xf3eaff, 0x9b6cf0] };
+const GLOW: Partial<Record<SideKind, [number, number, number, number]>> = { capsule: [0xff9ec4, 0xffb3d1, 0xffe6f0, 0xff6fa8], mart: [0x7fe0bd, 0xa0ecd0, 0xe6fff5, 0x35bd8e], claw: [0xc6a4ff, 0xd6bdff, 0xf3eaff, 0x9b6cf0], pusher: [0x8fd0ff, 0xb0defe, 0xecf8ff, 0x3f9fe0] };
 type Says = { text: string; ready?: boolean } | null;
 
 /** What each button says now; null hides it (not unlocked yet, or out of season). */
@@ -63,6 +64,7 @@ export function sideSays(kind: SideKind): Says {
   }
   if (!machinesOpen(s)) return null;
   const { n, wait } = machineFree(s, kind);
+  if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} coins`, ready: true } : n ? { text: n > 1 ? `${n} plays` : '1 play', ready: pushWaiting(s) } : { text: shortTime(wait) };
   return n ? { text: kind === 'capsule' ? `${n} free` : kind === 'mart' ? 'Free gift' : 'Free play', ready: true } : kind === 'claw' && clawWaiting(s) ? { text: 'Play', ready: true } : { text: shortTime(wait) };
 }
 const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);

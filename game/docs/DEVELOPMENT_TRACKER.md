@@ -470,9 +470,19 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Names on the ground (owner: nothing may cover them, on every map):** a pixel audit of all five maps at building levels 0, 5 and 50 with every decoration spot filled found tulips, crates, two gazebos and one hot spring over names; moved (`EXTRAS`, `spotDrop`, `LOWER` in `goals.ts`: four decoration spots stand 15-55 px lower). Now 0 hits. `tests/layout.test.ts` keeps it that way. Mochi walking past can still cover a name for a moment; the owner was asked.
 - Sections 36-38 say "test builds only" and "provisional": no longer true.
 
-## 40. Coin pusher "Mochi Push": playable preview (2026-12-20, waiting for the owner)
+## 40. Coin pusher "Mochi Push": playable preview (2026-12-20, approved, see 41)
 - Owner approved the lavender look, then asked for: sign MOCHI (gold coin) PUSH with the coin lit too; a real pusher like the real machines, as realistic as possible; realistic but cozy, quiet sounds with little arcade tunes now and then.
 - Everything is in `work/raw/machines/pusher/`: `join.py` (cabinet and sign), `sounds.py`, `sim.mjs` (physics, no pictures), `page.html`, `build.py` (makes the one-file preview). Nothing is in the game yet.
 - Layout as in real machines: one pusher block slides on a fixed bed under a fixed back wall; coins drop from a chute through pegs into the gap behind and shove the rest over the front edge. No side gaps, so no coin is lost.
 - `try.mjs`: about 100 coins fall per 100 dropped, after a slower first 100 (55-85); prizes come out as often as they are put in (one per 12 coins), so the prize rate is set by how often one is added.
 - To confirm with the owner: refresh rule, prize mix and values, Crystal price. Then build into the game (rules save every fall before it is shown; the pile is saved).
+
+## 41. Mochi Push is in the game; the claw takes what its shadow lies on (2026-12-20)
+- Owner approved ("Build it, 30 Crystals"): 100 coins for 2 minutes of income, 10 coin plays, one back every 2 hours, then 30 earned Crystals. A fallen coin pays its share of the play. A prize every 12 coins (`src/data/pusher.ts`).
+- `src/game/pusherSim.ts` (physics, also the source of truth for the pile), `src/game/pusher.ts` (paying; each fall is paid and saved before the tray shows it), `src/ui/pusherWindow.ts`, `src/data/pusherPile.ts` (first pile). **Save version 19** (`push`).
+- Own choice, to tell the owner: a basket holds the ingredient the player has least of.
+- Owner notes done: coins no longer stick at the wall (no peg closer to it than a coin); the tray is empty in play and fills with what was won; the pressed button leaves nothing behind (whole dome cut out, well painted under it). The map drawing stays as approved.
+- **Two fingers:** one aims, another drops; each finger is tracked by its own id, up to 4 pointers. Tested with two touch events sent into the game, not yet on a real phone.
+- On every map at a spot found by search against `tests/layout.test.ts`; always lit, own side button (shows coins left or plays). Window checked at 390x844, 320x568, 844x390 and 1280x720: 0 overlaps. The song steps back while a music box tune plays (`music.hush`).
+- Simulator (`PUSH=0` plays without it; 3 seeds, casual and offline): same first two days, later biomes about 5-15% sooner.
+- **Bunny Claw (owner: "seems to sometimes grab a random object"):** the narrow spots and the slip to the nearest pack or bag are gone. It takes the closest top prize, by the same rule that places the shadow (`under` in `claw.ts`). Careful play gives what it gave before; a random drop now gives fewer packs and more eggs (0.17 Forged or rarer a play, careful play 1.04). A frame of zero length can no longer make the claw vanish.

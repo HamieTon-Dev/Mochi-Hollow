@@ -10,8 +10,6 @@ export type { ClawEgg, ClawPlay, ClawWin } from './economy.ts';
 
 export const clawFree = (s: GameState) => dayOf(s) > s.claw.day ? CLAW.freePerDay : Math.max(0, CLAW.freePerDay - s.claw.used);
 export const clawPlaysLeft = (s: GameState) => clawFree(s) + s.claw.bought;
-/** Half the width of the spot that grabs this prize: packs and bags are as easy as it gets, eggs get narrower with rarity. */
-export const reachOf = (e: Pick<ClawEgg, 'kind' | 'tier'>) => e.kind === 'egg' ? Math.max(CLAW.reachMin, CLAW.reach - CLAW.reachStep * e.tier) : CLAW.reach;
 /** Coins in a bag right now. */
 export const bagCoins = (s: GameState) => Math.max(MIN_COINS_PER_MINUTE * CLAW.bagMinutes, Math.round(incomePerHour(s) * CLAW.bagMinutes / 60));
 
@@ -52,31 +50,25 @@ export function startClaw(s: GameState, biome: string): ClawPlay | null {
 
 /** The prizes the claw can reach: the top one of every column. */
 export const tops = (eggs: readonly ClawEgg[]): ClawEgg[] => eggs.filter(e => !eggs.some(o => o.col === e.col && o.row === e.row && o.lvl > e.lvl));
-/** How far off a prize the claw is: 1 is the edge of its spot. Depth counts less than left and right. */
-const off = (e: ClawEgg, x: number, z: number) => Math.hypot(e.x - x, (e.z - z) / CLAW.deep);
-/** Which prize a drop at x, z (both 0..1) takes: the top prize whose spot the claw is best centred on. Off every spot, the claw slips and takes the nearest pack or bag, or the nearest egg of the lowest rarity when none is left. */
-export function aimAt(eggs: readonly ClawEgg[], x: number, z: number): { egg: ClawEgg; aimed: boolean } | null {
-  if (!eggs.length) return null;
-  const all = eggs; eggs = tops(all);
-  const hit = eggs.map(egg => ({ egg, off: off(egg, x, z) / reachOf(egg) })).filter(o => o.off <= 1).sort((a, b) => a.off - b.off)[0];
-  if (hit) return { egg: hit.egg, aimed: true };
-  const plain = eggs.filter(e => e.kind !== 'egg'), low = Math.min(...eggs.map(e => e.tier));
-  return { egg: (plain.length ? plain : eggs.filter(e => e.tier === low)).sort((a, b) => off(a, x, z) - off(b, x, z))[0], aimed: false };
+/** The prize right under the claw at x, z (both 0..1): the closest top one. The window lays the shadow on the same prize, so what the shadow lies on is what the claw takes (owner, 2026-12-20). Depth counts less than left and right. */
+export function under(eggs: readonly ClawEgg[], x: number, z: number): ClawEgg | null {
+  const off = (e: ClawEgg) => Math.hypot(e.x - x, (e.z - z) / CLAW.deep);
+  return tops(eggs).reduce<ClawEgg | null>((best, e) => !best || off(e) < off(best) ? e : best, null);
 }
 
 /** Drop the claw at x, z. The prize is out of the pit and paid or in the bag before the claw moves. */
-export function clawGrab(s: GameState, x: number, z: number): { egg: ClawEgg; aimed: boolean; win: ClawWin; left: number } | null {
+export function clawGrab(s: GameState, x: number, z: number): { egg: ClawEgg; win: ClawWin; left: number } | null {
   const play = s.claw.play;
   if (!play || play.left < 1 || !Number.isFinite(x) || !Number.isFinite(z)) return null;
-  const got = aimAt(play.eggs, Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, z)));
-  if (!got) return null;
-  const e = got.egg, win: ClawWin = { kind: e.kind, tier: e.tier, n: e.kind === 'coins' ? bagCoins(s) : e.n };
+  const e = under(play.eggs, Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, z)));
+  if (!e) return null;
+  const win: ClawWin = { kind: e.kind, tier: e.tier, n: e.kind === 'coins' ? bagCoins(s) : e.n };
   play.eggs = play.eggs.filter(o => o.id !== e.id);
   if (e.kind === 'egg') s.eggs.push({ id: newId(s, 'egg'), biome: play.biome, source: 'machine', at: s.clock.simNow, ...(e.tier > 0 ? { atLeast: e.tier } : {}) });
   else if (e.kind === 'coins') credit(s.ledger, 'coins', win.n);
   else s.fruit[e.kind === 'gold' ? 'gold' : 'common'] += win.n;
   play.won.push(win); play.left--;
-  return { ...got, win, left: play.left };
+  return { egg: e, win, left: play.left };
 }
 /** The play is over and its prizes were shown: clear the pit. */
 export function endClaw(s: GameState): ClawWin[] {

@@ -9,11 +9,18 @@ c=Image.open('cabinet_unlit.png').convert('RGBA')
 # joystick ball and button dome come off so they can move
 def cut(cx,cy,rx,ry):
     b=c.crop((cx-rx-1,cy-ry-1,cx+rx+1,cy+ry+1)); m=Image.new('L',(b.width*8,b.height*8),0); ImageDraw.Draw(m).ellipse((8,8,m.width-8,m.height-8),fill=255); b.putalpha(m.resize(b.size,Image.BOX).point(lambda v:255 if v>127 else 0)); return b
-ball=cut(167,368,14,14); dome=cut(247,381,24,19)
+ball=cut(167,368,14,14)
+# the pink dome, row by row (left, right), picture origin 214,354; under it the empty button well, so nothing of it stays behind while it is pressed
+SPAN=[(27,40),(26,43),(21,46),(19,47),(18,48),(18,48),(17,50),(17,51),(16,51),(16,52),(15,53),(14,53),(13,53),(12,54),(11,55)]+[(11,56)]*12+[(12,55),(12,54),(12,53),(13,53),(15,51),(15,51),(16,49),(18,49),(19,47),(22,46),(24,43),(27,40),(27,40)]
+mask=np.zeros((512,512),bool)
+for r,(x0,x1) in enumerate(SPAN): mask[362+r,214+x0:214+x1+1]=True
+q=np.array(c); q[~mask]=0; dome=Image.fromarray(q).crop((224,360,272,402))
+well=Image.new('RGBA',c.size,(235,221,236,255)); w=ImageDraw.Draw(well); w.ellipse((221,366,275,398),fill=(62,48,78,255)); w.ellipse((222,367,274,398),fill=(183,228,208,255)); w.ellipse((226,369,270,400),fill=(120,172,160,255)); well=np.array(well)
 a=np.array(c); a[352:386,150:186]=a[352:386,190:191]; mint=a[400,150].copy(); a[386:398,161:175]=(183,228,208,255); a[384:387,150:186]=np.where(np.array(c)[384:387,150:186].sum(-1,keepdims=True)>0,np.array(c)[384:387,150:186],0); a[384:387,160:175]=(74,47,85,255)
 a[166:343,113:383]=np.where((np.add.outer(np.arange(177),np.minimum(np.arange(270),np.arange(270)[::-1]))>7)[...,None],0,a[166:343,113:383])   # the window
-a[343:352,206:270]=a[343:352,200:201]   # painted coins on the rail
-c=Image.fromarray(a); d=ImageDraw.Draw(c); d.ellipse((224,366,272,399),fill=(196,96,120,255))
+a[343:352,138:357]=a[343:352,137:138]; a[475:496,138:357]=a[475:496,137:138]   # no painted coins on the rail, no colour steps
+wall=a[430,200].copy(); a[431:448,140:356]=wall; a[446:448,140:356]=(wall*.8).astype('uint8'); a[446:448,140:356,3]=255; a[448:462,136:358]=(wall*.88).astype('uint8'); a[448:462,136:358,3]=255; a[462:463,136:358]=(62,40,66,255); gap=a[356:372,100:395]; gap[gap[...,3]<200]=(250,242,223,255)   # an empty tray: only what is won lies in it
+ring=mask.copy(); ring[360:368,226:272]=True; yy,xx=np.mgrid[0:512,0:512]; ring&=mask|(((xx-248)/27)**2+((yy-382)/16)**2>1); a[ring]=well[ring]; c=Image.fromarray(a)
 add('cabinet',c); add('ball',ball); add('dome',dome); add('sign',Image.open('sign_lit.png'))
 g=Image.open('part_garden.png').convert('RGB'); add('garden',g)
 s=Image.open('part_shelf.png').convert('RGBA'); s=trim(s); add('rim',s.crop((6,24,s.width-6,s.height-2)))
@@ -27,3 +34,16 @@ for i,p in enumerate(sorted(glob.glob(G+'*/*.png'))[:7]): e=trim(Image.open(p).c
 SFX={os.path.basename(p)[:-4]:'data:audio/wav;base64,'+base64.b64encode(open(p,'rb').read()).decode() for p in glob.glob('sfx/*.wav') if 'raw_' not in p}
 h=open('page.html',encoding='utf8').read().replace('/*SIM*/',open('sim.mjs',encoding='utf8').read().replace('export ','')).replace('/*IMG*/{}',json.dumps(IMG)).replace('/*SFX*/{}',json.dumps(SFX))
 open('../../../../../coin-pusher-playable.html','w',encoding='utf8',newline='\n').write(h); print(len(h)//1024,'KB')
+# ---- the same pieces for the game
+import sys
+from scipy.signal import resample_poly
+O='../../../../game/public/assets/mochi_hollow/world/pusher/'; os.makedirs(O,exist_ok=True)
+for n,v in IMG.items():
+    if n.startswith('egg'): continue
+    im=Image.open(io.BytesIO(base64.b64decode(v.split(',')[1]))); (im.crop((0,18,256,104)) if n=='garden' else im).save(O+n+'.png',optimize=True)
+for p in glob.glob('sfx/*.wav'):
+    n=os.path.basename(p)
+    if n.startswith('raw_'): continue
+    x,r=sf.read(p); 
+    if n.startswith('tune'): x=resample_poly(x,1,2); r//=2
+    sf.write(O+n,x,r,subtype='PCM_16')

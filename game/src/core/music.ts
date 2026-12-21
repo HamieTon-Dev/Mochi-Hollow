@@ -45,6 +45,9 @@ class Music {
       else if (p.el.paused && !p.el.ended) void p.el.play().catch(() => { /* not allowed yet: the next touch tries again */ });
     }
   }
+  /** The song steps back for so many seconds, for example for a machine's own little tune. */
+  hush(sec: number): void { this.quietUntil = performance.now() + sec * 1000; }
+  private quietUntil = 0; private back = 1;
   /** For checks in the console. */
   get playing(): { id: string; at: number; volume: number; paused: boolean }[] {
     return this.players.map(p => ({ id: p.id, at: p.el.currentTime, volume: p.el.volume, paused: p.el.paused }));
@@ -74,10 +77,11 @@ class Music {
   }
   private step(): void {
     const d = STEP / 1000 / MUSIC_MIX.fadeSec, loud = loadSettings().music;
+    this.back += Math.min(0.08, Math.max(-0.08, (performance.now() < this.quietUntil ? 0.15 : 1) - this.back));
     for (const p of this.players) {
       if (p.el.paused && !p.leaving) continue;   // waiting for the first touch: start the fade when it really plays
       p.level = Math.min(1, Math.max(0, p.level + (p.leaving ? -d : d)));
-      this.loudness(p, p.level * p.level * MUSIC_MIX.volume * loud);
+      this.loudness(p, p.level * p.level * MUSIC_MIX.volume * loud * this.back);
     }
     for (const p of this.players.filter(x => x.leaving && x.level <= 0)) { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); p.gain?.disconnect(); }
     this.players = this.players.filter(x => !(x.leaving && x.level <= 0));

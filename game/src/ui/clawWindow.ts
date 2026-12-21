@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { earnedCrystals } from '../game/ledger.ts';
-import { buyClawPlay, clawFree, clawGrab, clawPlaysLeft, endClaw, startClaw, tops, type ClawEgg, type ClawPlay, type ClawWin } from '../game/claw.ts';
+import { buyClawPlay, clawFree, clawGrab, clawPlaysLeft, endClaw, startClaw, under, type ClawEgg, type ClawPlay, type ClawWin } from '../game/claw.ts';
 import { secondsToNextDay } from '../game/goals.ts';
 import { CLAW } from '../data/claw.ts';
 import { RARITIES } from '../data/rarity.ts';
@@ -190,7 +190,7 @@ export class ClawWindow {
   /** Where the tips of the claw hang right now, 0..1 across. */
   private get tipX(): number { return this.x + Math.sin(this.sway) * (this.len + CLAW_H) / PW; }
   private tick(_t: number, delta: number): void {
-    if (!this.alive || !this.built) return;
+    if (!this.alive || !this.built || delta <= 0) return;   // a frame of no length would divide by zero below
     const dt = Math.min(delta, 50) / 1000, k = this.keys;
     let lean = { x: 0, z: 0 };
     if (this.phase === 'aim') {
@@ -216,8 +216,7 @@ export class ClawWindow {
     this.cart.clear().fillStyle(0x3e3442, 1).fillRoundedRect(ax - 22 * f, ay - 12 * f, 44 * f, 24 * f, 6).fillStyle(0x6c6274, 1).fillRoundedRect(ax - 16 * f, ay - 8 * f, 32 * f, 8 * f, 3);
     if (this.drawn !== this.len) { this.drawn = this.len; this.cable.clear().lineStyle(5, 0x3e3442, 1).lineBetween(0, 0, 0, this.len + 4); this.claw.setY(this.len); }
     // the shadow lies on whatever the claw hangs over: it is how depth is judged
-    const tx = this.tipX, under = this.play ? tops(this.play.eggs).map(e => ({ e, d: Math.hypot(e.x - tx, (e.z - this.z) / CLAW.deep) })).sort((a, b) => a.d - b.d)[0] : undefined;
-    const high = under && under.d < 0.13 ? (under.e.lvl + 1) * LAYER * f + 22 * f : 0;
+    const tx = this.tipX, top = this.play ? under(this.play.eggs, tx, this.z) : null, high = top ? (top.lvl + 1) * LAYER * f + 22 * f : 0;
     this.shade.setPosition(sx(tx, this.z), floorY(this.z) - high).setScale(f).setDepth(layer(this.z, 5)).setVisible(this.phase === 'aim' || this.phase === 'busy');
     const tiltX = this.phase === 'aim' ? lean.x : 0, tiltZ = this.phase === 'aim' ? lean.z : 0, ease = Math.min(1, dt * 14);
     this.stick.rotation += (tiltX * 0.5 - this.stick.rotation) * ease;
@@ -276,14 +275,14 @@ export class ClawWindow {
     const e = r.egg, img = this.eggs.get(e.id), n = this.tray.length, at = img ? this.spot(e) : { x: 0, y: FLOOR, scale: EGG };
     const down = (at.y - 30 * far(e.z) - (RAIL - e.z * 14)) / far(e.z) - CLAW_H;
     this.x = this.tipX; this.sway = 0;
-    await this.tw(this, { x: e.x, z: e.z }, r.aimed ? 160 : 420);
+    await this.tw(this, { x: e.x, z: e.z }, 200);
     this.sfx(CLAW_SFX.drop);
     await this.tw(this, { len: down + 7 }, 620, 'Quad.In');   // it falls under its own weight
     if (!this.alive) return;
     this.jostle(e, e.id); this.sfx(CLAW_SFX.grab); this.host.tap();
     await this.tw(this, { len: down }, 140, 'Back.Out');
     this.claw.setTexture(ART.closed);
-    this.say(r.aimed ? `Got it: ${nameOf(r.win)}!` : `It slipped! The claw caught ${(e.kind === 'egg' ? (/^[AEIOU]/.test(nameOf(r.win)) ? 'an ' : 'a ') : '') + nameOf(r.win)}.`);
+    this.say(`Got it: ${nameOf(r.win)}!`);
     if (img) { this.scene.tweens.killTweensOf(img); img.clearTint().setAngle(0); if (e.kind === 'gold') img.setTint(0xffe28a); this.held = img; this.heldSwing = 0; }
     this.eggs.delete(e.id);
     await this.tw(this, { len: down - 10 }, 260, 'Quad.In');   // heavy: a slow start, then up
@@ -351,6 +350,6 @@ export class ClawWindow {
     const hatch = this.phase === 'done' && left > 0 && !this.confirming;
     this.buy.setLabel(hatch ? 'Go to hatchery' : this.confirming ? `Yes, spend ${n} ◆` : `Buy a play · ${n} ◆`); this.buy.setEnabled(!playing && (hatch || mine >= n));
     setFitted(this.note, playing ? 'Drag on the glass or lean the stick: left, right, forward, back.' : free ? `One free play every day · ${CLAW.grabs} grabs a play` : `Next free play in ${duration(secondsToNextDay(s))}`, { w: 600, h: 28 });
-    setFitted(this.wallet, playing ? 'Watch the shadow. Rarer eggs need a truer aim.' : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
+    setFitted(this.wallet, playing ? 'The claw takes what its shadow lies on.' : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
   }
 }

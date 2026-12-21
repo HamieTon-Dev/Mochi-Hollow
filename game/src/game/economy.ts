@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -60,6 +60,9 @@ export type ClawState = { day: number; used: number; bought: number; plays: numb
 export type VendState = { day: number; used: number; buys: number; lanes: Record<string, { n: number; at: number }> };
 /** Mochi Capsules. used: free turns taken, all back at freeAt. dry: turns since the last Forged or rarer egg; due: the turn that brings one for sure (0 = not drawn yet). */
 export type CapsState = { used: number; freeAt: number; turns: number; dry: number; due: number };
+/** Mochi Push. full: when all coin plays are back; coins: bought and not dropped yet; dropped: ever, for the next prize; pile: what lies in the machine (kind, x, z, height, egg rarity), null = never opened. */
+export type PushState = { full: number; coins: number; dropped: number; plays: number; pile: number[][] | null };
+export const newPush = (): PushState => ({ full: 0, coins: 0, dropped: 0, plays: 0, pile: null });
 export const newCaps = (): CapsState => ({ used: 0, freeAt: 0, turns: 0, dry: 0, due: 0 });
 export const newVend = (): VendState => ({ day: -1, used: 0, buys: 0, lanes: {} });
 export const newClaw = (): ClawState => ({ day: -1, used: 0, bought: 0, plays: 0, play: null });
@@ -91,6 +94,7 @@ export type GameState = {
   claw: ClawState;
   vend: VendState;
   caps: CapsState;
+  push: PushState;
   kitchen: KitchenState;
   journeys: Record<string, JourneyBook>;
   fruit: Record<FruitId, number>;
@@ -337,7 +341,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

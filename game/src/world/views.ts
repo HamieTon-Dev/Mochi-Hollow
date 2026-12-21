@@ -214,8 +214,9 @@ export const MACHINE_SCALE = 0.77, MACHINE_OY = 251 / 256;
 const LIT_DEPTH = 1.5e6 + 4;
 /** Glows around a machine at night: colour, middle above the ground, width, height, strength. The MOCHI MART letters shine the most (owner, 2026-12-20). */
 const HALO: Record<MachineKind, [number, number, number, number, number][]> = {
-mart: [[0xff9a2a, -161, 420, 230, 0.8], [0xff7a00, -161, 330, 150, 0.6], [0xffa030, -161, 250, 90, 0.5]], capsule: [[0xff8fc0, -110, 230, 240, 0.24], [0xffe6f2, -155, 150, 56, 0.2]], claw: [[0xc79bff, -110, 220, 240, 0.24], [0xffe0c8, -110, 130, 150, 0.15]] };
-/** One of the three machines. Its lights always run, and at night they shine; once the player has enough Mochi it says what is free. */
+mart: [[0xff9a2a, -161, 420, 230, 0.8], [0xff7a00, -161, 330, 150, 0.6], [0xffa030, -161, 250, 90, 0.5]], capsule: [[0xff8fc0, -110, 230, 240, 0.24], [0xffe6f2, -155, 150, 56, 0.2]], claw: [[0xc79bff, -110, 220, 240, 0.24], [0xffe0c8, -110, 130, 150, 0.15]],
+pusher: [[0xffb347, -143, 230, 110, 0.5], [0xb79cff, -100, 250, 230, 0.2]] };
+/** One of the machines. Its lights always run, and at night they shine; once the player has enough Mochi it says what is free. */
 export class MachineView extends Phaser.GameObjects.Container {
   readonly kind: MachineKind;
   private art: Phaser.GameObjects.Image;
@@ -231,7 +232,7 @@ export class MachineView extends Phaser.GameObjects.Container {
     scene.textures.get(machineArt(kind)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.art = scene.add.image(0, 0, tex, 0).setOrigin(0.5, MACHINE_OY).setScale(MACHINE_SCALE);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -4, kind === 'mart' ? 190 : 140, 36, C.plumDeep, 0.2), this.art, label(scene, 34, MACHINES.names[kind], 24), this.note]);
+    this.add([scene.add.ellipse(0, -4, kind === 'mart' ? 190 : kind === 'pusher' ? 165 : 140, 36, C.plumDeep, 0.2), this.art, label(scene, 34, MACHINES.names[kind], 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-90, -200, 180, 280), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     this.beat = kind === 'mart' ? 3 : 0;
     const lamp = machineArt(kind) + '_lit'; scene.textures.get(lamp).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -261,7 +262,7 @@ export class MachineView extends Phaser.GameObjects.Container {
   }
   /** Light at night: its own colour, and the floor in front of it. */
   lamps(): Lamp[] {
-    const [color, x, y] = ({ capsule: [0xffa0c8, 0, -120], mart: [0xffc860, 0, -160], claw: [0xffb48a, 0, -120] } as const)[this.kind];
+    const [color, x, y] = ({ capsule: [0xffa0c8, 0, -120], mart: [0xffc860, 0, -160], claw: [0xffb48a, 0, -120], pusher: [0xffc98a, 0, -125] } as const)[this.kind];
     return [{ x: this.x + x, y: this.y + y, r: 230, color, day: 0.1, night: this.kind === 'mart' ? 1 : 0.6 }, { x: this.x, y: this.y - 10, r: 130, color, night: 0.6 }];
   }
 }

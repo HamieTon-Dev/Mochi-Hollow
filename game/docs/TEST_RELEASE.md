@@ -39,7 +39,7 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 
 **Also new since test 4**
 - Winter Mochi Fest until January 31: snow, lights and a Christmas tree in every biome, 180 Winter Mochi, a free Legendary Winter egg and 25% off everything bought with coins
-- Small buttons on the right show what is ready: food cart, eggs, hatchery and the three machines
+- Small buttons on the right show what is ready: food cart, eggs, hatchery and the four machines
 - Normal eggs cost much less, and a rarity you have completed no longer fills your eggs
 - Screen setting: upright, sideways or turning with the phone
 - Sliders for button size and text size
@@ -50,7 +50,7 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Does the snow look good, and does the game stay smooth while it falls?
 - Turn the phone sideways and open a few panels
 - Pinch to zoom and drag the map
-- Build the food cart at biome level 3 , and play the three machines at 20 Mochi
+- Build the food cart at biome level 3 , and play the four machines at 20 Mochi
 - Switch to another app and back; use the Back button
 
 **When something is wrong**, please say what you did, what happened, and your phone model. A screenshot helps.

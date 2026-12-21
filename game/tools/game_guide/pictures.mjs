@@ -66,8 +66,8 @@ if (some(panels)) {
   await sheet('mochi', { kind: 'mochi', uid: 'm_z0' }, 2600); await sheet('settings', { kind: 'settings' });
   await js(`(H.closeSheet(),1)`); await zz(500);
   if (want('arrange')) { await js(`(H.rearrange(),1)`); await zz(900); await shot('arrange'); await js(`(H.arranging.host.done(),H.closeSheet(),1)`); await zz(600); }
-  await js(`(()=>{const s=mh.state;s.caps.turns=s.vend.buys=s.claw.plays=1;return 1})()`);
-  for (const [n, k] of [['capsules', 'capsule'], ['vending', 'mart'], ['claw', 'claw']]) if (want(n)) { await js(`(H.openMachine('${k}'),1)`); await zz(2500); await shot(n); await js(`(H.closeModal(),1)`); await zz(500); }
+  await js(`(()=>{const s=mh.state;s.caps.turns=s.vend.buys=s.claw.plays=s.push.plays=1;s.push.coins=64;return 1})()`);
+  for (const [n, k] of [['capsules', 'capsule'], ['vending', 'mart'], ['claw', 'claw'], ['pusher', 'pusher']]) if (want(n)) { await js(`(H.openMachine('${k}'),1)`); await zz(2500); await shot(n); await js(`(H.closeModal(),1)`); await zz(500); }
   if (some(['cook_menu', 'cook_pot', 'cook_stir', 'cook_bake', 'cook_done'])) { await js(`(H.openCart(),1)`); await zz(2500); await shot('cook_menu');
     const at = (x, y) => js(`(()=>{const m=H.modal.list[1].getWorldTransformMatrix(),c=game.canvas.getBoundingClientRect(),k=c.width/game.scale.width;return [c.left+(m.tx+${x}*m.scaleX)*k,c.top+(m.ty+${y}*m.scaleY)*k]})()`);
     const tap = async (x, y) => { const q = await at(x, y); await mouse('mousePressed', ...q); await zz(60); await mouse('mouseReleased', ...q); };

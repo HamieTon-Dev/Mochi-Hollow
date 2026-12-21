@@ -22,7 +22,7 @@ function withMochi(n: number, seed = 5): GameState {
 
 test('machines: asleep until 20 Mochi, then each has its free go and says when the next one comes', () => {
   const few = withMochi(MACHINES.needMochi - 1); assert.equal(machinesOpen(few), false); for (const k of MACHINE_KINDS) assert.equal(machineFree(few, k).n, 0);
-  const s = withMochi(MACHINES.needMochi); assert.ok(machinesOpen(s)); assert.deepEqual(MACHINE_KINDS.map(k => machineFree(s, k).n), [5, 1, 1]);
+  const s = withMochi(MACHINES.needMochi); assert.ok(machinesOpen(s)); assert.deepEqual(MACHINE_KINDS.map(k => machineFree(s, k).n), [5, 1, 1, 10]);
   assert.ok(turnCapsule(s, B, 'free').ok); assert.deepEqual(machineFree(s, 'capsule'), { n: 4, wait: CAPSULES.freeEverySec });
   assert.ok(vendBuy(s, B, freeItem(s, B), 'free').ok); const v = machineFree(s, 'mart'); assert.equal(v.n, 0); assert.ok(v.wait > 0 && v.wait <= DAY);
   assert.equal(clawWaiting(s), false); assert.ok(startClaw(s, B)); assert.equal(machineFree(s, 'claw').n, 0); assert.ok(clawWaiting(s), 'a started play waits');

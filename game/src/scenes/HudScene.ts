@@ -40,6 +40,7 @@ import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
 import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
+import { PUSHER_WINDOW_H, PUSHER_WINDOW_W, PusherWindow } from '../ui/pusherWindow.ts';
 import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
 import { taskWords } from '../data/tasks.ts';
 import { idleKey, petReady, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
@@ -535,7 +536,7 @@ export class HudScene extends Phaser.Scene {
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
       case 'eggs': return eggShopSig();
       case 'fest': return festSig(sel.page);
-      case 'capsule': case 'mart': case 'claw': return `${mochiCount(s)}`;
+      case 'capsule': case 'mart': case 'claw': case 'pusher': return `${mochiCount(s)}`;
       case 'land': return `${b.territories.join()}:${coinsBucket}`;
       case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${seenActivityAt(m.seed, now).act}` : 'gone'; }
       default: return 'static';
@@ -763,7 +764,7 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'builds') return drawBuilds(this.kit, rows, live, sel, plot => this.world.select(plot === null ? { kind: 'hatchery' } : { kind: 'station', plot }));
     if (sel.kind === 'fest') return drawFest(this.kit, rows, live, sel.page);
     if (sel.kind === 'eggs') return drawEggShop(this.kit, rows, live);
-    if (sel.kind === 'capsule' || sel.kind === 'mart' || sel.kind === 'claw') {
+    if (sel.kind === 'capsule' || sel.kind === 'mart' || sel.kind === 'claw' || sel.kind === 'pusher') {
       for (const t of MACHINES.tips[sel.kind]) this.line(rows, t);
       this.line(rows, `The machines open when you have ${MACHINES.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
       return MACHINES.names[sel.kind];
@@ -897,7 +898,7 @@ export class HudScene extends Phaser.Scene {
   /** A machine's own mini game. Until it was used once, a card first shows how it works. */
   openMachine(kind: MachineKind): void {
     if (this.modal) return;
-    const go = () => kind === 'capsule' ? this.openCapsules() : kind === 'mart' ? this.openVending() : this.openClaw();
+    const go = () => kind === 'capsule' ? this.openCapsules() : kind === 'mart' ? this.openVending() : kind === 'claw' ? this.openClaw() : this.openPusher();
     if (machineUses(game.state, kind) > 0) { go(); return; }
     const h = 700, p = this.openModal(h), m = this.modal, tips = MACHINES.tips[kind], top = -h / 2;
     const art = this.add.image(0, top + 190, machineArt(kind), 4).setScale(0.8); p.add(art);
@@ -916,6 +917,14 @@ export class HudScene extends Phaser.Scene {
     if (this.modal) return;
     const p = this.openModal(CLAW_WINDOW_H, undefined, false, CLAW_WINDOW_W), m = this.modal;
     this.clawWin = new ClawWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+  }
+  pushWin?: PusherWindow;
+  /** The Mochi Push mini game. */
+  openPusher(): void {
+    if (this.modal) return;
+    const p = this.openModal(PUSHER_WINDOW_H, undefined, false, PUSHER_WINDOW_W), m = this.modal;
+    this.pushWin = new PusherWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
       close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   vendWin?: VendingWindow;
