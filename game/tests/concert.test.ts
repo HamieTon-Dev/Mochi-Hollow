@@ -1,7 +1,7 @@
 // The concert: when it comes, and the order of the evening.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND, CONCERT_PLAN, concertScript, encoreSteps, outfitOf, ROLES, SFX_SEC, SONGS, type Step } from '../src/data/concert.ts';
+import { BAND, bandFile, CONCERT_PLAN, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
 import { beginConcert, concertDue, concertOf } from '../src/game/concert.ts';
 import { newGame } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
@@ -52,12 +52,34 @@ test('concert: everybody wears another outfit at the next concert', () => {
   assert.equal(BAND.singer.outfits.length, 11);
 });
 test('concert: its songs, pictures and sounds are in the release, and the songs are not in the usual shuffle', async () => {
-  const { plan } = await import('../tools/stage.ts'), { MUSIC } = await import('../src/data/music.ts'), { existsSync } = await import('node:fs'), files = new Set(plan().files);
+  const { plan } = await import('../tools/stage.ts'), { MUSIC } = await import('../src/data/music.ts'), { existsSync, readFileSync } = await import('node:fs'), files = new Set(plan().files);
   for (const s of SONGS) { assert.ok(files.has(`assets/mochi_hollow/music/${s.id}.ogg`), s.id); assert.ok(!MUSIC.some(m => m.id === s.id), `${s.id} only at the concert`); }
   assert.ok(MUSIC.some(m => m.id === CONCERT_PLAN.encore.id));
-  for (const r of ROLES) for (const o of BAND[r].outfits) assert.ok(files.has(`assets/mochi_hollow/world/concert/band_${r}_${o}.png`), `${r} ${o}`);
+  for (const r of ROLES) for (const o of BAND[r].outfits) assert.ok(files.has(`assets/mochi_hollow/world/concert/${bandFile(r, o)}`), `${r} ${o}`);
   for (const k of Object.keys(SFX_SEC)) assert.ok(files.has(`assets/mochi_hollow/world/concert/sfx_${k}.ogg`), k);
   for (const p of ['drums', 'piano', 'booth', 'amp']) assert.ok(files.has(`assets/mochi_hollow/world/concert/prop_${p}.png`), p);
   assert.ok(!files.has('assets/mochi_hollow/world/concert/prop_mic.png'), 'Snow Baby holds her own microphone');
   assert.ok(files.has('assets/mochi_hollow/world/concert/songs.json')); assert.ok(existsSync('public/assets/mochi_hollow/world/concert/songs.json'));
+  // every song and the encore: when somebody sings, when a drum is hit, and whether that was heard in separated tracks or estimated from the mix
+  const data = JSON.parse(readFileSync('public/assets/mochi_hollow/world/concert/songs.json', 'utf8')) as Record<string, { from: string; sec: number; bass: string; sing: string; hits: string }>;
+  for (const id of [...SONGS.map(s => s.id), CONCERT_PLAN.encore.id]) {
+    const d = data[id]; assert.ok(d, id); const n = Math.floor(d.sec * 20);
+    assert.ok(['stems', 'estimate'].includes(d.from), `${id} from`);
+    for (const k of ['bass', 'sing', 'hits'] as const) assert.ok(Math.abs(d[k].length - n) <= 1, `${id} ${k}`);
+    assert.match(d.sing, /^[0-9]+$/); assert.match(d.hits, /^[0-3]+$/);
+    assert.ok(d.sing.includes('0000000000'), `${id}: she rests where nobody sings`); assert.ok(/[7-9]/.test(d.sing) && /[1-3]/.test(d.sing), `${id}: her mouth opens wide and closes`);
+  }
+});
+
+test('Snow Baby walks the stage: every line of her round is eight beats and every move ends where the next begins', () => {
+  assert.deepEqual(ROAM[0], { x: 0, front: 0, acts: [[8, 'arm']] }, 'a song begins at her own spot');
+  ROAM.forEach((line, i) => {
+    const before = ROAM[(i + ROAM.length - 1) % ROAM.length], moved = before.x !== line.x || before.front !== line.front;
+    assert.equal(line.acts.reduce((a, [beats]) => a + beats, 0), 8, `line ${i}`);
+    assert.equal(line.acts[0][1] === 'walk', moved, `line ${i}: she walks exactly when her place changes`);
+    assert.ok(line.acts.slice(1).every(([, m]) => m !== 'walk'), `line ${i}: one walk at most, at the start`);
+    for (const [beats, move] of line.acts) { assert.ok(SINGER.moves.includes(move)); if (move !== 'arm') assert.equal(beats % 2, 0, `line ${i} ${move}: rounds last two beats`); }
+    assert.ok(Math.abs(line.x) <= 1 && line.front >= 0 && line.front <= 1);
+  });
+  assert.ok(new Set(ROAM.flatMap(l => l.acts.map(a => a[1]))).size === SINGER.moves.length, 'she uses every move');
 });

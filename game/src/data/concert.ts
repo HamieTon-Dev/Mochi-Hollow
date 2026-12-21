@@ -7,10 +7,31 @@ export const BAND: Record<Role, { outfits: string[]; /** Where the feet are in t
   singer: { outfits: ['0', 'legendary', '1', 'forged', '2', 'voltaic', '3', 'celestial', 'abyssal', 'encrypted', 'glitched'], feet: 121 },
   guitar: { outfits: ['0', '1', '2', '3'], feet: 118 }, drums: { outfits: ['0', '1', '2', '3'], feet: 118 }, keys: { outfits: ['0', '1', '2', '3'], feet: 118 }, dj: { outfits: ['0', '1', '2', '3'], feet: 122 },
 };
-/** Snow Baby has 54 pictures per outfit: (move * 3 + mouth) * 9 + body. Move 0: the arm with the microphone comes down and goes up again (bodies 0 to 8, played back and forth);
- * move 1: a dance on the spot that ends where it begins (bodies 0 to 8, round and round). Mouth: 0 closed, 1 half open, 2 wide open; her eyes are open in all of them.
- * So her body can follow the beat and her mouth the voice, each on its own (owner, 2026-12-21; made by tools/concert_singer_faces.py). */
-export const SINGER = { bodies: 9, mouths: 3, moves: 2 } as const;
+/** Snow Baby has 135 pictures per outfit: (move * 3 + mouth) * 9 + body. Every move begins in the same pose, so one can follow another.
+ * arm: the arm with the microphone comes down and goes up again (played back and forth); dance, walk: round and round; twirl, jump: once.
+ * Mouth: 0 closed, 1 half open, 2 wide open; her eyes are open. So her body can follow the beat and her mouth the voice, each on its own
+ * (owner, 2026-12-21; made by tools/concert_singer_faces.py). */
+export const SINGER = { bodies: 9, mouths: 3, moves: ['arm', 'dance', 'walk', 'twirl', 'jump'] } as const;
+export type Move = typeof SINGER.moves[number];
+/** Her round of the stage during a song (owner: "She could walk the stage and dance and look so free like a real K pop star"). Eight beats a line:
+ * where she is (x: -1 left of her spot, 1 right; front 1: at the edge by the crowd; at the sides she stands half a step forward, in front of the guitar and the keys) and what she does there, as [beats, move]. 'walk' takes her there.
+ * Rounds, twirls and jumps last an even number of beats, so every move ends in the pose the next one begins with. */
+export const ROAM: readonly { x: number; front: number; acts: readonly (readonly [number, Move])[] }[] = [
+  { x: 0, front: 0, acts: [[8, 'arm']] },
+  { x: -1, front: 0.5, acts: [[2, 'walk'], [6, 'dance']] },
+  { x: -1, front: 0.5, acts: [[2, 'twirl'], [4, 'arm'], [2, 'jump']] },
+  { x: 1, front: 0.5, acts: [[4, 'walk'], [4, 'dance']] },
+  { x: 1, front: 0.5, acts: [[4, 'arm'], [2, 'twirl'], [2, 'arm']] },
+  { x: 0, front: 1, acts: [[2, 'walk'], [4, 'dance'], [2, 'jump']] },
+  { x: 0, front: 1, acts: [[6, 'arm'], [2, 'twirl']] },
+  { x: 0, front: 0, acts: [[2, 'walk'], [6, 'dance']] },
+];
+/** The cat at the keys and the fox with the guitar have eight more pictures after the first nine: a round of smooth playing with a calm
+ * face, for the songs (owner: "piano cat is tweaking out too", "guitarist on left tweaks out too"; in the first nine the eyes and mouth
+ * change with every picture). A strip without them plays the first nine as before. */
+export const ROUND = { first: 9, count: 8 } as const;
+/** Snow Baby's 135 pictures are kept as lossless WebP (a tenth of the PNG's size, the same pixels); the others are short PNG strips. */
+export const bandFile = (role: Role, outfit: string): string => `band_${role}_${outfit}.${role === 'singer' ? 'webp' : 'png'}`;
 export const outfitOf = (role: Role, played: number): string => { const o = BAND[role].outfits; return o[(played + ROLES.indexOf(role) * (role === 'singer' ? 0 : 1)) % o.length]; };
 export const bandKey = (role: Role, outfit: string) => `mh_band_${role}_${outfit}`;
 export const BAND_FRAMES = 9;

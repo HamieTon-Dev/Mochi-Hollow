@@ -3,9 +3,14 @@
 The drawn animation couples everything: in one picture the arm is up and the mouth open, in the next the arm is down and the eyes shut.
 So for each of her nine body pictures this makes three: the face (eyes, nose, mouth, cheeks) is taken from one chosen picture with the
 mouth closed, half open or wide open, always with the eyes open, and laid over the face of the body picture, lined up by the cheeks.
-She has two moves: the arm with the microphone going down and up (pictures <outfit>_0..8), and a dance on the spot that ends where it
-begins (pictures <outfit>_d1..d8 after the same first picture; owner: "you can even add double that amount of animations for her").
-Writes public/assets/mochi_hollow/world/concert/band_singer_<outfit>.png: nine pictures a row, six rows: (move * 3 + mouth) * 9 + body."""
+She has five moves, nine pictures each, all beginning (and all but the first ending) in the same pose, so one can follow another:
+  0 arm    the arm with the microphone goes down and up            <outfit>_0..8
+  1 dance  a dance on the spot                                     <outfit>_d1..d8   (owner: "you can even add double that amount")
+  2 walk   a strut, for walking the stage                          <outfit>_w1..w8   (owner: "She could walk the stage and dance and
+  3 twirl  she spins around once                                   <outfit>_t1..t8    look so free like a real K pop star")
+  4 jump   she jumps and points at the sky                         <outfit>_j1..j8
+A move that is not drawn yet is filled with the dance. A picture in which her face is turned away (the twirl) keeps its own face.
+Writes public/assets/mochi_hollow/world/concert/band_singer_<outfit>.webp (lossless: the same pixels at a tenth of a PNG's size): nine pictures a row, fifteen rows: (move * 3 + mouth) * 9 + body."""
 import os
 import sys
 import numpy as np
@@ -24,36 +29,43 @@ def cheeks(a):
     L = np.nonzero(m[:, :cx - 6]); R = np.nonzero(m[:, cx + 6:])
     if len(L[0]) < 4 or len(R[0]) < 4: return None
     lx, ly, rx, ry = L[1].mean(), L[0].mean(), R[1].mean() + cx + 6, R[0].mean()
-    return (lx + rx) / 2, (ly + ry) / 2, rx - lx
+    return (lx + rx) / 2, (ly + ry) / 2, rx - lx, ry - ly
 def face_mask(cx, cy, w):
     """An egg around eyes, nose, mouth and cheeks."""
     yy, xx = np.mgrid[0:128, 0:128]; rx = w * 0.5 + 9
     return ((xx - cx) / rx) ** 2 + ((yy - (cy - 1)) / 17.5) ** 2 <= 1
+MOVES = ['', 'd', 'w', 't', 'j']
 def build(outfit):
     pic = lambda n: np.asarray(Image.open(f'{RAW}/singer_{outfit}_{n}.png').convert('RGBA')).copy()
-    arm = [pic(i) for i in range(9)]; has = os.path.exists(f'{RAW}/singer_{outfit}_d8.png'); dance = [arm[0]] + [pic(f'd{i}') for i in range(1, 9)] if has else arm
-    frames = arm + dance; anchors = [cheeks(f) for f in frames]; out = Image.new('RGBA', (128 * 9, 128 * 6)); notes = [] if has else ['no dance yet: the arm move twice']
+    arm = [pic(i) for i in range(9)]; frames, notes = [], []
+    for letter in MOVES:
+        has = not letter or os.path.exists(f'{RAW}/singer_{outfit}_{letter}8.png'); src = letter if has else 'd'
+        if not has: notes.append(f'no {letter} yet')
+        frames += arm if not src else [arm[0]] + [pic(f'{src}{i}') for i in range(1, 9)]
+    anchors = [cheeks(f) for f in frames]; out = Image.new('RGBA', (128 * 9, 128 * 3 * len(MOVES)))
     for state, donor in enumerate(FACES[outfit]):
         d, da = frames[donor], anchors[donor]; assert da, (outfit, donor)
-        dmask = face_mask(*da)
-        for body in range(18):
+        dmask = face_mask(*da[:3])
+        for body in range(len(frames)):
             t = frames[body].copy(); ta = anchors[body]
-            if ta is None: notes.append(f'{body}: no cheeks'); ta = anchors[body - 1] if body and anchors[body - 1] else da; anchors[body] = ta
-            dx, dy = int(round(ta[0] - da[0])), int(round(ta[1] - da[1]))
-            if body != donor and (ta[2] > da[2] * 0.72):   # a head turned far to the side keeps its own face
+            # her own face stays where no cheeks are seen (she has her back to us) or the head is turned far to the side
+            if ta is not None and body != donor and da[2] * 0.72 < ta[2] < da[2] * 1.3 and abs(ta[3] - da[3]) < 5:   # same tilt of the head as the face laid over it
+                dx, dy = int(round(ta[0] - da[0])), int(round(ta[1] - da[1]))
                 ys, xs = np.nonzero(dmask)
                 ty, tx = ys + dy, xs + dx; ok = (ty >= 0) & (ty < 128) & (tx >= 0) & (tx < 128)
                 ys, xs, ty, tx = ys[ok], xs[ok], ty[ok], tx[ok]
                 keep = (t[ty, tx, 3] > 200) & (d[ys, xs, 3] > 200)      # only where both pictures have her
                 t[ty[keep], tx[keep]] = d[ys[keep], xs[keep]]
+            elif body != donor and body >= 9: notes.append(f'{MOVES[body // 9] or "arm"}{body % 9} own face')
             out.paste(Image.fromarray(t), (body % 9 * 128, ((body // 9) * 3 + state) * 128))
-    return out, notes
+    return out, sorted(set(notes))
 
 if __name__ == '__main__':
     sheet = []
     for k in FACES:
-        im, notes = build(k); im.save(f'{OUT}/band_singer_{k}.png', optimize=True); print(k, im.size, notes or 'ok'); sheet.append(im)
+        if len(sys.argv) > 2 and k not in sys.argv[2:]: continue
+        im, notes = build(k); im.save(f'{OUT}/band_singer_{k}.webp', lossless=True, quality=100, method=6); print(k, im.size, notes or 'ok'); sheet.append(im)
     if len(sys.argv) > 1:
-        sh = Image.new('RGB', (128 * 9 * len(sheet), 128 * 6), (70, 66, 84))
+        sh = Image.new('RGB', (128 * 9 * len(sheet), 128 * 3 * len(MOVES)), (70, 66, 84))
         for i, im in enumerate(sheet): sh.paste(im, (i * 128 * 9, 0), im)
         sh.save(sys.argv[1])
