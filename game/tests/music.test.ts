@@ -5,19 +5,17 @@ import { allowed, MUSIC, MUSIC_DIR, nextTrack } from '../src/data/music.ts';
 import { BIOMES } from '../src/data/biomes.ts';
 import { clockText } from '../src/ui/format.ts';
 
-test('music: biome songs stay home, the rest follow the time of day, everywhere', () => {
-  const where = [null, ...BIOMES.map(b => b.id)];
+test('music: biome songs stay home, day and night songs keep their time, the others play any time; all shuffled', () => {
+  const where = [null, ...BIOMES.map(b => b.id)]; assert.equal(MUSIC.filter(t => !t.biome && !t.when).length, 9); assert.equal(new Set(MUSIC.map(t => t.id)).size, MUSIC.length);
   for (const at of where) for (const night of [false, true]) {
-    let prev: string | null = null; const heard = new Set<string>();
-    for (let i = 0; i < 200; i++) {
-      const t = nextTrack(prev, at, night);
-      assert.ok(allowed(t, at, night)); assert.notEqual(t.id, prev);
-      if (t.biome) assert.equal(t.biome, at); else assert.equal(t.when, night ? 'night' : 'day');
-      heard.add(t.id); prev = t.id;
+    const all = MUSIC.filter(t => allowed(t, at, night)).map(t => t.id).sort(); let heard: string[] = [];
+    for (let round = 0; round < 20; round++) {
+      const last = heard[heard.length - 1]; heard = round ? [last] : [];
+      while (heard.length < all.length) { const t = nextTrack(heard, at, night); assert.ok(allowed(t, at, night)); assert.ok(!heard.includes(t.id), 'nothing twice in a round'); if (t.biome) assert.equal(t.biome, at); if (t.when) assert.equal(t.when, night ? 'night' : 'day'); heard.push(t.id); }
+      assert.deepEqual([...heard].sort(), all); assert.notEqual(nextTrack(heard, at, night).id, heard[heard.length - 1]);
     }
-    assert.deepEqual([...heard].sort(), MUSIC.filter(t => allowed(t, at, night)).map(t => t.id).sort());
+    assert.ok(new Set(Array.from({ length: 200 }, () => nextTrack([], at, night).id)).size === all.length, 'any song can be the first');
   }
-  assert.equal(nextTrack('mochi_morning', 'sprout_meadow', false).id, 'sprout_meadow');
 });
 
 test('music: every song ships, with no picture inside', () => {

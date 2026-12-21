@@ -688,3 +688,8 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Fixed on the way:** a book left open while the biome changes would draw freed pictures and stop the screen; windows now close behind the clouds (`restartWorld`).
 - **Checked:** `tests/town.test.ts`, layout, roads and decorations for both sizes; the whole upgrade played at 390x844. No other screen sizes, by the owner's word.
 - **Next:** concert areas and stage design (owner chooses), then the concert, then 1.9.4 with guide and news PDF.
+
+## 67. Any-time music (2026-12-21)
+- **Owner:** ten files that "can play on any biome any time of day except concert"; shuffled, another random song every time a level loads.
+- **Built:** eight new songs (Opus 48 kbps, cover art removed, 11.5 MB together). "Mochi (5)" was the same file as "Mochi (4)"; "Mochi (6)" was `mochi_night_1`, already in the game at night, now any time. `nextTrack` in `data/music.ts`: no song twice until all that fit were heard. A biome's own song still plays only there, but no longer always first.
+- **Concert:** it must silence `core/music.ts` while it runs.

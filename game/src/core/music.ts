@@ -15,7 +15,8 @@ class Music {
   private biome: string | null = null;
   private now: () => number = () => Date.now() / 1000;
   private started = false;
-  private last: string | null = null;
+  /** Songs of this round, oldest first. */
+  private heard: string[] = [];
   private checked = 0;
 
   /** Call once, when the first splash shows. `now` is the game clock in seconds. */
@@ -34,8 +35,7 @@ class Music {
     if (biome === this.biome) return;
     this.biome = biome;
     if (!this.started) return;
-    const id = this.current?.id ?? null, night = this.night;
-    if (MUSIC.some(t => t.biome && t.biome === biome && t.id !== id) || !this.fits(night)) this.change();
+    this.change();   // every place that loads begins with another song
   }
   /** Read the sound settings again. */
   apply(): void {
@@ -59,9 +59,10 @@ class Music {
   private fits(night: boolean): boolean { const t = MUSIC.find(x => x.id === this.current?.id); return !!t && allowed(t, this.biome, night); }
 
   private change(): void {
-    const t = nextTrack(this.current?.id ?? this.last, this.biome, this.night);
+    const t = nextTrack(this.heard, this.biome, this.night);
     for (const p of this.players) p.leaving = true;
-    this.last = t.id;
+    if (this.heard.includes(t.id)) this.heard = [];
+    this.heard.push(t.id);
     const el = new Audio(playable(`${MUSIC_DIR}${t.id}.ogg`));
     el.preload = 'auto';
     const p: Player = { el, id: t.id, level: 0, leaving: false };
