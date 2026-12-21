@@ -30,9 +30,14 @@ const sweep = (k: number, n: number): number => { const span = (n - 1) * 2, q = 
 export type ShowHost = { nav: NavGrid; agents(): MochiAgent[]; /** The road the band comes and goes by, from outside the map. */ road: Pt[]; still: boolean; /** 0 = the real time of day, 1 = night. */ night(f: number): void; toast(msg: string): void; phase(step: Step | null): void };
 
 /** Asks for everything the show needs. True when something still has to load. */
+/** The pictures of the band in the outfits of concert number `played` (for the show, and for the poster at the stage). True when something still has to load. */
+export function queueBand(scene: Phaser.Scene, played: number): boolean {
+  let need = false;
+  for (const r of ROLES) { const o = outfitOf(r, played), k = bandKey(r, o); if (!scene.textures.exists(k)) { need = true; scene.load.spritesheet(k, DIR + bandFile(r, o), { frameWidth: 128, frameHeight: 128 }); } }
+  return need;
+}
 export function queueShow(scene: Phaser.Scene, played: number): boolean {
-  let need = false; const img = (k: string, f: string, sheet = false) => { if (scene.textures.exists(k)) return; need = true; if (sheet) scene.load.spritesheet(k, DIR + f, { frameWidth: 128, frameHeight: 128 }); else scene.load.image(k, DIR + f); };
-  for (const r of ROLES) { const o = outfitOf(r, played); img(bandKey(r, o), bandFile(r, o), true); }
+  let need = queueBand(scene, played); const img = (k: string, f: string) => { if (scene.textures.exists(k)) return; need = true; scene.load.image(k, DIR + f); };
   for (const p of PROPS) img(propKey(p), `prop_${p}.png`);
   for (const s of SFX) if (!scene.cache.audio.exists(sKey(s))) { need = true; scene.load.audio(sKey(s), `${DIR}sfx_${s}.ogg`); }
   if (!scene.cache.json.exists(sKey('songs'))) { need = true; scene.load.json(sKey('songs'), `${DIR}songs.json`); }

@@ -32,6 +32,12 @@ export const ROAM: readonly { x: number; front: number; acts: readonly (readonly
 export const ROUND = { first: 9, count: 8 } as const;
 /** Snow Baby's 135 pictures are kept as lossless WebP (a tenth of the PNG's size, the same pixels); the others are short PNG strips. */
 export const bandFile = (role: Role, outfit: string): string => `band_${role}_${outfit}.${role === 'singer' ? 'webp' : 'png'}`;
+/** The band and its members, as the poster at the stage shows them (owner, 2026-12-21: band name "Mochi Hollow J-pop Kraze").
+ * Snow Baby is the owner's name; the other four names are provisional until the owner says. */
+export const BAND_NAME = 'Mochi Hollow J-pop Kraze';
+export const MEMBERS: Record<Role, { name: string; plays: string }> = {
+  singer: { name: 'Snow Baby', plays: 'Singer' }, guitar: { name: 'Ember', plays: 'Guitar' }, drums: { name: 'Chestnut', plays: 'Drums' }, keys: { name: 'Custard', plays: 'Keys' }, dj: { name: 'DJ Midnight', plays: 'DJ' },
+};
 /** How often concerts come; the player chooses in Settings. */
 export type ConcertEvery = 'two' | 'four' | 'night';
 export const CONCERT_EVERY: readonly { id: ConcertEvery; label: string }[] = [{ id: 'two', label: 'Every 2 hours' }, { id: 'four', label: 'Every 4 hours' }, { id: 'night', label: 'Every 2 hours, at night only' }];

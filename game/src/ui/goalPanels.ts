@@ -11,8 +11,8 @@ import {
 import { DECOR, GIFTS } from '../data/goals.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
-import { CONCERT_EVERY } from '../data/concert.ts';
-import { retime } from '../game/concert.ts';
+import { BAND, BAND_NAME, bandKey, CONCERT_EVERY, MEMBERS, outfitOf, ROLES, type Role } from '../data/concert.ts';
+import { concertWait, retime } from '../game/concert.ts';
 import { isWide } from '../game/town.ts';
 import { resetTips } from '../game/tips.ts';
 import { swatches } from './arrange.ts';
@@ -25,7 +25,7 @@ import { sizeSliders, soundSliders } from './slider.ts';
 import { onPC } from '../core/keys.ts';
 import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import type { KitchenSel } from './kitchenPanels.ts';
-import { C, CSS, makeButton } from './theme.ts';
+import { C, CSS, FONT, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
 import { landKey } from '../data/lands.ts';
@@ -35,7 +35,7 @@ import { sale } from '../game/economy.ts';
 import { WINTER } from '../data/winter.ts';
 
 export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { kind: 'pedia'; biome: string; tier?: number; part?: number; winter?: boolean } | { kind: 'friend'; biome: string; art: string }
-  | { kind: 'decor'; land?: string } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' };
+  | { kind: 'decor'; land?: string } | { kind: 'decorSpot'; slot: string } | { kind: 'settings' } | { kind: 'poster' };
 /** What the HUD lends to a panel. */
 export interface Kit {
   scene: Phaser.Scene; width: number;
@@ -50,7 +50,8 @@ export interface Kit {
   redraw(): void; /** Opens the screen where the button groups can be moved. */ rearrange(): void; /** Opens the screen where the joystick can be moved. */ moveStick(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
   /** Loads Mochi portraits or pack art, then redraws. True when everything is ready. */
   /** pets: front picture plus idle, ready to play. */
-  need(what: 'portraits' | 'pets' | 'props', keys: readonly string[]): boolean;
+  /** band: the band's pictures for the poster, in the outfits of the coming concert. */
+  need(what: 'portraits' | 'pets' | 'props' | 'band', keys: readonly string[]): boolean;
 }
 const GREEN = '#4d7a45';
 const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : ''].filter(Boolean).join(' + ');
@@ -61,6 +62,7 @@ export function panelSig(sel: PanelSel): string {
   if (sel.kind === 'goals') return `${claimable(s).awards}${giftReady(s)}${festGiftReady(s)}:${[...g.daily.list, ...g.weekly.list].map(x => `${fmt(goalProgress(s, x))}${x.claimed}`).join()}`;
   if (sel.kind === 'awards') return `${sel.page}:${claimable(s).goals}:${awards(s).map(a => `${a.id}${fmt(a.value)}${a.claimed}`).join()}`;
   if (sel.kind === 'decorSpot') return `${Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20)}:${JSON.stringify(decorIn(s, game.biome))}`;
+  if (sel.kind === 'poster') { const st = loadSettings(); return `${st.concerts}${st.concertEvery}${s.concert?.played ?? 0}`; }
   return 'static';
 }
 
@@ -173,6 +175,31 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
     k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor', land: slot.land }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
     return slot.name;
+  }
+  if (sel.kind === 'poster') {
+    // The band's poster at the stage (owner, 2026-12-21): band name on top, a picture and the name of every member, the time until the
+    // next concert, and a button to the concert settings
+    const st0 = loadSettings(), wish = { on: st0.concerts, every: st0.concertEvery }, played = s.concert?.played ?? 0, keys = ROLES.map(r => bandKey(r, outfitOf(r, played)));
+    const w = k.width - 56, x0 = -w / 2, ready = k.need('band', keys);
+    rows.push({ h: 104, draw: y => {
+      const g = k.scene.add.graphics(); g.fillStyle(C.plumDeep, 1).fillRoundedRect(x0, y, w, 96, 18).lineStyle(4, C.honey, 1).strokeRoundedRect(x0 + 5, y + 5, w - 10, 86, 14); k.put(g);
+      k.put(fitText(k.scene.add.text(0, y + 38, BAND_NAME, { fontFamily: FONT.display, fontSize: '30px', fontStyle: 'bold', color: CSS.gold }).setOrigin(0.5), { w: w - 36, h: 40 }));
+      k.put(fitText(k.txt(0, y + 72, 'Live on the Concert Stage', 19, CSS.cream).setOrigin(0.5), { w: w - 36, h: 22 }));
+    } });
+    if (!ready) k.line(rows, 'Hanging up the poster…', 24, CSS.shadow);
+    else {
+      const face = (r: Role, cx: number, feet: number, size: number) => { const key = bandKey(r, outfitOf(r, played)); k.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); k.put(k.scene.add.image(cx, feet, key, 0).setOrigin(0.5, BAND[r].feet / 128).setScale(size)); };
+      const card = (r: Role, cx: number, y: number, cw: number, pic: number, h: number) => {
+        face(r, cx, y + 12 + 118 * pic, pic);
+        k.put(fitText(k.txt(cx, y + h - 46, MEMBERS[r].name, r === 'singer' ? 26 : 20).setOrigin(0.5), { w: cw - 12, h: 30 }));
+        k.put(fitText(k.txt(cx, y + h - 19, MEMBERS[r].plays, 17, CSS.mochi).setOrigin(0.5), { w: cw - 12, h: 22 }));
+      };
+      cards(k, rows, ['singer'] as Role[], 1, 206, (r, cx, y, cw) => card(r, cx, y, cw, 1.15, 206), () => {}, () => ({ color: C.honey, on: true }));
+      cards(k, rows, ROLES.filter(r => r !== 'singer'), 4, 150, (r, cx, y, cw) => card(r, cx, y, cw, Math.min(0.7, (cw - 6) / 110), 150), () => {}, () => ({ color: C.plum, on: true }));
+    }
+    k.line(rows, () => { const wait = concertWait(game.state, wish); return wait === null ? 'Concerts are switched off.' : wait < 1 ? 'The next concert: any moment now!' : `Next concert in ${duration(wait)}`; }, 24, CSS.mochi, live);
+    k.buttons(rows, [{ label: 'Concert settings', fn: () => k.open({ kind: 'settings' }) }]);
+    return 'Concert poster';
   }
   const st = loadSettings();
   const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };

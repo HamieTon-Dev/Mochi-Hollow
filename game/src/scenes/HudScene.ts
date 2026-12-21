@@ -42,6 +42,7 @@ import { buildsSig, drawBuilds } from '../ui/buildPanel.ts';
 import { ADS, HATCHERY, PITY } from '../data/economy.ts';
 import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
 import { loadSettings, view } from '../core/settings.ts';
+import { queueBand } from '../world/concertShow.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
 import { HatchShow } from '../ui/hatchShow.ts';
 import { eggKeyForTier, eggKeyOf, eggPic } from '../world/views.ts';
@@ -87,7 +88,7 @@ import { FRUIT, FRUIT_IDS, itemName, JOURNEY } from '../data/kitchen.ts';
 import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
 
-const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings']);
+const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings', 'poster']);
 const isPanel = (sel: Sheet['sel']): sel is PanelSel => PANELS.has(sel.kind);
 const SHEET_W = 680;
 const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An' : 'A'} ${eggName(tier)}`;
@@ -447,8 +448,8 @@ export class HudScene extends Phaser.Scene {
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
     need: (what, keys) => {
-      const missing = () => keys.filter(k => what === 'pets' ? !petReady(this, k) : !this.textures.exists(what === 'props' ? k : `px_${k}_south`)).length;
-      if (what === 'portraits') queuePortraits(this, keys); else if (what === 'pets') queuePixelPets(this, keys); else queueKeys(this, keys);
+      const missing = () => keys.filter(k => what === 'pets' ? !petReady(this, k) : !this.textures.exists(what === 'props' || what === 'band' ? k : `px_${k}_south`)).length;
+      if (what === 'portraits') queuePortraits(this, keys); else if (what === 'pets') queuePixelPets(this, keys); else if (what === 'band') queueBand(this, game.state.concert?.played ?? 0); else queueKeys(this, keys);
       if (!missing()) { if (what === 'pets') preparePixelArt(this, keys); return true; }
       const sheet = this.sheet;
       this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.sheet === sheet && sheet && !missing()) this.renderSheet(true); });

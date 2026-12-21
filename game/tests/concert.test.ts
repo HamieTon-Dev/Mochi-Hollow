@@ -1,8 +1,8 @@
 // The concert: when it comes, and the order of the evening.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND, bandFile, CONCERT_EVERY, CONCERT_PLAN, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
-import { beginConcert, concertDue, concertOf, retime } from '../src/game/concert.ts';
+import { BAND, BAND_NAME, bandFile, CONCERT_EVERY, CONCERT_PLAN, MEMBERS, concertScript, encoreSteps, outfitOf, ROAM, ROLES, SFX_SEC, SINGER, SONGS, type Step } from '../src/data/concert.ts';
+import { beginConcert, concertDue, concertOf, concertWait, retime } from '../src/game/concert.ts';
 import { newGame } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
 
@@ -90,4 +90,15 @@ test('Snow Baby walks the stage: every line of her round is eight beats and ever
     assert.ok(Math.abs(line.x) <= 1 && line.front >= 0 && line.front <= 1);
   });
   assert.ok(new Set(ROAM.flatMap(l => l.acts.map(a => a[1]))).size === SINGER.moves.length, 'she uses every move');
+});
+
+test('the poster at the stage: the band, every member by name, and the time until the next concert', () => {
+  assert.equal(BAND_NAME, 'Mochi Hollow J-pop Kraze'); assert.equal(MEMBERS.singer.name, 'Snow Baby');
+  for (const r of ROLES) { assert.ok(MEMBERS[r].name.length > 2 && MEMBERS[r].plays.length > 1, r); } assert.equal(new Set(ROLES.map(r => MEMBERS[r].name)).size, ROLES.length);
+  const s = newGame(1e6, 5), two = { on: true, every: 'two' } as const, night = { on: true, every: 'night' } as const;
+  assert.equal(concertWait(s, two), null, 'no larger town, no concert');
+  s.biomes.sprout_meadow.wide = true; assert.equal(concertWait(s, two), 2 * 3600); assert.equal(concertWait(s, { on: false, every: 'two' }), null, 'switched off');
+  s.clock.simNow += 3600; assert.equal(concertWait(s, two), 3600); s.clock.simNow += 7200; assert.equal(concertWait(s, two), 0, 'due: any moment');
+  // at night only: a concert that falls into the day waits for 20 o'clock; one that falls into the night does not
+  assert.equal(concertWait(s, night, () => 14), 6 * 3600); assert.equal(concertWait(s, night, () => 22), 0); assert.equal(concertWait(s, night, () => 3), 0);
 });
