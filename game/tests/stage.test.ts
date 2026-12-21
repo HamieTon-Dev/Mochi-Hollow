@@ -36,3 +36,8 @@ test('release assets: every picture and sound of the mini games, the kitchen, th
   const lost = readdirSync(`public/${root}`, { withFileTypes: true }).filter(d => d.isDirectory() && !other.has(d.name)).flatMap(d => readdirSync(`public/${root}/${d.name}`).map(f => `${d.name}/${f}`)).filter(f => !unused.has(f) && !ship.has(`${root}/${f}`));
   assert.deepEqual(lost, []);
 });
+
+test('the Angel, Fairy and Elemental eggs ship with the game', async () => {
+  const { FAMILIES } = await import('../src/data/families.ts'), files = new Set(plan().files);
+  for (const f of FAMILIES) assert.ok(files.has(`assets/mochi_hollow/eggs/family/${f}_8x4_128px.png`), f);
+});
