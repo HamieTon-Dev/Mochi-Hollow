@@ -15,7 +15,7 @@ const LIT = 1.5e6 + 6, K = STAGE.scale, sKey = (n: string) => `mh_show_${n}`, pr
  * two speakers, widening towards the back, nothing beside the stage): the first row, the gap between rows and between neighbours, how
  * far beyond the stage floor the first row reaches to each side, how much wider a row gets per step back, and the widest row. During a
  * concert the crowd may stand on the words "Concert Stage", and is drawn in front of the stage. */
-export const CROWD = { first: 34, row: 42, slot: 58, side: -8, spread: 0.8, max: 640 };
+export const CROWD = { first: 24, row: 42, slot: 58, side: -8, spread: 0.8, max: 640, /** Whoever stands this near the stage's foot is drawn over the stage. */ over: 64 };
 const RIG: Record<string, { top: number; half: number; sag: number; floor: number; wide: number; tx: number; ty: number }> = {
   sprout_meadow: { top: 244, half: 72, sag: 8, floor: 58, wide: 140, tx: 230, ty: 335 }, petal_creek: { top: 318, half: 150, sag: 90, floor: 62, wide: 150, tx: 215, ty: 335 },
   honey_orchard: { top: 215, half: 80, sag: 25, floor: 48, wide: 122, tx: 215, ty: 305 }, tide_lagoon: { top: 380, half: 130, sag: 85, floor: 98, wide: 160, tx: 235, ty: 335 }, starlight_grotto: { top: 322, half: 120, sag: 40, floor: 70, wide: 140, tx: 215, ty: 335 },
@@ -193,7 +193,7 @@ export class ConcertShow {
     for (const o of [...this.band, ...this.props, ...this.fog, ...this.glow, ...this.beams, ...this.rays, ...this.cores, ...this.pools, ...this.fogLit, ...this.fx, this.gfx, this.lit, this.air]) o.destroy(); this.done();
   }
   /** The world closes, or the player leaves: everything stops at once. */
-  destroy(): void { if (this.over) return; this.over = true; this.song?.stop(); music.show(1); this.host.phase(null); this.done(); }
+  destroy(): void { if (this.over) return; this.over = true; this.order(true); this.song?.stop(); music.show(1); this.host.phase(null); this.done(); }
 
   // ---------------------------------------------------------------- the crowd
   /** Everybody on the map comes to watch (owner). Rows of 7, 9, 11... below the name of the stage, which stays readable. */
@@ -218,7 +218,17 @@ export class ConcertShow {
   private comeClose(): void { if (this.close) return; this.close = true; this.callCrowd(); }
   /** A Mochi that hatches or comes home while the concert is on joins the crowd too. */
   join(a: MochiAgent): void { if (this.crowd && this.at >= 0) this.seat(a); }
-  private release(): void { for (const a of this.host.agents()) a.call(null); for (const s of this.sticks.values()) s.destroy(); this.sticks.clear(); }
+  /** During the show a lit copy of the stage lies above the night, and with it above every Mochi. Whoever stands right at the stage's
+   * foot is lifted above that copy, so the front of the crowd is drawn over the stage and never under it (owner, 2026-12-21: "I need
+   * the Mochi to be drawn over it and not under it"). `off`: the show is over, everybody back to the usual order. */
+  private order(off = false): void {
+    const lo = LIT - 3.8, hi = LIT - 3.2, half = this.lit.displayWidth / 2 + 70;
+    for (const a of this.host.agents()) {
+      const v = a.view, d = v.y - this.y, near = !off && d >= -6 && d < CROWD.over && Math.abs(v.x - this.x) < half;
+      if (near) v.depthOverride = lo + 0.1 + d / 1000; else if (v.depthOverride !== null && v.depthOverride > lo && v.depthOverride < hi) v.depthOverride = null;
+    }
+  }
+  private release(): void { this.order(true); for (const a of this.host.agents()) a.call(null); for (const s of this.sticks.values()) s.destroy(); this.sticks.clear(); }
   /** A tap on a Mochi during the show: hearts. Often enough during the last applause, and the band comes back for one more song. */
   tap(a: MochiAgent): void {
     for (let i = 0; i < 5; i++) this.heart(a.x + (i - 2) * 9, a.y - 78 - (i % 2) * 8, i * 60);
@@ -346,6 +356,7 @@ export class ConcertShow {
     }
   }
   private moveCrowd(dt: number, s: Step, beat: number, bass: number): void {
+    this.order();
     const song = s.kind === 'song', clap = s.kind === 'applause' || s.kind === 'wave', pal = PALETTES[Math.max(0, this.songNo) % PALETTES.length], here = this.host.agents().filter(a => a.atShow), T = this.clock;
     for (const a of here) {
       const off = (a.info.seed % 17) * 0.37, v = a.view.sprite;
