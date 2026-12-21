@@ -8,8 +8,8 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build (1.9.5)**
-- The same game as 1.9.4, with a higher version number for Google Play
+**New in this build (1.9.6)**
+- Fixed: the Angel, Fairy and Elemental eggs show their pictures again (they were a black square in 1.9.4 and 1.9.5)
 
 **New in 1.9.4**
 - Mochi Cards: every Mochi has its own trading card. Packs of 3 cards are won on adventures, in the mini games and in Mochi Push, and they stand in the Mochi Mart. Collect them in the Mochi Cards book

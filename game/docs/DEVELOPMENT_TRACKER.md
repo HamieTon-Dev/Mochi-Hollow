@@ -740,4 +740,4 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Owner's report: the Angel egg shows a black square with a green line in the egg chooser.
 - Cause: `tools/stage.ts` did not copy `eggs/family/*_8x4_128px.png` into release builds, so 1.9.4 and 1.9.5 ship without the Angel, Fairy and Elemental egg pictures (development builds had them).
 - Fix: `stage.ts` now ships the three sheets; new test in `tests/stage.test.ts`. Types, tests, build and release check pass.
-- Not released yet: needs a new version (1.9.6) to reach players.
+- Released as 1.9.6 (tag `v1.9.6`) on the owner's word.
