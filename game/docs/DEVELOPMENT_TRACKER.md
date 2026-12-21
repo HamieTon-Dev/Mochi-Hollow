@@ -497,3 +497,8 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
   - Holes and prizes (owner): a coin over a hole that fits falls in (12 of 12 at every offset tried), and in 900 coins none lay over a hole it would fit. Nothing rests on a prize, coins slide off it. 75 prizes in, 77 out. Tipping point 0.75 of the radius.
   - Sign: the coin turns now and then, in the window and on the map (second row of `machines/pusher.png`), made from the approved coin by `spin.py` (0 generations); glow like MOCHI MART (`HALO`, `glow` in the window). The map sign is about 20% wider with taller letters (owner).
   - One play is 250 coins (owner, 2026-12-20: prizes were too hard to win). Applies to coins, Crystals and ads. Price stays 2 minutes of income and a fallen coin stays 0.02 minutes, so a play's coins pay back about 5 minutes. Measured: 18-25 prizes a play, was 7-10.
+
+## 42. Adventures (design, nothing built yet)
+
+- Owner (2026-12-20): every biome has 4-5 roads. Characters arrive on them, walk in and ask for help with an adventure.
+- Sample drawn for approval, 43 generations: five roads (north, south, two west, east) on the real Sprout Meadow map, a traveller Mochi with a "!", and a river village with three tasks. Pieces and the script that composes them: `work/raw/adventures/` (`sample.mjs`, needs a dev build and a headless browser). Not in the game.
