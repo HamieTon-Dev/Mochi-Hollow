@@ -3,6 +3,12 @@
 import Phaser from 'phaser';
 import { Joystick, StickMover } from '../ui/stick.ts';
 import { sfx } from '../core/sfx.ts';
+import { areaDef, landDef, landKey, type LandId } from '../data/lands.ts';
+import { PLACES } from '../data/isle.ts';
+import { areaOpen, landCalls, type EggGoal } from '../game/lands.ts';
+import { askReady, askWaiting, storyDone } from '../game/isle.ts';
+import { game } from '../game/service.ts';
+import { advKey } from '../world/visitors.ts';
 import { view } from '../core/settings.ts';
 import { auditOverlaps, fitText, markFrame, setFitted } from '../ui/fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
@@ -90,6 +96,21 @@ export abstract class WalkHud extends Phaser.Scene {
     this.close(); this.stick.setVisible(false); this.mover = new StickMover(this, () => ({ w: this.scale.width, h: this.scale.height, inset: this.inset }), this.tap, () => this.endMove()); this.audit('move joystick');
   }
   protected endMove(): void { this.mover?.destroy(); this.mover = undefined; this.stick.setVisible(true); this.layout(); }
+
+  /** The signpost: the places of this land with the way there, and what earns its eggs. */
+  protected signPost(land: LandId, here: string, go: (area: string) => void, eggs: EggGoal[]): void {
+    const L = landDef(land), places = land === 'isle' ? PLACES : [], n = places.length, H = 420 + n * 72 + eggs.length * 46, p = this.window(620, H, L.name), s = game.state, have = s.isle.hearts, top = -H / 2 + 128;
+    places.forEach((pl, i) => {
+      const y = top + i * 72, at = pl.id === here, open = pl.id === 'beach' || areaOpen(s, areaDef(pl.id)), calls = pl.id === 'beach' ? !storyDone(s) || !!askWaiting(s) || askReady(s) : open && landCalls(s, areaDef(pl.id)), g = this.add.graphics();
+      g.fillStyle(at ? C.leaf : 0xffffff, at ? 0.8 : 0.6).fillRoundedRect(-275, y - 31, 550, 62, 20).lineStyle(3, C.plum, open ? 0.8 : 0.35).strokeRoundedRect(-275, y - 31, 550, 62, 20);
+      p.add([g, fitText(this.txt(calls ? -212 : -252, y, pl.name, 25).setOrigin(0, 0.5), { w: calls ? 280 : 320, h: 40 })]); if (calls) p.add(this.add.image(-240, y, advKey('bang')).setDisplaySize(26, 38));
+      if (open && !at) p.add(makeButton(this, 196, y, 136, 52, 'Go', () => { this.tap(); go(pl.id); }, true, 24)); else p.add(fitText(this.txt(252, y, at ? 'You are here' : `${Math.min(have, pl.hearts)}/${pl.hearts} ♥`, 23, at ? '#4d7a45' : CSS.shadow).setOrigin(1, 0.5), { w: 170, h: 36 }));
+    });
+    const y0 = top + n * 72 + 34, got = s.landEggs[land] ?? 0, egg = this.add.image(-226, y0 + 100, landKey(`egg_${land}`)); egg.setScale(118 / egg.height);
+    p.add([fitText(this.txt(0, y0 - 24, `${L.egg}s found: ${got} of 4`, 27, CSS.hollow, FONT.display).setOrigin(0.5), { w: 540, h: 40 }), egg]);
+    eggs.forEach((g, i) => { const y = y0 + 30 + i * 46, ok = g.have >= g.of, m = this.add.graphics().fillStyle(ok ? C.leaf : 0xffffff, 1).fillCircle(-138, y, 12).lineStyle(3, C.plum, 1).strokeCircle(-138, y, 12); p.add([m, fitText(this.txt(-114, y, g.text, 22, ok ? '#4d7a45' : CSS.plum).setOrigin(0, 0.5), { w: 290, h: 34 }), fitText(this.txt(272, y, `${Math.min(g.have, g.of)}/${g.of}`, 22, ok ? '#4d7a45' : CSS.shadow).setOrigin(1, 0.5), { w: 84, h: 34 })]); });
+    p.add(fitText(this.txt(0, y0 + 30 + eggs.length * 46, 'Each goal lays one egg with a Mochi that lives only here.', 20, CSS.shadow).setOrigin(0.5), { w: 540, h: 32 })); p.add(makeButton(this, 0, H / 2 - 58, 240, 76, 'Close', () => { this.tap(); this.close(); }, true, 29)); this.audit('sign');
+  }
 
   /** An arrow runs along a board: tap while it is over the nail. Three good hits; a miss costs nothing. */
   protected hammer(title: string, won: () => void): void {

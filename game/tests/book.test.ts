@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { newGame } from '../src/game/economy.ts';
 import { bend, bookPages, entriesOf, pageOf, PER_PAGE } from '../src/game/book.ts';
 import { BIOMES } from '../src/data/biomes.ts';
-import { pediaFor, winterPedia } from '../src/game/goals.ts';
+import { LAND_BOOK, pediaFor, winterPedia } from '../src/game/goals.ts';
 
 for (const spread of [false, true]) test(`book: every Mochi stands on exactly one page (${spread ? 'two pages' : 'one page'})`, () => {
   const s = newGame(1e9, 2), pages = bookPages(s, spread);
@@ -12,7 +12,8 @@ for (const spread of [false, true]) test(`book: every Mochi stands on exactly on
     const all = winter ? winterPedia(s, b.id) : pediaFor(s, b.id), printed = pages.filter(p => p.biome === b.id && p.kind === 'list' && p.winter === winter).flatMap(p => entriesOf(s, p));
     assert.deepEqual(printed.map(e => e.art), all.map(e => e.art)); all.forEach((e, i) => assert.ok(entriesOf(s, pages[pageOf(pages, b.id, winter, i)]).some(x => x.art === e.art)));
   }
-  for (const p of pages) { const l = entriesOf(s, p); assert.ok(l.length <= PER_PAGE); if (p.kind === 'list') { assert.ok(l.length); if (!p.winter) assert.ok(l.every(e => e.tier === p.tier)); } }
+  assert.equal(pages.filter(p => p.biome === LAND_BOOK && p.kind === 'list').flatMap(p => entriesOf(s, p)).length, 24);
+  for (const p of pages) { const l = entriesOf(s, p); assert.ok(l.length <= PER_PAGE); if (p.kind === 'list') { assert.ok(l.length); if (!p.winter && p.biome !== LAND_BOOK) assert.ok(l.every(e => e.tier === p.tier)); } }
   if (spread) { assert.equal(pages.length % 2, 0); pages.forEach((p, i) => { if (p.kind === 'contents') assert.equal(i % 2, 0); }); }
 });
 test('book: a sheet lies flat right, bends over and lies flat left, always in one piece', () => {

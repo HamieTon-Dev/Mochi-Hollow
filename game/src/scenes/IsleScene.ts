@@ -7,12 +7,13 @@ import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { BEACH, ISLE_ART, isleKey, shoreY, type Spot } from '../data/isle.ts';
+import { areaDef, landKey } from '../data/lands.ts';
 import { ISLE_KEYS } from '../data/shipped.ts';
 import { speciesFor } from '../data/roster.ts';
 import { leaders } from '../game/adventures.ts';
 import { beachNav } from '../game/beach.ts';
 import { hourAt } from '../game/daytime.ts';
-import { askReady, askWaiting, canFish, did, finds, isleOpen, mendPier, nextPlace, pickUp, stepOf } from '../game/isle.ts';
+import { askReady, askWaiting, canFish, did, finds, isleOpen, mendPier, pickUp, stepOf } from '../game/isle.ts';
 import { game } from '../game/service.ts';
 import { blobTexture, dropOtherGround, tileKeys } from '../world/mapgen.ts';
 import type { NavGrid, Pt } from '../world/nav.ts';
@@ -47,7 +48,7 @@ export class IsleScene extends Phaser.Scene {
     if (!s.isle.lead || !s.mochi[s.isle.lead]) s.isle.lead = (leaders(s, game.biome)[0] ?? Object.values(s.mochi)[0])?.uid ?? null;
     this.leadId = s.isle.lead ?? '';
     for (const t of tileKeys(TILES)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    queueKeys(this, ISLE_KEYS); queueAdvArt(this); queueIsleArt(this); queuePixelPets(this, this.cast());
+    queueKeys(this, ISLE_KEYS); queueAdvArt(this); queueIsleArt(this); if (!this.textures.exists(landKey('egg_isle'))) this.load.image(landKey('egg_isle'), 'assets/mochi_hollow/world/lands/egg_isle.png'); queuePixelPets(this, this.cast());
   }
   private leadArt(): string { const m = this.s.mochi[this.leadId]; return m ? speciesFor(m.biome, m.tier, m.index).art : FOLK[0]; }
   private cast(): string[] { return [...new Set([this.leadArt(), ...FOLK])]; }
@@ -199,18 +200,18 @@ export class IsleScene extends Phaser.Scene {
     }
     const calls = now === 'talk' || !!askWaiting(s) || askReady(s), foot = { x: BEACH.pier.x, y: BEACH.pier.y + 70 }, sign = { x: BEACH.sign.x, y: BEACH.sign.y + 10 }; this.bang.setVisible(calls); if (calls) aim({ x: BEACH.coco.x, y: BEACH.coco.y + 40 });
     if (now === 'mend') aim(foot); if (now === 'fish' || (s.isle.ask?.kind === 'fish' && !s.isle.ask.done && !askReady(s) && !calls)) aim(BEACH.end);
-    this.act = this.near(BEACH.coco) < 150 ? 'talk' : now === 'mend' && this.near(foot) < 150 ? 'mend' : canFish(s) && this.near(BEACH.end) < 130 ? 'fish' : this.near(sign) < 130 && nextPlace(s) ? 'sign' : null;
+    this.act = this.near(BEACH.coco) < 150 ? 'talk' : now === 'mend' && this.near(foot) < 150 ? 'mend' : canFish(s) && this.near(BEACH.end) < 130 ? 'fish' : this.near(sign) < 130 ? 'sign' : null;
     const to = best as Pt | null, on = !!to && far > 260; this.arrow.setVisible(on);
     if (on) { const a = Math.atan2(to!.y - this.lead.y, to!.x - this.lead.x), r = 118 + (this.reduce ? 0 : 7 * Math.sin(time / 180)); this.arrow.setPosition(this.lead.x + Math.cos(a) * r, this.lead.y - 40 + Math.sin(a) * r * 0.85).setRotation(a); }
   }
 
   // ---------------------------------------------------------------- going home
   /** Back to the map of the biomes, or to the Adventure map. */
-  async leave(toMap = false): Promise<void> {
+  async leave(to: boolean | { area: string } = false): Promise<void> {
     if (this.leaving) return;
-    this.leaving = true; if (game.saveNo === this.saveNo) this.keep(); else toMap = false;
-    await CloudScene.of(this).cover(toMap ? 'Adventure map' : biomeDef(game.biome).name);
-    const s = this.scene; s.stop('IsleHud'); if (toMap) { s.launch('AdvMap'); s.stop(); return; }
+    let toMap = to; this.leaving = true; if (game.saveNo === this.saveNo) this.keep(); else toMap = false; const area = typeof toMap === 'object' ? toMap.area : null;
+    await CloudScene.of(this).cover(area ? areaDef(area).name : toMap ? 'Adventure map' : biomeDef(game.biome).name);
+    const s = this.scene; s.stop('IsleHud'); if (area) { s.launch('Land', { area }); s.stop(); return; } if (toMap) { s.launch('AdvMap'); s.stop(); return; }
     goHome(this);
   }
 }

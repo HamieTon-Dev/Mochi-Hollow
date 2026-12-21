@@ -2,7 +2,7 @@
 // Engine-free, so it can be tested.
 import { BIOMES } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
-import { pediaFor, winterPedia, type PediaEntry } from './goals.ts';
+import { chapterOf, LAND_BOOK, landPedia, pediaFor, winterPedia, type PediaEntry } from './goals.ts';
 import type { GameState } from './economy.ts';
 
 /** Mochi on one page: 5 across, 4 down. */
@@ -19,6 +19,10 @@ export function bookPages(s: GameState, spread: boolean): Page[] {
     const w = winterPedia(s, b.id).length; if (w) add(w, 0, true, 0);
     if (spread && (out.length - start) % 2) out.push({ kind: 'end', biome: b.id });
   }
+  // the last chapter: the Mochi of the adventure lands, land after land
+  const all = landPedia(s).length, parts = Math.ceil(all / PER_PAGE), start = out.length; out.push({ kind: 'contents', biome: LAND_BOOK });
+  for (let part = 0; part < parts; part++) out.push({ kind: 'list', biome: LAND_BOOK, tier: 0, part, parts, winter: false, from: part * PER_PAGE, to: Math.min(all, (part + 1) * PER_PAGE) });
+  if (spread && (out.length - start) % 2) out.push({ kind: 'end', biome: LAND_BOOK });
   return out;
 }
 /** The page a Mochi is printed on. */
@@ -26,7 +30,7 @@ export function pageOf(pages: readonly Page[], biome: string, winter: boolean, i
   return Math.max(0, pages.findIndex(p => p.kind === 'list' && p.biome === biome && p.winter === winter && index >= p.from && index < p.to));
 }
 /** What stands on a list page. */
-export const entriesOf = (s: GameState, p: Page): PediaEntry[] => p.kind === 'list' ? (p.winter ? winterPedia(s, p.biome) : pediaFor(s, p.biome)).slice(p.from, p.to) : [];
+export const entriesOf = (s: GameState, p: Page): PediaEntry[] => p.kind === 'list' ? (p.winter ? winterPedia(s, p.biome) : chapterOf(s, p.biome)).slice(p.from, p.to) : [];
 
 /** One narrow strip of a turning sheet, seen from above. x0 to x1 from the spine (right is positive), tall: how much nearer it is, light: 0 to 1, back: the other side shows. */
 export type Strip = { x0: number; x1: number; tall: number; light: number; back: boolean };

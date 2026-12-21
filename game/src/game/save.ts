@@ -4,6 +4,7 @@
 import { ADV } from '../data/adventures.ts';
 import { PILE_MAX } from '../data/pusher.ts';
 import { isleOk } from './isle.ts';
+import { landsOk } from './lands.ts';
 import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newIsle, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState } from './economy.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { newStore } from './purchases.ts';
@@ -149,6 +150,8 @@ const MIGRATIONS: Record<number, Migration> = {
   21: old => { const a = (old as unknown as GameState).adv as GameState['adv'] & { settled?: unknown }; delete a.settled; if (a.trip) delete (a.trip as { crew?: unknown }).crew; return old; },
   // v22 -> v23: Paradise Island. Nobody has been there yet.
   22: old => { (old as unknown as GameState).isle ??= newIsle(); return old; },
+  // v23 -> v24: the other places of Adventure Mode
+  23: old => { const s = old as unknown as GameState; s.lands ??= {}; s.friends ??= {}; s.landEggs ??= {}; return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {
   let cur = raw, v = Number(raw.version) || 1;
@@ -182,6 +185,7 @@ export function validate(s: GameState): string[] {
   else if (tr && !(typeof tr.biome === 'string' && tr.biome in s.biomes && whole(tr.npc) && whole(tr.village) && whole(tr.seed) && typeof tr.lead === 'string' && amount(tr.at) && (tr.pos === null || (Array.isArray(tr.pos) && tr.pos.length === 2 && tr.pos.every(Number.isFinite)))
     && Array.isArray(tr.got) && tr.got.length === ADV.tasks && tr.got.every(whole) && Array.isArray(tr.made) && tr.made.length === ADV.tasks)) errs.push('adventure');
   if (!isleOk(s)) errs.push('island');
+  if (!landsOk(s)) errs.push('lands');
   const pu = s.push;
   if (!amount(pu?.full) || !amount(pu?.stackAt ?? 0) || ![pu?.coins, pu?.dropped, pu?.plays, pu?.stacks ?? 0].every(count) || !(pu.pile === null || (Array.isArray(pu.pile) && pu.pile.length <= PILE_MAX && pu.pile.every(r => Array.isArray(r) && r.length === 5 && r.every(Number.isFinite) && count(r[0]) && r[0] < 6 && count(r[4]) && r[4] < 12)))) errs.push('push');
   const ve = s.vend;

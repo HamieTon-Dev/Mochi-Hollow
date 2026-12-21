@@ -14,7 +14,7 @@ import { journeyStage } from '../game/journey.ts';
 import { visitHere } from '../game/adventures.ts';
 import { advKey } from '../world/visitors.ts';
 import { barPlace, calling, EGG_CALL, faces, type Face, type Says } from '../game/sideGroups.ts';
-import { shortTime } from './format.ts';
+import { PUSH_COIN, shortTime } from './format.ts';
 import { setFitted } from './fit.ts';
 import { buildList, canPay } from '../game/builds.ts';
 import { EGG_PACK } from '../data/packs.ts';
@@ -76,7 +76,7 @@ export function sideSays(kind: SideKind): Says {
   }
   if (!machinesOpen(s)) return null;
   const { n, wait } = machineFree(s, kind);
-  if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} coins`, ready: true } : n ? { text: n > 1 ? `${n} plays` : '1 play', ready: pushWaiting(s) } : { text: shortTime(wait) };
+  if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} ${PUSH_COIN}`, ready: true } : n ? { text: n > 1 ? `${n} plays` : '1 play', ready: pushWaiting(s) } : { text: shortTime(wait) };
   return n ? { text: kind === 'capsule' ? `${n} free` : kind === 'mart' ? 'Free gift' : 'Free play', ready: true } : kind === 'claw' && clawWaiting(s) ? { text: 'Play', ready: true } : { text: shortTime(wait) };
 }
 const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : kind === 'adventure' ? advKey('bang') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);

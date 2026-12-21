@@ -12,6 +12,7 @@ import { workstationDef } from '../src/data/workstations.ts';
 import { biomeScale } from '../src/data/biome_scale.ts';
 import { indicesFor, speciesFor } from '../src/data/roster.ts';
 import { EGG_SHOP } from '../src/data/eggShop.ts';
+import { SPECIES } from '../src/data/species.ts';
 import { EGGS } from '../src/data/economy.ts';
 
 const B = 'sprout_meadow', T0 = 40 * 86400;
@@ -34,8 +35,8 @@ const all = Array.from({ length: 12 }, (_, t) => t);
 test('normal eggs stay cheap, even with every Mochi at home; better eggs cost clearly more', () => {
   const s = roomy(); let last = 0;
   for (let t = 11; t > 0; t--) { const p = eggPrice(s, B); assert.ok(p >= last); last = p; fill(s, B, [t]); }
-  fill(s, B, [0], 1); assert.equal(residents(s, B).length, 439); assert.ok(eggPrice(s, B) < 21200, `${eggPrice(s, B)}`);   // the price the owner called too high: never while a Common is missing
-  const before = eggPrice(s, B); s.mochi = {}; fill(s, B, [0]); assert.equal(eggPrice(s, B), Math.round(EGGS.cost * EGGS.pricePerTier * 4.6 ** 2), 'all 36 Commons home: eggs start at Uncommon and cost more'); assert.ok(before > 0);
+  fill(s, B, [0], 1); assert.equal(residents(s, B).length, SPECIES[B].length - 1); assert.ok(eggPrice(s, B) < 21200, `${eggPrice(s, B)}`);   // the price the owner called too high: never while a Common is missing
+  const before = eggPrice(s, B); s.mochi = {}; fill(s, B, [0]); assert.equal(eggPrice(s, B), Math.round(EGGS.cost * EGGS.pricePerTier * (1 + kindsOf(B, 0).length / EGGS.priceStep) ** EGGS.pricePow), 'all Commons home: eggs start at Uncommon and cost more'); assert.ok(before > 0);
   const at = (k: number) => Math.round(EGGS.cost * (1 + k / EGGS.priceStep) ** EGGS.pricePow); assert.deepEqual([0, 5, 10, 20, 37, 100].map(at), [25, 56, 100, 225, 552, 3025]);
   assert.ok(EGG_SHOP.tiers[2].price >= 5 && EGG_SHOP.tiers[4].price > EGG_SHOP.tiers[2].price);
 });
@@ -71,11 +72,11 @@ test('nothing left to hatch: no sale, no lost egg, and other biomes go on', () =
   fill(s, B, all.slice(3)); const done = incubate(s, B, 1, 'none'); assert.equal(done.ok, false); assert.equal(eggsLeft(s, B), false); s.caps.freeAt = 0; for (let i = 0; i < 60; i++) { s.caps.used = 0; assert.ok(turnCapsule(s, B, 'free').ok, 'the capsules still pay, with repeats'); }
   s.biomes.petal_creek.unlocked = true; assert.ok(eggsLeft(s, 'petal_creek')); assert.ok(buyEgg(s, 'petal_creek', 0).ok); assert.equal(eggPrice(s, 'petal_creek') > 25 * biomeScale('petal_creek'), true);
 });
-test('a player can really collect all 440, inside the limit', () => {
+test('a player can really collect them all, inside the limit', () => {
   for (const seed of [1, 2, 3]) {
     const s = roomy(); s.rng = seed * 7919; let eggs = 0;
-    while (eggsLeft(s, B) && eggs < 1000) { s.eggs = [{ id: 'e', biome: B, source: 'drop', at: s.clock.simNow }]; s.biomes[B].hatchery.slots = [null]; assert.ok(incubate(s, B, 0).ok); s.clock.simNow += 1e7; assert.ok(claim(s, B, 0)); eggs++; }
-    assert.ok(all.every(t => tierComplete(s, B, t))); assert.ok(eggs < 600, `${eggs} eggs`); assert.ok(residents(s, B).length <= capacity(s.biomes[B]));
+    while (eggsLeft(s, B) && eggs < 2600) { s.eggs = [{ id: 'e', biome: B, source: 'drop', at: s.clock.simNow }]; s.biomes[B].hatchery.slots = [null]; assert.ok(incubate(s, B, 0).ok); s.clock.simNow += 1e7; assert.ok(claim(s, B, 0)); eggs++; }
+    assert.ok(all.every(t => tierComplete(s, B, t))); assert.ok(eggs < SPECIES[B].length * 1.36, `${eggs} eggs`); assert.ok(residents(s, B).length <= capacity(s.biomes[B]));
   }
 });
 test('the egg shop never shows a finished rarity, and sells out only when every Mochi of the biome is found', () => {

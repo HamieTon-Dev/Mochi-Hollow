@@ -20,9 +20,9 @@ const B = BIOMES[0].id, T0 = 20000 * DAY + 100;
 const fresh = () => { const s = newGame(T0, 7); refreshGoals(s); return s; };
 const hatchOne = (s: GameState) => { assert.ok(warm(s, B, 0).ok); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); return claim(s, B, 0)!; };
 
-test('mochipedia: 1384 entries; a hatch marks exactly one species as found and owned', () => {
+test('mochipedia: 4984 entries; a hatch marks exactly one species as found and owned', () => {
   const s = fresh();
-  assert.equal(BIOMES.flatMap(b => pediaFor(s, b.id)).length, 1384);
+  assert.equal(BIOMES.flatMap(b => pediaFor(s, b.id)).length, 4984);
   assert.equal(pediaFor(s, B).filter(e => e.hatched).length, 0);
   const m = hatchOne(s), found = pediaFor(s, B).filter(e => e.hatched);
   assert.deepEqual(found.map(e => [e.name, e.tier, e.owned, e.hatched]), [[m.name, m.tier, 1, 1]]);

@@ -9,8 +9,9 @@ import { EGG_SHOP } from '../data/eggShop.ts';
 import { AWARDS, DECOR, PACK_DECOR, DECOR_PER_LAND, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
-import { SPECIES } from '../data/species.ts';
-import { indicesFor, speciesFor, winterIndices } from '../data/roster.ts';
+import { LAND_SPECIES, SPECIES } from '../data/species.ts';
+import { LANDS } from '../data/lands.ts';
+import { indicesFor, isLand, landIndex, speciesFor, winterIndices } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
 import { biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, sale, workRate, type GameState, type Goal, type Result } from './economy.ts';
@@ -55,9 +56,17 @@ export function winterPedia(s: GameState, biome: string): PediaEntry[] {
   return RARITIES.flatMap((_, t) => winterIndices(biome, t).map(i => { const x = speciesFor(biome, t, i), p = s.pedia[i];
     return { art: x.art, name: x.name, biome, tier: t, hatched: p?.count ?? 0, owned: residents(s, biome).filter(m => m.index === i).length, first: p?.first ?? null }; }));
 }
+/** Chapter of the Mochi that hatch only from the eggs of the adventure lands. They can live in any biome. */
+export const LAND_BOOK = 'lands';
+export function landPedia(s: GameState): PediaEntry[] {
+  const mine = BIOMES.flatMap(b => residents(s, b.id)).filter(m => isLand(m.index));
+  return LANDS.flatMap(l => LAND_SPECIES[l.id].map((x, k) => { const { index } = landIndex(l.id, k), p = s.pedia[index]; return { art: x.id, name: x.name, biome: LAND_BOOK, tier: x.tier, hatched: p?.count ?? 0, owned: mine.filter(m => m.index === index).length, first: p?.first ?? null }; }));
+}
+/** The Mochi of a chapter of the Mochipedia. */
+export const chapterOf = (s: GameState, id: string): PediaEntry[] => id === LAND_BOOK ? landPedia(s) : pediaFor(s, id);
 /** What the ones living with you do: total pay, best earner and favourite jobs. */
 export function pediaStats(s: GameState, e: PediaEntry) {
-  const crews = crewCounts(s), mine = residents(s, e.biome).filter(m => speciesFor(e.biome, m.tier, m.index).art === e.art);
+  const crews = crewCounts(s), mine = (e.biome === LAND_BOOK ? BIOMES.flatMap(b => residents(s, b.id)) : residents(s, e.biome)).filter(m => speciesFor(m.biome, m.tier, m.index).art === e.art);
   const pays = mine.map(m => { const r = rhythmOf(m.seed); return workRate(s, m, crews) * 3600 * r.workPerCycle / r.cycle; });
   return { total: pays.reduce((x, y) => x + y, 0), best: Math.max(0, ...pays), loves: [...new Set(mine.map(m => m.specialty))], jobs: Math.floor(mine.reduce((x, m) => x + m.jobs, 0)) };
 }

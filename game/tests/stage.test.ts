@@ -9,7 +9,7 @@ import { SPECIES } from '../src/data/species.ts';
 const src = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? src(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []);
 test('release assets: nothing is missing and every drawn Mochi ships both pictures', () => {
   const p = plan(); assert.deepEqual(p.missing, []);
-  for (const [b, list] of Object.entries(SPECIES)) for (const x of list) if (x.front)
+  for (const [b, list] of Object.entries(SPECIES)) for (const x of list) if (x.front && !x.paint)
     for (const f of ['front_128px', x.front.cells ? 'idle_4x4_128px' : 'idle_4x2_128px']) assert.ok(p.files.includes(`assets/mochi_hollow/pets/${b}/${x.id}/${f}.png`), x.id);
 });
 test('release assets: every pack key written in the source is on the shipped list', () => {
@@ -20,7 +20,8 @@ test('release assets: every pack key written in the source is on the shipped lis
 });
 test('release assets: the development library stays out and the total stays small', () => {
   const p = plan(), size = p.files.reduce((n, f) => n + statSync(`public/${f}`).size, 0);
-  assert.ok(size < 80e6, `${(size / 1e6).toFixed(1)} MB`);
+  // 80 MB until 1.9.2; the 720 newly drawn Mochi and the adventure lands need about 13 MB more, 2,880 special ones are painted by the game and need none
+  assert.ok(size < 96e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(!p.files.some(f => /concept|preview|review|manifests|third_party|master|256px|\.jsonl$/.test(f)));
 });
 test('coin prices: no build, upgrade, egg, land or decoration cost is shown as a bare number', () => {

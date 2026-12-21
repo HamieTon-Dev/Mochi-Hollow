@@ -8,10 +8,13 @@ import { loadSettings, view } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { isleKey, PLACES } from '../data/isle.ts';
+import { advKey, queueAdvArt } from '../world/visitors.ts';
 import { ISLE_KEYS } from '../data/shipped.ts';
 import { speciesFor } from '../data/roster.ts';
 import { leaders } from '../game/adventures.ts';
-import { isleLines, isleOpen, nextPlace } from '../game/isle.ts';
+import { areasOf, landDef, landKey, LANDS, type Area, type LandId } from '../data/lands.ts';
+import { askReady, askWaiting, isleLines, isleOpen, storyDone } from '../game/isle.ts';
+import { areaOpen, eggGoals, landCalls, landLines, landOpen, nextLand } from '../game/lands.ts';
 import { game } from '../game/service.ts';
 import { auditOverlaps, fitText, markFrame, setFitted } from '../ui/fit.ts';
 import { heartKey } from '../ui/kitchenArt.ts';
@@ -20,21 +23,31 @@ import { tileKeys } from '../world/mapgen.ts';
 import { CloudScene } from './CloudScene.ts';
 import type { HudScene } from './HudScene.ts';
 import { goHome, PURPLE, queueIsleArt } from './IsleScene.ts';
+import { crispLandArt, queueLandArt, tinted } from './LandScene.ts';
 
-const W = 3600, H = 3000, ISLE = { x: 1040, y: 1500 }, FOREST = { x: 2400, y: 1400 }, TILES = 'tide_lagoon', GRASS = 'sprout_meadow', CARD = { w: 640, h: 560 };
+/** What stands on every land of the map: picture, place from the middle, size, mirrored. */
+type Thing = [string, number, number, number, boolean?];
+const SCENERY: Record<Exclude<LandId, 'isle'>, { shore: string; grass: string; things: Thing[] }> = {
+  forest: { shore: '#b7a6cf', grass: '#7ea88f', things: [['willow', -260, -40, 0.95], ['treehouse', 150, -70, 0.95], ['shroom', -60, -110, 0.8], ['spring', -40, 80, 0.8], ['shroom', 290, 90, 0.7, true], ['willow', -270, 190, 0.8, true], ['starlamp', 110, 160, 0.8], ['hootle', 20, 200, 1], ['shroom', 210, 230, 0.6]] },
+  frost: { shore: '#cfe0f2', grass: '#f2f8ff', things: [['pine', -290, -30, 0.9], ['pine', -170, -110, 0.8], ['igloo', 60, -50, 0.95], ['pine', 270, -60, 0.95], ['pine', 310, 110, 0.8], ['sled', -160, 120, 0.8], ['pine', -300, 190, 0.8], ['marina', 40, 150, 1], ['pine', 180, 220, 0.75]] },
+  candy: { shore: '#fff0d8', grass: '#f7cfe0', things: [['lolly', -280, -40, 0.85], ['candyhouse', 40, -60, 1], ['lolly', 260, -70, 0.85, true], ['taffy', -170, 70, 0.8], ['lolly', 300, 120, 0.75], ['bonbon', 80, 130, 1], ['taffy', -280, 210, 0.7], ['lolly', 180, 230, 0.7]] },
+  sky: { shore: '#ffe9d6', grass: '#eef3ff', things: [['cloudbush', -280, -40, 0.8], ['castle', 40, -60, 1], ['cloudbush', 280, -50, 0.85, true], ['cloudhouse', -190, 110, 0.75], ['starlamp', 90, 100, 0.8], ['nimbus', 0, 170, 1], ['cloudbush', 260, 180, 0.8], ['cloudbush', -260, 230, 0.7, true]] },
+  deep: { shore: '#e4d6b0', grass: '#7fb6d4', things: [['coral', -290, -30, 0.85], ['shellhouse', 90, -60, 0.95], ['coral', 290, -20, 0.8, true], ['clam', -140, 50, 0.8], ['bubbles', -210, -90, 0.8], ['chest', 230, 130, 0.75], ['shelly', 20, 150, 1], ['coral', -270, 200, 0.75, true], ['coral', 130, 240, 0.65]] },
+};
+const W = 3600, H = 3000, ISLE = { x: 1040, y: 1500 }, TILES = 'tide_lagoon', GRASS = 'sprout_meadow', CARD = { w: 640, h: 560 };
 export class AdvMapScene extends Phaser.Scene {
   private land!: Phaser.GameObjects.Layer; private ui!: Phaser.GameObjects.Layer; private front!: Phaser.Cameras.Scene2D.Camera;
   private title!: Phaser.GameObjects.Container; private back!: Button; private zoomers: Button[] = []; private card?: Phaser.GameObjects.Container; private clouds: { im: Phaser.GameObjects.Image; x: number; o: number }[] = [];
-  private pick = 0; private leaving = false; private moved = 0; private pinch = 0; private slide = { x: 0, y: 0 }; private ready = false; private lastTick = 0; private zoom = 1; private saveNo = 0;
+  private pick = 0; private marks: Phaser.GameObjects.Image[] = []; private leaving = false; private moved = 0; private pinch = 0; private slide = { x: 0, y: 0 }; private ready = false; private lastTick = 0; private zoom = 1; private saveNo = 0;
   constructor() { super('AdvMap'); }
   private get inset() { return (this.scene.get('Hud') as HudScene).edge; }
   private tap = () => sfx(this, 'mh_sfx_ui_tap', 0.5);
   private txt(x: number, y: number, s: string, size: number, color: string = CSS.plum, font: string = FONT.body) { return this.add.text(x, y, s, { fontFamily: font, fontSize: `${size * view.text}px`, fontStyle: 'bold', color, align: 'center' }).setOrigin(0.5); }
   private board(x: number, y: number, w: number, h: number, r: number): Phaser.GameObjects.Graphics { const g = this.add.graphics(); g.fillStyle(C.plum, 0.35).fillRoundedRect(x, y + 8, w, h, r).fillStyle(C.cream, 1).fillRoundedRect(x, y, w, h, r).lineStyle(5, C.plum, 1).strokeRoundedRect(x, y, w, h, r); markFrame(g, x, y, w, h, 6); return g; }
 
-  preload(): void { this.ready = false; for (const t of [...tileKeys(TILES), ...tileKeys(GRASS)]) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url); queueKeys(this, ISLE_KEYS); queueIsleArt(this); }
+  preload(): void { this.ready = false; for (const t of [...tileKeys(TILES), ...tileKeys(GRASS)]) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url); queueKeys(this, ISLE_KEYS); queueIsleArt(this); queueAdvArt(this); queueLandArt(this, [...new Set(Object.values(SCENERY).flatMap(l => l.things.map(t => t[0]))), ...LANDS.map(l => `egg_${l.id}`)]); }
   create(): void {
-    this.clouds = []; this.card = undefined; this.leaving = false; this.moved = 0; this.pinch = 0; this.slide = { x: 0, y: 0 }; this.saveNo = game.saveNo; const calm = loadSettings().reduceMotion;
+    this.clouds = []; this.marks = []; this.card = undefined; this.leaving = false; this.moved = 0; this.pinch = 0; this.slide = { x: 0, y: 0 }; this.saveNo = game.saveNo; const calm = loadSettings().reduceMotion;
     if (this.scene.isActive('Snow')) this.scene.sleep('Snow');   // it never snows on the islands
     this.land = this.add.layer(); this.ui = this.add.layer(); this.paint(calm);
     const cam = this.cameras.main; cam.setBounds(0, 0, W, H).setBackgroundColor('#58c4cf'); this.front = this.cameras.add(0, 0, this.scale.width, this.scale.height); this.front.ignore(this.land); cam.ignore(this.ui);
@@ -50,12 +63,12 @@ export class AdvMapScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- the painted map
   /** An island: sand with a foam edge and grass in the middle, painted once. */
-  private island(key: string, w: number, h: number, seed: number): string {
+  private island(key: string, w: number, h: number, seed: number, shore = `mh_tile_${TILES}_base`, grass = `mh_tile_${GRASS}_base`): string {
     if (this.textures.exists(key)) return key;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d')!, pat = (k: string) => c.createPattern(this.textures.get(k).getSourceImage() as HTMLImageElement, 'repeat')!;
     const ring = (k: number, dy = 0) => { c.beginPath(); for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 2, r = k * (1 + 0.07 * Math.sin(a * 3 + seed) + 0.045 * Math.sin(a * 5 + seed * 2) + 0.02 * Math.sin(a * 9)); const x = w / 2 + Math.cos(a) * w * 0.42 * r, y = h / 2 + dy + Math.sin(a) * h * 0.4 * r; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); };
     for (const [k, f] of [[1.12, 'rgba(147,220,220,.75)'], [1.07, '#c8f2ec'], [1.035, '#fffdf4']] as const) { ring(k); c.fillStyle = f; c.fill(); }
-    ring(1); c.fillStyle = pat(`mh_tile_${TILES}_base`); c.fill(); ring(1); c.strokeStyle = 'rgba(176,138,88,.4)'; c.lineWidth = 7; c.stroke(); ring(0.7, -h * 0.03); c.save(); c.shadowColor = 'rgba(90,120,60,.5)'; c.shadowBlur = 16; c.fillStyle = pat(`mh_tile_${GRASS}_base`); c.fill(); c.restore();
+    ring(1); c.fillStyle = pat(shore); c.fill(); ring(1); c.strokeStyle = 'rgba(176,138,88,.4)'; c.lineWidth = 7; c.stroke(); ring(0.7, -h * 0.03); c.save(); c.shadowColor = 'rgba(90,120,60,.5)'; c.shadowBlur = 16; c.fillStyle = pat(grass); c.fill(); c.restore();
     this.textures.addCanvas(key, cv); return key;
   }
   private paint(calm: boolean): void {
@@ -68,16 +81,24 @@ export class AdvMapScene extends Phaser.Scene {
     const things: [string, number, number, number, boolean?][] = [['mh_prop_coastal_palm', -330, -60, 0.72], ['mh_prop_coastal_palm', 320, -90, 0.8, true], [isleKey('hut'), 190, -30, 0.72], [isleKey('coco'), -40, -80, 1.05], ['mh_prop_coastal_palm', -170, 30, 0.8, true], [isleKey('hut'), -60, 130, 0.62], ['mh_prop_coastal_palm', 120, 170, 0.76], [isleKey('hut'), 260, 150, 0.6], ['mh_prop_coastal_palm', -300, 190, 0.78], ['mh_prop_coastal_palm', 20, 290, 0.7, true], ['mh_prop_coral_shell_cluster', -200, 230, 0.36], ['mh_prop_coral_shell_cluster', 330, 220, 0.34]];
     for (const [k, dx, dy, s, f] of things.sort((a, b) => a[2] - b[2])) put(k, x + dx, y + dy, s, !!f);
     const boat = put(isleKey('boat'), x + 330, y - 330, 0.9); if (!calm) this.tweens.add({ targets: boat, angle: { from: -3, to: 3 }, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    // Mystical Forest shows only its tree tops through the clouds
-    L.add(this.add.image(FOREST.x, FOREST.y, this.island('mh_map_forest', 900, 700, 4))); for (const [dx, dy, s] of [[-250, 40, 1], [-90, -60, 1.1], [80, 30, 1.05], [240, -20, 1], [0, 150, 1], [-170, 190, 0.95], [190, 170, 1]]) put('mh_prop_willow_tree', FOREST.x + dx, FOREST.y + dy, s).setTint(0xd6b8ff);
+    // the five other lands: open ones in the sun, the rest asleep under half see-through clouds
+    crispLandArt(this, LANDS.map(l => `egg_${l.id}`));
+    for (const [i, l] of LANDS.entries()) if (l.id !== 'isle') {
+      const look = SCENERY[l.id], tile = `mh_tile_${TILES}_base`, awake = landOpen(game.state, l.id), at = l.map;
+      L.add(this.add.image(at.x, at.y, this.island(`mh_map_${l.id}`, 940, 740, i * 1.7 + 1, tinted(this, tile, look.shore), tinted(this, tile, look.grass))).setTint(awake ? 0xffffff : 0xcdb4ee));
+      for (const [k, dx, dy, sc, f] of [...look.things].sort((p, q) => p[2] - q[2])) { const im = put(landKey(k), at.x + dx, at.y + dy, 1, !!f); im.setScale((im.width >= 200 ? 0.72 : 0.9) * sc); if (!awake) im.setTint(0xcdb4ee); }
+    }
     // purple clouds over everything that is not open yet
     for (let k = 0; k < CLOUD_SHAPES; k++) paintCloud(this.textures, `cloud_purple_${k}`, k, PURPLE);
     let row = 0; for (let cy = -40; cy < H + 160; cy += 150, row++) for (let cx = -80 + (row % 2) * 130; cx < W + 240; cx += 262) {
-      const px = cx + rnd.between(-26, 26), py = cy + rnd.between(-18, 18), d = Math.hypot((px - ISLE.x) / 760, (py - ISLE.y + 20) / 640); if (d < 1) continue;
-      const f = Math.hypot((px - FOREST.x) / 330, (py - FOREST.y + 60) / 190), im = this.add.image(px, py, `cloud_purple_${rnd.between(0, CLOUD_SHAPES - 1)}`).setFlipX(rnd.frac() < 0.5).setScale(rnd.realInRange(1, 1.16)).setAlpha(f < 1 ? 0.5 : d < 1.12 ? 0.94 : 1); L.add(im); this.clouds.push({ im, x: px, o: rnd.realInRange(0, 6) });
+      const px = cx + rnd.between(-26, 26), py = cy + rnd.between(-18, 18), near = LANDS.filter(l => landOpen(game.state, l.id)).map(l => l.id === 'isle' ? Math.hypot((px - ISLE.x) / 760, (py - ISLE.y + 20) / 640) : Math.hypot((px - l.map.x) / 640, (py - l.map.y) / 520)), d = Math.min(...near); if (d < 1) continue;
+      const f = Math.min(...LANDS.filter(l => !landOpen(game.state, l.id)).map(l => Math.hypot((px - l.map.x) / 350, (py - l.map.y + 40) / 230))), im = this.add.image(px, py, `cloud_purple_${rnd.between(0, CLOUD_SHAPES - 1)}`).setFlipX(rnd.frac() < 0.5).setScale(rnd.realInRange(1, 1.16)).setAlpha(f < 1 ? 0.5 : d < 1.12 ? 0.94 : 1); L.add(im); this.clouds.push({ im, x: px, o: rnd.realInRange(0, 6) });
     }
     const sign = (at: { x: number; y: number }, name: string, line: string, tone: string) => { const a = this.txt(at.x, at.y, name, 46 / view.text, tone, FONT.display).setStroke('#fff6e4', 12), b = this.txt(at.x, at.y + 46, line, 28 / view.text, CSS.plum).setStroke('#fff6e4', 9); L.add([a, b]); };
-    sign({ x, y: y + 366 }, 'Paradise Island', 'Tap to visit', CSS.hollow); sign({ x: FOREST.x, y: FOREST.y + 20 }, 'Mystical Forest', 'Still asleep under the clouds', '#6b4aa8');
+    for (const l of LANDS) {
+      const awake = landOpen(game.state, l.id); sign({ x: l.map.x, y: l.map.y + (l.id === 'isle' ? 366 : awake ? 340 : 10) }, l.name, awake ? 'Tap to visit' : `Opens at ${l.hearts} Hearts`, awake ? CSS.hollow : '#6b4aa8');
+      if (awake && this.calls(l.id)) { const m = this.add.image(l.map.x, l.map.y - 330, advKey('bang')).setDisplaySize(64, 92); L.add(m); this.marks.push(m); if (!calm) this.tweens.add({ targets: m, y: m.y - 16, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); }
+    }
   }
 
   // ---------------------------------------------------------------- moving about
@@ -91,7 +112,7 @@ export class AdvMapScene extends Phaser.Scene {
   }
   private up(p: Phaser.Input.Pointer): void {
     if (this.card || this.leaving || !this.ready || this.moved > 14 || this.pinch) return; if (this.input.hitTestPointer(p).length) return;
-    const at = this.cameras.main.getWorldPoint(p.x, p.y); if (Math.hypot((at.x - ISLE.x) / 520, (at.y - ISLE.y) / 430) < 1) { this.tap(); this.open(); } else if (Math.hypot((at.x - FOREST.x) / 480, (at.y - FOREST.y) / 380) < 1) { this.tap(); this.toast('Mystical Forest opens in a later update.'); }
+    const at = this.cameras.main.getWorldPoint(p.x, p.y); for (const l of LANDS) if (Math.hypot((at.x - l.map.x) / 510, (at.y - l.map.y) / 430) < 1) { this.tap(); if (landOpen(game.state, l.id)) this.open(l.id); else this.toast(`${l.name} opens at ${l.hearts} Hearts. You have ${game.state.isle.hearts}.`); return; }
   }
   private note?: Phaser.GameObjects.Container;
   private toast(s: string): void {
@@ -113,23 +134,38 @@ export class AdvMapScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- the card of a place
-  private open(): void {
+  /** The places of a land the player may enter. The Beach is the first one of Paradise Island. */
+  private placesOf(id: LandId): { id: string; name: string; area: Area | null; open: boolean; hearts: number; calls: boolean }[] {
+    const s = game.state, beach = { id: 'beach', name: PLACES[0].name, area: null, open: true, hearts: 0, calls: !storyDone(s) || !!askWaiting(s) || askReady(s) };
+    return [...(id === 'isle' ? [beach] : []), ...areasOf(id).map(a => ({ id: a.id, name: a.name, area: a, open: areaOpen(s, a), hearts: a.hearts ?? landDef(id).hearts, calls: landCalls(s, a) }))];
+  }
+  /** Is there something new to do in this land? */
+  private calls(id: LandId): boolean { return this.placesOf(id).some(p => p.open && p.calls); }
+  private go = 0;
+  private open(id: LandId): void {
     const s = game.state, crew = leaders(s, game.biome).filter(m => petReady(this, speciesFor(m.biome, m.tier, m.index).art)); if (!crew.length) { this.toast('Hatch a Mochi here first.'); return; }
-    const lines = isleLines(s), h = 640 + lines.length * 36, top = -h / 2, dim = this.add.rectangle(0, 0, 10, 10, C.plumDeep, 0.5).setOrigin(0).setInteractive(), p = this.add.container(0, 0, [this.board(-CARD.w / 2, top, CARD.w, h, 40)]).setData('h', h), next = nextPlace(s);
-    p.add([fitText(this.txt(0, top + 54, 'Paradise Island', 42, CSS.hollow, FONT.display), { w: 440, h: 60 }), makeButton(this, 262, top + 50, 60, 56, '✕', () => { this.tap(); this.shut(); }, false, 26), this.add.image(-250, top + 122, heartKey(this)).setScale(4.4)]);
-    p.add(fitText(this.txt(-222, top + 122, next ? `${s.isle.hearts} Island Hearts  ·  ${next.name} at ${next.hearts}` : `${s.isle.hearts} Island Hearts`, 24).setOrigin(0, 0.5), { w: 480, h: 36 }));
-    lines.forEach((l, i) => { const y = top + 170 + i * 36, g = this.add.graphics().fillStyle(l.done ? C.leaf : C.honey, 1).fillCircle(-250, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-250, y, 9); p.add([g, fitText(this.txt(-222, y, l.text, 23, l.done ? '#4d7a45' : CSS.plum).setOrigin(0, 0.5), { w: 480, h: 32 })]); });
-    const y0 = top + 190 + lines.length * 36, name = this.txt(0, y0 + 214, '', 27); let pic: Phaser.GameObjects.Sprite | undefined; this.pick = Math.max(0, crew.findIndex(m => m.uid === s.isle.lead));
+    const land = landDef(id), places = this.placesOf(id), many = places.length > 1, rows = 3, h = 706 + rows * 36 + (many ? 78 : 0), top = -h / 2, dim = this.add.rectangle(0, 0, 10, 10, C.plumDeep, 0.5).setOrigin(0).setInteractive(), p = this.add.container(0, 0, [this.board(-CARD.w / 2, top, CARD.w, h, 40)]).setData('h', h), next = nextLand(s), nearer = places.find(x => !x.open);
+    p.add([fitText(this.txt(0, top + 54, land.name, 42, CSS.hollow, FONT.display), { w: 440, h: 60 }), makeButton(this, 262, top + 50, 60, 56, '✕', () => { this.tap(); this.shut(); }, false, 26), this.add.image(-250, top + 122, heartKey(this)).setScale(4.4)]);
+    const coming = nearer ? `${nearer.name} at ${nearer.hearts}` : next ? `${next.name} at ${next.hearts}` : ''; p.add(fitText(this.txt(-222, top + 122, coming ? `${s.isle.hearts} Hearts  ·  ${coming}` : `${s.isle.hearts} Hearts`, 24).setOrigin(0, 0.5), { w: 480, h: 36 }));
+    // which place: ‹ Beach ›. A place that still sleeps can be looked at, not visited
+    const y1 = top + 160, info = this.add.container(0, 0); let visit: Button; p.add(info); this.go = Math.max(0, places.findIndex(x => x.open && x.calls)); let place: Phaser.GameObjects.Text | undefined, count: Phaser.GameObjects.Text | undefined;
+    const said = () => {
+      const a = places[this.go], y2 = y1 + (many ? 78 : 0), lines = !a.open ? [{ text: `Sleeps until you have ${a.hearts} Hearts`, done: false }, { text: 'Help the people here to earn Hearts', done: false }] : a.area ? landLines(s, a.area) : isleLines(s), eggs = eggGoals(s, id), got = eggs.filter(g => g.have >= g.of).length; info.removeAll(true);
+      [...lines.slice(0, rows - 1), { text: `${land.egg}s found: ${got} of ${eggs.length}`, done: got >= eggs.length }].forEach((l, i) => { const y = y2 + 14 + i * 36, g = this.add.graphics().fillStyle(l.done ? C.leaf : C.honey, 1).fillCircle(-250, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-250, y, 9); info.add([g, fitText(this.txt(-222, y, l.text, 23, l.done ? '#4d7a45' : CSS.plum).setOrigin(0, 0.5), { w: 480, h: 32 })]); });
+      if (place) { setFitted(place, a.name, { w: 330, h: 40 }); setFitted(count!, `${this.go + 1} of ${places.length}${a.open && a.calls ? '  ·  something new' : ''}`, { w: 330, h: 26 }); } visit?.setEnabled(a.open);
+    };
+    if (many) { place = this.txt(0, y1 + 22, '', 29, CSS.hollow, FONT.display); count = this.txt(0, y1 + 50, '', 18, CSS.shadow); const step = (d: number) => { this.tap(); this.go = (this.go + d + places.length) % places.length; said(); }; p.add([place, count, makeButton(this, -222, y1 + 30, 74, 62, '‹', () => step(-1), false, 36), makeButton(this, 222, y1 + 30, 74, 62, '›', () => step(1), false, 36)]); }
+    const y0 = y1 + (many ? 78 : 0) + rows * 36, name = this.txt(0, y0 + 214, '', 27); let pic: Phaser.GameObjects.Sprite | undefined; this.pick = Math.max(0, crew.findIndex(m => m.uid === s.isle.lead));
     const show = () => { const c = crew[this.pick], art = speciesFor(c.biome, c.tier, c.index).art; pic?.destroy(); pic = this.add.sprite(0, y0 + 184, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, 126, 2.2)); p.add(pic); setFitted(name, c.name, { w: 340, h: 38 }); };
     const turn = (d: number) => { this.tap(); this.pick = (this.pick + d + crew.length) % crew.length; show(); };
     p.add([fitText(this.txt(0, y0 + 26, 'Who goes along?', 26, CSS.shadow), { w: 420, h: 38 }), name]); if (crew.length > 1) p.add([makeButton(this, -222, y0 + 120, 74, 84, '‹', () => turn(-1), false, 40), makeButton(this, 222, y0 + 120, 74, 84, '›', () => turn(1), false, 40)]); show();
-    p.add(makeButton(this, 0, h / 2 - 130, 340, 90, 'Visit', () => { this.tap(); void this.visit(crew[this.pick].uid); }, true, 36)); p.add(fitText(this.txt(0, h / 2 - 50, `${PLACES[0].name}: everything you do here stays.`, 20, CSS.shadow), { w: 520, h: 34 }));
+    visit = makeButton(this, 0, h / 2 - 130, 340, 90, 'Visit', () => { this.tap(); void this.visit(crew[this.pick].uid, places[this.go].area); }, true, 36); p.add(visit); p.add(fitText(this.txt(0, h / 2 - 50, 'Everything you do here stays.', 20, CSS.shadow), { w: 520, h: 34 })); said();
     this.card = this.add.container(0, 0, [dim, p]); this.ui.add(this.card); this.layout(); this.audit();
   }
   private shut(): void { this.card?.destroy(); this.card = undefined; }
   handleBack(): boolean { if (this.card) this.shut(); else void this.leave(); return true; }
-  private async visit(uid: string): Promise<void> {
-    if (this.leaving) return; this.leaving = true; game.state.isle.lead = uid; game.save(); await CloudScene.of(this).cover('Paradise Island'); this.scene.launch('Isle'); this.scene.stop();
+  private async visit(uid: string, area: Area | null): Promise<void> {
+    if (this.leaving) return; this.leaving = true; game.state.isle.lead = uid; game.save(); await CloudScene.of(this).cover(area ? area.name : 'Paradise Island'); if (area) this.scene.launch('Land', { area: area.id }); else this.scene.launch('Isle'); this.scene.stop();
   }
   private async leave(): Promise<void> { if (this.leaving) return; this.leaving = true; await CloudScene.of(this).cover(biomeDef(game.biome).name); goHome(this); }
 }

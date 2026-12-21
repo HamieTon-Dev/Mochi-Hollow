@@ -29,7 +29,8 @@ export class SnowScene extends Phaser.Scene {
   update(time: number, dt: number): void {
     const { width: W, height: H } = this.scale, calm = loadSettingsCalm(), s = Math.min(dt, 60) / 1000, cam = this.scene.get('World')?.cameras?.main;
     let mx = 0, my = 0;
-    if (cam) { mx = (cam.scrollX - this.last.x) * cam.zoom; my = (cam.scrollY - this.last.y) * cam.zoom; this.last = { x: cam.scrollX, y: cam.scrollY }; if (Math.abs(mx) + Math.abs(my) > 300) mx = my = 0; }
+    // where the map really is: at its edge the finger may pull further than the map goes, and the snow must not follow it there
+    if (cam) { const at = { x: cam.useBounds ? cam.clampX(cam.scrollX) : cam.scrollX, y: cam.useBounds ? cam.clampY(cam.scrollY) : cam.scrollY }; mx = (at.x - this.last.x) * cam.zoom; my = (at.y - this.last.y) * cam.zoom; this.last = at; if (Math.abs(mx) + Math.abs(my) > 300) mx = my = 0; }
     for (const f of this.flakes) {
       const part = 0.35 + f.near * 0.5, x = f.im.x - mx * part + Math.sin(time / 1400 + f.sway) * (6 + f.near * 12) * s, y = f.im.y - my * part + f.fall * (calm ? 0.4 : 1) * s;
       f.im.setPosition(((x % W) + W) % W, ((y % H) + H) % H);

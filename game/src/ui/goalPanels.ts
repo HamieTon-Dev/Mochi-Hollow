@@ -23,6 +23,7 @@ import type { KitchenSel } from './kitchenPanels.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 export type Rows = { h: number; draw: (y: number) => void }[];
+import { landKey } from '../data/lands.ts';
 import { eggKeyForTier, winterEggKey } from '../world/views.ts';
 import { festGiftReady, claimFestGift } from '../game/winter.ts';
 import { sale } from '../game/economy.ts';
@@ -92,9 +93,9 @@ export function portrait(k: Kit, e: PediaEntry, x: number, feet: number, h: numb
 }
 
 /** Egg cards for the bag: a surprise egg, or a prize egg with the Mochi that is inside. */
-export function drawEggs<T extends { art: string; name: string; sub: string; tier: number; winter?: boolean }>(k: Kit, rows: Rows, list: T[], tap: (x: T) => void): void {
+export function drawEggs<T extends { art: string; name: string; sub: string; tier: number; winter?: boolean; land?: string }>(k: Kit, rows: Rows, list: T[], tap: (x: T) => void): void {
   cards(k, rows, list, 4, 176, (x, cx, y, w) => {
-    k.put(k.scene.add.image(x.art ? cx - 36 : cx, y + 112, x.winter ? winterEggKey(x.tier) : eggKeyForTier(x.tier)).setOrigin(0.5, 114 / 128).setScale(0.8));
+    k.put(k.scene.add.image(x.art ? cx - 36 : cx, y + 112, x.land ? landKey(`egg_${x.land}`) : x.winter ? winterEggKey(x.tier) : eggKeyForTier(x.tier)).setOrigin(0.5, 114 / 128).setScale(0.8));
     if (x.art) k.put(k.scene.add.sprite(cx + 34, y + 112, portraitKey(x.art)).setOrigin(0.5, petOriginY(x.art)).setScale(petFitScale(x.art, 72, 0.66)));
     k.put(fitText(k.txt(cx, y + 134, x.name, 17).setOrigin(0.5), { w: w - 12, h: 24 }));
     k.put(fitText(k.txt(cx, y + 157, x.sub, 15, CSS.shadow).setOrigin(0.5), { w: w - 12, h: 20 }));

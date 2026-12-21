@@ -1,10 +1,10 @@
 // Paradise Island, the first place of Adventure Mode (owner's design, 2026-12-21). Island Hearts open one place after another, for good.
-// Built so far: the Beach with Captain Coco. PROVISIONAL (the owner has not fixed them yet): Hearts per place, coins, fruit and friendship points.
+// The Beach is written here, the other places in data/lands.ts. PROVISIONAL (the owner has not fixed them yet): Hearts per place, coins, fruit and friendship points.
 // Saved as numbers: the steps of a story and the order of the fish kinds' ids. Never reorder or remove a step; append only.
 export type IslandPlace = { id: string; name: string; hearts: number; built: boolean };
 export const PLACES: IslandPlace[] = [
-  { id: 'beach', name: 'Beach', hearts: 0, built: true }, { id: 'village', name: 'Palm Village', hearts: 10, built: false }, { id: 'lagoon', name: 'Lagoon', hearts: 25, built: false },
-  { id: 'jungle', name: 'Jungle', hearts: 45, built: false }, { id: 'volcano', name: 'Volcano Hot Spring', hearts: 70, built: false },
+  { id: 'beach', name: 'Beach', hearts: 0, built: true }, { id: 'village', name: 'Palm Village', hearts: 10, built: true }, { id: 'lagoon', name: 'Lagoon', hearts: 25, built: true },
+  { id: 'jungle', name: 'Jungle', hearts: 45, built: true }, { id: 'volcano', name: 'Volcano Hot Spring', hearts: 70, built: true },
 ];
 export const ISLE = {
   /** Visitors helped before Adventure Mode opens. */ needHelped: 1,

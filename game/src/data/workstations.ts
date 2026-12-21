@@ -56,7 +56,8 @@ export type WorkstationDef = {
   /** Visual milestones; between them use add-ons, lights and particles. */
   stages: VisualStage[];
   /** Homes (residences): no workers; each built level adds Mochi capacity to the biome. */
-  housing?: { base: number; perLevel: number };
+  /** Places at level 1, and per level after it. Above level `more` every level adds one place more than the level before (room for the big families of 1.9.2; early levels are unchanged). */
+  housing?: { base: number; perLevel: number; more: number };
 };
 
 /** Proposed visual milestones (owner-tunable): Basic, Improved, Advanced, Premium, Master, Legendary. */
@@ -122,7 +123,7 @@ export const WORKSTATIONS: WorkstationDef[] = [
     build: { cost: 250, sec: 30 }, maxLevel: 30, jobSec: 1, baseIncome: 0, incomeGrowth: 1,
     workersByLevel: [0], upgrade: { costBase: 250, costGrowth: 1.55, secBase: 30, secGrowth: 1.45 },
     specialtyBonus: 0, footprint: { w: 130, h: 60 }, entrance: [0, 40], workerAnchors: ring, interactionAnchors: [[0, 0]],
-    housing: { base: 4, perLevel: 4 },
+    housing: { base: 4, perLevel: 4, more: 10 },
     stages: STAGE_MILESTONES.map((m, i) => ({ ...m, texture: i === 0 ? 'mh_prop_leaf_cottage' : 'mh_b2_prop_mushroom_cottage', scale: 0.62 + Math.max(0, i - 1) * 0.03 })),
   },
   {

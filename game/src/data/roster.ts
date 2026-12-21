@@ -1,6 +1,6 @@
 // Egg index -> biome -> species/variant mapping. STABLE: changing this file
 // changes which Mochi an existing egg index hatches, so it needs a migration.
-import { CORE_SPECIES, EXTRA_SPECIES, SPECIES, WINTER_SPECIES, type Species } from './species.ts';
+import { CORE_SPECIES, EXTRA_SPECIES, LAND_SPECIES, SPECIES, WINTER_SPECIES, type Species } from './species.ts';
 import eggIndex from './egg_index.json' with { type: 'json' };
 
 /**
@@ -39,7 +39,14 @@ for (const [n, b] of INDEX_BIOME_SLOTS.entries()) (WINTER_SPECIES[b] ?? []).forE
   const i = WINTER_FROM + n * WINTER_PER_BIOME + k, key = `${b}:${x.tier}`;
   extra.set(i, x); winterPools.set(key, [...(winterPools.get(key) ?? []), i]);
 });
-export const isWinter = (index: number): boolean => index >= WINTER_FROM;
+export const isWinter = (index: number): boolean => index >= WINTER_FROM && index < LAND_FROM;
+/** The Mochi of the adventure lands: land, then place in its list. They hatch only from the land's own eggs, in any biome. */
+const LAND_FROM = 300000, LAND_PER = 100, LAND_ORDER = Object.keys(LAND_SPECIES);
+for (const [n, l] of LAND_ORDER.entries()) LAND_SPECIES[l].forEach((x, k) => extra.set(LAND_FROM + n * LAND_PER + k, x));
+export const isLand = (index: number): boolean => index >= LAND_FROM;
+/** The land an egg number belongs to. */
+export const landOf = (index: number): string => LAND_ORDER[Math.floor((index - LAND_FROM) / LAND_PER)] ?? LAND_ORDER[0];
+export const landIndex = (land: string, k: number): { tier: number; index: number } => ({ tier: LAND_SPECIES[land][k].tier, index: LAND_FROM + LAND_ORDER.indexOf(land) * LAND_PER + k });
 /** Egg numbers of this biome's Winter Mochi of one rarity. */
 export const winterIndices = (biome: string, tier: number): number[] => winterPools.get(`${biome}:${tier}`) ?? [];
 /** Every egg number that can hatch from a normal egg in this biome at this rarity. */
@@ -67,7 +74,7 @@ export function speciesFor(biome: string, tier: number, index: number): SpeciesD
 }
 
 /** Every Mochi artwork a biome can show. The world loads only the ones that live or are warming there. */
-export const artFor = (biome: string): string[] => SPECIES[biome] ? [...SPECIES[biome], ...(WINTER_SPECIES[biome] ?? [])].map(x => x.id) : PILOTS;
+export const artFor = (biome: string): string[] => SPECIES[biome] ? [...SPECIES[biome], ...(WINTER_SPECIES[biome] ?? []), ...Object.values(LAND_SPECIES).flat()].map(x => x.id) : PILOTS;
 
 /** Deterministic cosmetic variant (palette/markings/accessory) for an index. */
 export const variantFor = (index: number) => ({ palette: index % 8, markings: Math.floor(index / 8) % 6, accessory: Math.floor(index / 48) % 5 });

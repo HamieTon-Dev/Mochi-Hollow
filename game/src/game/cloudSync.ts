@@ -30,7 +30,7 @@ const META = 'mh_cloud_v1', PAID = 'mh_paid_v1', BEFORE = 'mh_save_before_cloud'
 
 /** Changes when the player does something, not when time passes. */
 export const playMark = (s: GameState): string => JSON.stringify([s.createdAt, s.stats.eggsHatched, s.stats.upgrades, s.ledger.spent, s.caps.turns, s.vend.buys, s.claw.plays, s.claw.bought, s.claw.play?.left ?? 0, s.push.dropped, s.push.plays, s.kitchen.earned, s.goals.gift.count, s.goals.awards.length,
-  s.store.done.length, s.winter.gift, s.fruit, s.goals.decor, Object.values(s.journeys).map(j => j.trip?.startedAt ?? 0)]);
+  s.store.done.length, s.winter.gift, s.fruit, s.goals.decor, s.isle.hearts, s.isle.step, Object.values(s.lands).map(l => l.step + l.pop + l.plays), Object.values(s.journeys).map(j => j.trip?.startedAt ?? 0)]);
 /** Nothing worth asking about: no egg hatched, nothing bought. */
 export const isFresh = (s: GameState): boolean => s.stats.eggsHatched === 0 && s.store.done.length === 0;
 

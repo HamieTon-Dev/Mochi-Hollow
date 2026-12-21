@@ -50,6 +50,8 @@ export function duration(sec: number): string {
 
 /** The coin, as a letter of our icon font (tools/make_icon_font.py). Works in any label. */
 export const COIN = '\uE000';
+/** The smiling coin of the Mochi Push sign: coins to drop, never money (owner, 2026-12-21). */
+export const PUSH_COIN = '\uE001';
 /** Every coin price and coin amount without the word "coins" goes through here (owner rule, 2026-12-18). */
 export const withCoin = (n: number): string => `${coins(n)} ${COIN}`;
 

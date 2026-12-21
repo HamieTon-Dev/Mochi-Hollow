@@ -13,7 +13,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -38,7 +38,7 @@ export type BiomeState = {
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
 /** prize: an egg whose Mochi is already known (from the old slot machine). Every other egg is a surprise decided when it is warmed. */
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack' | 'combine'; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack' | 'combine' | 'land'; /** The land of Adventure Mode it comes from (data/lands.ts); such an egg always has a prize. */ land?: string; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; prize?: { tier: number; index: number } };
 /** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
 export type KitchenState = { pantry: Record<string, number>; foods: Record<string, number[]>; carts: Record<string, number>; cooking: { recipe: string; cook: string } | null;
   cooked: Record<string, number>; earned: number; lastCook: string | null };
@@ -97,6 +97,8 @@ export type GameState = {
   push: PushState;
   adv: AdvState;
   isle: IsleState;
+  /** Places of Adventure Mode after the Beach (game/lands.ts), friendship points of their people, and eggs laid per land. */
+  lands: Record<string, LandState>; friends: Record<string, number>; landEggs: Record<string, number>;
   kitchen: KitchenState;
   journeys: Record<string, JourneyBook>;
   fruit: Record<FruitId, number>;
@@ -117,6 +119,9 @@ export type IsleState = { hearts: number; /** Friendship with Captain Coco. */ p
   /** Fish caught per kind, casts so far, and what is on the line. */ fish: Record<string, number>; casts: number; line: string | null; ask: { day: number; kind: 'shells' | 'fish'; got: number; done: boolean } | null;
   /** The Mochi that goes, and where it was left. */ lead: string | null; pos: [number, number] | null };
 export const newIsle = (): IsleState => ({ hearts: 0, points: 0, step: 0, got: 0, fish: {}, casts: 0, line: null, ask: null, lead: null, pos: null });
+/** One place: step of its story and what was found in it (bits, or a number), best game level and games won, the wish of the day and wishes granted, neighbors hatched, eggs picked up (bits), and where the Mochi was left. */
+export type LandState = { step: number; got: number; best: number; plays: number; wish: { day: number; i: number; got: number; done: boolean } | null; wishes: number; pop: number; eggs: number; pos: [number, number] | null };
+export const newLand = (): LandState => ({ step: 0, got: 0, best: 0, plays: 0, wish: null, wishes: 0, pop: 0, eggs: 0, pos: null });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
 const OK: Result = { ok: true };
@@ -143,7 +148,7 @@ export const isAway = (s: GameState, uid: string) => Object.values(s.journeys).s
 export const incubating = (b: BiomeState) => b.hatchery.slots.filter(Boolean).length;
 export const housingOf = (type: string, level: number) => {
   const h = workstationDef(type).housing;
-  return h && level > 0 ? h.base + h.perLevel * (level - 1) : 0;
+  const k = Math.max(0, level - (h?.more ?? 0)); return h && level > 0 ? h.base + h.perLevel * (level - 1) + k * (k + 1) / 2 : 0;
 };
 export const capacity = (b: BiomeState) =>
   biomeDef(b.id).population + biomeDef(b.id).territories.filter(t => b.territories.includes(t.id)).reduce((a, t) => a + t.population, 0)
@@ -354,7 +359,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), adv: newAdv(), isle: newIsle(), kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), adv: newAdv(), isle: newIsle(), lands: {}, friends: {}, landEggs: {}, kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

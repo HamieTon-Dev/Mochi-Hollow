@@ -30,7 +30,7 @@ import { crispAdvArt, evenly, onRoad, paintRoads, queueAdvArt, VisitorView } fro
 import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
-import { CartView, EggCartView, HatcheryView, MachineView, queueMachineArt, stationObstacles, StationView, tierColor } from '../world/views.ts';
+import { crispLandEggs, queueLandEggs, CartView, EggCartView, HatcheryView, MachineView, queueMachineArt, stationObstacles, StationView, tierColor } from '../world/views.ts';
 import { boxesTouch, EGG_NO_WALK, EGG_ZONE, festSpot, HATCHERY_SEATS, WORLD_SCALE, worldPoint, spotDrop } from '../world/layout.ts';
 import { crispWinterArt, drifts, FestCorner, isSnowy, queueWinterArt, setSnowy, snowed, startLights } from '../world/winter.ts';
 import { num, withCoin } from '../ui/format.ts';
@@ -103,7 +103,7 @@ export class WorldScene extends Phaser.Scene {
     this.biome = biomeDef(game.biome);
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    queueWinterArt(this); queueWater(this); queueAdvArt(this);
+    queueWinterArt(this); queueLandEggs(this); queueWater(this); queueAdvArt(this);
     const art = this.stationArt();
     for (const k of Object.keys(PIXEL_STATION_ART)) if (!art.has(k) && this.textures.exists(k)) { this.anims.remove(`a_${k}`); this.textures.remove(k); }   // another biome's stations
     for (const [k, a] of art) if (!this.textures.exists(k)) {
@@ -128,7 +128,7 @@ export class WorldScene extends Phaser.Scene {
     const sizeId = loadSettings().worldSize;
     this.size = WORLD_SIZES.find(s => s.id === sizeId) ?? WORLD_SIZES[1];
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
-    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispAdvArt(this);
+    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this);
     setSnowy(this, fest(game.state) !== null);
     for (const [k, a] of this.stationArt()) {
       this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);

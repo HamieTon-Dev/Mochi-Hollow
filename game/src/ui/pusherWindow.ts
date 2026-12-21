@@ -11,7 +11,7 @@ import { RARITIES } from '../data/rarity.ts';
 import { music } from '../core/music.ts';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
-import { duration, num as fmt, withCoin } from './format.ts';
+import { duration, num as fmt, PUSH_COIN, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
 import { eggKeyForTier } from '../world/views.ts';
@@ -193,10 +193,10 @@ export class PusherWindow {
     if (!this.sim) return;
     if (this.sim.out.length) this.pay();   // first pay what fell, so the saved pile and the wallet always fit together
     this.press = 0.16; this.play('button', 0, 1);
-    if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = `No coins left. Get ${PUSHER.coinsPerPlay} more!`; this.refresh(); return; }
+    if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = `No ${PUSH_COIN} left. Get ${PUSHER.coinsPerPlay} more!`; this.refresh(); return; }
     const quick = quickDrop(game.state, this.quick, this.clock);
     game.commit();   // the coin is out of the bag and on the pile, and saved; so is a free stack that was just won
-    this.said = quick ? `Quick fingers! A free stack of ${PUSHER.stack} coins!` : '';
+    this.said = quick ? `Quick fingers! A free stack of ${PUSHER.stack} ${PUSH_COIN}!` : '';
     if (quick) { this.cheer = 1.6; this.spin = this.clock; this.host.chime('mh_sfx_discover'); this.stackAt = Math.max(this.stackAt, this.clock + 0.35); }
     this.confirming = false; this.refresh();
   }
@@ -276,15 +276,15 @@ export class PusherWindow {
   private refresh(): void {
     if (!this.alive) return;
     const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: string) => this.won[k] ? `${fmt(this.won[k])} ${this.won[k] === 1 ? a : b}` : '';
-    setFitted(this.status, `Coins left: ${fmt(n)}`, { w: 600, h: 42 });
+    setFitted(this.status, `${PUSH_COIN} left: ${fmt(n)}`, { w: 600, h: 42 });
     const list = [one('coin', 'coin', 'coins'), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs')].filter(Boolean).join(', ');
-    setFitted(this.list, this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} coins to start.`), { w: 600, h: 28 });
+    setFitted(this.list, this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`), { w: 600, h: 28 });
     this.main.setEnabled(!!this.sim && n > 0);
-    this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} coins · ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} coins · ${PUSHER.playCrystals} ◆`);
+    this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${PUSHER.playCrystals} ◆`);
     this.buy.setEnabled(plays ? s.ledger.wallet.coins >= price : mine >= PUSHER.playCrystals);
     const ads = adStatus(s);
-    this.adBtn?.setLabel(ads.left ? `Watch an ad: ${PUSHER.coinsPerPlay} coins to drop (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
+    this.adBtn?.setLabel(ads.left ? `Watch an ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN} (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
     setFitted(this.note, `${plays} of ${PUSHER.plays} coin plays ready${wait ? ` · next in ${duration(wait)}` : ''}`, { w: 600, h: 28 });
-    setFitted(this.wallet, n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick drops bring a free stack of ${PUSHER.stack}!` : plays ? 'Hold Drop for one coin a second.' : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
+    setFitted(this.wallet, n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick drops bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? `Hold Drop for one ${PUSH_COIN} a second.` : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
   }
 }

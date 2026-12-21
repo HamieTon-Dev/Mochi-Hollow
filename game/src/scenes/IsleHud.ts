@@ -2,9 +2,10 @@
 import Phaser from 'phaser';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
-import { ASKS, FRIEND_GIFT, HELLOS, ISLE, isleKey, PLACES } from '../data/isle.ts';
+import { ASKS, FRIEND_GIFT, HELLOS, ISLE, isleKey } from '../data/isle.ts';
 import { isNight, hourAt } from '../game/daytime.ts';
-import { askReady, askToday, askWaiting, castLine, finishAsk, fishKinds, friendHearts, isleLines, landFish, loseFish, luckyFloat, nextPlace, stepOf, takeAsk, talked, type IsleGift } from '../game/isle.ts';
+import { askReady, askToday, askWaiting, castLine, finishAsk, fishKinds, friendHearts, isleLines, landFish, loseFish, luckyFloat, stepOf, takeAsk, talked, type IsleGift } from '../game/isle.ts';
+import { eggGoals, layEgg } from '../game/lands.ts';
 import { game } from '../game/service.ts';
 import { fitText, setFitted } from '../ui/fit.ts';
 import { fishing, FISHING_H, FISHING_W } from '../ui/fishing.ts';
@@ -51,11 +52,11 @@ export class IsleHud extends WalkHud {
   private talk(): void {
     const s = game.state, t = stepOf(s), ask = askToday(s), bye = () => this.close(), save = () => { game.commit(); game.save(); };
     if (t?.do === 'talk') {
-      const yes = { label: t.yes!, fn: () => { const g = talked(game.state); save(); this.close(); this.isle.changed(); if (g) this.gift(g, 'Thank you!', t.ch === 3 ? 'The harbor is open again, for good.' : t.ch === 2 ? 'The fish are back in the bay.' : 'The pier stands again, for good.'); } }, open = () => this.page(t.say!, t.more ? [yes, { label: 'Tell me more', fn: more }] : [yes]), more = () => this.page(t.more!, [yes, { label: 'Back', fn: open }]);
+      const yes = { label: t.yes!, fn: () => { const g = talked(game.state); layEgg(game.state, 'isle'); save(); this.close(); this.isle.changed(); if (g) this.gift(g, 'Thank you!', t.ch === 3 ? 'The harbor is open again, for good.' : t.ch === 2 ? 'The fish are back in the bay.' : 'The pier stands again, for good.'); } }, open = () => this.page(t.say!, t.more ? [yes, { label: 'Tell me more', fn: more }] : [yes]), more = () => this.page(t.more!, [yes, { label: 'Back', fn: open }]);
       open(); return;
     }
     if (t) { const say = { planks: 'Any plank yet? They washed up all over the beach. Follow the little arrow.', mend: 'That is all of them! Now go to the pier and give those nails a good bonk.', logs: 'Stand by the driftwood for a moment and your Mochi rolls it away.', fish: 'Go to the very end of the pier and cast your line. No hurry!', cargo: 'Look at the edges of the beach, behind the palms. The crates cannot be far.' }[t.do]; this.page(say, [{ label: 'On my way!', fn: bye }]); return; }
-    if (askReady(s)) { const kind = ask!.kind; this.page(ASKS[kind].thanks, [{ label: 'You are welcome!', fn: () => { const was = luckyFloat(game.state), g = finishAsk(game.state); save(); this.close(); if (g) this.gift(g, 'Thank you!', !was && luckyFloat(game.state) ? FRIEND_GIFT.say : 'Captain Coco will have another favor tomorrow.', !was && luckyFloat(game.state)); } }]); return; }
+    if (askReady(s)) { const kind = ask!.kind; this.page(ASKS[kind].thanks, [{ label: 'You are welcome!', fn: () => { const was = luckyFloat(game.state), g = finishAsk(game.state); layEgg(game.state, 'isle'); save(); this.close(); if (g) this.gift(g, 'Thank you!', !was && luckyFloat(game.state) ? FRIEND_GIFT.say : 'Captain Coco will have another favor tomorrow.', !was && luckyFloat(game.state)); } }]); return; }
     const kind = askWaiting(s); if (kind) { this.page(ASKS[kind].say, [{ label: 'I will help!', fn: () => { takeAsk(game.state); save(); this.close(); this.isle.changed(); } }, { label: 'Later', fn: bye }]); return; }
     if (ask && !ask.done) { this.page(ASKS[ask.kind].say, [{ label: 'On my way!', fn: bye }]); return; }
     this.page(HELLOS[this.hello++ % HELLOS.length], [{ label: 'See you, Captain!', fn: bye }]);
@@ -78,17 +79,8 @@ export class IsleHud extends WalkHud {
       cast: () => { const f = castLine(game.state, isNight(hourAt(game.state.clock.simNow))); game.save(); return f; }, lose: () => { loseFish(game.state); game.save(); }, land: () => { const r = landFish(game.state); game.commit(); game.save(); this.isle.changed(); return r; }, kinds: () => fishKinds(game.state), close: () => this.close(),
     });
   }
-  /** The signpost to the next place. */
-  private sign(): void {
-    const n = nextPlace(game.state), H = 250 + PLACES.length * 66, p = this.window(600, H, TITLE), have = game.state.isle.hearts;
-    PLACES.forEach((pl, i) => {
-      const y = -H / 2 + 138 + i * 66, here = pl.built, g = this.add.graphics(); g.fillStyle(here ? C.leaf : 0xffffff, here ? 0.8 : 0.6).fillRoundedRect(-260, y - 28, 520, 56, 20).lineStyle(3, pl === n ? C.honey : C.plum, pl === n ? 1 : 0.35).strokeRoundedRect(-260, y - 28, 520, 56, 20);
-      p.add([g, fitText(this.txt(-236, y, pl.name, 25).setOrigin(0, 0.5), { w: 280, h: 40 })]);
-      p.add(fitText(this.txt(236, y, here ? 'You are here' : `${Math.min(have, pl.hearts)}/${pl.hearts} ♥`, 23, here ? '#4d7a45' : CSS.shadow).setOrigin(1, 0.5), { w: 190, h: 36 }));
-    });
-    p.add(makeButton(this, 0, H / 2 - 62, 260, 78, 'Close', () => { this.tap(); this.close(); }, true, 29)); this.audit('sign');
-    this.say(n && have >= n.hearts ? `${n.name} is still being built. Your Hearts are kept!` : 'Island Hearts open new places, for good.');
-  }
+  /** The signpost to the other places. */
+  private sign(): void { this.signPost('isle', 'beach', id => { this.close(); void this.isle.leave({ area: id }); }, eggGoals(game.state, 'isle')); }
 
   // ---------------------------------------------------------------- pause
   /** Android Back and Esc: closes one thing at a time. */

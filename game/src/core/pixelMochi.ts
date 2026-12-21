@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
+import { LAND_SPECIES, SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
+import { PaintedFile, type Painted } from './paintedPets.ts';
 
 // Hybrid art rule: the WORLD is painted (illustrated backdrops, scenery, props,
 // key art) and the MOCHI are pixel art (PixelLab 128px masters, feet anchor
@@ -12,7 +13,7 @@ const DIRS: Dir[] = ['south', 'north', 'east', 'west'];
 const ROOT = 'assets/mochi_hollow/pets/';
 
 export type Sheet = 'idle' | 'walk' | 'work' | 'nap' | 'bath';
-export type PixelPetDef = { id: string; folder: string; sheets?: Partial<Record<Dir, Sheet[]>>; napFrames?: number[]; /** Front view + idle only: turning is a mirror, other motion is engine-driven. */ front?: FrontArt };
+export type PixelPetDef = { id: string; folder: string; sheets?: Partial<Record<Dir, Sheet[]>>; napFrames?: number[]; /** Front view + idle only: turning is a mirror, other motion is engine-driven. */ front?: FrontArt; /** A special version painted here from another Mochi's drawing. */ painted?: Painted };
 
 export const PIXEL_PETS: Record<string, PixelPetDef> = {
   // nap frames: only the eyes-closed frames of each drawn clip
@@ -20,8 +21,9 @@ export const PIXEL_PETS: Record<string, PixelPetDef> = {
   bubblefin: { id: 'bubblefin', folder: 'pet_02_bubblefin', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [3, 4, 5, 6, 7] },
   honeybop: { id: 'honeybop', folder: 'pet_04_honeybop', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [0, 5, 6, 7] },
 };
-for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTER_SPECIES)]) for (const s of list)
-  if (s.front) PIXEL_PETS[s.id] = { id: s.id, folder: `${biome}/${s.id}`, sheets: { south: ['idle'] }, front: s.front };
+for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTER_SPECIES), ...Object.entries(LAND_SPECIES).map(([l, x]) => [`lands/${l}`, x] as const)]) for (const s of list)
+  if (s.front) PIXEL_PETS[s.id] = { id: s.id, folder: `${biome}/${s.id}`, sheets: { south: ['idle'] }, front: s.front,
+    ...(s.paint ? { painted: { url: `${ROOT}${biome}/${s.base}/idle_4x2_128px.png`, still: `px_${s.id}_south`, sheet: `px_${s.id}_south_idle`, look: s.paint.look, tier: s.tier, seed: s.paint.seed, blink: s.paint.blink } } : {}) };
 
 /** Feet line as a 0..1 origin, and a still-image scale that fits the given height. */
 export const petOriginY = (id: string) => (PIXEL_PETS[id].front?.feet ?? 114) / 128;
@@ -67,6 +69,7 @@ export const petReady = (scene: Phaser.Scene, id: string): boolean => {
 export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): void {
   for (const id of ids) {
     const def = PIXEL_PETS[id];
+    if (def.painted) { if (!petReady(scene, id)) scene.load.addFile(new PaintedFile(scene.load, def.painted, false)); continue; }
     for (const d of def.front ? (['south'] as const) : DIRS) {
       const k = rotKey(id, d);
       if (!scene.textures.exists(k)) scene.load.image(k, def.front ? `${ROOT}${def.folder}/front_128px.png` : `${ROOT}${def.folder}/${d}/rotation_128px.png`);
@@ -85,7 +88,8 @@ export function queuePortraits(scene: Phaser.Scene, ids: readonly string[]): num
   for (const id of ids) {
     const k = rotKey(id, 'south'), def = PIXEL_PETS[id];
     if (scene.textures.exists(k)) { scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); continue; }
-    n++; scene.load.image(k, `${ROOT}${def.folder}/${def.front ? 'front_128px' : 'south/rotation_128px'}.png`);
+    n++; if (def.painted) { scene.load.addFile(new PaintedFile(scene.load, def.painted, true)); continue; }
+    scene.load.image(k, `${ROOT}${def.folder}/${def.front ? 'front_128px' : 'south/rotation_128px'}.png`);
   }
   return n;
 }

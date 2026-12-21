@@ -3,7 +3,8 @@ import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenA
 import type { StationState, HatcheryState } from '../game/economy.ts';
 import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
-import { isWinter } from '../data/roster.ts';
+import { isLand, isWinter, landOf } from '../data/roster.ts';
+import { LANDS, landKey } from '../data/lands.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { footprint } from './nav.ts';
@@ -24,6 +25,10 @@ export function eggKeyForTier(tier: number): string {
   return PIXEL_EGGS[EGG_BY_TIER[Math.max(0, Math.min(EGG_BY_TIER.length - 1, tier))]].key;
 }
 export const winterEggKey = (tier: number) => festKey(tier >= 4 ? 'egg_gold' : 'egg');
+/** The picture of any egg: a land's own egg, a Winter egg, or the one of its rarity. */
+export const eggKeyOf = (e: { tier: number; index: number }): string => isLand(e.index) ? landKey(`egg_${landOf(e.index)}`) : isWinter(e.index) ? winterEggKey(e.tier) : eggKeyForTier(e.tier);
+export const queueLandEggs = (scene: Phaser.Scene): void => { for (const l of LANDS) { const k = landKey(`egg_${l.id}`); if (!scene.textures.exists(k)) scene.load.image(k, `assets/mochi_hollow/world/lands/egg_${l.id}.png`); } };
+export const crispLandEggs = (scene: Phaser.Scene): void => { for (const l of LANDS) { const k = landKey(`egg_${l.id}`); if (scene.textures.exists(k)) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); } };
 export const tierColor = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
 
 function label(scene: Phaser.Scene, y: number, text: string, size = 22) {
@@ -192,7 +197,7 @@ export class HatcheryView extends Phaser.GameObjects.Container {
         const base = this.scene.add.ellipse(x, y, 50, 16, inc ? C.honey : C.cream, inc ? 0.5 : 0.7).setStrokeStyle(2, C.plum, 0.5);
         this.add(base); this.eggs.push(base as unknown as Phaser.GameObjects.Image);
         if (!inc) continue;
-        const egg = this.scene.add.image(x, y + 4, isWinter(inc.index) ? winterEggKey(inc.tier) : eggKeyForTier(inc.tier)).setOrigin(0.5, 114 / 128).setScale(EGG_SCALE);
+        const egg = this.scene.add.image(x, y + 4, eggKeyOf(inc)).setOrigin(0.5, 114 / 128).setScale(EGG_SCALE);
         this.add(egg); this.eggs.push(egg);
         if (inc.readyAt <= now && !reduceMotion) this.scene.tweens.add({ targets: egg, angle: { from: -8, to: 8 }, duration: 110, yoyo: true, repeat: 3, repeatDelay: 0, loop: -1, loopDelay: 1400 });
       }
