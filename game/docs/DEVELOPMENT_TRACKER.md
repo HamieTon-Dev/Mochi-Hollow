@@ -470,6 +470,9 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Names on the ground (owner: nothing may cover them, on every map):** a pixel audit of all five maps at building levels 0, 5 and 50 with every decoration spot filled found tulips, crates, two gazebos and one hot spring over names; moved (`EXTRAS`, `spotDrop`, `LOWER` in `goals.ts`: four decoration spots stand 15-55 px lower). Now 0 hits. `tests/layout.test.ts` keeps it that way. Mochi walking past can still cover a name for a moment; the owner was asked.
 - Sections 36-38 say "test builds only" and "provisional": no longer true.
 
-## 40. Coin pusher: first look (2026-12-20, waiting for the owner)
-- Drawn in high definition on request (512 px, twice the other machines): lavender garden pavilion, sleeping Mochi on a cloud, waterfall, two shelves, MOCHI PARADISE sign with lit letters. `work/raw/machines/pusher/cabinet_lit.png`, `cabinet_unlit.png`, built by `join.py`; a simpler mint version is `look_a_mint.png`. 63 generations. Nothing is in the game yet.
-- Next: empty cabinet, coins, prizes and shelves as separate pieces, then prize mix, numbers and physics, each with the owner's input.
+## 40. Coin pusher "Mochi Push": playable preview (2026-12-20, waiting for the owner)
+- Owner approved the lavender look, then asked for: sign MOCHI (gold coin) PUSH with the coin lit too; a real pusher like the real machines, as realistic as possible; realistic but cozy, quiet sounds with little arcade tunes now and then.
+- Everything is in `work/raw/machines/pusher/`: `join.py` (cabinet and sign), `sounds.py`, `sim.mjs` (physics, no pictures), `page.html`, `build.py` (makes the one-file preview). Nothing is in the game yet.
+- Layout as in real machines: one pusher block slides on a fixed bed under a fixed back wall; coins drop from a chute through pegs into the gap behind and shove the rest over the front edge. No side gaps, so no coin is lost.
+- `try.mjs`: about 100 coins fall per 100 dropped, after a slower first 100 (55-85); prizes come out as often as they are put in (one per 12 coins), so the prize rate is set by how often one is added.
+- To confirm with the owner: refresh rule, prize mix and values, Crystal price. Then build into the game (rules save every fall before it is shown; the pile is saved).
