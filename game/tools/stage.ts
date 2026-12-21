@@ -20,7 +20,7 @@ export function plan(root = 'public'): { files: string[]; list: Entry[]; missing
     ...BIOMES.flatMap(b => ['base', 'light', 'accent', 'path'].map(k => `${PACK}biomes/${b.tiles}/tile_${k}.png`)),
     // our own art: the exact sizes the game loads, not masters, review sheets or job logs
     ...under(root, OWN + 'pets').filter(f => /\/(front_128px|rotation_128px|(idle|walk|work|nap|bath)_4x[24]_128px|icon_128)\.png$/.test(f)),
-    ...under(root, OWN + 'world').filter(f => /\/stations\/[a-z_]+\.png$|\/egg_incubator\.png$|\/(machines|claw|vending|capsule|pusher)\/[a-z0-9_]+\.(png|wav)$|\/water\/[a-z_]+\.png$|\/adventure\/(gate|kitchen|bridge_broken|gem|bang|planks|bindle)\.png$|\/(isle|lands)\/[a-z_]+\.png$|\/kitchen\/[a-z_]+\.(png|wav)$/.test(f)),
+    ...under(root, OWN + 'world').filter(f => /\/stations\/[a-z_]+\.png$|\/egg_incubator\.png$|\/(machines|claw|vending|capsule|pusher|cards)\/[a-z0-9_]+\.(png|wav)$|\/water\/[a-z_]+\.png$|\/adventure\/(gate|kitchen|bridge_broken|gem|bang|planks|bindle)\.png$|\/(isle|lands)\/[a-z_]+\.png$|\/kitchen\/[a-z_]+\.(png|wav)$/.test(f)),
     ...['00_COMMON/egg_0003', '02_RARE/egg_0006', '04_LEGENDARY/egg_0010', ...['01_UNCOMMON', '03_EPIC', '05_GLITCHED', '06_FORGED', '07_VOLTAIC', '08_CELESTIAL', '09_ABYSSAL', '10_ENCRYPTED', '11_GLITCHED_ENCRYPTED'].map(d => `${d}/egg_${d.slice(3).toLowerCase()}`)].map(e => `${OWN}eggs/128px/${e}.png`),
     ...under(root, OWN + 'winter').filter(f => f.endsWith('.png')),
     ...MUSIC.map(t => `${MUSIC_DIR}${t.id}.ogg`),

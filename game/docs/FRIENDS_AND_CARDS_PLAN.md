@@ -18,7 +18,8 @@ Owner's brief, 2026-12-21. Status of each part is kept here. **The owner wants t
 - Card packs, 3 cards each, one pack per rarity like the eggs (12), designed and animated. INPUT: packs.
 - Pack style chosen by the owner on 2026-12-21: **Mochi face on shiny foil**. All 12 drawn (`work/raw/cards/packs`, rarity order) and approved with four changes, made by `tools/make_card_packs.py`; not in the game yet. Next: card designs for the owner to choose from.
 - Opening: the player draws a line across the top, the pack tears open, three cards come out.
-- INPUT: the basic card design and how every rarity looks.
+- Decided 2026-12-21: full picture cards, holographic from Rare up, Glitched Encrypted glitched holo (Glitched later), a card for every Mochi (4,985), Angel, Fairy and Elemental packs, blue 9-pocket binder. BUILT: cards, binder, tearing packs open (tracker 59).
+- NEXT: where packs come from and how often. INPUT: odds.
 - New button "Mochi Cards" beside Mochi in the bottom menu. It opens a binder like the Mochipedia with every card there is to collect.
 - Packs come from: mini games, adventures, visitors who ask for help, Mochi Push, the claw machine, and rarely the capsule machine.
 - A display near the top of every biome shows 6 favourite cards. INPUT: its place.

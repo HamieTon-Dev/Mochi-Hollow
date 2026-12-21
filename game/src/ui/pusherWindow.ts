@@ -11,7 +11,7 @@ import { music } from '../core/music.ts';
 import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { duration, num as fmt, PUSH_COIN, withCoin } from './format.ts';
-import { fitText, markFrame, setFitted } from './fit.ts';
+import { markFrame, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
 import { eggKeyForTier, stir } from '../world/views.ts';
 import { eggName } from '../game/eggShop.ts';
@@ -56,7 +56,7 @@ export class PusherWindow {
   private status!: Phaser.GameObjects.Text; private list!: Phaser.GameObjects.Text; private note!: Phaser.GameObjects.Text; private wallet!: Phaser.GameObjects.Text;
   private main!: Button; private buy!: Button; private adBtn?: Button;
   private scene: Phaser.Scene; private p: Phaser.GameObjects.Container; private host: MachineHost;
-  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private title!: Phaser.GameObjects.Container; private shut!: Button; private room: Room;
+  private sky!: Phaser.GameObjects.Graphics; private stars: { im: Phaser.GameObjects.Image; u: number; v: number; o: number; s: number }[] = []; private halo!: Phaser.GameObjects.Image; private card!: Phaser.GameObjects.Container; private slim = false; private ad?: () => void; private shut!: Button; private room: Room;
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, room: Room, ad?: () => void) {
     this.scene = scene; this.p = panel; this.host = host; this.room = room; const p = panel;
@@ -64,10 +64,8 @@ export class PusherWindow {
     this.sky = scene.add.graphics(); this.halo = scene.add.image(0, 0, 'mh_soft_glow').setTint(0xffc9ec).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55); p.add([this.sky, this.halo]);
     const tones = [0xffd98a, 0xffb4dc, 0xbfe6ff, 0xd9c2ff]; for (let i = 0; i < 26; i++) { const im = scene.add.image(0, 0, 'mh_soft_glow').setTint(tones[i % 4]).setBlendMode(Phaser.BlendModes.ADD); this.stars.push({ im, u: (i * 0.618) % 1, v: (i * 0.7549 + 0.3) % 1, o: i * 1.7, s: 34 + (i * 37) % 80 }); p.add(im); }
     this.ad = ad; this.card = scene.add.container(0, 0); p.add(this.card); this.layCard(false);
-    const plate = scene.add.graphics(); plate.fillStyle(C.plumDeep, 0.35).fillRoundedRect(0, -22, 236, 58, 28).fillStyle(C.cream, 1).fillRoundedRect(0, -29, 236, 58, 28).lineStyle(4, C.plum, 1).strokeRoundedRect(0, -29, 236, 58, 28); markFrame(plate, 0, -29, 236, 58, 5);
-    this.title = scene.add.container(0, 0, [plate, fitText(host.txt(118, 0, 'Mochi Push', 32, CSS.hollow, FONT.display).setOrigin(0.5), { w: 200, h: 46 })]);
     this.shut = makeButton(scene, 0, 0, 62, 58, '✕', () => { host.tap(); host.close(); }, false, 26);
-    p.add([this.title, this.shut]); this.place();
+    p.add(this.shut); this.place();
     for (const k of SOUNDS) if (!scene.cache.audio.exists(snd(k))) scene.load.audio(snd(k), `${DIR}${k}.wav`);
     const missing = PICS.filter(k => !scene.textures.exists(key(k)));
     for (const k of missing) scene.load.image(key(k), `${DIR}${k}.png`);
@@ -107,13 +105,13 @@ export class PusherWindow {
     const full = Math.min(1.25, (W - 12) / CARD.w, H * 0.27 / CARD.h), slim = !wide && W / H <= 0.7 && (H - CARD.h * full - 14 - HEAD - 6) / BODY.h < (W - 4) / BODY.w * 0.985; if (slim !== this.slim) this.layCard(slim);
     if (slim) {   // the machine's feet stand behind the card
       const c = Math.min(1.25, (W - 12) / CARD.w), room = H - SLIM * c - 16; z = Math.min((W - 4) / BODY.w, room / (BODY.h - FEET)); const spare = room - (BODY.h - FEET) * z;
-      mx = (x0 + x1) / 2; my = y0 + 8 + spare * 0.6 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - SLIM * c - 8); this.title.setPosition(x0 + 10, y0 + 40);
+      mx = (x0 + x1) / 2; my = y0 + 8 + spare * 0.6 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - SLIM * c - 8);
     } else if (wide) {
       const c = Math.min(1.25, Math.max(0.62, (W * 0.46) / CARD.w)); z = Math.min((H - 12) / BODY.h, (W - CARD.w * c - 48) / BODY.w); const mw = BODY.w * z, gap = (W - mw - CARD.w * c) / 3;
-      mx = x0 + gap + mw / 2; my = (y0 + y1) / 2; this.card.setScale(c).setPosition(x1 - gap - CARD.w * c / 2, Math.min(y1 - CARD.h * c - 12, (y0 + y1 - CARD.h * c + HEAD) / 2)); this.title.setPosition(this.card.x - CARD.w * c / 2, y0 + 42);
+      mx = x0 + gap + mw / 2; my = (y0 + y1) / 2; this.card.setScale(c).setPosition(x1 - gap - CARD.w * c / 2, Math.min(y1 - CARD.h * c - 12, (y0 + y1 - CARD.h * c + HEAD) / 2));
     } else {
       const c = full, room = H - CARD.h * c - 14; z = Math.min((W - 4) / BODY.w, (room - HEAD - 6) / BODY.h); const spare = room - HEAD - BODY.h * z;
-      mx = (x0 + x1) / 2; my = y0 + HEAD + spare / 2 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - CARD.h * c - 10 - spare * 0.12); this.title.setPosition(x0 + 10, y0 + 40);
+      mx = (x0 + x1) / 2; my = y0 + HEAD + spare / 2 + BODY.h * z / 2; this.card.setScale(c).setPosition(mx, y1 - CARD.h * c - 10 - spare * 0.12);
     }
     this.shut.setPosition(x1 - 42, y0 + 40);
     // behind the machine: rays from its sign, and light on the floor

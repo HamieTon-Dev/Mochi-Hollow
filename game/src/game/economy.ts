@@ -1,6 +1,7 @@
 // Mochi Hollow idle economy: pure, deterministic, engine-free.
 // The game, offline catch-up, tests and the simulator all run these exact rules.
 // Rewards never depend on animations. All times are seconds.
+import type { CardState } from './cards.ts';
 import { newStore, type StoreState } from './purchases.ts';
 import { RARITIES, TIER_COUNT } from '../data/rarity.ts';
 import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
@@ -14,7 +15,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -106,7 +107,10 @@ export type GameState = {
   /** Egg merchant, per biome and spot: eggs sold there so far, and when the next one is out. */
   shop: Record<string, Record<number, { sold: number; readyAt: number }>>;
   winter: WinterState;
+  /** Trading cards and unopened packs (game/cards.ts). */
+  cards: CardState;
 };
+export const newCards = (): CardState => ({ own: {}, fresh: [], packs: [], opened: 0 });
 export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
 /** Adventures (game/adventures.ts). npc and village are places in the lists of data/adventures.ts; seed draws the village and its tasks. */
@@ -360,7 +364,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), adv: newAdv(), isle: newIsle(), lands: {}, friends: {}, landEggs: {}, kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), cards: newCards(), adv: newAdv(), isle: newIsle(), lands: {}, friends: {}, landEggs: {}, kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

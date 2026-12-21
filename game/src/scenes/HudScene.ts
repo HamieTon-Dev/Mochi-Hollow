@@ -15,6 +15,10 @@ import { WINTER, setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
 import { callButton, type Call } from '../ui/callButton.ts';
 import { PediaBook, type BookAt } from '../ui/pediaBook.ts';
+import { CardBook, PACK_BOOK } from '../ui/cardBook.ts';
+import { PackWindow, packSize, type PackState } from '../ui/packWindow.ts';
+import { queueCardArt } from '../ui/cardArt.ts';
+import { givePack, openPack, packPiles } from '../game/cards.ts';
 import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
 import { VERSION_LABEL } from '../core/version';
 import { isRow, arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
@@ -46,7 +50,7 @@ import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
 import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
-import { eggOfFamily, FAMILIES, FAMILY_NAMES } from '../data/families.ts';
+import { EGG_KINDS, eggOfFamily, FAMILIES, FAMILY_NAMES } from '../data/families.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
@@ -244,6 +248,7 @@ export class HudScene extends Phaser.Scene {
     this.bottom.removeAll(true); this.dots.clear(); this.goalCall = undefined;
     const all: [string, () => void, boolean?][] = [
       ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
+      ['Mochi\nCards', () => this.openCards(), open.mochi],
       ['Goals', () => this.openSheet({ kind: 'goals' }), open.goals],
       ['Map', () => this.openSheet({ kind: 'biomes' })],
       ['Menu', () => this.openSheet({ kind: 'menu' })],
@@ -279,7 +284,7 @@ export class HudScene extends Phaser.Scene {
     }, () => this.tap());
   }
   /** Buttons in the menu bar right now. */
-  private menuCount(): number { return 2 + (['mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
+  private menuCount(): number { return 2 + (['mochi', 'mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
   private usual(): { menu: Dock; side: Dock } { return { menu: { edge: 'bottom', along: this.frame().side ? 0 : 0.5, gap: 0.1 }, side: { edge: 'right', along: 1, gap: 0.1 } }; }
   /** Works out both groups. A wish that does not fit this screen (the phone was turned, say) falls back to the usual place. */
   private planDocks(wish: { menu?: Dock; side?: Dock } = loadSettings().docks, strict = false): Pair {
@@ -371,6 +376,7 @@ export class HudScene extends Phaser.Scene {
     const s = game.state, c = claimable(s), now = s.clock.simNow;
     const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
     this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0); this.goalCall?.set(c.goals + c.awards > 0);
+    this.dots.get('Mochi\nCards')?.setVisible(s.cards.packs.length > 0);
     this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
   }
   private onPurchased(id: string): void { const p = productDef(id); if (!p) return; sfx(this, 'mh_sfx_discover', 0.6); this.toast(`Thank you! ${p.name} is yours.`, '#4d7a45'); }
@@ -844,6 +850,7 @@ export class HudScene extends Phaser.Scene {
       this.buttons(rows, [{ label: '+10 test Mochi', fn: () => this.world.addGhosts(10) }, { label: '+50 test Mochi', fn: () => this.world.addGhosts(50) }, { label: 'Clear test', fn: () => this.world.clearGhosts(), primary: false }]);
       this.buttons(rows, [{ label: 'Map size', fn: () => this.openSizePicker(), primary: false }, { label: 'Walk grid', fn: () => this.world.toggleNavDebug(), primary: false }, { label: 'Reset save', fn: () => { game.reset(); this.closeSheet(); this.world.scene.restart(); }, primary: false }]);
       this.buttons(rows, [...([['Winter on', true], ['Winter off', false], ['Real date', null]] as const).map(([label, on]) => ({ label, fn: () => { setDevWinter(on); game.tick(); }, primary: false }))]);
+      this.buttons(rows, [{ label: 'One pack of each', fn: () => { for (let k = 0; k < EGG_KINDS; k++) givePack(s, game.biome, k); game.commit(); this.toast('15 card packs (dev)'); } }, { label: '+3 Common packs', fn: () => { for (let i = 0; i < 3; i++) givePack(s, game.biome, 0); game.commit(); }, primary: false }]);
       this.buttons(rows, [{ label: 'Visitor now', fn: () => { s.adv.next[game.biome] = s.clock.simNow; s.adv.here = {}; this.closeSheet(); }, primary: false }]);
       this.buttons(rows, [{ label: 'Unlock next biome', fn: () => {
         const d = BIOMES.find(x => !s.biomes[x.id].unlocked);
@@ -935,6 +942,28 @@ export class HudScene extends Phaser.Scene {
     const spread = this.bookSpread(), book = new PediaBook(this, spread, { close: () => { this.tap(); if (this.book === book) this.closeModal(); }, tap: () => this.tap(), rustle: () => sfx(this, 'mh_k_page', 0.4), audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (this.book === book) this.devAudit('mochipedia'); }); } }, at);
     const p = this.openModal(book.h, () => { this.book = undefined; }, true, book.w); this.book = book; book.build(p);
   }
+  /** Mochi Cards: the book of trading cards, with the packs in front. */
+  openCards(at: BookAt = { biome: game.state.cards.packs.length ? PACK_BOOK : game.biome }): void {
+    if (!this.withCards(() => this.openCards(at))) return;
+    this.closeSheet(); const spread = this.bookSpread(), mine = () => this.book === book, book: CardBook = new CardBook(this, spread, { close: () => { this.tap(); if (mine()) this.closeModal(); }, tap: () => this.tap(), rustle: () => sfx(this, 'mh_k_page', 0.4),
+      audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (mine()) this.devAudit('cards'); }); }, open: q => { if (mine()) { this.closeModal(); this.openPackWindow({ pack: q, pulled: null, open: [] }); } } }, at);
+    const p = this.openModal(book.h, () => { this.book = undefined; }, true, book.w); this.book = book; book.build(p);
+  }
+  /** The card pictures are fetched the first time they are needed. */
+  private withCards(then: () => void): boolean {
+    if (queueCardArt(this)) return true;
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling && this.cache.audio.exists('mh_c_flip')) then(); }); if (!this.load.isLoading()) this.load.start(); return false;
+  }
+  packWin?: PackWindow;
+  private packWide(): boolean { return this.scale.width > this.scale.height; }
+  /** Tearing a pack open. The cards are given and saved the moment the strip comes off. */
+  openPackWindow(state: PackState): void {
+    if (this.modal) return;
+    const wide = this.packWide(), z = packSize(wide), p = this.openModal(z.h, () => { this.packWin = undefined; }, true, z.w), m = this.modal;
+    this.packWin = new PackWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), sound: (k, v, tune) => sfx(this, k, v, 'sound', tune ?? 0), reduce: loadSettings().reduceMotion,
+      close: () => { if (this.modal === m) { this.closeModal(); this.openCards({ biome: PACK_BOOK }); } }, audit: () => { if (this.modal === m) this.devAudit('card pack'); },
+      grant: id => { const got = openPack(game.state, id); if (got) game.commit(); return got; }, next: like => { const all = packPiles(game.state, game.biome); return all.find(q => q.kind === like.kind && q.biome === like.biome) ?? all[0] ?? null; } }, wide, state);
+  }
   private modalSize = { w: 600, h: 600 };
   /** Windows shrink to fit a short screen and follow the button size where there is room. */
   private modalScale(): number { if (this.pushWin) return 1; const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
@@ -943,6 +972,8 @@ export class HudScene extends Phaser.Scene {
   private fitModal(): void {
     if (!this.modal) return;
     this.pushWin?.resize(this.wholeScreen());
+    if (this.packWin && this.packWin.wide !== this.packWide()) { const at = this.packWin.state; this.closeModal(); this.openPackWindow(at); }
+    if (this.book instanceof CardBook && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openCards(at); }
     if (this.book && this.book.spread !== this.bookSpread()) { const at = this.book.place; this.closeModal(); this.openBook(at); }
     const [dim, panel] = this.modal.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Container], { width: W, height: H } = this.scale;
     this.tweens.killTweensOf(panel); dim.setSize(W, H); dim.input?.hitArea.setTo(0, 0, W, H); panel.setPosition(W / 2, H / 2).setScale(this.modalScale()).setAlpha(1);

@@ -617,3 +617,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Bug, also in 1.9.3:** an egg marked with a rarity ("Abyssal or better") rolled like a normal egg when the hatchery level could not hatch that rarity yet (Abyssal: level 15), so it mostly became Common. It hit eggs from the claw, capsules, Mochi Push, the vending machine's Epic gift box (which costs Crystals), combining and visitors.
 - Fixed in `incubate` (`src/game/economy.ts`): then the egg is exactly its own rarity, as Winter eggs already did. If all Mochi of that rarity and above are home, it brings one again. Eggs already warming or hatched are not changed.
 - Pace after the fix, median: Petal Creek 18.2 h nonstop (8 seeds), active player Honey Orchard 3.1 days, Tide Lagoon 7.3 days (4 seeds). 267 tests pass.
+
+## 59. Mochi Cards: binder, packs and tearing them open (2026-12-21)
+- **Owner's choices:** card design C (full picture); holographic from Rare up, with different animations; Glitched Encrypted is a glitched holo now, Glitched later (one switch, `ui/cardHolo.ts`); one card for every Mochi; Angel, Fairy and Elemental packs like the eggs; a pastel blue 9-pocket binder after real ones, with a lit sign like Mochi Push.
+- **Cards** (`data/cards.ts`): 4,985, made from the species list. A card id is `biome.species`; new Mochi bring new cards by themselves.
+- **Packs** (`game/cards.ts`): kinds 0-14, like the eggs. 3 cards of the pack's biome. Rarity packs hold no family cards; one card is of the pack's rarity or better, the others at most two rarities lower. Family packs hold only their family, any rarity by egg weights. PROVISIONAL numbers.
+- **Save version 26:** `cards: { own, fresh, packs, opened }`. The cards are saved when the strip comes off, before the first one shows.
+- **Binder** (`ui/cardBook.ts`, on top of `ui/pediaBook.ts`): packs first, then every biome, 9 pockets a sheet, one large card per page on a tap. Button "Mochi Cards" beside Mochi, with a dot while packs wait.
+- **Opening** (`ui/packWindow.ts`): swipe along the line from either side, or "Open it for me"; cards slide out and are turned over; "Open another". How well it is torn never changes the cards. Reduced motion has a still version.
+- **Mochi Push:** the text bubble with its name is gone (owner).
+- **Checked:** 390x844, 360x640, 768x1024, 844x390, turning the screen in the middle, reduced motion, no text overlaps; all tests; release build. Not tried on a real phone.
+- **Not done:** players cannot get packs yet. Only the development panel gives them ("One pack of each"). Sources and odds (mini games, adventures, visitors, Mochi Push, claw, capsules) come next.
