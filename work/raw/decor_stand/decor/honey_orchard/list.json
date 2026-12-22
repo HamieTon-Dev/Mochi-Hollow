@@ -243,7 +243,7 @@
   "file": "s3_08",
   "name": "Honey Birdbath",
   "n": 41,
-  "spare": false
+  "spare": true
  },
  {
   "file": "s3_09",
@@ -261,7 +261,7 @@
   "file": "s3_11",
   "name": "Apple Garland Fence",
   "n": 44,
-  "spare": true
+  "spare": false
  },
  {
   "file": "s3_12",

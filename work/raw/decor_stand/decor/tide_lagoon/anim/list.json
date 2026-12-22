@@ -1,0 +1,338 @@
+[
+ {
+  "n": 1,
+  "file": "s1_00.png",
+  "name": "Wave Pearl Lamp",
+  "kind": "glow",
+  "play": "pp",
+  "does": "pearl glows",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "n": 3,
+  "file": "s1_02.png",
+  "name": "Little Lighthouse",
+  "kind": "glow",
+  "play": "pp",
+  "does": "lamp shines",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "n": 18,
+  "file": "s2_01.png",
+  "name": "Jellyfish Lantern",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "n": 20,
+  "file": "s2_03.png",
+  "name": "Pier End",
+  "kind": "glow",
+  "play": "loop",
+  "does": "lantern flickers and glows",
+  "folder": "code",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "n": 31,
+  "file": "s2_14.png",
+  "name": "Sea Glass Lamps",
+  "kind": "glow",
+  "play": "pp",
+  "does": "lamps glow and flicker",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "n": 34,
+  "file": "s3_01.png",
+  "name": "Glowing Pearl Oyster",
+  "kind": "glow",
+  "play": "pp",
+  "does": "pearl glows",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "n": 39,
+  "file": "s3_06.png",
+  "name": "Harbor Bell Buoy",
+  "kind": "glow",
+  "play": "seq",
+  "does": "light blinks",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "seq": [
+   1,
+   1,
+   1,
+   0,
+   4,
+   4,
+   4,
+   4
+  ]
+ },
+ {
+  "n": 46,
+  "file": "s3_13.png",
+  "name": "Glass Float Lantern",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows; light flickers on the post",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "n": 10,
+  "file": "s1_09.png",
+  "name": "Tiki Torches",
+  "kind": "both",
+  "play": "loop",
+  "does": "flames flicker",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 21,
+  "file": "s2_04.png",
+  "name": "Beach Campfire",
+  "kind": "both",
+  "play": "loop",
+  "does": "full fire; large warm glow at night",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 5,
+  "file": "s1_04.png",
+  "name": "Sandcastle",
+  "kind": "move",
+  "play": "pp",
+  "does": "flags flutter",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 12,
+  "file": "s1_11.png",
+  "name": "Tide Pool",
+  "kind": "move",
+  "play": "pp",
+  "does": "water shifts",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 15,
+  "file": "s1_14.png",
+  "name": "Seashell Fountain",
+  "kind": "move",
+  "play": "loop",
+  "does": "water runs down the shells",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 28,
+  "file": "s2_11.png",
+  "name": "Shell Wind Chime",
+  "kind": "move",
+  "play": "pp",
+  "does": "sways; shell chime every 1-3 min",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "sound": "chime_shell.wav"
+ },
+ {
+  "n": 29,
+  "file": "s2_12.png",
+  "name": "Lagoon Waterfall",
+  "kind": "move",
+  "play": "loop",
+  "does": "water falls",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 35,
+  "file": "s3_02.png",
+  "name": "Sailboat Pond",
+  "kind": "move",
+  "play": "pp",
+  "does": "boat bobs, water ripples",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 40,
+  "file": "s3_07.png",
+  "name": "Whale Topiary",
+  "kind": "move",
+  "play": "loop",
+  "does": "spouts, flowers bounce; drawn BIG in game",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "big": true
+ },
+ {
+  "n": 48,
+  "file": "s3_15.png",
+  "name": "Bubble Fountain",
+  "kind": "move",
+  "play": "loop",
+  "does": "water sprays, bubbles rise",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ }
+]
