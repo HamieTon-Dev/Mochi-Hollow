@@ -1,0 +1,5 @@
+await setup('sprout_meadow');
+console.log(await js(`(()=>{const s=mh.state,b=s.biomes.sprout_meadow,now=s.clock.simNow;for(const k of [0,1,5,6,10])s.pedia[390000+k]={first:1.79e9,count:1};b.hatchery.slots[0]=null;s.eggs.unshift({id:'st1',biome:'sprout_meadow',source:'gift',at:now,prize:{tier:8,index:390005}});const r=eco.incubate(s,'sprout_meadow',0,'st1');${HS}.openSheet({kind:'hatchery'});return JSON.stringify(r)})()`));await zz(2500);await shot('i_n_hatch');
+await js(`(()=>{${HS}.closeSheet();${HS}.openSheet({kind:'pedia',biome:'lands'});return 1})()`);await zz(3500);
+for(const p of [2,3]){console.log(await js(`(()=>{const b=${HS}.book;const v=b.find({biome:'lands',tier:0,part:${p}});b.go(v);return JSON.stringify(v)})()`));await zz(2500);await shot('i_n_pedia'+p)}
+console.log('errs',await js(`JSON.stringify(errs)`));

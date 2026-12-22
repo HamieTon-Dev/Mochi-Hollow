@@ -1,0 +1,6 @@
+const HS="game.scene.getScene('Hud')",WS="game.scene.getScene('World')";
+const big=(w,h)=>send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:2,mobile:false});
+const prs=(l,root=`${HS}.sheet.root`)=>js(`(()=>{let hit=null;const w=o=>o.list?.forEach(c=>{if(c.setLabel&&c.list.filter(t=>t.text).map(t=>t.text).join('')===${JSON.stringify(l)})hit=c.list.find(z=>z.type==='Zone');w(c)});w(${root}??{list:[]});if(!hit)return 'NO BUTTON '+${JSON.stringify(l)};hit.emit('pointerdown');hit.emit('pointerup');return 'ok'})()`);
+const setup=async(biome,hour=11,w=390,h=844)=>{await play(biome,hour);await big(w,h);await zz(600);
+ await js(`(()=>{window.errs=[];window.addEventListener('error',e=>errs.push(String(e.message)));const s=mh.state;s.goals.tutorial.seen.push('tip_off');${HS}.closeModal();${HS}.openSheet({kind:'dev'});return 1})()`);await zz(600);
+ console.log('winter off',await prs('Winter off'));await zz(2500);await js(`(()=>{const h=${HS};h.closeModal();h.closeSheet();h.devText?.setVisible(false);return 1})()`);await zz(1500)};

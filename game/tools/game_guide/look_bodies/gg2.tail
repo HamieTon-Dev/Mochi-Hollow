@@ -1,0 +1,13 @@
+await setup('sprout_meadow');
+await js(`(()=>{const s=mh.state;for(const a of ['egg','trophybun','medalotter','starhoot','starseal','spabara'])s.cards.own['star.'+a]=1;for(const k of [0,1,5,6,10])s.pedia[390000+k]={first:1.79e9,count:1};s.goals.awards.push('level_40','pets_250','gifts_70','decor_30','hatch_1000');return 1})()`);
+await js(`(${HS}.openCards({biome:'star'}),1)`);await zz(3500);await shot('i_n_star0');
+await js(`(()=>{const b=${HS}.book;b.go(b.find({biome:'star',tier:11}));return 1})()`);await zz(3000);await shot('i_n_star1');
+await js(`(()=>{const b=${HS}.book;b.step(1);return 1})()`);await zz(2500);await shot('i_n_star2');
+await js(`(()=>{${HS}.closeModal();${HS}.openCards({biome:'star',art:'egg'});return 1})()`);await zz(3500);await shot('i_n_star3');
+await js(`(()=>{${HS}.closeModal();${HS}.openBook({biome:'lands'});return 1})()`);await zz(3500);
+await js(`(()=>{const b=${HS}.book;b.go(b.pages.length-1);return 1})()`);await zz(2500);await shot('i_n_pedia1');
+await js(`(()=>{const b=${HS}.book;b.go(b.pages.length-2);return 1})()`);await zz(2500);await shot('i_n_pedia2');
+await js(`(()=>{${HS}.closeModal();${HS}.openSheet({kind:'decorSpot',slot:'core:1'});return 1})()`);await zz(2200);await shot('i_n_decor0');
+console.log('place',await js(`(()=>{const s=mh.state,h=${HS},w=${WS};h.closeSheet();const d=s.goals.decor.sprout_meadow??={owned:[],placed:{}};const ids=['award_trophy','award_bunny','award_lamp','award_fountain','award_podium'];Object.keys(s.biomes.sprout_meadow.territories);d.placed['core:1']='award_trophy';d.placed['core:2']='award_bunny';w.refreshDecor();const o=[...w.decor.entries()].map(([k,v])=>[k,v.id,Math.round(v.im.x),Math.round(v.im.y)]);return JSON.stringify([o,s.biomes.sprout_meadow.territories,[...w.decor.keys()]])})()`));
+await js(`(()=>{const w=${WS},c=w.cameras.main;const v=[...w.decor.values()].find(v=>v.id==='award_trophy');c.setZoom(1.1);c.centerOn(v.im.x,v.im.y);return 1})()`);await zz(1500);await shot('i_n_decor1');
+console.log('errs',await js(`JSON.stringify(errs)`));

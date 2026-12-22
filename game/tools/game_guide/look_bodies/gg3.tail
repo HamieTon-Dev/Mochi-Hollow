@@ -1,0 +1,9 @@
+await setup('sprout_meadow');
+await js(`(${HS}.openCards({biome:'sprout_meadow'}),1)`);await zz(2500);
+await js(`(()=>{const H=${HS},o=mh.state.cards.own;let n=0;for(const p of H.book.pages)if(p.kind==='list')for(const e of H.book.onPage(p))if(e.card.biome==='sprout_meadow'&&n++%5!==3)o[e.card.id]=1+(n%7==0?n%30:0);mh.state.cards.fresh=['sprout_meadow.platypetal'];H.closeModal();H.openCards({biome:'sprout_meadow'});return 1})()`);await zz(2500);await shot('i_r_cards_book');
+await js(`(()=>{const H=${HS};H.closeModal();H.openCards({biome:'sprout_meadow',tier:0});return 1})()`);await zz(2500);await shot('i_r_cards_page');
+await js(`(()=>{const H=${HS};H.closeModal();mh.state.adv.done=1;mh.state.vend.buys=1;H.openMachine('mart');return 1})()`);await zz(3000);
+await js(`(${HS}.vendWin.pick(5),1)`);await zz(500);await js(`(${HS}.vendWin.pay('coins'),1)`);await zz(4300);await shot('i_r_card_pack');
+await js(`(()=>{const H=${HS};H.closeModal();mh.state.biomes.sprout_meadow.wide=true;H.openSheet({kind:'settings'});return 1})()`);await zz(1500);await shot('i_r_concert_settings');
+await js(`(()=>{const H=${HS},s=mh.state;H.closeSheet();s.goals.tutorial.seen=s.goals.tutorial.seen.filter(x=>x!=='tip_off');for(const k of ['welcome','buttons','advmode','visitor','map'])s.goals.tutorial.seen.push('tip_'+k);s.isle.hearts=400;H.openAdvMap();return 1})()`);await zz(7000);await shot('i_r_tip');
+console.log('errs',await js(`JSON.stringify([errs,mh.state.goals.tutorial.seen])`));

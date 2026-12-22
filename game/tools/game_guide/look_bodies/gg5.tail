@@ -1,0 +1,10 @@
+await setup('sprout_meadow');
+await js(`(()=>{const s=mh.state;s.goals.tutorial.seen.push('tip_off');s.biomes.sprout_meadow.wide=true;mh.visit('sprout_meadow');${WS}.scene.restart();return 1})()`);await zz(3500);
+await js(`(()=>{const w=${WS},c=w.cameras.main;${HS}.devText?.setVisible(false);c.stopFollow();c.setZoom(1);c.centerOn(w.stageAt.x,w.stageAt.y-80);return 1})()`);await zz(800);
+await js(`(${HS}.openSheet({kind:'poster'}),1)`);await zz(2000);await shot('i_r_concert_poster');
+await js(`(()=>{const w=${WS};${HS}.closeSheet();w.addGhosts(30);w.startConcert();return 1})()`);await zz(1500);
+await js(`(()=>{const w=${WS},sh=w.show,c=w.cameras.main;c.stopFollow();c.setZoom(1.05);c.centerOn(sh.centre.x,sh.centre.y+110);sh.night=1;return 1})()`);
+for(let i=0;i<12;i++){const k=await js(`${WS}.show?${WS}.show.step.kind:'none'`);console.log(k);if(k==='song'||k==='none')break;await js(`${WS}.show.skip()`);await zz(900)}
+await js(`(${HS}.devText?.setVisible(false),1)`);
+await zz(7000);await shot('i_r_c1');await zz(4000);await shot('i_r_c2');await zz(5000);await shot('i_r_c3');await zz(5000);await shot('i_r_c4');await zz(6000);await shot('i_r_c5');
+console.log('errs',await js(`JSON.stringify(errs)`));

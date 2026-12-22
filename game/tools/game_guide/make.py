@@ -25,6 +25,15 @@ def shot(name, wide, words=''):
     """A picture of the game in the middle of its cell, with a line under it."""
     return para(picture(PICS / f'{name}.jpg', wide, f'The game: {name.replace("_", " ")}'), 'Cell', 'center') + (para(soft(words, 9.5), 'Cell', 'center') if words else '')
 def shots(names, wide, words=None): return table([1] * len(names), [[shot(n, wide, w) for n, w in zip(names, words or [''] * len(names))]], header=False, lines=False)
+def an(t): return 'an' + t[1:] if re.match(r'a [AEIOU]', t) else t
+def gives(a):
+    """What an award gives, Crystals first."""
+    l = ([f'{a["crystals"]} Crystal{"s" if a["crystals"] > 1 else ""}'] if a['crystals'] else []) + [an(g) for g in a['gives']]; t = ', '.join(l); return t[0].upper() + t[1:]
+def award_table(l): return table([24, 38, 38], [['Award', 'How to get it', 'Gives'], *[[bold(a['name']), a['text'], gives(a)] for a in l]])
+def star_mochi():
+    """By name, not in the order of the awards: who is in which Star egg stays a surprise."""
+    return grid([(x['pic'], x['name'], False, R[x['tier']]['name']) for x in sorted(D['stars'], key=lambda x: x['name'])])
+def award_decor(keep=False): return table([11, 30, 59], [['', 'Decoration', 'Comes with the award'], *[[icon(x, 0.42, x['name']), bold(x['name']), next(f'{a["name"]}: {a["text"][0].lower() + a["text"][1:]}' for a in D['awards'] if a['decor'] == x['id'])] for x in D['awardDecor']]], keep=keep)
 def test_number(v): return [int(x) for x in re.findall(r'\d+', v.split(' ')[0])]
 def feature(f):
     text, pics = ''.join(bullet(t) for t in f.text), [shot(p, 1.72 if len(f.pics) < 3 else 1.6) for p in f.pics]
@@ -59,7 +68,7 @@ def body():
     add(head('The game in short'))
     add(para('Mochi Hollow is a cozy single-player idle game made by Melissa Hamilton. You hatch eggs, the Mochi inside find work by themselves, and the coins they earn pay for better buildings, new lands and new biomes.'))
     add(table([32, 68], [['In the game now', 'Count'], *[[bold(a), c] for a, c in [('Biomes', f'{len(B)}: {", ".join(bn)}'), ('Mochi', f'{total:,}, plus {snow} Winter Mochi'), ('Rarities', str(len(R))), ('Kinds of buildings', f'{sum(len(b["stations"]) for b in B)}: {len(B[0]["stations"])} in {bn[0]} and {len(B[1]["stations"])} in each other biome'),
-        ('Recipes', str(sum(len(b['recipes']) for b in B))), ('Ingredients', str(sum(len(b['ingredients']) for b in B))), ('Decorations', str(len(D['decor']))), ('Awards', str(len(D['awards']))), ('Songs', str(len(D['music']))), ('Runs on', 'Android test builds. An iPhone and iPad version is prepared but not released.')]]]))
+        ('Recipes', str(sum(len(b['recipes']) for b in B))), ('Ingredients', str(sum(len(b['ingredients']) for b in B))), ('Decorations', f'{len(D["decor"]) + len(D["awardDecor"])}, {len(D["awardDecor"])} of them only from awards'), ('Awards', str(len(D['awards']))), ('Star Mochi', f'{len(D["stars"])}, only from Star eggs'), ('Mochi Cards', f'{D["cards"]["all"]:,}'), ('Songs', str(len(D['music']))), ('Runs on', 'Android test builds. An iPhone and iPad version is prepared but not released.')]]]))
     add(head('How the numbers work', 2))
     for t in ['Coins are written in full up to 999, then with K, M, B and T. From 1,000T on the game writes them like 1.00e15, a 1 with 15 zeros.', 'Prices and pay in each biome are 1,000 times as high as in the biome before it.',
               f'Prices in this guide are the normal ones. During the Winter Mochi Fest everything bought with coins costs {pct(D["winter"]["coinsOff"])} less.', 'Building times are without helpers. Mochi without a job make them shorter.']: add(bullet(t))
@@ -82,6 +91,8 @@ def body():
     add(table([11, 24, 13, 13, 13, 13, 13], [['', 'Decoration', *bn], *[[icon(x, 0.42, x['name']), bold(x['name']), *x['costs']] for x in D['decor'] if x['costs']]]))
     add(head('From shop packs', 2)); add(para('These come with a pack from the Crystal Shop and are free to place in every biome.', keep=True))
     add(table([11, 45, 44], [['', 'Decoration', 'Comes with'], *[[icon(x, 0.42, x['name']), bold(x['name']), x['pack']] for x in D['decor'] if not x['costs']]], keep=True))
+
+    add(head('From awards', 2)); add(para('These come with an award and are then free to place in every biome.', keep=True)); add(award_decor(True))
 
     first = B[0]['stations'][0]; add(head('Buildings and upgrades'))
     for t in ['A workplace goes up to level 50 and a cottage to level 30.', 'Each level raises the pay by 20%, or 22% for the last and most expensive building of a biome. Ingredients are gathered 6% faster. More seats open along the way.', 'Each cottage level adds 4 homes. Above level 10 every level adds one home more than the level before: level 20 has 135 homes, level 30 has 330.',
@@ -122,7 +133,8 @@ def body():
     add(para('The egg of the lowest rarity you still miss is always the normal egg: normal price, and a new one after 5 minutes. Complete rarities, and those the hatchery cannot hatch yet, are not sold.'))
 
     add(head('Goals and awards')); add(head('Daily gift', 2)); add(table([20, 45, 35], [['Day', 'Coins', 'Crystals'], *[[str(i + 1), f'{x["minutes"]} minutes of your income', str(x['crystals'])] for i, x in enumerate(D['gifts'])]]))
-    add(head('Awards', 2)); add(table([30, 52, 18], [['Award', 'How to get it', 'Crystals'], *[[bold(a['name']), a['text'], str(a['crystals'])] for a in D['awards']]]))
+    aw = D['awards']; add(head('Awards', 2)); add(para(f'{len(aw)} awards, each given once. Together they pay {sum(a["crystals"] for a in aw)} Crystals. A Star egg does not tell who is inside.', keep=True)); add(award_table(aw))
+    add(head('Star Mochi', 2, new_page=True)); add(para(f'These {len(D["stars"])} Mochi hatch only from Star eggs. Which egg holds which Mochi is a surprise. The card of a Star Mochi comes when it hatches.', keep=True)); add(star_mochi())
 
     add(head('Crystal Shop')); add(para('These are the prices planned for the app store. Players see the price in their own money.'))
     add(table([28, 16, 18, 38], [['Pack', 'Price', 'Winter price', 'Inside'], *[[bold(p['name']), p['price'], p['sale'] or 'No sale', ' and '.join(([f'{p["crystals"]:,} Crystals'] if p['crystals'] else []) + p['decor'])] for p in D['products']]]))
@@ -152,12 +164,17 @@ def news(version):
     if version != '1.9.2':
         since = sorted(chapters.NEWS, key=test_number)[-1]; o = [head('What is new, at a glance')]; add = o.append
         if since != version: add(para(f'Version {version} is the same game as {since}, numbered up for Google Play.'))
-        for t in chapters.NEWS[since]: add(bullet(t))
+        fill = {'@AWARDS@': str(len(D['awards'])), '@STARS@': str(len(D['stars'])), '@STARCARDS@': str(D['cards']['star']), '@CARDS@': f'{D["cards"]["all"]:,}'}
+        for t in chapters.NEWS[since]: add(bullet(re.sub('@[A-Z]+@', lambda m: fill[m.group()], t)))
         add(head('Numbers I chose, for you to check', 2))
-        for t in ['Names of the band members other than Snow Baby', 'Concerts are on and come every 2 hours unless the player changes it', 'Card displays cost nothing to build', 'The wording of the first-time tips', 'Chances of each rarity in a card pack, and how often packs are won', 'Thank-you gifts for helping again']: add(bullet(t))
+        for t in chapters.CHECK[since]: add(bullet(t))
         add(head('The new features'))
         for f in chapters.features(D):
-            if f.added == since: add(feature(f))
+            if since in f.added: add(feature(f))
+        if since == '1.9.7':
+            add(head('The new awards')); add(para('Every award that gives more than Crystals. A Star egg does not tell who is inside.', keep=True)); add(award_table([a for a in D['awards'] if a['gives']]))
+            add(head('Star Mochi')); add(para(f'These {len(D["stars"])} Mochi hatch only from Star eggs. Which egg holds which Mochi is a surprise.', keep=True)); add(star_mochi())
+            add(head('Decorations from awards', 2)); add(award_decor(True))
         return ''.join(o)
     o = [head('What is new, at a glance')]; add = o.append; L = D['lands']['list']; fam = [x for b in B for x in b['mochi'] if x.get('family')]
     for t in [f'Paradise Island is complete: Palm Village, Lagoon, Jungle and Volcano Hot Spring join the Beach.', 'Five new lands on the Adventure map: Mystical Forest, Snowglobe Valley, Sugarplum Fair, Cloudsong Heights and Coral Deep.', 'Nine new mini games with 10 levels each, 18 new friends, 27 story chapters and daily wishes.',
@@ -177,6 +194,7 @@ def news(version):
         for k in ('angel', 'fairy', 'elemental'): add(head(f'{b["name"]}: {k.capitalize()} Mochi', 2, new_page=True)); add(grid([(x['pic'], x['name'], False, '') for x in b['mochi'] if x.get('family') == k and x['pic']], 7))
     return ''.join(o)
 
+COVER = {'1.9.2': 'adventure_map.jpg', '1.9.4': 'concert_lights.jpg', '1.9.5': 'concert_lights.jpg'}
 def word_scale(n):
     e = len(str(n)) - 1; return {3: '1 thousand', 6: '1 million', 9: '1 billion', 12: '1 trillion'}.get(e, f'{n:,}') + ' x'
 
@@ -205,6 +223,6 @@ if __name__ == '__main__':
     if os.environ.get('NEWS'):
         word.heads.clear(); word.media.clear(); word.rels.clear(); word.cache.clear(); main = news(version); opt = dict(sub="What's new: only the new things", top="What's new in Mochi Hollow™")
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            draft = Path(tmp) / 'guide.docx'; word.save(draft, main, {}, version, PICS / ('adventure_map.jpg' if version == '1.9.2' else 'concert_lights.jpg'), **opt); pages, _ = page_numbers(draft, tmp); word.save(draft, main, pages, version, PICS / ('adventure_map.jpg' if version == '1.9.2' else 'concert_lights.jpg'), **opt); again, n = page_numbers(draft, tmp)
+            draft = Path(tmp) / 'guide.docx'; word.save(draft, main, {}, version, PICS / COVER.get(version, 'star_egg_card.jpg'), **opt); pages, _ = page_numbers(draft, tmp); word.save(draft, main, pages, version, PICS / COVER.get(version, 'star_egg_card.jpg'), **opt); again, n = page_numbers(draft, tmp)
             shutil.copyfile(Path(tmp) / 'guide.pdf', out / f"Mochi Hollow What's New {version}.pdf"); print(f"What's New: {n} pages, {(out / f"Mochi Hollow What's New {version}.pdf").stat().st_size / 1e6:.1f} MB")
     print(f'{NAME}: {count} pages, {(out / NAME).stat().st_size / 1e6:.1f} MB, {len(word.media)} pictures')
