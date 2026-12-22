@@ -1,0 +1,694 @@
+[
+ {
+  "name": "Pebblebug",
+  "art": "pebblebug",
+  "tier": 0,
+  "winter": false,
+  "idea": "grey pill bug with rounded shell plates and two small antennae",
+  "skip": []
+ },
+ {
+  "name": "Dozyloris",
+  "art": "dozyloris",
+  "tier": 0,
+  "winter": false,
+  "idea": "sleepy brown slow loris with very big round eyes and a dark eye mask",
+  "skip": []
+ },
+ {
+  "name": "Glowgrub",
+  "art": "glowgrub",
+  "tier": 0,
+  "winter": false,
+  "idea": "chubby pale green glowworm grub with a softly glowing yellow-green tail tip",
+  "skip": []
+ },
+ {
+  "name": "Kiwidusk",
+  "art": "kiwidusk",
+  "tier": 0,
+  "winter": false,
+  "idea": "fluffy brown kiwi bird with a long thin beak and no visible wings",
+  "skip": []
+ },
+ {
+  "name": "Duskbadger",
+  "art": "duskbadger",
+  "tier": 0,
+  "winter": false,
+  "idea": "small grey badger with a white stripe down its face and a tiny mushroom beside it",
+  "skip": []
+ },
+ {
+  "name": "Possnug",
+  "art": "possnug",
+  "tier": 1,
+  "winter": false,
+  "idea": "light grey possum with a pink nose, round ears and a curled pink tail",
+  "skip": []
+ },
+ {
+  "name": "Glidekit",
+  "art": "glidekit",
+  "tier": 1,
+  "winter": false,
+  "idea": "blue-grey sugar glider with a dark back stripe and furry gliding flaps between its arms and legs",
+  "skip": [
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Pebblecrab",
+  "art": "pebblecrab",
+  "tier": 1,
+  "winter": false,
+  "idea": "teal cave crab with two small claws and tiny teal crystals growing on its shell",
+  "skip": []
+ },
+ {
+  "name": "Tarsipeep",
+  "art": "tarsipeep",
+  "tier": 1,
+  "winter": false,
+  "idea": "tan tarsier with huge amber eyes, big thin ears and long fingers holding a green leaf",
+  "skip": []
+ },
+ {
+  "name": "Wombloom",
+  "art": "wombloom",
+  "tier": 1,
+  "winter": false,
+  "idea": "brown wombat with small glowing turquoise mushrooms growing on its back",
+  "skip": []
+ },
+ {
+  "name": "Starskunk",
+  "art": "starskunk",
+  "tier": 2,
+  "winter": false,
+  "idea": "indigo skunk with a big fluffy tail and a white star-shaped stripe on its forehead",
+  "skip": []
+ },
+ {
+  "name": "Glowmeleon",
+  "art": "glowmeleon",
+  "tier": 2,
+  "winter": false,
+  "idea": "blue-green chameleon with a curled spiral tail and glowing cyan spots",
+  "skip": []
+ },
+ {
+  "name": "Lumifin",
+  "art": "lumifin",
+  "tier": 2,
+  "winter": false,
+  "idea": "pale white blind cave fish with translucent glowing blue fins and a little tail fin",
+  "skip": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Dewferret",
+  "art": "dewferret",
+  "tier": 2,
+  "winter": false,
+  "idea": "silvery blue ferret with a dark mask and shiny blue dewdrop gems on its fur",
+  "skip": []
+ },
+ {
+  "name": "Pangleam",
+  "art": "pangleam",
+  "tier": 2,
+  "winter": false,
+  "idea": "pangolin covered in shiny overlapping sapphire-blue scales with a cream belly",
+  "skip": []
+ },
+ {
+  "name": "Chillabloom",
+  "art": "chillabloom",
+  "tier": 3,
+  "winter": false,
+  "idea": "lilac chinchilla with big round ears holding a pink glowing mushroom like a parasol",
+  "skip": []
+ },
+ {
+  "name": "Twilipanda",
+  "art": "twilipanda",
+  "tier": 3,
+  "winter": false,
+  "idea": "magenta and plum red panda with a striped fluffy tail and small pink stars on its cheeks",
+  "skip": []
+ },
+ {
+  "name": "Koalume",
+  "art": "koalume",
+  "tier": 3,
+  "winter": false,
+  "idea": "lavender koala with fluffy ears holding a glowing pink crystal leaf",
+  "skip": []
+ },
+ {
+  "name": "Quartzkid",
+  "art": "quartzkid",
+  "tier": 3,
+  "winter": false,
+  "idea": "soft pink baby goat with two small rose quartz crystal horns and a flower garland",
+  "skip": []
+ },
+ {
+  "name": "Duskwren",
+  "art": "duskwren",
+  "tier": 3,
+  "winter": false,
+  "idea": "round violet wren bird with an upturned tail and tiny pink flowers on its head",
+  "skip": []
+ },
+ {
+  "name": "Regalplume",
+  "art": "regalplume",
+  "tier": 4,
+  "winter": false,
+  "idea": "midnight blue peacock with a golden crown and a fanned tail of golden star-tipped feathers",
+  "skip": []
+ },
+ {
+  "name": "Gildillo",
+  "art": "gildillo",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden armadillo with a banded gold shell studded with red and blue gems",
+  "skip": []
+ },
+ {
+  "name": "Moonhowl",
+  "art": "moonhowl",
+  "tier": 4,
+  "winter": false,
+  "idea": "white wolf cub with a golden crown, a golden collar and a royal purple cape",
+  "skip": []
+ },
+ {
+  "name": "Capybaron",
+  "art": "capybaron",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden-brown capybara with a jewelled gold crown and a red royal sash with a gold medal",
+  "skip": []
+ },
+ {
+  "name": "Crownraven",
+  "art": "crownraven",
+  "tier": 4,
+  "winter": false,
+  "idea": "black raven with a small golden crown and a golden gem necklace, glossy feathers",
+  "skip": []
+ },
+ {
+  "name": "Pixeltapir",
+  "art": "pixeltapir",
+  "tier": 5,
+  "winter": false,
+  "idea": "black and white tapir with a short trunk, parts of its body breaking into purple and cyan pixel blocks, glitch effect",
+  "skip": []
+ },
+ {
+  "name": "Lagsloth",
+  "art": "lagsloth",
+  "tier": 5,
+  "winter": false,
+  "idea": "tan sloth with long claws and a dark eye mask, cyan and magenta chromatic glitch edges and scanlines",
+  "skip": []
+ },
+ {
+  "name": "Noisecrow",
+  "art": "noisecrow",
+  "tier": 5,
+  "winter": false,
+  "idea": "dark purple crow with glitching pixel static bands across its body and cyan and magenta offsets",
+  "skip": [],
+  "was": "Staticrow"
+ },
+ {
+  "name": "Bytelemur",
+  "art": "bytelemur",
+  "tier": 5,
+  "winter": false,
+  "idea": "grey ring-tailed lemur whose striped tail dissolves into floating purple pixel squares, glitch effect",
+  "skip": []
+ },
+ {
+  "name": "Voxelooze",
+  "art": "voxelooze",
+  "tier": 5,
+  "winter": false,
+  "idea": "purple slime drop creature with magenta and black checkerboard glitch patches and floating pixel cubes",
+  "skip": []
+ },
+ {
+  "name": "Anvilboar",
+  "art": "anvilboar",
+  "tier": 6,
+  "winter": false,
+  "idea": "dark iron armoured boar with glowing orange ember tusks and molten cracks in its metal hide",
+  "skip": []
+ },
+ {
+  "name": "Forgebull",
+  "art": "forgebull",
+  "tier": 6,
+  "winter": false,
+  "idea": "small steel grey bull with glowing orange molten horns, a brass nose ring and sparks",
+  "skip": []
+ },
+ {
+  "name": "Hammercub",
+  "art": "hammercub",
+  "tier": 6,
+  "winter": false,
+  "idea": "charcoal bear cub with glowing lava cracks wearing a leather blacksmith apron and holding a small hammer",
+  "skip": []
+ },
+ {
+  "name": "Emberchick",
+  "art": "emberchick",
+  "tier": 6,
+  "winter": false,
+  "idea": "bronze metal-feathered chick with a crest of orange flame on its head and ember-tipped wings",
+  "skip": []
+ },
+ {
+  "name": "Rivetrhino",
+  "art": "rivetrhino",
+  "tier": 6,
+  "winter": false,
+  "idea": "copper-plated rhino with rivets on its armour plates and a glowing red-hot horn",
+  "skip": []
+ },
+ {
+  "name": "Voltweasel",
+  "art": "voltweasel",
+  "tier": 7,
+  "winter": false,
+  "idea": "electric blue weasel with a long body, white belly and crackling yellow lightning arcs around its tail",
+  "skip": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Joltfin",
+  "art": "joltfin",
+  "tier": 7,
+  "winter": false,
+  "idea": "teal cave electric eel with a finned tail and bright yellow lightning zigzags along its sides",
+  "skip": []
+ },
+ {
+  "name": "Thunderyak",
+  "art": "thunderyak",
+  "tier": 7,
+  "winter": false,
+  "idea": "shaggy navy blue yak with long fur and two curved horns crackling with yellow electricity",
+  "skip": []
+ },
+ {
+  "name": "Volthum",
+  "art": "volthum",
+  "tier": 7,
+  "winter": false,
+  "idea": "electric cyan hummingbird with a long thin beak and glowing yellow lightning-shaped wings",
+  "skip": [
+   4,
+   5,
+   6
+  ]
+ },
+ {
+  "name": "Zebolt",
+  "art": "zebolt",
+  "tier": 7,
+  "winter": false,
+  "idea": "small zebra with black fur and glowing electric blue jagged stripes and a spiky sparking mane",
+  "skip": []
+ },
+ {
+  "name": "Nebuwhale",
+  "art": "nebuwhale",
+  "tier": 8,
+  "winter": false,
+  "idea": "small whale whose deep blue body is a starry galaxy, with a spout of tiny stars",
+  "skip": []
+ },
+ {
+  "name": "Ursaglow",
+  "art": "ursaglow",
+  "tier": 8,
+  "winter": false,
+  "idea": "dark blue bear cub with glowing white constellation lines and star dots across its body",
+  "skip": []
+ },
+ {
+  "name": "Cosmophant",
+  "art": "cosmophant",
+  "tier": 8,
+  "winter": false,
+  "idea": "small indigo elephant with big ears filled with purple nebula clouds and stars, short trunk",
+  "skip": []
+ },
+ {
+  "name": "Eclipanda",
+  "art": "eclipanda",
+  "tier": 8,
+  "winter": false,
+  "idea": "panda whose black patches are starry night sky, with a glowing golden eclipse ring on its forehead",
+  "skip": [
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Lunallama",
+  "art": "lunallama",
+  "tier": 8,
+  "winter": false,
+  "idea": "fluffy white llama with a silver crescent moon on its forehead and a deep blue starry blanket on its back",
+  "skip": []
+ },
+ {
+  "name": "Gloomangler",
+  "art": "gloomangler",
+  "tier": 9,
+  "winter": false,
+  "idea": "very dark navy anglerfish with small fins and a glowing violet lure light on a stalk above its head",
+  "skip": []
+ },
+ {
+  "name": "Inksquid",
+  "art": "inksquid",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark purple squid with a pointed mantle, short tentacles and glowing violet dots, dripping ink",
+  "skip": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Murkmare",
+  "art": "murkmare",
+  "tier": 9,
+  "winter": false,
+  "idea": "small black pony with a smoky dark purple mane and tail and glowing violet eyes",
+  "skip": []
+ },
+ {
+  "name": "Umbraspine",
+  "art": "umbraspine",
+  "tier": 9,
+  "winter": false,
+  "idea": "black sea urchin ball covered in short spikes with glowing violet tips, one face in the middle",
+  "skip": []
+ },
+ {
+  "name": "Nethergator",
+  "art": "nethergator",
+  "tier": 9,
+  "winter": false,
+  "idea": "tiny dark indigo crocodile with a short snout, ridged back and glowing purple eyes and markings",
+  "skip": []
+ },
+ {
+  "name": "Lockopus",
+  "art": "lockopus",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark teal octopus with short curled tentacles covered in glowing green digital circuit lines and falling green data squares",
+  "skip": [],
+  "was": "Cryptopus"
+ },
+ {
+  "name": "Circuitstag",
+  "art": "circuitstag",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark green deer with antlers shaped like glowing green circuit board traces and green scanlines",
+  "skip": []
+ },
+ {
+  "name": "Bytebee",
+  "art": "bytebee",
+  "tier": 10,
+  "winter": false,
+  "idea": "black and glowing green striped bee with translucent green holographic wings and digital scanlines",
+  "skip": []
+ },
+ {
+  "name": "Hashpenguin",
+  "art": "hashpenguin",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark penguin whose belly shows falling glowing green data squares, green scanlines",
+  "skip": []
+ },
+ {
+  "name": "Scriptmonkey",
+  "art": "scriptmonkey",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark teal monkey with a curled tail and glowing green circuit lines on its fur, green scanlines",
+  "skip": []
+ },
+ {
+  "name": "Prismicorn",
+  "art": "prismicorn",
+  "tier": 11,
+  "winter": false,
+  "idea": "rainbow holographic pony with a single crystal horn, pastel rainbow mane, glitch pixel blocks and sparkles",
+  "skip": []
+ },
+ {
+  "name": "Neonphoenix",
+  "art": "neonphoenix",
+  "tier": 11,
+  "winter": false,
+  "idea": "rainbow holographic firebird chick with pastel rainbow flame tail feathers, glitch pixel blocks and sparkles",
+  "skip": [
+   4,
+   5
+  ]
+ },
+ {
+  "name": "Chromaslug",
+  "art": "chromaslug",
+  "tier": 11,
+  "winter": false,
+  "idea": "rainbow holographic sea slug with frilly pastel rainbow gills on its back, two soft horns, glitch pixel blocks",
+  "skip": []
+ },
+ {
+  "name": "Prismasaur",
+  "art": "prismasaur",
+  "tier": 11,
+  "winter": false,
+  "idea": "tiny rainbow holographic dinosaur with back plates in pastel rainbow colours, glitch pixel blocks and sparkles",
+  "skip": []
+ },
+ {
+  "name": "Neontiger",
+  "art": "neontiger",
+  "tier": 11,
+  "winter": false,
+  "idea": "rainbow holographic tiger cub with pastel rainbow fur and glitching dark stripes, pixel blocks and sparkles",
+  "skip": []
+ },
+ {
+  "name": "Snugshrew",
+  "art": "snugshrew",
+  "tier": 0,
+  "winter": true,
+  "idea": "brown shrew with a long pointed nose wearing a red knitted scarf, snow on its head",
+  "skip": []
+ },
+ {
+  "name": "Snowpebble",
+  "art": "snowpebble",
+  "tier": 0,
+  "winter": true,
+  "idea": "round grey pebble creature with a cap of white snow on top wearing fluffy blue earmuffs",
+  "skip": []
+ },
+ {
+  "name": "Muffowl",
+  "art": "muffowl",
+  "tier": 1,
+  "winter": true,
+  "idea": "white snowy owl wearing pink fluffy earmuffs and a striped scarf",
+  "skip": []
+ },
+ {
+  "name": "Cocoabadger",
+  "art": "cocoabadger",
+  "tier": 1,
+  "winter": true,
+  "idea": "grey badger with a white face stripe wearing a green scarf and holding a mug of hot cocoa",
+  "skip": []
+ },
+ {
+  "name": "Bobblegecko",
+  "art": "bobblegecko",
+  "tier": 2,
+  "winter": true,
+  "idea": "pale blue gecko wearing a red bobble hat, with a blue ice crystal on its tail tip",
+  "skip": []
+ },
+ {
+  "name": "Icehare",
+  "art": "icehare",
+  "tier": 2,
+  "winter": true,
+  "idea": "white arctic hare with long ears made of clear blue ice crystal wearing a blue knitted sweater",
+  "skip": []
+ },
+ {
+  "name": "Plummole",
+  "art": "plummole",
+  "tier": 3,
+  "winter": true,
+  "idea": "purple mole with a pink nose wearing a pink knitted hat and holding a sparkling sugarplum candy",
+  "skip": []
+ },
+ {
+  "name": "Ribbonlynx",
+  "art": "ribbonlynx",
+  "tier": 3,
+  "winter": true,
+  "idea": "cream lynx kitten with tufted ears wearing a big pink ribbon bow, pink snowflakes on its cheeks",
+  "skip": []
+ },
+ {
+  "name": "Bellreign",
+  "art": "bellreign",
+  "tier": 4,
+  "winter": true,
+  "idea": "golden reindeer with small antlers, a gold crown, and a red harness with golden jingle bells",
+  "skip": []
+ },
+ {
+  "name": "Kingwalrus",
+  "art": "kingwalrus",
+  "tier": 4,
+  "winter": true,
+  "idea": "brown walrus with two golden tusks wearing a gold crown and a white fur-trimmed royal red cape",
+  "skip": []
+ },
+ {
+  "name": "Snowglitch",
+  "art": "snowglitch",
+  "tier": 5,
+  "winter": true,
+  "idea": "snowman creature with a carrot nose and scarf, its body breaking into cyan and magenta glitch pixel blocks",
+  "skip": [
+   4,
+   5,
+   6
+  ]
+ },
+ {
+  "name": "Buggybauble",
+  "art": "buggybauble",
+  "tier": 5,
+  "winter": true,
+  "idea": "round purple Christmas ornament ball creature with a gold cap, glitching scanlines and floating pixel squares",
+  "skip": [
+   4,
+   5,
+   6
+  ]
+ },
+ {
+  "name": "Cinderfox",
+  "art": "cinderfox",
+  "tier": 6,
+  "winter": true,
+  "idea": "steel grey metal fox with glowing orange ember tail tip and ear tips wearing a red winter scarf, snow on its head",
+  "skip": []
+ },
+ {
+  "name": "Stovetoad",
+  "art": "stovetoad",
+  "tier": 6,
+  "winter": true,
+  "idea": "black iron toad shaped like a little stove with a glowing fire grate in its belly and snow on its head",
+  "skip": []
+ },
+ {
+  "name": "Twinkleferret",
+  "art": "twinkleferret",
+  "tier": 7,
+  "winter": true,
+  "idea": "white ferret wrapped in a string of glowing colourful fairy lights, wearing a small green beanie",
+  "skip": []
+ },
+ {
+  "name": "Zapseal",
+  "art": "zapseal",
+  "tier": 7,
+  "winter": true,
+  "idea": "white seal pup wearing a yellow beanie, with crackling electric blue lightning arcs and icy sparkles around it",
+  "skip": [
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ {
+  "name": "Polarnova",
+  "art": "polarnova",
+  "tier": 8,
+  "winter": true,
+  "idea": "polar bear cub wearing a deep blue starry galaxy scarf with a glowing star above its head",
+  "skip": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Nightfrost",
+  "art": "nightfrost",
+  "tier": 9,
+  "winter": true,
+  "idea": "black owl with dark purple frozen icicle feathers, glowing violet eyes and frost crystals",
+  "skip": []
+ },
+ {
+  "name": "Codepine",
+  "art": "codepine",
+  "tier": 10,
+  "winter": true,
+  "idea": "small dark green Christmas pine tree creature decorated with glowing green digital lights and green scanlines, snow at its base",
+  "skip": []
+ },
+ {
+  "name": "Prismleopard",
+  "art": "prismleopard",
+  "tier": 11,
+  "winter": true,
+  "idea": "rainbow holographic snow leopard cub with pastel rainbow spots, a striped scarf, snowflakes and glitch pixel blocks",
+  "skip": []
+ }
+]

@@ -1,0 +1,646 @@
+[
+ {
+  "name": "Pearduck",
+  "art": "pearduck",
+  "tier": 0,
+  "winter": false,
+  "idea": "plump duckling shaped like a green pear, with a pear stem and leaf on its head, orange beak",
+  "skip": []
+ },
+ {
+  "name": "Cherrytoad",
+  "art": "cherrytoad",
+  "tier": 0,
+  "winter": false,
+  "idea": "little cherry-red toad with a twin cherry stem and leaf on its head, cream belly",
+  "skip": []
+ },
+ {
+  "name": "Oatquail",
+  "art": "oatquail",
+  "tier": 0,
+  "winter": false,
+  "idea": "plump beige quail bird with a golden oat sprig as head crest, speckled brown chest",
+  "skip": []
+ },
+ {
+  "name": "Crumbchip",
+  "art": "crumbchip",
+  "tier": 0,
+  "winter": false,
+  "idea": "brown chipmunk with striped back hugging a chocolate chip cookie, puffy cheeks",
+  "skip": []
+ },
+ {
+  "name": "Plumole",
+  "art": "plumole",
+  "tier": 0,
+  "winter": false,
+  "idea": "plum-purple mole with a pink nose, big digging paws and a tiny green leaf on its head",
+  "skip": []
+ },
+ {
+  "name": "Sconeshell",
+  "art": "sconeshell",
+  "tier": 1,
+  "winter": false,
+  "idea": "small green turtle whose shell is a golden baked scone with jam and cream on top",
+  "skip": []
+ },
+ {
+  "name": "Apricalf",
+  "art": "apricalf",
+  "tier": 1,
+  "winter": false,
+  "idea": "apricot-orange baby cow calf with tiny horns, a green leaf on its head and a little bell",
+  "skip": []
+ },
+ {
+  "name": "Jamcoon",
+  "art": "jamcoon",
+  "tier": 1,
+  "winter": false,
+  "idea": "grey raccoon with black eye mask and ringed tail hugging a jar of red strawberry jam",
+  "skip": []
+ },
+ {
+  "name": "Wafflewing",
+  "art": "wafflewing",
+  "tier": 1,
+  "winter": false,
+  "idea": "fuzzy cream butterfly with golden waffle-grid wings and a drop of syrup",
+  "skip": []
+ },
+ {
+  "name": "Cidergoose",
+  "art": "cidergoose",
+  "tier": 1,
+  "winter": false,
+  "idea": "plump white goose wearing a red apple-print neckerchief, carrying a small red apple on its head",
+  "skip": []
+ },
+ {
+  "name": "Glazebeaver",
+  "art": "glazebeaver",
+  "tier": 2,
+  "winter": false,
+  "idea": "brown beaver wearing a pink glazed donut with sprinkles around its belly like a swim ring, flat tail",
+  "skip": []
+ },
+ {
+  "name": "Lemonlamb",
+  "art": "lemonlamb",
+  "tier": 2,
+  "winter": false,
+  "idea": "fluffy pale lemon-coloured lamb with a lemon slice behind its ear and green leaf, white face",
+  "skip": []
+ },
+ {
+  "name": "Robintart",
+  "art": "robintart",
+  "tier": 2,
+  "winter": false,
+  "idea": "red-breasted robin bird sitting inside a golden berry tart crust like a nest",
+  "skip": []
+ },
+ {
+  "name": "Pommebug",
+  "art": "pommebug",
+  "tier": 2,
+  "winter": false,
+  "idea": "ladybug whose shell is a shiny red apple with a stem and leaf, black face, two antennae",
+  "skip": []
+ },
+ {
+  "name": "Syruppanda",
+  "art": "syruppanda",
+  "tier": 2,
+  "winter": false,
+  "idea": "red panda with a striped tail shaped like a maple leaf, holding a tiny bottle of maple syrup",
+  "skip": []
+ },
+ {
+  "name": "Cinnaskunk",
+  "art": "cinnaskunk",
+  "tier": 3,
+  "winter": false,
+  "idea": "brown and cream skunk whose big curled tail is a cinnamon roll swirl with white icing",
+  "skip": []
+ },
+ {
+  "name": "Blossomule",
+  "art": "blossomule",
+  "tier": 3,
+  "winter": false,
+  "idea": "small grey donkey with long ears wearing a garland of pink apple blossoms, sparkles",
+  "skip": []
+ },
+ {
+  "name": "Pancakoala",
+  "art": "pancakoala",
+  "tier": 3,
+  "winter": false,
+  "idea": "grey koala balancing a stack of pancakes with butter and syrup on its head, sparkles",
+  "skip": []
+ },
+ {
+  "name": "Macarooster",
+  "art": "macarooster",
+  "tier": 3,
+  "winter": false,
+  "idea": "rooster with pastel pink, mint and lavender macaron-coloured feathers and a pink comb, sparkles",
+  "skip": []
+ },
+ {
+  "name": "Custardillo",
+  "art": "custardillo",
+  "tier": 3,
+  "winter": false,
+  "idea": "armadillo whose banded shell is a golden custard tart with caramel glaze, sparkles",
+  "skip": []
+ },
+ {
+  "name": "Honeyswan",
+  "art": "honeyswan",
+  "tier": 4,
+  "winter": false,
+  "idea": "majestic golden swan with a tiny gold crown, wings dripping shiny honey, gold sparkles",
+  "skip": []
+ },
+ {
+  "name": "Ambermoth",
+  "art": "ambermoth",
+  "tier": 4,
+  "winter": false,
+  "idea": "royal fluffy moth with amber honeycomb-pattern wings and a small gold crown, gold sparkles",
+  "skip": []
+ },
+ {
+  "name": "Dipperram",
+  "art": "dipperram",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden woolly ram with spiral horns like wooden honey dippers dripping honey, royal red collar, gold sparkles",
+  "skip": []
+ },
+ {
+  "name": "Gildpheasant",
+  "art": "gildpheasant",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden pheasant bird with a long shining gold and red tail and a gold laurel crown, gold sparkles",
+  "skip": []
+ },
+ {
+  "name": "Treaclefrog",
+  "art": "treaclefrog",
+  "tier": 4,
+  "winter": false,
+  "idea": "shiny golden frog wearing a jewelled crown, sitting on a piece of honeycomb, gold sparkles",
+  "skip": []
+ },
+ {
+  "name": "Staticrow",
+  "art": "staticrow",
+  "tier": 5,
+  "winter": false,
+  "idea": "black crow holding a red apple, feathers breaking into glitch pixels, cyan and magenta chromatic glitch edges, scanlines",
+  "skip": []
+ },
+ {
+  "name": "Bytebeaver",
+  "art": "bytebeaver",
+  "tier": 5,
+  "winter": false,
+  "idea": "brown beaver whose flat tail breaks apart into floating square pixels, cyan and magenta glitch outline, scanlines",
+  "skip": []
+ },
+ {
+  "name": "Jitterjam",
+  "art": "jitterjam",
+  "tier": 5,
+  "winter": false,
+  "idea": "purple jam jar creature with a small round hedgehog face peeking from the jar, horizontally shifted glitch slices, cyan and magenta glitch edges",
+  "skip": []
+ },
+ {
+  "name": "Pixelplum",
+  "art": "pixelplum",
+  "tier": 5,
+  "winter": false,
+  "idea": "purple plum-shaped chick with a leaf, half of its body dissolving into big square pixels, cyan and magenta glitch outline",
+  "skip": []
+ },
+ {
+  "name": "Voxelvole",
+  "art": "voxelvole",
+  "tier": 5,
+  "winter": false,
+  "idea": "small vole built of blocky cubes holding a cube of honey, glitch scanlines, cyan and magenta chromatic edges",
+  "skip": []
+ },
+ {
+  "name": "Skilletoad",
+  "art": "skilletoad",
+  "tier": 6,
+  "winter": false,
+  "idea": "dark iron toad sitting in a black cast-iron skillet with glowing orange embers and small flames, riveted metal skin",
+  "skip": []
+ },
+ {
+  "name": "Brassduck",
+  "art": "brassduck",
+  "tier": 6,
+  "winter": false,
+  "idea": "duck made of polished brass plates with rivets, a small flame as head tuft, glowing orange seams",
+  "skip": []
+ },
+ {
+  "name": "Forgehen",
+  "art": "forgehen",
+  "tier": 6,
+  "winter": false,
+  "idea": "hen wearing dark iron armour plates with a flaming fire comb and glowing ember tail feathers",
+  "skip": []
+ },
+ {
+  "name": "Bronzecalf",
+  "art": "bronzecalf",
+  "tier": 6,
+  "winter": false,
+  "idea": "bronze metal bull calf with glowing molten-orange horns and cracks of lava light, small flames",
+  "skip": []
+ },
+ {
+  "name": "Steelbeetle",
+  "art": "steelbeetle",
+  "tier": 6,
+  "winter": false,
+  "idea": "dark steel stag beetle with red-hot glowing orange pincers and rivets, sparks flying",
+  "skip": []
+ },
+ {
+  "name": "Sparkfly",
+  "art": "sparkfly",
+  "tier": 7,
+  "winter": false,
+  "idea": "orange firefly holding its glowing electric light-bulb tail, yellow lightning zigzags on its wings, electric sparks",
+  "skip": []
+ },
+ {
+  "name": "Teslatoad",
+  "art": "teslatoad",
+  "tier": 7,
+  "winter": false,
+  "idea": "teal toad with a small tesla coil on its back shooting blue-white electric arcs, sparks",
+  "skip": []
+ },
+ {
+  "name": "Joltwing",
+  "art": "joltwing",
+  "tier": 7,
+  "winter": false,
+  "idea": "dragonfly with neon yellow lightning-bolt-shaped wings, electric blue body, crackling sparks",
+  "skip": []
+ },
+ {
+  "name": "Surgeskunk",
+  "art": "surgeskunk",
+  "tier": 7,
+  "winter": false,
+  "idea": "dark blue skunk with a lightning-bolt-shaped white stripe and a crackling electric tail, yellow sparks",
+  "skip": []
+ },
+ {
+  "name": "Thunderturkey",
+  "art": "thunderturkey",
+  "tier": 7,
+  "winter": false,
+  "idea": "plump turkey whose fan tail is made of yellow lightning bolts, storm-grey feathers, electric sparks",
+  "skip": []
+ },
+ {
+  "name": "Novastarling",
+  "art": "novastarling",
+  "tier": 8,
+  "winter": false,
+  "idea": "starling bird with deep blue galaxy feathers speckled with stars, a glowing star on its chest, cosmic sparkles",
+  "skip": []
+ },
+ {
+  "name": "Crescentmoth",
+  "art": "crescentmoth",
+  "tier": 8,
+  "winter": false,
+  "idea": "pale luna moth with wings shaped like crescent moons, soft blue glow, tiny stars around",
+  "skip": []
+ },
+ {
+  "name": "Nebulamb",
+  "art": "nebulamb",
+  "tier": 8,
+  "winter": false,
+  "idea": "lamb whose wool is a purple and blue nebula cloud filled with stars, dark blue face, cosmic sparkles",
+  "skip": []
+ },
+ {
+  "name": "Orbitortoise",
+  "art": "orbitortoise",
+  "tier": 8,
+  "winter": false,
+  "idea": "tortoise whose shell is a striped planet with a glowing ring around it, tiny stars, space blue skin",
+  "skip": []
+ },
+ {
+  "name": "Meteorcoon",
+  "art": "meteorcoon",
+  "tier": 8,
+  "winter": false,
+  "idea": "midnight-blue raccoon with a starry eye mask and a tail like a glowing comet, constellation dots on its fur",
+  "skip": []
+ },
+ {
+  "name": "Shadehare",
+  "art": "shadehare",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark charcoal hare with long ears and glowing violet eyes, holding black nightshade berries, dark purple shadow wisps",
+  "skip": []
+ },
+ {
+  "name": "Gloompossum",
+  "art": "gloompossum",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark grey opossum with pale face and glowing purple eyes, curled tail, dark mist aura, withered leaf",
+  "skip": []
+ },
+ {
+  "name": "Sootweasel",
+  "art": "sootweasel",
+  "tier": 9,
+  "winter": false,
+  "idea": "jet-black weasel covered in soot with glowing indigo eyes, dark smoky shadow wisps rising from its back",
+  "skip": []
+ },
+ {
+  "name": "Witherwolf",
+  "art": "witherwolf",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark navy wolf pup with a mane of withered black leaves, glowing violet eyes, deep purple shadow aura",
+  "skip": []
+ },
+ {
+  "name": "Blightbug",
+  "art": "blightbug",
+  "tier": 9,
+  "winter": false,
+  "idea": "black ladybug with glowing purple spots on a rotten dark apple shell, eerie violet glow, dark mist",
+  "skip": []
+ },
+ {
+  "name": "Keyquail",
+  "art": "keyquail",
+  "tier": 10,
+  "winter": false,
+  "idea": "teal-green quail with a glowing key-shaped head crest, green digital code symbols flowing over its feathers, matrix green glow",
+  "skip": []
+ },
+ {
+  "name": "Codecalf",
+  "art": "codecalf",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark green baby cow calf with glowing green binary-digit spots, circuit lines, green code glow",
+  "skip": []
+ },
+ {
+  "name": "Vaultshell",
+  "art": "vaultshell",
+  "tier": 10,
+  "winter": false,
+  "idea": "turtle whose shell is a round steel vault safe door with a glowing green lock and circuit lines, teal skin",
+  "skip": []
+ },
+ {
+  "name": "Datafrog",
+  "art": "datafrog",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark teal frog with streams of glowing green matrix code running down its skin, small padlock on its chest",
+  "skip": []
+ },
+ {
+  "name": "Circuitwing",
+  "art": "circuitwing",
+  "tier": 10,
+  "winter": false,
+  "idea": "butterfly with dark green circuit-board wings with glowing green traces, teal fuzzy body, code glow",
+  "skip": []
+ },
+ {
+  "name": "Chromacoon",
+  "art": "chromacoon",
+  "tier": 11,
+  "winter": false,
+  "idea": "holographic rainbow raccoon with iridescent pastel fur, green code symbols and pixel glitch blocks, rainbow shine",
+  "skip": []
+ },
+ {
+  "name": "Iridiswan",
+  "art": "iridiswan",
+  "tier": 11,
+  "winter": false,
+  "idea": "iridescent rainbow swan with holographic pearl feathers, glitch pixels at the wing tips, green code sparkles",
+  "skip": []
+ },
+ {
+  "name": "Aurorooster",
+  "art": "aurorooster",
+  "tier": 11,
+  "winter": false,
+  "idea": "rooster with a rainbow aurora glitch tail, holographic shiny feathers, pixel glitch blocks, green code glow",
+  "skip": []
+ },
+ {
+  "name": "Opaldillo",
+  "art": "opaldillo",
+  "tier": 11,
+  "winter": false,
+  "idea": "armadillo with opal holographic rainbow shell plates, glitch pixel edges and tiny green code symbols, rainbow shine",
+  "skip": []
+ },
+ {
+  "name": "Kaleidomoth",
+  "art": "kaleidomoth",
+  "tier": 11,
+  "winter": false,
+  "idea": "fluffy moth with kaleidoscope rainbow pixel wings, holographic shimmer, glitch blocks and green code sparkles",
+  "skip": []
+ },
+ {
+  "name": "Mittenduck",
+  "art": "mittenduck",
+  "tier": 0,
+  "winter": true,
+  "idea": "white duckling wearing a red knitted bobble hat and red mittens, standing in snow",
+  "skip": []
+ },
+ {
+  "name": "Muffquail",
+  "art": "muffquail",
+  "tier": 0,
+  "winter": true,
+  "idea": "plump brown quail wearing fluffy white earmuffs and a tiny green scarf, snow on its head",
+  "skip": []
+ },
+ {
+  "name": "Scarfcoon",
+  "art": "scarfcoon",
+  "tier": 1,
+  "winter": true,
+  "idea": "grey raccoon in a long red and white striped knitted scarf holding a steaming mug of hot apple cider, snow",
+  "skip": []
+ },
+ {
+  "name": "Hollytoad",
+  "art": "hollytoad",
+  "tier": 1,
+  "winter": true,
+  "idea": "brown toad shaped like a round christmas pudding with white icing and a sprig of holly on its head",
+  "skip": []
+ },
+ {
+  "name": "Stollenshell",
+  "art": "stollenshell",
+  "tier": 2,
+  "winter": true,
+  "idea": "turtle in a wool hat whose shell is a christmas stollen loaf dusted with powdered sugar snow",
+  "skip": []
+ },
+ {
+  "name": "Garlandpanda",
+  "art": "garlandpanda",
+  "tier": 2,
+  "winter": true,
+  "idea": "red panda wrapped in gold tinsel garland with small red and green bauble ornaments, snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Frostskunk",
+  "art": "frostskunk",
+  "tier": 3,
+  "winter": true,
+  "idea": "white snowy skunk with a cinnamon roll swirl tail covered in white frosting, holding a candy cane, snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Wreathmule",
+  "art": "wreathmule",
+  "tier": 3,
+  "winter": true,
+  "idea": "small grey donkey wearing a green christmas wreath with red bow around its neck and jingle bells, snow",
+  "skip": []
+ },
+ {
+  "name": "Bellswan",
+  "art": "bellswan",
+  "tier": 4,
+  "winter": true,
+  "idea": "golden swan with a red ribbon and a large golden bell on its neck, tiny holly crown, gold sparkles and snow",
+  "skip": []
+ },
+ {
+  "name": "Sleighram",
+  "art": "sleighram",
+  "tier": 4,
+  "winter": true,
+  "idea": "golden woolly ram wearing a red velvet cape with white fur trim and a sleigh-bell harness, gold sparkles",
+  "skip": []
+ },
+ {
+  "name": "Pixelscarf",
+  "art": "pixelscarf",
+  "tier": 5,
+  "winter": true,
+  "idea": "black crow in a knitted winter scarf that breaks apart into glitch pixels, cyan and magenta glitch edges, pixel snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Glitchbauble",
+  "art": "glitchbauble",
+  "tier": 5,
+  "winter": true,
+  "idea": "small vole curled inside a round glass christmas bauble ornament, glitch scanlines, cyan and magenta chromatic edges",
+  "skip": [
+   7
+  ]
+ },
+ {
+  "name": "Cocoahen",
+  "art": "cocoahen",
+  "tier": 6,
+  "winter": true,
+  "idea": "hen shaped like an iron kettle steaming hot cocoa, wearing a santa hat, glowing ember base, rivets",
+  "skip": []
+ },
+ {
+  "name": "Roastbeetle",
+  "art": "roastbeetle",
+  "tier": 6,
+  "winter": true,
+  "idea": "dark steel stag beetle in a tiny wool hat roasting a chestnut between glowing orange pincers, sparks and snow",
+  "skip": []
+ },
+ {
+  "name": "Twinkleturkey",
+  "art": "twinkleturkey",
+  "tier": 7,
+  "winter": true,
+  "idea": "plump turkey whose fan tail is a string of glowing colourful christmas light bulbs, electric sparks, snow",
+  "skip": []
+ },
+ {
+  "name": "Bulbfly",
+  "art": "bulbfly",
+  "tier": 7,
+  "winter": true,
+  "idea": "firefly wearing a santa hat with a glowing red christmas light-bulb tail, small lightning sparks, snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Northstarling",
+  "art": "northstarling",
+  "tier": 8,
+  "winter": true,
+  "idea": "deep blue starling bird in a white scarf with a glowing north star above its head, starry feathers, snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Coalpossum",
+  "art": "coalpossum",
+  "tier": 9,
+  "winter": true,
+  "idea": "dark opossum in a tattered black scarf holding a lump of coal, glowing icy violet eyes, frozen dark mist",
+  "skip": []
+ },
+ {
+  "name": "Lockfrost",
+  "art": "lockfrost",
+  "tier": 10,
+  "winter": true,
+  "idea": "teal frog in a knitted hat with glowing green code snowflakes and an icy padlock on its chest, matrix green glow",
+  "skip": []
+ },
+ {
+  "name": "Holoholly",
+  "art": "holoholly",
+  "tier": 11,
+  "winter": true,
+  "idea": "holographic rainbow raccoon wearing a wreath of glitching holly and christmas lights, pixel glitch blocks, green code snowflakes",
+  "skip": [
+   2
+  ]
+ }
+]
