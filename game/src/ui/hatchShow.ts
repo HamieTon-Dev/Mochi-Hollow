@@ -16,7 +16,7 @@ let made = 0;
 const dice = (seed: number) => () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0; const x = seed ^ (seed >>> 13); return (x >>> 0) / 2 ** 32; };
 
 /** Cuts an egg picture into its parts. The caller removes the textures when the show is over. */
-function cutEgg(scene: Phaser.Scene, key: string): Cut {
+export function cutEgg(scene: Phaser.Scene, key: string): Cut {
   const f = scene.textures.getFrame(key), w = f.cutWidth, h = f.cutHeight, name = `hatch_${++made}`, rnd = dice(9173);
   const sheet = (k: string) => { const t = scene.textures.createCanvas(`${name}_${k}`, w, h)!; t.setFilter(Phaser.Textures.FilterMode.NEAREST); return t; };
   const src = document.createElement('canvas'); src.width = w; src.height = h; const sc = src.getContext('2d', { willReadFrequently: true })!; sc.imageSmoothingEnabled = false;

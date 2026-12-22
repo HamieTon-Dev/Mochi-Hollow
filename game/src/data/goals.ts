@@ -23,9 +23,13 @@ export const GOALS = {
   min: { daily: { jobs: 10, earned: 100 }, weekly: { jobs: 300, earned: 5000 } },
 } as const;
 
-export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor';
-export type Award = { id: string; name: string; text: string; metric: AwardMetric; goal: number; crystals: number };
-const a = (id: string, name: string, text: string, metric: AwardMetric, goal: number, crystals: number): Award => ({ id, name, text, metric, goal, crystals });
+export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor' | 'cards';
+/** What an award can give besides Crystals. pack: a pack of Mochi Cards (its kind, data/cards.ts). egg: an egg of this rarity or better. fruit: Mochi fruit, kind and number. card: a card that comes only from this award (PRIZE_CARDS in data/cards.ts). */
+export type Prize = { pack?: number; egg?: number; fruit?: ['common' | 'gold' | 'glitched', number]; card?: string };
+export type Award = { id: string; name: string; text: string; metric: AwardMetric; goal: number; crystals: number } & Prize;
+const a = (id: string, name: string, text: string, metric: AwardMetric, goal: number, crystals: number, more: Prize = {}): Award => ({ id, name, text, metric, goal, crystals, ...more });
+/** The card of the last hatching award. */
+export const STAR_EGG_CARD = 'star.egg';
 /** Ids are saved: never rename or reuse one. */
 export const AWARDS: Award[] = [
   a('hatch_1', 'Hello, Mochi', 'Hatch your first egg', 'hatch', 1, 1),
@@ -60,6 +64,44 @@ export const AWARDS: Award[] = [
   a('pets_25', 'Gentle Hands', 'Cuddle Mochi 25 times', 'pets', 25, 2),
   a('gifts_7', 'Daily Visitor', 'Open 7 daily gifts', 'gifts', 7, 3),
   a('decor_5', 'Homemaker', 'Place 5 decorations', 'decor', 5, 3),
+  // Far awards (owner, 2026-12-22): every ladder goes about ten times further. Crystals do not grow with them: they get fewer and then stop,
+  // and the awards pay packs of cards, eggs and Mochi fruit instead. The last hatching award gives a card found nowhere else.
+  // PROVISIONAL: the steps and every prize.
+  a('hatch_500', 'Nest Keeper', 'Hatch 500 eggs', 'hatch', 500, 10, { pack: 4 }),
+  a('hatch_1000', 'Thousand Shells', 'Hatch 1,000 eggs', 'hatch', 1000, 5, { pack: 8, fruit: ['gold', 3] }),
+  a('hatch_2000', 'The Star Egg', 'Hatch 2,000 eggs', 'hatch', 2000, 0, { card: STAR_EGG_CARD }),
+  a('species_300', 'Roaming Scholar', 'Discover 300 Mochi', 'species', 300, 10, { pack: 3 }),
+  a('species_600', 'Living Library', 'Discover 600 Mochi', 'species', 600, 5, { pack: 5, egg: 3 }),
+  a('species_1000', 'Thousand Faces', 'Discover 1,000 Mochi', 'species', 1000, 0, { pack: 7, egg: 5 }),
+  a('species_1800', 'Keeper of the Hollow', 'Discover 1,800 Mochi', 'species', 1800, 0, { pack: 10, egg: 8, fruit: ['glitched', 3] }),
+  a('jobs_300000', 'Never Idle', 'Finish 300,000 jobs', 'jobs', 3e5, 10, { fruit: ['common', 5] }),
+  a('jobs_1000000', 'A Million Chores', 'Finish 1,000,000 jobs', 'jobs', 1e6, 0, { pack: 6, fruit: ['gold', 3] }),
+  a('upgrades_600', 'City Planner', 'Start 600 builds or upgrades', 'upgrades', 600, 10, { fruit: ['common', 5] }),
+  a('upgrades_1500', 'Skyline Maker', 'Start 1,500 builds or upgrades', 'upgrades', 1500, 5, { pack: 5 }),
+  a('upgrades_3000', 'Builder of Worlds', 'Start 3,000 builds or upgrades', 'upgrades', 3000, 0, { pack: 8, egg: 6 }),
+  a('earned_1e15', 'Coin Range', 'Earn 1e15 coins from jobs', 'earned', 1e15, 10),
+  a('earned_1e18', 'Coin Continent', 'Earn 1e18 coins from jobs', 'earned', 1e18, 5, { pack: 4 }),
+  a('earned_1e21', 'Coin Moon', 'Earn 1e21 coins from jobs', 'earned', 1e21, 0, { pack: 5, fruit: ['common', 5] }),
+  a('earned_1e24', 'Coin Sun', 'Earn 1e24 coins from jobs', 'earned', 1e24, 0, { pack: 7, egg: 5 }),
+  a('earned_1e27', 'Coin Galaxy', 'Earn 1e27 coins from jobs', 'earned', 1e27, 0, { pack: 8, fruit: ['gold', 3] }),
+  a('earned_1e30', 'Coin Universe', 'Earn 1e30 coins from jobs', 'earned', 1e30, 0, { pack: 9, egg: 8 }),
+  a('level_40', 'Thriving Home', 'Reach level 40 in any biome', 'topLevel', 40, 10, { fruit: ['common', 5] }),
+  a('level_50', 'Home at its Best', 'Reach level 50 in any biome', 'topLevel', 50, 5, { pack: 6 }),
+  a('pets_100', 'Warm Hugs', 'Cuddle Mochi 100 times', 'pets', 100, 3),
+  a('pets_250', 'Best Friend', 'Cuddle Mochi 250 times', 'pets', 250, 0, { pack: 2 }),
+  a('pets_1000', 'Loved by All', 'Cuddle Mochi 1,000 times', 'pets', 1000, 0, { pack: 3, fruit: ['common', 5] }),
+  a('gifts_30', 'Monthly Regular', 'Open 30 daily gifts', 'gifts', 30, 5),
+  a('gifts_70', 'Faithful Friend', 'Open 70 daily gifts', 'gifts', 70, 0, { pack: 4 }),
+  a('gifts_200', 'Part of the Family', 'Open 200 daily gifts', 'gifts', 200, 0, { pack: 6, egg: 4 }),
+  a('decor_15', 'Cozy Corners', 'Place 15 decorations', 'decor', 15, 3),
+  a('decor_30', 'Garden Designer', 'Place 30 decorations', 'decor', 30, 0, { pack: 2 }),
+  a('decor_50', 'Town in Bloom', 'Place 50 decorations', 'decor', 50, 0, { pack: 4 }),
+  a('cards_10', 'First Binder Page', 'Collect 10 different Mochi Cards', 'cards', 10, 2),
+  a('cards_50', 'Card Collector', 'Collect 50 different Mochi Cards', 'cards', 50, 2, { fruit: ['common', 3] }),
+  a('cards_200', 'Full Sleeves', 'Collect 200 different Mochi Cards', 'cards', 200, 0, { pack: 3 }),
+  a('cards_500', 'Binder Boss', 'Collect 500 different Mochi Cards', 'cards', 500, 0, { pack: 5 }),
+  a('cards_1000', 'Card Champion', 'Collect 1,000 different Mochi Cards', 'cards', 1000, 0, { pack: 7, egg: 5 }),
+  a('cards_2500', 'Master of Cards', 'Collect 2,500 different Mochi Cards', 'cards', 2500, 0, { pack: 9, egg: 8 }),
 ];
 
 /** Finished in order. `seen` steps finish when the player opens that panel or taps OK.

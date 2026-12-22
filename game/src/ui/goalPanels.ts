@@ -1,5 +1,9 @@
 // Phase 6 panels: goals, awards, Mochipedia, decorations and settings.
 // They only show state and call the rules in goals.ts; the HUD owns the sheet they draw into.
+import { cardOf, packName } from '../data/cards.ts';
+import { eggName } from '../game/eggShop.ts';
+import { FRUIT } from '../data/kitchen.ts';
+import type { Prize } from '../data/goals.ts';
 import { biomeDef } from '../data/biomes.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
@@ -55,7 +59,9 @@ export interface Kit {
   /** Loads the pictures of the card packs, then redraws. True when they are ready. */ cardArt(): boolean; /** Opens the Mochi Cards book at the packs. */ packs(): void;
 }
 const GREEN = '#4d7a45';
-const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : ''].filter(Boolean).join(' + ');
+/** What an award gives besides Crystals, in words. */
+const prizes = (r: Prize): string[] => [r.card ? `the card ${cardOf(r.card)?.name ?? ''}` : '', r.pack !== undefined ? `a ${packName(r.pack)}` : '', r.egg !== undefined ? `a ${eggName(r.egg)}` : '', r.fruit ? `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}` : ''].filter(Boolean);
+const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : '', ...prizes(r)].filter(Boolean).join(' + ');
 
 /** Changes when a panel must be rebuilt. */
 export function panelSig(sel: PanelSel): string {
@@ -145,7 +151,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     k.line(rows, `${all.filter(a => a.claimed).length} of ${all.length} collected`, 20, CSS.mochi);
     for (const a of all.slice(page * per, (page + 1) * per)) {
       const frac = a.metric === 'tier' ? (a.done ? 1 : 0) : a.goal >= 1000 ? Math.log10(1 + a.value) / Math.log10(1 + a.goal) : a.value / a.goal;
-      progressRow(k, rows, { title: a.name, sub: `${a.text}${a.done || a.metric === 'tier' ? '' : ` · ${fmt(a.value)} so far`}`, frac, label: a.claimed ? 'Done ✓' : `${a.crystals} ◆`, enabled: a.done && !a.claimed, fn: () => won(claimAward(s, a.id)) });
+      progressRow(k, rows, { title: a.name, sub: `${a.text}${a.done || a.metric === 'tier' ? '' : ` · ${fmt(a.value)} so far`}${a.claimed || !prizes(a).length ? '' : ` · ${prizes(a).join(', ')}`}`, frac, label: a.claimed ? 'Done ✓' : a.crystals ? `${a.crystals} ◆${prizes(a).length ? ' + gift' : ''}` : 'Gift', enabled: a.done && !a.claimed, fn: () => won(claimAward(s, a.id, game.biome)) });
     }
     k.buttons(rows, [{ label: '‹ Prev', fn: () => k.open({ kind: 'awards', page: page - 1 }), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
       { label: 'Next ›', fn: () => k.open({ kind: 'awards', page: page + 1 }), enabled: page < pages - 1, primary: false }]);

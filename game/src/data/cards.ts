@@ -5,8 +5,9 @@ import { BIOMES } from './biomes.ts';
 import { eggOfFamily, FAMILIES, FAMILY_EGG, FAMILY_NAMES, familyOfEgg, type Family } from './families.ts';
 import { RARITIES } from './rarity.ts';
 import { SPECIES } from './species.ts';
+import { STAR_EGG_CARD } from './goals.ts';
 
-export type Card = { /** biome.species */ id: string; biome: string; tier: number; art: string; name: string; family?: Family; /** Place among the cards of its rarity, from 1, and how many those are. */ no: number; of: number };
+export type Card = { /** biome.species */ id: string; biome: string; tier: number; art: string; name: string; family?: Family; /** A card no pack holds: what it shows in place of a Mochi. */ prize?: 'egg'; /** Place among the cards of its rarity, from 1, and how many those are. */ no: number; of: number };
 export const PACK = { cards: 3, /** The other two cards of a rarity pack may be this many rarities lower than the pack. */ below: 2 };
 /** PROVISIONAL (the owner decides after trying). A pack that is won or stands in the Mochi Mart: the chance of each rarity, Common first (the egg chances of the capsules), and how often it is an Angel, Fairy or Elemental pack instead. */
 export const PACK_WINS = {
@@ -27,9 +28,13 @@ export const CARDS: Record<string, Card[]> = Object.fromEntries(BIOMES.map(b => 
   const row = SPECIES[b.id].filter(x => x.tier === tier).map((x, i) => ({ x, i })).sort((a, c) => kin(a.x.family) - kin(c.x.family) || a.i - c.i);
   return row.map(({ x }, i): Card => ({ id: `${b.id}.${x.id}`, biome: b.id, tier, art: x.id, name: x.name, family: x.family, no: i + 1, of: row.length }));
 })]));
-const byId = new Map(Object.values(CARDS).flat().map(c => [c.id, c]));
+/** Cards that no pack holds (owner, 2026-12-22): each is the prize of a far award (data/goals.ts). In place of a biome they carry a star: the highest rarity there is. */
+export const STAR_ZONE = 'star', STAR_NAME = 'Star cards';
+export const PRIZE_CARDS: Card[] = [{ id: STAR_EGG_CARD, biome: STAR_ZONE, tier: RARITIES.length - 1, art: 'egg', name: 'The Star Egg', prize: 'egg', no: 1, of: 1 }];
+const byId = new Map([...Object.values(CARDS).flat(), ...PRIZE_CARDS].map(c => [c.id, c]));
 export const cardOf = (id: string): Card | undefined => byId.get(id);
-export const CARD_COUNT = byId.size;
+/** The cards of the packs: prize cards are counted apart. */
+export const CARD_COUNT = byId.size - PRIZE_CARDS.length;
 const piles = new Map<string, Card[]>();
 /** The cards of one rarity that a pack can hold. */
 export function cardsIn(biome: string, tier: number, family: Family | null): Card[] { const k = `${biome}:${tier}:${family}`; let l = piles.get(k); if (!l) piles.set(k, l = CARDS[biome].filter(c => c.tier === tier && (c.family ?? null) === family)); return l; }

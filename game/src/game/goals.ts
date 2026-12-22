@@ -8,7 +8,7 @@ import { festSpot } from '../world/layout.ts';
 import { concertPoints, type Places, placesOf } from '../data/places.ts';
 import { CONCERT } from '../data/venues.ts';
 import { isWide } from './town.ts';
-import { AWARDS, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECOR_SMALL, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric } from '../data/goals.ts';
+import { AWARDS, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECOR_SMALL, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric, type Prize } from '../data/goals.ts';
 import { BIOMES } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { LAND_SPECIES, SPECIES } from '../data/species.ts';
@@ -16,7 +16,7 @@ import { LANDS } from '../data/lands.ts';
 import { indicesFor, isLand, landIndex, speciesFor, winterIndices } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
-import { biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, sale, workRate, type GameState, type Goal, type Result } from './economy.ts';
+import { newId, biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, sale, workRate, type GameState, type Goal, type Result } from './economy.ts';
 import { credit, debit } from './ledger.ts';
 
 const OK: Result = { ok: true };
@@ -29,7 +29,7 @@ export const weekOf = (s: GameState) => Math.floor((dayOf(s) + 3) / 7);
 export const secondsToNextDay = (s: GameState) => (dayOf(s) + 1) * DAY - s.clock.simNow;
 export const secondsToNextWeek = (s: GameState) => ((weekOf(s) + 1) * 7 - 3) * DAY - s.clock.simNow;
 
-export type Reward = { coins: number; crystals: number };
+export type Reward = { coins: number; crystals: number } & Prize;
 const worth = (s: GameState, minutes: number, crystals: number): Reward =>
   ({ coins: Math.max(MIN_COINS_PER_MINUTE * minutes, Math.round(incomePerHour(s) * minutes / 60)), crystals });
 function pay(s: GameState, txn: string, r: Reward): boolean {
@@ -145,7 +145,7 @@ function awardCounts(s: GameState): Record<AwardMetric, number> {
     biomes: Object.values(s.biomes).filter(b => b.unlocked).length,
     complete: books.filter(b => b.length > 0 && b.every(e => e.hatched)).length,
     topLevel: Math.max(...BIOMES.map(b => s.biomes[b.id].unlocked ? biomeLevel(s, b.id).level : 0)),
-    gifts: s.goals.gift.count, decor: Object.values(s.goals.decor).reduce((x, d) => x + Object.keys(d.placed).length, 0),
+    cards: Object.keys(s.cards.own).length, gifts: s.goals.gift.count, decor: Object.values(s.goals.decor).reduce((x, d) => x + Object.keys(d.placed).length, 0),
   };
 }
 export type AwardView = Award & { value: number; done: boolean; claimed: boolean };
@@ -155,12 +155,17 @@ export function awards(s: GameState): AwardView[] {
   return AWARDS.map(x => ({ ...x, value: Math.max(0, Math.min(x.goal, c[x.metric])), done: c[x.metric] >= x.goal, claimed: s.goals.awards.includes(x.id) }))
     .sort((x, y) => rank(x) - rank(y));
 }
-export function claimAward(s: GameState, id: string): Reward | null {
+/** biome: a pack from an award holds cards of the biome the player is in. */
+export function claimAward(s: GameState, id: string, biome?: string): Reward | null {
   const x = awards(s).find(y => y.id === id);
   if (!x || !x.done || x.claimed) return null;
-  const r = { coins: 0, crystals: x.crystals };
+  const r: Reward = { coins: 0, crystals: x.crystals, pack: x.pack, egg: x.egg, fruit: x.fruit, card: x.card }, home = biome && s.biomes[biome]?.unlocked ? biome : Object.values(s.biomes).find(b => b.unlocked)!.id;
   s.goals.awards.push(id);
-  return credit(s.ledger, 'crystals', r.crystals, `award_${id}`) ? r : null;
+  if (x.pack !== undefined) s.cards.packs.push({ id: newId(s, 'pack'), biome: home, kind: x.pack, at: s.clock.simNow });
+  if (x.egg !== undefined) s.eggs.push({ id: newId(s, 'egg'), biome: home, source: 'gift', at: s.clock.simNow, ...(x.egg > 0 ? { atLeast: x.egg } : {}) });
+  if (x.fruit) s.fruit[x.fruit[0]] += x.fruit[1];
+  if (x.card && !s.cards.own[x.card]) { s.cards.own[x.card] = 1; s.cards.fresh.push(x.card); }
+  return !r.crystals || credit(s.ledger, 'crystals', r.crystals, `award_${id}`) ? r : null;
 }
 export const claimable = (s: GameState) => ({
   goals: (giftReady(s) ? 1 : 0) + (festGiftReady(s) ? 1 : 0) + [...s.goals.daily.list, ...s.goals.weekly.list].filter(g => goalReady(s, g)).length,

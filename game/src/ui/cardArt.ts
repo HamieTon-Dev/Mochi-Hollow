@@ -2,9 +2,10 @@
 import Phaser from 'phaser';
 import { BIOMES } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
-import type { Card } from '../data/cards.ts';
+import { STAR_ZONE, type Card } from '../data/cards.ts';
+import { cutEgg } from './hatchShow.ts';
 import { EGG_KINDS, FAMILY_NAMES, familyOfEgg } from '../data/families.ts';
-import { idleKey, petFitScale, petOriginY, petReady, portraitKey } from '../core/pixelMochi.ts';
+import { idleKey, petFitScale, petOriginY, petReady, PIXEL_EGGS, portraitKey } from '../core/pixelMochi.ts';
 import { loadSettings, view } from '../core/settings.ts';
 import { queueSymbols, raritySymbol, zoneSymbol } from './symbols.ts';
 import { glitchPet, glitchy, holoLayer, isHolo } from './cardHolo.ts';
@@ -55,13 +56,40 @@ function span(scene: Phaser.Scene, key: string): [number, number] {
   for (let i = 3; i < px.length; i += 4) if (px[i] > 60) { const x = (i >> 2) % w; if (x < a) a = x; if (x > b) b = x; }
   const out: [number, number] = b > a ? [(a + b + 1) / 2 - w / 2, b - a + 1] : [0, w]; spans.set(key, out); return out;
 }
+/** The crack over the egg of the Star Egg card: cut once from the egg's own pixels and kept. */
+let starCrack: string | undefined;
+/** The egg on the Star Egg card (owner, 2026-12-22): it wiggles, waits, cracks, wiggles, stands still for 5 seconds, wiggles twice, stands still for 5 seconds, and starts again. It never hatches. */
+function prizeEgg(scene: Phaser.Scene, box: Phaser.GameObjects.Container, x: number, y: number, k: number, known: boolean, moves: boolean): void {
+  const key = PIXEL_EGGS.glitched_encrypted.key; if (!scene.textures.exists(key)) return;
+  const z = 0.84 * k, pic = (t: string) => scene.add.image(0, 0, t).setOrigin(0.5, 114 / 128).setScale(z), egg = pic(key), root = scene.add.container(x, y, [egg]); box.add(root);
+  if (!known) { egg.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5); return; }
+  if (!starCrack || !scene.textures.exists(starCrack)) starCrack = cutEgg(scene, key).crack[1];
+  const crack = pic(starCrack).setAlpha(0); root.add(crack); if (!moves) { crack.setAlpha(1); return; }
+  let gone = false; const timers: Phaser.Time.TimerEvent[] = []; root.once('destroy', () => { gone = true; timers.forEach(t => t.remove()); scene.tweens.killTweensOf([root, crack]); });
+  const wait = (ms: number) => new Promise<void>(r => timers.push(scene.time.delayedCall(ms, () => { if (!gone) r(); })));
+  const wiggle = (a = 7) => new Promise<void>(r => scene.tweens.add({ targets: root, angle: { from: -a, to: a }, duration: 85, yoyo: true, repeat: 2, ease: 'Sine.InOut', onComplete: () => { if (!gone) { root.setAngle(0); r(); } } }));
+  void (async () => {
+    while (!gone) {
+      crack.setAlpha(0); await wait(700); await wiggle(); await wait(900);
+      crack.setAlpha(1); scene.tweens.add({ targets: root, scaleX: { from: 1.08, to: 1 }, scaleY: { from: 0.93, to: 1 }, duration: 180, ease: 'Quad.Out' }); await wait(450);
+      await wiggle(9); await wait(5000); await wiggle(); await wait(260); await wiggle(); await wait(5000);
+      await new Promise<void>(r => scene.tweens.add({ targets: crack, alpha: 0, duration: 500, onComplete: () => { if (!gone) r(); } }));
+    }
+  })();
+}
+/** The star that stands where the biome symbol does on a prize card: the highest rarity. */
+function starSymbol(scene: Phaser.Scene, size: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics(), pts = (r: number) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.46 : r; return new Phaser.Math.Vector2(Math.cos(a) * q, Math.sin(a) * q); });
+  g.fillStyle(0xffffff, 1).fillPoints(pts(size * 0.66), true).fillStyle(0x4a2e4a, 1).fillPoints(pts(size * 0.56), true).fillStyle(0xffd84a, 1).fillPoints(pts(size * 0.45), true); return g;
+}
 /** Draws a card, `w` wide, around its own middle. known false: not found yet, only its shape shows. live: the Mochi moves. */
 export function drawCard(scene: Phaser.Scene, card: Card, w: number, known: boolean, live = false): Phaser.GameObjects.Container {
   const k = w / CARD_W, box = scene.add.container(0, 0), X = (x: number) => (x - CARD_W / 2) * k, Y = (y: number) => (y - CARD_H / 2) * k;
-  const back = scene.add.image(X(0), Y(0), sceneKey(card.biome)).setOrigin(0).setScale(k).setCrop(SCENE.x, SCENE.y, SCENE.w, SCENE.h); box.add(back);
+  const back = scene.add.image(X(0), Y(0), sceneKey(card.biome === STAR_ZONE ? BIOMES[BIOMES.length - 1].id : card.biome)).setOrigin(0).setScale(k).setCrop(SCENE.x, SCENE.y, SCENE.w, SCENE.h); box.add(back);
   const still = loadSettings().reduceMotion, holo = (a: number) => box.add(holoLayer(scene, card.tier, X(SCENE.x), Y(SCENE.y), k, a, still)); if (known && isHolo(card.tier)) { back.setTint(0xc4bad6); holo(0.9); }   // a deeper picture, so the light shows on bright scenes too
   if (!known) { back.setTint(0xcdbfd2); box.add(scene.add.rectangle(X(SCENE.x), Y(SCENE.y), SCENE.w * k, SCENE.h * k, 0xe9ddea, 0.72).setOrigin(0)); }
-  if (scene.textures.exists(portraitKey(card.art))) {
+  if (card.prize === 'egg') { if (known) box.add(scene.add.ellipse(0, Y(FEET) - k, TALL * 0.62 * k, 9 * k, C.plumDeep, 0.28)); prizeEgg(scene, box, X(CARD_W / 2), Y(FEET), k, known, !still); if (known) holo(0.28); }
+  else if (scene.textures.exists(portraitKey(card.art))) {
     const [mx, mw] = span(scene, portraitKey(card.art)), z = Math.min(petFitScale(card.art, TALL * k, 2.4), WIDE * k / mw), pet = scene.add.sprite(X(CARD_W / 2) - mx * z, Y(FEET), portraitKey(card.art)).setOrigin(0.5, petOriginY(card.art)).setScale(z);
     if (known) box.add(scene.add.ellipse(0, Y(FEET) - k, TALL * 0.62 * k, 9 * k, C.plumDeep, 0.28)); else pet.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
     if (known && live && petReady(scene, card.art) && scene.anims.exists(idleKey(card.art))) pet.play(idleKey(card.art));
@@ -72,7 +100,7 @@ export function drawCard(scene: Phaser.Scene, card: Card, w: number, known: bool
   box.add(scene.add.image(0, 0, frameKey(card.tier)).setScale(k));
   const text = (y: number, s: string, size: number, color: string, b: Box, font: string) => box.add(fitText(scene.add.text(0, Y(y), s, { fontFamily: font, fontSize: `${size * view.text}px`, color, fontStyle: 'bold' }).setOrigin(0.5), b));
   // rarity bottom left, biome on the gem at the top left (owner, 2026-12-21), both with a white border
-  for (const [im, x] of [[raritySymbol(scene, card.tier, SIZE_SYM * k, !live && !known, true), SYM.x], [zoneSymbol(scene, card.biome, SIZE_SYM * k, true), -1]] as const) if (im) box.add(im.setPosition(X(x < 0 ? GEM.x : x), Y(x < 0 ? GEM.y : SYM.y)));
+  for (const [im, x] of [[raritySymbol(scene, card.tier, SIZE_SYM * k, !live && !known, true), SYM.x], [card.biome === STAR_ZONE ? starSymbol(scene, SIZE_SYM * k) : zoneSymbol(scene, card.biome, SIZE_SYM * k, true), -1]] as const) if (im) box.add(im.setPosition(X(x < 0 ? GEM.x : x), Y(x < 0 ? GEM.y : SYM.y)));
   const big = k >= 1.7, pw = (PLATE.w - 38) * k, mid = PLATE.y + PLATE.h / 2, name = known ? card.name : '???';
   if (big) { text(mid - 5, name, 10.5 * k, CSS.plum, { w: pw, h: 13 * k }, FONT.display); text(mid + 6, `${RARITIES[card.tier].name} · ${card.no}/${card.of}`, 7 * k, CSS.shadow, { w: pw, h: 10 * k }, FONT.body); }
   else text(mid, name, 15 * Math.max(1, k), CSS.plum, { w: pw, h: PLATE.h * k - 1, wrap: true }, FONT.body);

@@ -749,3 +749,10 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Card packs: unopened packs in piles; tapping opens the Mochi Cards book at the packs.
 - Scrolling (`HudScene.renderSheet`, `sheetScrolling`): only for the bag. The window keeps its size and the list moves row by row (finger drag or mouse wheel), with a bar at the right edge. No clipping is used, so nothing is ever cut in half. Rows left out call `drop` to remove text made ahead of time.
 - Not in a release yet. The game guide is not remade for this yet.
+
+## 73. Far awards and the Star Egg card (2026-12-22)
+- Owner: goals must reach about ten times further, to the end of the game and past it. Crystals must not grow with them: they get fewer, stop, and the awards then pay card packs, eggs and Mochi fruit. Awards can give things found nowhere else: cards, Mochi and decorations.
+- `data/goals.ts`: 35 new awards (67 in all) on the old ladders plus a new one for cards collected; new prize fields `pack`, `egg`, `fruit`, `card`. All steps and prizes are PROVISIONAL.
+- "Hatch 2,000 eggs" gives the card The Star Egg (`PRIZE_CARDS` in `data/cards.ts`): Glitched Encrypted, a star in place of the biome symbol, and the Glitched Encrypted egg that wiggles, cracks and rests in a loop but never hatches (`prizeEgg` in `ui/cardArt.ts`, drawn in code: no PixelLab). It has its own last chapter "Star" in the card book, shown once a prize card exists, and is not counted in the 4,985 pack cards.
+- Not built: Mochi and decorations found only in awards. They need new drawings (PixelLab): ask the owner with a list and the cost first.
+- Decoration spots (asked by the owner): small town 8 per biome; large town 50 / 51 / 48 / 48 / 54 (Sprout Meadow, Petal Creek, Honey Orchard, Tide Lagoon, Starlight Grotto), so 42 / 43 / 40 / 40 / 46 new ones.

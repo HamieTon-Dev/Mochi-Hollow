@@ -6,7 +6,7 @@ import { game } from '../game/service.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { FAMILY_NAMES } from '../data/families.ts';
-import { CARD_COUNT, CARDS, PACK, packName, type Card } from '../data/cards.ts';
+import { CARD_COUNT, CARDS, PACK, packName, PRIZE_CARDS, STAR_NAME, STAR_ZONE, type Card } from '../data/cards.ts';
 import { onShow } from '../game/displays.ts';
 import { cardsFound, packPiles, seeCards, type PackPile } from '../game/cards.ts';
 import type { PediaEntry } from '../game/goals.ts';
@@ -33,7 +33,7 @@ export class CardBook extends PediaBook {
   declare protected host: CardHost;
   constructor(scene: Phaser.Scene, spread: boolean, host: CardHost, start: BookAt) { super(scene, spread, host, start); }
   protected override allName(): string { return 'All cards'; }
-  protected override chapters(): { id: string; name: string }[] { return [...(this.host.pick ? [] : [{ id: PACK_BOOK, name: 'Packs' }]), ...BIOMES.map(b => ({ id: b.id, name: b.name }))]; }
+  protected override chapters(): { id: string; name: string }[] { return [...(this.host.pick ? [] : [{ id: PACK_BOOK, name: 'Packs' }]), ...BIOMES.map(b => ({ id: b.id, name: b.name })), ...(this.deck(STAR_ZONE).length ? [{ id: STAR_ZONE, name: 'Star' }] : [])]; }
   protected override total(): string { return `${num(cardsFound(game.state))} of ${num(CARD_COUNT)} cards`; }
   private piles(): number { return this.spread ? 4 : 9; }
 
@@ -124,10 +124,12 @@ export class CardBook extends PediaBook {
       RARITIES.forEach((_, tier) => { const n = this.deck(b.id).filter(c => c.tier === tier).length, m = Math.ceil(n / POCKETS); for (let part = 0; part < m; part++) out.push({ kind: 'list', biome: b.id, tier, part, parts: m, winter: false, from: from + part * POCKETS, to: from + Math.min(n, (part + 1) * POCKETS) }); from += n; });
       if (this.spread && (out.length - start) % 2) out.push({ kind: 'end', biome: b.id });
     }
+    // the last chapter: cards that no pack holds
+    const stars = this.deck(STAR_ZONE); if (stars.length) { const start = out.length; out.push({ kind: 'contents', biome: STAR_ZONE }, { kind: 'list', biome: STAR_ZONE, tier: RARITIES.length - 1, part: 0, parts: 1, winter: false, from: 0, to: stars.length }); if (this.spread && (out.length - start) % 2) out.push({ kind: 'end', biome: STAR_ZONE }); }
     return out;
   }
   /** The cards of a biome; while choosing one for a display, only those the player has. */
-  private deck(biome: string): Card[] { const l = CARDS[biome] ?? []; return this.host.pick ? l.filter(c => game.state.cards.own[c.id]) : l; }
+  private deck(biome: string): Card[] { const l = biome === STAR_ZONE ? PRIZE_CARDS : CARDS[biome] ?? []; return this.host.pick ? l.filter(c => game.state.cards.own[c.id]) : l; }
   private entry(card: Card): Entry { const n = game.state.cards.own[card.id] ?? 0; return { art: card.art, name: card.name, biome: card.biome, tier: card.tier, hatched: n, owned: n, first: null, card }; }
   protected override list(v: { biome: string }): Entry[] { return this.deck(v.biome).map(c => this.entry(c)); }
   protected override onPage(p: Page): Entry[] { return p.kind === 'list' ? this.deck(p.biome).slice(p.from, p.to).map(c => this.entry(c)) : []; }
@@ -147,9 +149,15 @@ export class CardBook extends PediaBook {
     if (p.kind !== 'list' || p.biome === PACK_BOOK) this.insert(box, a);
     add(this.text(mid, this.ph - 17, `${no + 1}`, 17, CSS.shadow, { w: 60, h: 24 }).setOrigin(0.5));
     if (p.biome === PACK_BOOK) { this.packs(box, p, a); return; }
-    const def = biomeDef(p.biome);
+    const def = p.biome === STAR_ZONE ? { name: STAR_NAME } : biomeDef(p.biome);
     if (p.kind === 'end') { add(this.text(mid, this.ph / 2, `The end of ${def.name}`, 30, CSS.hollow, { w: a.w - 40, h: 60 }, FONT.display).setOrigin(0.5)); return; }
     const all = this.deck(p.biome), found = (l: Card[]) => l.filter(c => s.cards.own[c.id]).length;
+    if (p.kind === 'contents' && p.biome === STAR_ZONE) {
+      add(this.text(mid, 52, STAR_NAME, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5)); add(this.text(mid, 98, this.host.pick ? 'Tap a card to put it on display' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5));
+      add(this.text(mid, 190, 'No pack holds these cards. Each one is the prize of a far award, and the star on it stands for the highest rarity there is.', 22, INK, { w: a.w - 60, h: 200, wrap: true }).setOrigin(0.5, 0));
+      this.touch(box, a.x, 150, a.w, this.ph - 200, () => this.go(this.find({ biome: STAR_ZONE, tier: RARITIES.length - 1 })));
+      return;
+    }
     if (p.kind === 'contents') {
       add(this.text(mid, 52, def.name, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5));
       add(this.text(mid, 98, this.host.pick ? all.length ? 'Tap a card to put it on display' : 'No cards from here yet' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5)); add(this.text(mid, 126, `The whole binder: ${this.total()}`, 17, CSS.shadow, { w: a.w - 40, h: 24 }).setOrigin(0.5));
@@ -204,7 +212,7 @@ export class CardBook extends PediaBook {
   protected override friend(box: Box, v: Exclude<View, { at: number }>, k: number): void {
     const e = this.entry(this.deck(v.biome)[v.i]), r = RARITIES[e.tier], two = this.spread, on = e.hatched > 0, still = loadSettings().reduceMotion, a = this.area(!two || k === 1), mid = a.x + a.w / 2, fam = e.card.family;
     const pack = fam ? `${FAMILY_NAMES[fam].name} packs` : 'rarity packs';
-    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Biome', biomeDef(e.biome).name], ['Found in', pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
+    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Biome', e.biome === STAR_ZONE ? '★ Star' : biomeDef(e.biome).name], ['Found in', e.card.prize ? 'An award' : pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
       const yy = y + i * step; box.add([this.scene.add.graphics().lineStyle(2, SEAM, 0.6).lineBetween(a.x + 16, yy + step / 2, a.x + a.w - 16, yy + step / 2), this.text(a.x + 20, yy, n, 21, CSS.shadow, { w: a.w * 0.36, h: 30 }).setOrigin(0, 0.5), this.text(a.x + a.w - 20, yy, b, 21, INK, { w: a.w * 0.54, h: 30 }).setOrigin(1, 0.5)]);
     });
     if (two && k === 1) { this.insert(box, a); box.add(this.text(mid, 84, on ? e.name : 'Not found yet', 36, CSS.hollow, { w: a.w - 40, h: 54 }, FONT.display).setOrigin(0.5)); facts(170, 66); return; }

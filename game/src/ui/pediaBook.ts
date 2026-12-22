@@ -11,7 +11,7 @@ import { LANDS } from '../data/lands.ts';
 import { chapterOf, LAND_BOOK, landPedia, pediaFor, pediaStats, winterPedia, type PediaEntry } from '../game/goals.ts';
 import { bend, bookPages, entriesOf, pageOf, PER_PAGE, type Page } from '../game/book.ts';
 import { loadSettings, view as sizes } from '../core/settings.ts';
-import { idleKey, petFitScale, petOriginY, petReady, portraitKey, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
+import { idleKey, petFitScale, petOriginY, petReady, PIXEL_PETS, portraitKey, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { coins as fmt } from './format.ts';
 import { fitText, markFrame, type Box } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
@@ -135,8 +135,9 @@ export class PediaBook {
   }
   /** Loads the pictures of a page. True when they are there; else `then` runs once they are. */
   protected need(v: View, then: () => void): boolean {
-    const e = isFriend(v) ? this.list(v)[v.i] : null, pet = e && (e.hatched || v && 'winter' in v && v.winter) ? e.art : null;
-    const keys = e ? [e.art] : this.shownPages(v as { at: number }).flatMap(p => this.onPage(p)).map(x => x.art), sc = this.scene;
+    const drawn = (art: string) => art in PIXEL_PETS;   // a card may show something else than a Mochi (the Star Egg)
+    const e = isFriend(v) ? this.list(v)[v.i] : null, pet = e && drawn(e.art) && (e.hatched || v && 'winter' in v && v.winter) ? e.art : null;
+    const keys = (e ? [e.art] : this.shownPages(v as { at: number }).flatMap(p => this.onPage(p)).map(x => x.art)).filter(drawn), sc = this.scene;
     const ok = () => pet ? petReady(sc, pet) : keys.every(k => sc.textures.exists(portraitKey(k)));
     if (pet) queuePixelPets(sc, [pet]); else queuePortraits(sc, keys);
     if (ok()) { if (pet) preparePixelArt(sc, [pet]); return true; }
