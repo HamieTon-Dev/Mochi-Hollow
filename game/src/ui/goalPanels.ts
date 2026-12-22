@@ -226,7 +226,15 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
   if (onPC()) k.line(rows, 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 5 open the menu, Esc closes a window.', 20, CSS.shadow);
   const cloud = game.cloud, redraw = () => { if (k.scene.sys.isActive()) k.redraw(); };
-  if (cloud && cloud.state !== 'off') {
+  if (cloud?.kind === 'apple') {
+    // iCloud has no sign-in inside the game, and it cannot tell the game whether the device is signed in
+    const ago = cloud.savedAt === null ? '' : duration(Math.max(0, Date.now() / 1000 - cloud.savedAt));
+    k.line(rows, cloud.state === 'ok' ? `iCloud save: on${ago ? `, saved ${ago} ago` : ''}. Your game follows your Apple Account to a new iPhone or iPad, as long as iCloud is switched on for this device.`
+      : cloud.state === 'off' || cloud.state === 'out' ? 'iCloud save: off. Switch on iCloud for this device in the Settings app to keep your game safe.'
+      : cloud.state === 'newer' ? 'iCloud save: waiting. Your other device has a newer game, so please update this one.'
+      : cloud.state === 'ask' ? 'iCloud save: waiting for you to choose between two saves.' : 'iCloud save: waiting. It will be tried again.', 20, CSS.shadow);
+    k.buttons(rows, [cloud.state === 'ask' ? { label: 'Choose a save', fn: () => k.askCloud() } : { label: 'Save to iCloud now', fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
+  } else if (cloud && cloud.state !== 'off') {
     const ago = cloud.savedAt === null ? '' : duration(Math.max(0, Date.now() / 1000 - cloud.savedAt));
     k.line(rows, cloud.state === 'ok' ? `Cloud save: on${ago ? `, saved ${ago} ago` : ''}. Play on your phone and PC with the same Google Play profile.`
       : cloud.state === 'out' ? 'Cloud save: off. Sign in to play on your phone and PC with one save.'

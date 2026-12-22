@@ -497,7 +497,7 @@ export class HudScene extends Phaser.Scene {
     if (this.shownSave !== game.saveNo) {
       this.shownSave = game.saveNo;
       this.arranging?.close(); if (this.mover) this.endMove(); this.closeModal(); this.closeSheet(); this.barKey = '';
-      this.toast('Loaded your newer progress from Google Play.', '#4d7a45');
+      this.toast(`Loaded your newer progress from ${game.cloud?.name ?? 'Google Play'}.`, '#4d7a45');
       this.restartWorld(); return;
     }
     if (game.cloud?.choice && !this.modal && !this.arranging && time > this.askCloudAt) this.askCloud();
@@ -519,13 +519,13 @@ export class HudScene extends Phaser.Scene {
       p.add(makeButton(this, 0, y + 82, 330, 72, 'Keep this one', () => { this.tap(); if (this.modal === m) { this.closeModal(); this.askCloudAt = 0; void this.keepSave(which); } }, true, 28));
     };
     card(-120, 'This device', game.state, 'Playing now', 'here');
-    card(164, 'Google Play', c.cloud, `Saved ${duration(Math.max(0, Date.now() / 1000 - c.savedAt))} ago`, 'cloud');
+    card(164, game.cloud?.name ?? 'Google Play', c.cloud, `Saved ${duration(Math.max(0, Date.now() / 1000 - c.savedAt))} ago`, 'cloud');
     p.add(makeButton(this, 0, 366, 240, 66, 'Later', () => { this.tap(); if (this.modal === m) this.closeModal(); }, false, 26));
     if (import.meta.env.DEV) this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('cloud'); });
   }
   private async keepSave(which: 'here' | 'cloud'): Promise<void> {
     const r = await game.cloud?.choose(which);
-    if (this.sys.isActive() && which === 'here') this.toast(r === 'ok' ? 'Saved to Google Play.' : 'Google Play did not answer. It will be tried again.', r === 'ok' ? '#4d7a45' : CSS.short);
+    if (this.sys.isActive() && which === 'here') this.toast(r === 'ok' ? `Saved to ${game.cloud?.name ?? 'Google Play'}.` : `${game.cloud?.name ?? 'Google Play'} did not answer. It will be tried again.`, r === 'ok' ? '#4d7a45' : CSS.short);
   }
 
   // ---------------------------------------------------------------- per-frame

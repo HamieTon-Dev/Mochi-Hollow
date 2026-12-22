@@ -89,6 +89,7 @@ class GameService extends Phaser.Events.EventEmitter {
   saveNo = 0;
   openCloud(drive: CloudDrive | null): void {
     this.cloud = drive && new CloudSync(drive, browserStorage, { state: () => this.state, wall: wallSeconds, adopt: s => this.adopt(s), commit: () => this.commit() });
+    drive?.watch?.(() => { void this.syncCloud(); });
     if (this.state) void this.syncCloud();
   }
   async syncCloud(): Promise<void> { if (!this.cloud) return; this.cloudAt = wallSeconds(); await this.cloud.sync(); }

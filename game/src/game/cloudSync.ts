@@ -12,6 +12,10 @@ export interface CloudDrive {
   /** `conflict`: something this device wrote lost against another device's save. */
   load(): Promise<{ data: string; conflict: boolean }>;
   store(data: string): Promise<{ conflict: boolean }>;
+  /** Whose cloud it is, for the words the player reads. Google Play when it does not say. */
+  kind?: 'apple' | 'google';
+  /** The cloud brought something by itself (iCloud does): look again. */
+  watch?(changed: () => void): void;
 }
 export interface CloudHost {
   state(): GameState;
@@ -52,6 +56,9 @@ export class CloudSync {
   private asked: Envelope | null = null;
   private busy = false;
   private drive: CloudDrive; private store: Storage; private host: CloudHost; private newId: () => string;
+  get kind(): 'apple' | 'google' { return this.drive.kind ?? 'google'; }
+  /** What the player calls this cloud. */
+  get name(): string { return this.kind === 'apple' ? 'iCloud' : 'Google Play'; }
   constructor(drive: CloudDrive, store: Storage, host: CloudHost, newId: () => string = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`) {
     this.drive = drive; this.store = store; this.host = host; this.newId = newId;
   }
@@ -77,13 +84,23 @@ export class CloudSync {
     const meta = this.meta(who.player ?? ''), { data, conflict } = await patient(this.drive.load());
     if (conflict) { meta.apart = true; this.keep(meta); }
     const env = data ? envelope(data) : null;
-    if (!env) return data && !this.ours(data) ? 'newer' : this.push(meta, null);
+    if (!env) {
+      if (data && !this.ours(data)) return 'newer';
+      // A game nobody has played yet is no save. On a new phone it could also get ahead of the real one that iCloud has not brought yet.
+      return !data && isFresh(this.host.state()) ? 'ok' : this.push(meta, null);
+    }
     const cloud = unpackSave(env.save);
     if (cloud === 'newer') return 'newer';
-    if (!cloud || meta.past.includes(env.id)) return this.push(meta, env);
     const s = this.host.state();
+    if (!cloud || meta.past.includes(env.id)) {
+      // iCloud counts every save a device writes (appleDrive.ts). One that holds nothing new would only make this device's
+      // next real save look like a clash to the others, so it is left out: the cloud already has all the player did.
+      if (cloud && this.kind === 'apple' && env.id === meta.base && !meta.apart && playMark(s) === meta.mark) { this.savedAt = this.host.wall(); return 'ok'; }
+      return this.push(meta, env);
+    }
     if (isFresh(cloud) && !isFresh(s)) return this.push(meta, env);
-    const played = meta.base === null ? !isFresh(s) : meta.apart || playMark(s) !== meta.mark;
+    // An untouched game has nothing to lose: the cloud's save simply comes in.
+    const played = !isFresh(s) && (meta.base === null || meta.apart || playMark(s) !== meta.mark);
     if (played) { this.asked = env; this.choice = { cloud, savedAt: env.savedAt }; return 'ask'; }
     this.take(meta, env, cloud);
     return 'ok';

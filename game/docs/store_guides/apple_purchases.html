@@ -4,13 +4,14 @@
 
 <h1>Mochi Hollow™<br>Selling in the App Store</h1>
 <p class="sub">Everything needed to make the in-app purchases work on iPhone and iPad, step by step, for a first time.</p>
-<p class="small">Written 22 December 2026 for game version 1.9.7 · app id <span class="id">dev.hamieton.mochihollow</span> · Apple's screens change now and then, so a button may sit in a slightly different place than described here.</p>
+<p class="small">Written 22 December 2026 for game versions 1.9.7 and 1.9.8 · app id <span class="id">dev.hamieton.mochihollow</span> · Apple's screens change now and then, so a button may sit in a slightly different place than described here.</p>
 
 <div class="cols">
 <div>
 <h2 style="margin-top:6pt">The whole job on one page</h2>
 <table>
 <tr><th style="width:9%">Part</th><th>What you do</th><th style="width:27%">Time</th></tr>
+<tr><td class="k">0</td><td>Register the app with Apple and give the automatic build its four keys</td><td>20 min</td></tr>
 <tr><td class="k">A</td><td>Accept the Paid Apps Agreement, add a bank account, fill in the tax form</td><td>30 to 60 min of forms, then Apple needs a few hours up to a few days</td></tr>
 <tr><td class="k">B</td><td>Create the 14 products (12 Crystal packs, 2 one-time packs)</td><td>45 to 60 min</td></tr>
 <tr><td class="k">C</td><td>Make one test buyer (a "sandbox" account)</td><td>5 min</td></tr>
@@ -29,6 +30,38 @@ The game side is finished. It asks Apple for the products and prices, opens Appl
 <li><b>Nothing can be bought or even tested until Part A says "Active".</b> Start it first, because Apple takes its time with bank details.</li>
 <li><b>A product id can never be changed or used again</b>, not even after deleting the product. Type each one exactly as printed here: small letters and underscores only.</li>
 </ul></div>
+
+<h2 class="pagebreak">Part 0: the app itself, and the four keys</h2>
+<p>The automatic build on GitHub makes the iPhone app, lets Apple sign it and uploads it. For that Apple must know the app, and GitHub needs four values from your Apple account.</p>
+<h3>Register the App ID</h3>
+<p class="where">Where: <a href="https://developer.apple.com/account/resources/identifiers/list">developer.apple.com</a> › Account › <b>Identifiers</b> › <b>+</b> › App IDs › App.</p>
+<ol class="steps">
+<li><b>Description:</b> Mochi Hollow (any words; only you see them). <b>Bundle ID:</b> Explicit, exactly <span class="id">dev.hamieton.mochihollow</span></li>
+<li>In the long list of capabilities tick only <b>iCloud</b> (keep "Include CloudKit support"). It lets the game keep a player's progress in their Apple Account. <b>In-App Purchase</b> is already ticked for every app. Everything else stays empty.</li>
+<li><b>Continue</b>, then <b>Register</b>. The 10 characters shown as <b>App ID Prefix (Team ID)</b> are your Team ID: you need them below.</li>
+</ol>
+<h3>Create the app in App Store Connect</h3>
+<p class="where">Where: <a href="https://appstoreconnect.apple.com">appstoreconnect.apple.com</a> › <b>Apps</b> › <b>+</b> › New App. Skip this if Mochi Hollow is already in your list of apps with this Bundle ID.</p>
+<ol class="steps">
+<li>Platform <b>iOS</b>. Name <b>Mochi Hollow</b>. Primary Language <b>English (U.S.)</b>.</li>
+<li>Bundle ID: choose the one you registered. SKU: <span class="id">mochihollow</span> (a private code nobody sees). User Access: Full Access. <b>Create</b>.</li>
+</ol>
+<h3>The four keys for GitHub</h3>
+<ol class="steps">
+<li>App Store Connect › <b>Users and Access</b> › <b>Integrations</b> › <b>App Store Connect API</b>. The first time, press <b>Request Access</b> and agree.</li>
+<li>Under <b>Team Keys</b> press <b>+</b>. Name: GitHub. Access: <b>Admin</b> (Apple only signs apps for Admin keys). <b>Generate</b>.</li>
+<li>Press <b>Download</b> beside the new key. Apple gives you this file (<span class="id">AuthKey_XXXXXXXXXX.p8</span>) <b>one time only</b>; keep it somewhere safe. Note the <b>Key ID</b> beside the key and the <b>Issuer ID</b> above the list.</li>
+<li>On GitHub open the repository <b>HamieTon-Dev / Mochi-Hollow</b> › <b>Settings</b> › <b>Secrets and variables</b> › <b>Actions</b> › <b>New repository secret</b>. Make these four, typing each name exactly:</li>
+</ol>
+<table>
+<tr><th style="width:30%">Name</th><th>Value</th></tr>
+<tr><td><span class="id">APPLE_TEAM_ID</span></td><td>the Team ID (10 characters)</td></tr>
+<tr><td><span class="id">ASC_ISSUER_ID</span></td><td>the Issuer ID</td></tr>
+<tr><td><span class="id">ASC_KEY_ID</span></td><td>the Key ID</td></tr>
+<tr><td><span class="id">ASC_KEY_P8</span></td><td>the whole text of the .p8 file: open it with Notepad, select all, copy, paste</td></tr>
+</table>
+<div class="box warn"><b class="t">These four go to GitHub's Secrets page and nowhere else</b>
+Not into our chat, not into an e-mail, not into a file of the game. GitHub hides them after saving; even I cannot read them back. Then tell me "the four keys are in" and that I may start the build.</div>
 
 <h2>Part A: agreement, bank and tax</h2>
 <p class="where">Where: <a href="https://appstoreconnect.apple.com">appstoreconnect.apple.com</a> › <b>Business</b> (it used to be called "Agreements, Tax, and Banking").</p>
@@ -103,7 +136,7 @@ The Crystal amounts and prices above are the ones in the game today, and they ar
 
 <h2>Part D: try it on your iPhone</h2>
 <ol class="steps">
-<li>Get the build onto your phone: follow the iPhone release steps (the four keys on GitHub, then the version tag). When Apple has processed the build it appears in App Store Connect under <b>TestFlight</b>. Add yourself as an internal tester, install the <b>TestFlight</b> app on the iPhone, and install Mochi Hollow from it.</li>
+<li>Get the build onto your phone: once the four keys from Part 0 are in, tell me to start the build. I set a version tag and GitHub does the rest in about half an hour. When Apple has processed the build it appears in App Store Connect under <b>TestFlight</b>. Add yourself as an internal tester, install the <b>TestFlight</b> app on the iPhone, and install Mochi Hollow from it.</li>
 <li>You can buy with <b>your own Apple Account</b>: in a TestFlight build nothing is ever charged. To use the test buyer from Part C instead (it can wipe its purchases and start over): <b>Settings › Developer › Sandbox Apple Account</b> and sign in there. On older iOS it is under Settings › App Store › Sandbox Account. If you cannot find either entry, make one purchase with your own account first; the entry appears after that.</li>
 <li>Open the game, press Play, open the <b>Shop</b>.</li>
 </ol>
@@ -118,13 +151,21 @@ The Crystal amounts and prices above are the ones in the game today, and they ar
 <li><b>Cancel a purchase</b> on Apple's sheet. The game says "Nothing was bought." and gives nothing.</li>
 <li><b>Restore:</b> delete the game, install it again from TestFlight, open the Shop and press <b>Restore purchases</b>. The Starter Pack and Supporter Pack say Yours again and their decorations are back. (Crystals bought before are not restored: see the box below.)</li>
 </ul>
-<div class="box warn"><b class="t">Progress is saved on the phone, not yet in the Apple Account</b>
-One-time packs follow the player's Apple Account. Crystals and all other progress live in the saved game on the phone. Deleting the game deletes that save. Moving to a new iPhone normally brings it along with the phone's own backup. Saving progress into iCloud by itself is being added to the game next; until it is in, this is how it behaves.</div>
+<div class="box warn"><b class="t">Progress in iCloud comes with version 1.9.8</b>
+<p>One-time packs follow the player's Apple Account in every version. The saved game itself (Crystals, Mochi, everything else) lives on the phone in version 1.9.7: deleting the game deletes it.</p>
+<p><b>From version 1.9.8</b> the game also keeps the saved game in the player's own iCloud. It comes back after deleting the game, and it follows the player to a new iPhone or iPad. When two devices were played apart, the game shows both and the player chooses; it never mixes or drops one silently. Nothing for the player to set up, as long as iCloud is switched on for the device.</p>
+<p><b>My suggestion:</b> upload 1.9.7 first to try the upload and the purchases, and send <b>1.9.8</b> to Apple's review, so every player has iCloud saving from the first day.</p></div>
+<h3>From version 1.9.8: check the iCloud save</h3>
+<ul class="check">
+<li>Play a little (hatch an egg). Menu › Settings shows <b>iCloud save: on, saved ... ago</b>. If it says <b>off</b> although the iPhone is signed in to iCloud, tell me: then the build is missing its iCloud permission.</li>
+<li>Wait a minute, <b>delete the game</b>, install it again from TestFlight and press Play. Within some seconds it says <b>Loaded your newer progress from iCloud.</b> and your town is back.</li>
+<li>If you have a second iPhone or an iPad with the same Apple Account: the progress appears there too.</li>
+</ul>
 
 <h2 class="pagebreak">Part E: send it to Apple</h2>
-<p>Apple's rule: the <b>first</b> consumable and the <b>first</b> non-consumable of an app must be reviewed <b>together with a new app version</b>. So the 14 products travel with version 1.9.7.</p>
+<p>Apple's rule: the <b>first</b> consumable and the <b>first</b> non-consumable of an app must be reviewed <b>together with a new app version</b>. So the 14 products travel with the version you send to review: 1.9.8 if you follow the suggestion in Part D.</p>
 <ol class="steps">
-<li>App Store Connect › Apps › Mochi Hollow › <b>Distribution</b>. On the left press the <b>+</b> next to "iOS App" and enter the new version number (for example 1.9.7).</li>
+<li>App Store Connect › Apps › Mochi Hollow › <b>Distribution</b>. On the left press the <b>+</b> next to "iOS App" and enter the new version number (for example 1.9.8).</li>
 <li>Fill in <b>What's New in This Version</b>, and under <b>Build</b> choose the build you tested.</li>
 <li>Scroll to <b>In-App Purchases and Subscriptions</b> on that page, press <b>Select In-App Purchases</b> (or the + beside it), tick <b>all 14</b>, press <b>Done</b>.</li>
 <li>In <b>App Review Information</b> › Notes, paste the same review note as in Part B.</li>
@@ -159,11 +200,14 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <ul>
 <li>The game has <b>never run on a real iPhone</b> and no purchase has ever been made with an Apple sandbox account. The automatic build has compiled the iPhone app and started it in Apple's simulator, where the store is not available. Part D is the first real test. If anything in it fails, tell me exactly what the screen said.</li>
 <li>The signed build that uploads to App Store Connect has <b>never run</b>; its first run may need a fix.</li>
+<li><b>Saving to iCloud</b> (version 1.9.8) is new iPhone-only code. Its rules for two devices are tested on my side, but the part that talks to iCloud can only be tried on a real iPhone, and the signed build has to carry the iCloud permission, which its first run will show.</li>
 <li>A payment waiting for a parent's approval (Ask to Buy) and a refund are written by the book but untested. The sandbox account can try Ask to Buy: App Store Connect › Users and Access › Sandbox › the account › Edit.</li>
 </ul>
 
 <h2 class="pagebreak">Checklist to tick off</h2>
 <ul class="check">
+<li>App ID registered with iCloud ticked; app created in App Store Connect</li>
+<li>API key made (Admin), .p8 file kept safe, four keys entered on GitHub</li>
 <li>Paid Apps Agreement accepted</li>
 <li>Bank account added and Active</li>
 <li>Tax form completed and Active</li>
@@ -175,11 +219,12 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <li>Supporter Pack created as Non-Consumable</li>
 <li>All 14 say Ready to Submit</li>
 <li>Sandbox test account created</li>
-<li>Four keys entered on GitHub; build uploaded and visible in TestFlight</li>
+<li>Build uploaded and visible in TestFlight</li>
 <li>Shop shows prices on the iPhone</li>
 <li>Bought a Crystal pack twice, both arrived</li>
 <li>Bought both one-time packs, both say Yours</li>
 <li>Restore purchases brings the one-time packs back after a reinstall</li>
+<li>Version 1.9.8: Settings says "iCloud save: on"; progress comes back after a reinstall</li>
 <li>New version created, build chosen, all 14 products selected on the version page</li>
 <li>Submitted for review</li>
 </ul>

@@ -6,5 +6,6 @@ class GameViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScreenTurnPlugin())
         bridge?.registerPluginInstance(AppleStorePlugin())
+        bridge?.registerPluginInstance(AppleCloudPlugin())
     }
 }

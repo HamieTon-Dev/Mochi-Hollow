@@ -6,7 +6,7 @@
 
 ## Once: what the owner sets up
 
-1. **The app's id.** The app in App Store Connect must have the bundle ID `dev.hamieton.mochihollow`. If the app there was made with another id, say so before the first build: the id in the project has to match.
+1. **The app's id.** Register the App ID `dev.hamieton.mochihollow` (developer.apple.com > Identifiers > the plus button > App IDs > App, Explicit) and tick **iCloud** in its list of capabilities (keep "Include CloudKit support"; no container is needed). In-App Purchase is on for every App ID. Then create the app in App Store Connect with that bundle ID. If an app there was made with another id, say so before the first build: the id in the project has to match. (Owner, 2026-12-22: registering it now.)
 2. **An API key.** App Store Connect > Users and Access > Integrations > App Store Connect API > Team Keys > the plus button. Name it "GitHub", role **Admin** (Apple only signs in the cloud for Admin keys). Download the `.p8` file: Apple offers it once. Note the **Key ID** beside the key and the **Issuer ID** above the list.
 3. **The Team ID.** developer.apple.com > Account > Membership details: 10 letters and digits.
 4. **Four secrets on GitHub.** The repository > Settings > Secrets and variables > Actions > New repository secret:
@@ -38,4 +38,15 @@ The build number is the minute of the build (for example `202612221530`), so eve
 
 - "Cloud signing permission error" or "No signing certificate": the API key is not an Admin key. Make a new one with the Admin role and replace `ASC_KEY_ID` and `ASC_KEY_P8`.
 - "No profiles for 'dev.hamieton.mochihollow'": the bundle ID is not registered for this team, or the app in App Store Connect uses another id.
-- A message about entitlements: the app is built unsigned and signed by Apple afterwards, which works as long as the app needs no special permissions. If one is added later (push messages, iCloud), the build step must sign too.
+- "Provisioning profile ... doesn't include the com.apple.developer.ubiquity-kvstore-identifier entitlement": iCloud is not ticked for the App ID (step 1 above). Tick it, save, run again.
+- "iCloud permission missing" (the workflow's own check): the signed app came out without the iCloud permission. See "Saving to iCloud" below; the way the permission is carried through the unsigned build then needs another approach (signing at build time).
+
+## Saving to iCloud (from 1.9.8)
+
+- **What.** `ios/App/App/AppleCloudPlugin.swift` keeps one value, the packed save, in the player's iCloud key-value storage (`NSUbiquitousKeyValueStore`, key `save_v1`, zlib, at most 1 MB; a save with 600 Mochi packs to about 55 KB). No sign-in screen, no server, no CloudKit container or schema. `src/game/appleDrive.ts` wraps it as a `CloudDrive` for the same `CloudSync` that Android uses, so the rules are the same: saves are never merged, progress on one device moves by itself, progress on two devices apart is the player's choice.
+- **Why the wrapper counts saves.** iCloud keeps whichever device wrote last and tells nobody. Every value therefore carries how many saves each device has written; a device that reads a value without its own last save in it reports a conflict, and the game asks. A save that holds nothing new is not written again, so the count only rises with real play.
+- **A new phone.** The first read waits up to six seconds for iCloud to bring the save. A game nobody has played is never written, and an untouched game takes the cloud's save without a question.
+- **What iCloud does not tell.** An app with only key-value storage cannot ask whether the device is signed in to iCloud. Without an account the save simply waits on the device. Settings in the game therefore say "iCloud save: on ... as long as iCloud is switched on for this device". "off" is shown only when the build may not use iCloud at all.
+- **The permission.** `ios/App/App/App.entitlements` asks for `com.apple.developer.ubiquity-kvstore-identifier`. The release workflow builds unsigned, so it writes that permission into the app with an ad hoc signature before Apple signs it, then signs once into a file, checks that the signed app holds the permission, and only then uploads. If a permission is ever added to `App.entitlements`, add it to that workflow step too (the step fails if the two differ).
+- **Status (2026-12-22): written, never compiled, never run.** The rules are tested (`tests/appleDrive.test.ts`, with a stand-in that behaves like iCloud: last writer wins, the first download drops what the device wrote). The Swift file has not been through a compiler yet (the iOS check on GitHub does that on the next push), and nothing has run on a real iPhone.
+- **Privacy.** The save lies in the player's own iCloud, which the developer cannot read, so Apple's App Privacy answers do not change for it. The privacy policy should say that the game keeps a copy of the saved game in the player's iCloud and how to remove it (Settings > the player's name > iCloud > Manage Account Storage > Mochi Hollow).
