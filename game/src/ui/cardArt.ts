@@ -46,6 +46,8 @@ export const hexOf = (kind: number) => { const f = familyOfEgg(kind); return Pha
 export const CARD_W = 128, CARD_H = 176;
 const SCENE = { x: 5, y: 5, w: 118, h: 166 }, FEET = 138, TALL = 96, WIDE = 108, PLATE = { x: 9, y: 143, w: 110, h: 25 };
 const SYM = { x: 14, y: 161 }, SIZE_SYM = 16;
+/** How far below its top edge the name plate of a card `w` wide begins: a label laid over a card stays above it, off the name. */
+export const plateTop = (w: number): number => PLATE.y * w / CARD_W;
 /** The round gem in the top left corner of every frame: the symbol of the biome sits on it (owner, 2026-12-21). */
 const GEM = { x: 15, y: 11 };
 const spans = new Map<string, [number, number]>();
@@ -84,15 +86,15 @@ function starSymbol(scene: Phaser.Scene, size: number): Phaser.GameObjects.Graph
 }
 /** Draws a card, `w` wide, around its own middle. known false: not found yet, only its shape shows. live: the Mochi moves. */
 export function drawCard(scene: Phaser.Scene, card: Card, w: number, known: boolean, live = false): Phaser.GameObjects.Container {
-  const k = w / CARD_W, box = scene.add.container(0, 0), X = (x: number) => (x - CARD_W / 2) * k, Y = (y: number) => (y - CARD_H / 2) * k;
+  const k = w / CARD_W, box = scene.add.container(0, 0), X = (x: number) => (x - CARD_W / 2) * k, Y = (y: number) => (y - CARD_H / 2) * k, art = card.art;
   const back = scene.add.image(X(0), Y(0), sceneKey(card.biome === STAR_ZONE ? BIOMES[BIOMES.length - 1].id : card.biome)).setOrigin(0).setScale(k).setCrop(SCENE.x, SCENE.y, SCENE.w, SCENE.h); box.add(back);
   const still = loadSettings().reduceMotion, holo = (a: number) => box.add(holoLayer(scene, card.tier, X(SCENE.x), Y(SCENE.y), k, a, still)); if (known && isHolo(card.tier)) { back.setTint(0xc4bad6); holo(0.9); }   // a deeper picture, so the light shows on bright scenes too
   if (!known) { back.setTint(0xcdbfd2); box.add(scene.add.rectangle(X(SCENE.x), Y(SCENE.y), SCENE.w * k, SCENE.h * k, 0xe9ddea, 0.72).setOrigin(0)); }
   if (card.prize === 'egg') { if (known) box.add(scene.add.ellipse(0, Y(FEET) - k, TALL * 0.62 * k, 9 * k, C.plumDeep, 0.28)); prizeEgg(scene, box, X(CARD_W / 2), Y(FEET), k, known, !still); if (known) holo(0.28); }
-  else if (scene.textures.exists(portraitKey(card.art))) {
-    const [mx, mw] = span(scene, portraitKey(card.art)), z = Math.min(petFitScale(card.art, TALL * k, 2.4), WIDE * k / mw), pet = scene.add.sprite(X(CARD_W / 2) - mx * z, Y(FEET), portraitKey(card.art)).setOrigin(0.5, petOriginY(card.art)).setScale(z);
+  else if (art && scene.textures.exists(portraitKey(art))) {
+    const [mx, mw] = span(scene, portraitKey(art)), z = Math.min(petFitScale(art, TALL * k, 2.4), WIDE * k / mw), pet = scene.add.sprite(X(CARD_W / 2) - mx * z, Y(FEET), portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(z);
     if (known) box.add(scene.add.ellipse(0, Y(FEET) - k, TALL * 0.62 * k, 9 * k, C.plumDeep, 0.28)); else pet.setTint(C.plum).setTintMode(Phaser.TintModes.FILL).setAlpha(0.5);
-    if (known && live && petReady(scene, card.art) && scene.anims.exists(idleKey(card.art))) pet.play(idleKey(card.art));
+    if (known && live && petReady(scene, art) && scene.anims.exists(idleKey(art))) pet.play(idleKey(art));
     box.add(pet); if (known && glitchy(card.tier) && !still) glitchPet(scene, box, pet, k);
     if (known && isHolo(card.tier)) holo(0.28);   // a breath of it over the Mochi too
   }

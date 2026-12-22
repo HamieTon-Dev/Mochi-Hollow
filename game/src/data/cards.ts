@@ -7,7 +7,7 @@ import { RARITIES } from './rarity.ts';
 import { SPECIES, STAR_SPECIES } from './species.ts';
 import { AWARDS, STAR_EGG_CARD, starCard } from './goals.ts';
 
-export type Card = { /** biome.species */ id: string; biome: string; tier: number; art: string; name: string; family?: Family; /** A card no pack holds: what it shows in place of a Mochi. */ prize?: 'egg'; /** Place among the cards of its rarity, from 1, and how many those are. */ no: number; of: number };
+export type Card = { /** biome.species */ id: string; biome: string; tier: number; /** The Mochi on it. The Star Egg card has none: it shows an egg. So nothing may take this name for a Mochi without looking (cardPets below). */ art?: string; name: string; family?: Family; /** A card no pack holds: what it shows in place of a Mochi. */ prize?: 'egg'; /** Place among the cards of its rarity, from 1, and how many those are. */ no: number; of: number };
 export const PACK = { cards: 3, /** The other two cards of a rarity pack may be this many rarities lower than the pack. */ below: 2 };
 /** PROVISIONAL (the owner decides after trying). A pack that is won or stands in the Mochi Mart: the chance of each rarity, Common first (the egg chances of the capsules), and how often it is an Angel, Fairy or Elemental pack instead. */
 export const PACK_WINS = {
@@ -30,10 +30,12 @@ export const CARDS: Record<string, Card[]> = Object.fromEntries(BIOMES.map(b => 
 })]));
 /** Cards that no pack holds (owner, 2026-12-22): each is the prize of a far award (data/goals.ts). In place of a biome they carry a star: the highest rarity there is. */
 export const STAR_ZONE = 'star', STAR_NAME = 'Star cards';
-export const PRIZE_CARDS: Card[] = [{ id: STAR_EGG_CARD, biome: STAR_ZONE, tier: RARITIES.length - 1, art: 'egg', name: 'The Star Egg', prize: 'egg', no: 1, of: 1 + STAR_SPECIES.length },
+export const PRIZE_CARDS: Card[] = [{ id: STAR_EGG_CARD, biome: STAR_ZONE, tier: RARITIES.length - 1, name: 'The Star Egg', prize: 'egg', no: 1, of: 1 + STAR_SPECIES.length },
   ...STAR_SPECIES.map((x, k): Card => ({ id: starCard(x.id), biome: STAR_ZONE, tier: x.tier, art: x.id, name: x.name, no: 2 + k, of: 1 + STAR_SPECIES.length }))];
 const byId = new Map([...Object.values(CARDS).flat(), ...PRIZE_CARDS].map(c => [c.id, c]));
 export const cardOf = (id: string): Card | undefined => byId.get(id);
+/** The Mochi pictures a row of cards needs, each once. Empty frames, cards without a Mochi (the Star Egg) and cards this version does not know are left out. */
+export const cardPets = (ids: readonly (string | null | undefined)[]): string[] => [...new Set(ids.flatMap(id => (id ? cardOf(id)?.art : undefined) ?? []))];
 /** The award a Star card comes from (owner, 2026-12-22: a Star card says "Unknown" until it is found, then which reward it came from). */
 export const cardAward = (id: string): string | undefined => AWARDS.find(a => a.card === id || (a.star !== undefined && !!STAR_SPECIES[a.star] && starCard(STAR_SPECIES[a.star].id) === id))?.name;
 /** Every card there is: the 4,985 of the packs and the prize cards (owner, 2026-12-22: they count to the collection, and every card added raises this number). */

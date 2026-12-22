@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { cardOf } from '../data/cards.ts';
+import { cardOf, cardPets } from '../data/cards.ts';
 import { type Places, placesOf } from '../data/places.ts';
 import { CONCERT } from '../data/venues.ts';
 import { isWide, TOWN, townStage } from '../game/town.ts';
@@ -314,7 +314,7 @@ export class WorldScene extends Phaser.Scene {
   private artAsked = new Set<string>();
   private artNeeded(): string[] {
     const s = game.state, at = this.biome.id, art = (m: { tier: number; index: number }) => speciesFor(at, m.tier, m.index).art;
-    return [...new Set([...[...residents(s, at), ...s.biomes[at].hatchery.slots.filter(x => x !== null)].map(art), ...(s.cards.shows?.[at] ?? []).flatMap(x => x ?? []).flatMap(c => cardOf(c ?? '')?.art ?? [])])];
+    return [...new Set([...[...residents(s, at), ...s.biomes[at].hatchery.slots.filter(x => x !== null)].map(art), ...cardPets((s.cards.shows?.[at] ?? []).flatMap(x => x ?? []))])];
   }
   /** Load art for new eggs in the background; `then` runs once when it is ready. */
   private loadArt(ids: string[], then: () => void): void {
@@ -542,8 +542,8 @@ export class WorldScene extends Phaser.Scene {
   private refreshShows(): void {
     const s = game.state, at = this.biome.id, cards = this.shows.flatMap(v => shelfOf(s, at, v.no) ?? []).flatMap(c => cardOf(c ?? '') ?? []);
     if (cards.length && !this.cardArt && !this.load.isLoading()) { this.cardArt = queueCardArt(this); if (!this.cardArt) this.load.start(); }
-    this.loadArt(cards.map(c => c.art), () => this.refreshShows());
-    for (const v of this.shows) { const shelf = shelfOf(s, at, v.no); v.refresh(displayStage(s, at, v.no), shelf, (shelf ?? []).every(c => !c || petReady(this, cardOf(c)!.art))); }
+    this.loadArt(cards.flatMap(c => c.art ?? []), () => this.refreshShows());
+    for (const v of this.shows) { const shelf = shelfOf(s, at, v.no); v.refresh(displayStage(s, at, v.no), shelf, cardPets(shelf ?? []).every(id => petReady(this, id))); }
   }
 
   /** Someone walks in on a road, waits a while (ADV.stay) and goes home again. */

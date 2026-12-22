@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { cardOf, packName } from '../data/cards.ts';
+import { cardOf, cardPets, packName } from '../data/cards.ts';
 import { coinBag, openCoinBag } from '../game/friendGifts.ts';
 import { activeText, BAG_EVERY, CHECK_MS, HOUR, cleanCode, CODE_LENGTH, FRIEND_MAX, showCode, type FriendRow } from '../game/friendsCore.ts';
 import { askText, closeAsk } from '../ui/askText.ts';
@@ -1139,7 +1139,7 @@ export class HudScene extends Phaser.Scene {
     if (stage === 'ready') { if (buildDisplay(s, at, no)) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.5); this.world.refreshViews(); } }
     if (!this.withCards(() => this.openDisplay(no))) return;
     const shelf = shelfOf(s, at, no); if (!shelf) return;
-    if (queuePortraits(this, shelf.flatMap(c => cardOf(c ?? '')?.art ?? [])) + (queueDisplayArt(this) ? 1 : 0)) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling) this.openDisplay(no); }); if (!this.load.isLoading()) this.load.start(); return; }
+    if (queuePortraits(this, cardPets(shelf)) + (queueDisplayArt(this) ? 1 : 0)) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (!this.modal && !this.travelling) this.openDisplay(no); }); if (!this.load.isLoading()) this.load.start(); return; }
     // the window covers the screen, like Mochi Push (owner, 2026-12-21); turning the phone opens it anew in the other shape
     const e = this.edge, sw = (this.scale.width - e.left - e.right - 16) / view.ui, sh = (this.scale.height - e.top - e.bottom - 16) / view.ui;
     const p = this.openModal(sh, () => { this.displayOpen = null; }, false, sw), m = this.modal, mine = () => this.modal === m, put = (slot: number, card: string | null) => { if (showCard(s, at, no, slot, card)) { game.commit(); game.save(); this.world.refreshViews(); } };

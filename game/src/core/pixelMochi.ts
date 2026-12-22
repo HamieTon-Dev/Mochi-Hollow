@@ -27,8 +27,10 @@ for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTE
     ...(s.paint ? { painted: { url: `${ROOT}${biome}/${s.base}/idle_4x2_128px.png`, still: `px_${s.id}_south`, sheet: `px_${s.id}_south_idle`, look: s.paint.look, tier: s.tier, seed: s.paint.seed, blink: s.paint.blink } } : {}) };
 
 /** Feet line as a 0..1 origin, and a still-image scale that fits the given height. */
-export const petOriginY = (id: string) => (PIXEL_PETS[id].front?.feet ?? 114) / 128;
-export const petFitScale = (id: string, maxH: number, max: number) => Math.min(max, maxH / (PIXEL_PETS[id].front?.height ?? 94));
+export const petOriginY = (id: string) => (PIXEL_PETS[id]?.front?.feet ?? 114) / 128;
+export const petFitScale = (id: string, maxH: number, max: number) => Math.min(max, maxH / (PIXEL_PETS[id]?.front?.height ?? 94));
+/** A name that is no Mochi's must never stop the game (a card that shows an egg did, 2026-12-22): it is passed over, and said aloud while developing. */
+const isPet = (id: string): boolean => { if (id in PIXEL_PETS) return true; if (import.meta.env.DEV) console.warn(`[art] no Mochi is called "${id}"`); return false; };
 
 /** Free the art of drawn species that this world does not show (call before it loads). */
 export function dropOtherPets(scene: Phaser.Scene, keep: readonly string[]): void {
@@ -65,12 +67,14 @@ const napKey = (id: string) => `${sheetKey(id, 'south', 'idle')}_nap`;
 export const idleKey = (id: string) => sheetKey(id, 'south', 'idle');
 /** Is everything this Mochi needs to walk about loaded? */
 export const petReady = (scene: Phaser.Scene, id: string): boolean => {
+  if (!isPet(id)) return true;   // nothing to wait for
   const def = PIXEL_PETS[id];
   return scene.textures.exists(rotKey(id, 'south')) && (def.front ? ['south'] as const : DIRS).every(d => (def.sheets?.[d] ?? []).every(s => scene.textures.exists(sheetKey(id, d, s))));
 };
 
 export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): void {
   for (const id of ids) {
+    if (!isPet(id)) continue;
     const def = PIXEL_PETS[id];
     if (def.painted) { if (!petReady(scene, id)) scene.load.addFile(new PaintedFile(scene.load, def.painted, false)); continue; }
     for (const d of def.front ? (['south'] as const) : DIRS) {
@@ -89,6 +93,7 @@ export const portraitKey = (id: string) => rotKey(id, 'south');
 export function queuePortraits(scene: Phaser.Scene, ids: readonly string[]): number {
   let n = 0;
   for (const id of ids) {
+    if (!isPet(id)) continue;
     const k = rotKey(id, 'south'), def = PIXEL_PETS[id];
     if (scene.textures.exists(k)) { scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); continue; }
     n++; if (def.painted) { scene.load.addFile(new PaintedFile(scene.load, def.painted, true)); continue; }
@@ -109,6 +114,7 @@ export function preparePixelArt(scene: Phaser.Scene, ids: readonly string[]): vo
   for (const k of FAMILIES.map(familyEggKey)) if (scene.textures.exists(k)) { crisp(k); if (!scene.anims.exists(k)) scene.anims.create({ key: k, frames: scene.anims.generateFrameNumbers(k, { start: 0, end: 31 }), frameRate: 9, repeat: -1 }); }
   crisp('px_incubator');
   for (const id of ids) {
+    if (!isPet(id)) continue;
     const def = PIXEL_PETS[id];
     for (const d of DIRS) {
       crisp(rotKey(id, d));

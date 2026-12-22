@@ -27,3 +27,14 @@ test('displays: one built with three frames gets all eight', () => {
   const s = newGame(5e6, 5), [a] = CARDS[B]; s.cards.own[a.id] = 1; s.cards.shows = { [B]: [[a.id, null, null], null] }; assert.deepEqual(validate(s), []);
   assert.deepEqual(shelfOf(s, B, 0), [a.id, null, null, null, null, null, null, null]); assert.ok(showCard(s, B, 0, 7, a.id)); assert.equal(shelfOf(s, B, 0)![0], null); assert.deepEqual(validate(migrate(JSON.parse(JSON.stringify(s)))), []);
 });
+test('displays: the Star Egg card stands in a frame and asks for no Mochi picture', async () => {
+  // 2026-12-22: the card named a Mochi "egg" that does not exist; the display could not be opened again and the town's pictures stopped loading
+  const { STAR_EGG_CARD } = await import('../src/data/goals.ts'), { cardPets, PRIZE_CARDS } = await import('../src/data/cards.ts'), { SPECIES, STAR_SPECIES } = await import('../src/data/species.ts');
+  const s = newGame(5e6, 6), [a] = CARDS[B]; grow(s, 25); s.biomes[B].wide = true; assert.ok(buildDisplay(s, B, 0));
+  s.cards.own[STAR_EGG_CARD] = 1; s.cards.own[a.id] = 1; assert.ok(showCard(s, B, 0, 0, STAR_EGG_CARD)); assert.deepEqual(cardPets(shelfOf(s, B, 0)!), [], 'an egg, not a Mochi');
+  assert.ok(showCard(s, B, 0, 1, a.id)); assert.equal(showCard(s, B, 0, 2, PRIZE_CARDS[1].id), false, 'not found yet');
+  assert.deepEqual(cardPets([...shelfOf(s, B, 0)!, 'gone.card', a.id, undefined]), [a.art], 'each Mochi once; empty frames and cards nobody knows are left out');
+  const mochi = new Set([...Object.values(SPECIES).flat(), ...STAR_SPECIES].map(x => x.id));
+  for (const c of [...Object.values(CARDS).flat(), ...PRIZE_CARDS]) assert.ok(c.prize ? c.art === undefined : !!c.art && mochi.has(c.art), c.id);
+  assert.deepEqual(validate(migrate(JSON.parse(JSON.stringify(s)))), []);
+});

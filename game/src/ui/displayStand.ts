@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import type { Card } from '../data/cards.ts';
 import { RARITIES } from '../data/rarity.ts';
-import { portraitKey } from '../core/pixelMochi.ts';
+import { PIXEL_EGGS, portraitKey } from '../core/pixelMochi.ts';
 
 const DIR = 'assets/mochi_hollow/world/cards/';
 export const BOOK_KEY = 'mh_c_display_book', BOOK_LIT = `${BOOK_KEY}_lit`, BOOK_ANIM = 'a_mh_c_display_book';
@@ -21,10 +21,12 @@ export function bookSprite(scene: Phaser.Scene, k: number, still: boolean, key =
 }
 /** Middle and size of a frame, for a book `k` times its size standing on (0, 0). */
 export const slotAt = (i: number, k: number) => { const s = BOOK.slots[i]; return { x: (s.x + s.w / 2 - BOOK.size / 2) * k, y: (s.y + s.h / 2 - BOOK.feet) * k, w: s.w * k, h: s.h * k }; };
-/** A card as it shows from far away: its Mochi on the colour of its rarity, in a white border. */
+/** A card as it shows from far away: its Mochi (or the egg of the Star Egg card) on the colour of its rarity, in a white border. */
 export function miniCard(scene: Phaser.Scene, card: Card, w: number, h: number): Phaser.GameObjects.Container {
   const c = Phaser.Display.Color.HexStringToColor(RARITIES[card.tier].color), mix = (v: number) => Math.round(v + (255 - v) * 0.62), fill = Phaser.Display.Color.GetColor(mix(c.red), mix(c.green), mix(c.blue));
   const box = scene.add.container(0, 0), e = Math.max(1.5, w * 0.07); box.add(scene.add.graphics().fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -h / 2, w, h, e * 1.6).fillStyle(fill, 1).fillRoundedRect(-w / 2 + e, -h / 2 + e, w - 2 * e, h - 2 * e, e));
-  const key = portraitKey(card.art); if (scene.textures.exists(key)) { const f = scene.textures.getFrame(key); box.add(scene.add.image(0, h * 0.04, key).setScale(Math.min((w - 2 * e) / (f.width * 0.74), (h - 2 * e) / (f.height * 0.8)))); }
+  // the egg stands 21..107 across and 6..114 down in its 128 px picture: a little smaller than a Mochi, so it keeps its shape in the frame
+  const egg = card.prize === 'egg', key = egg ? PIXEL_EGGS.glitched_encrypted.key : card.art ? portraitKey(card.art) : '';
+  if (key && scene.textures.exists(key)) { const f = scene.textures.getFrame(key), z = Math.min((w - 2 * e) / (f.width * (egg ? 0.86 : 0.74)), (h - 2 * e) / (f.height * (egg ? 0.98 : 0.8))); box.add(scene.add.image(0, egg ? 4 * z : h * 0.04, key).setScale(z)); }
   return box;
 }

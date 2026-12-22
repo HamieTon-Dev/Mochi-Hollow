@@ -2,7 +2,7 @@
 // How well it is torn never changes the cards. They belong to the player (and are saved) before the first one shows.
 import Phaser from 'phaser';
 import { biomeDef } from '../data/biomes.ts';
-import { packName } from '../data/cards.ts';
+import { cardPets, packName } from '../data/cards.ts';
 import type { PackPile, Pulled } from '../game/cards.ts';
 import { queuePortraits, portraitKey } from '../core/pixelMochi.ts';
 import { cardBack, CARD_H, CARD_W, drawCard, hexOf, packFrames, packKey, PACK_MS, pill } from './cardArt.ts';
@@ -136,7 +136,7 @@ export class PackWindow {
   private rip(): void {
     this.ripped = true; const got = this.host.grant(this.state.pack.id); if (!got) { this.host.close(); return; }
     this.state.pulled = got; this.state.open = got.map(() => false); this.host.sound('mh_c_rip', 0.8); this.help?.destroy(); this.hint?.destroy(); this.dash.clear();
-    const missing = queuePortraits(this.sc, got.map(g => g.card.art)); if (missing && !this.sc.load.isLoading()) this.sc.load.start();
+    const missing = queuePortraits(this.sc, cardPets(got.map(g => g.card.id))); if (missing && !this.sc.load.isLoading()) this.sc.load.start();
     const neat = this.byHand && this.wobble < 6; this.tip.destroy();
     if (this.host.reduce) { this.ready(() => this.start()); return; }
     if (this.byHand) { const t = this.words(0, this.wide ? this.top + 120 : this.h / 2 - 160, neat ? 'Perfect tear!' : 'Nice tear!', 40, neat ? '#ffe08a' : '#fff0cf', 500, 60, FONT.display).setScale(0.6); this.stage.add(t); this.tween({ targets: t, scale: 1, duration: 260, ease: 'Back.Out' }); this.tween({ targets: t, alpha: 0, delay: 900, duration: 300 }); }
@@ -145,7 +145,7 @@ export class PackWindow {
     this.wait(330, () => this.ready(() => this.deal(true)));
   }
   /** Waits for the pictures of the Mochi on the cards; a slow phone goes on after 3 seconds all the same. */
-  private ready(then: () => void, tries = 0): void { if (tries > 30 || this.state.pulled!.every(g => this.sc.textures.exists(portraitKey(g.card.art)))) { queuePortraits(this.sc, this.state.pulled!.map(g => g.card.art)); then(); } else this.wait(100, () => this.ready(then, tries + 1)); }
+  private ready(then: () => void, tries = 0): void { if (tries > 30 || cardPets(this.state.pulled!.map(g => g.card.id)).every(id => this.sc.textures.exists(portraitKey(id)))) { queuePortraits(this.sc, cardPets(this.state.pulled!.map(g => g.card.id))); then(); } else this.wait(100, () => this.ready(then, tries + 1)); }
   private slots(): Slot[] {
     const t = this.top; if (this.wide) { const w = 322, y = t + 122 + w * CARD_H / CARD_W / 2 - 4; return [-1, 0, 1].map(i => ({ x: i * 384, y, w: 300 })); }
     const w = 276, h = w * CARD_H / CARD_W, y1 = t + 112 + h / 2, y2 = y1 + h + 62; return [{ x: -156, y: y1, w }, { x: 156, y: y1, w }, { x: 0, y: y2, w }];

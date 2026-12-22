@@ -12,7 +12,7 @@ import { cardsFound, packPiles, seeCards, type PackPile } from '../game/cards.ts
 import type { PediaEntry } from '../game/goals.ts';
 import type { Page } from '../game/book.ts';
 import { loadSettings } from '../core/settings.ts';
-import { CARD_H, CARD_W, drawCard, hexOf, packPic, pill, SIGN_KEY } from './cardArt.ts';
+import { CARD_H, CARD_W, drawCard, hexOf, packPic, pill, plateTop, SIGN_KEY } from './cardArt.ts';
 import { isFriend, PediaBook, INK, RIBBON, type BookAt, type BookHost, type View } from './pediaBook.ts';
 import { coins as fmt } from './format.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
@@ -130,7 +130,7 @@ export class CardBook extends PediaBook {
   }
   /** The cards of a biome; while choosing one for a display, only those the player has. */
   private deck(biome: string): Card[] { const l = biome === STAR_ZONE ? PRIZE_CARDS : CARDS[biome] ?? []; return this.host.pick ? l.filter(c => game.state.cards.own[c.id]) : l; }
-  private entry(card: Card): Entry { const n = game.state.cards.own[card.id] ?? 0; return { art: card.art, name: card.name, biome: card.biome, tier: card.tier, hatched: n, owned: n, first: null, card }; }
+  private entry(card: Card): Entry { const n = game.state.cards.own[card.id] ?? 0; return { art: card.art ?? '', name: card.name, biome: card.biome, tier: card.tier, hatched: n, owned: n, first: null, card }; }
   protected override list(v: { biome: string }): Entry[] { return this.deck(v.biome).map(c => this.entry(c)); }
   protected override onPage(p: Page): Entry[] { return p.kind === 'list' ? this.deck(p.biome).slice(p.from, p.to).map(c => this.entry(c)) : []; }
   protected override find(a: BookAt): View {
@@ -181,7 +181,7 @@ export class CardBook extends PediaBook {
       if (e) {
         const c = add(drawCard(sc, e.card, w, e.hatched > 0)); c.setPosition(x + pw / 2, y + ph - 7 - h / 2); if (!e.hatched) c.setAlpha(0.8); add(over);
         if (fresh.includes(e.card.id)) add(pill(sc, x + pw / 2, y + 19, 'New!', 17, C.honey)); else if (e.hatched > 1) add(pill(sc, x + pw - 28, y + 22, `×${fmt(e.hatched)}`, 16, 0xffffff));
-        if (shown.includes(e.card.id)) add(pill(sc, x + pw / 2, y + ph - 22, 'On display', 15, 0xbfe6b0));
+        if (shown.includes(e.card.id)) add(pill(sc, x + pw / 2, y + ph - 7 - h + plateTop(w) - 18, 'On display', 15, 0xbfe6b0));   // over the picture: on the name plate it covered the name
         this.touch(box, x, y, pw, ph, () => { if (this.host.pick) this.host.pick(e.card.id); else this.go({ biome: p.biome, winter: false, i: p.from + i }); });
       } else add(over);
     }
