@@ -1,0 +1,87 @@
+# Builds the iPhone and iPad app, lets Apple sign it (cloud signing) and uploads it to App Store Connect, where it shows up under TestFlight.
+# It runs only when asked: push a tag like ios-v1.9.7, or press "Run workflow" (the button exists once this file is on the default branch).
+# It never submits anything for review and never releases to players: the owner does that on the App Store Connect website.
+#
+# Needs four repository secrets, entered by the owner on GitHub (Settings > Secrets and variables > Actions). Never put them in a file or a chat.
+#   APPLE_TEAM_ID   the 10 characters under Membership details at developer.apple.com
+#   ASC_ISSUER_ID   App Store Connect > Users and Access > Integrations > App Store Connect API
+#   ASC_KEY_ID      the Key ID of a team key with the Admin role (cloud signing needs Admin)
+#   ASC_KEY_P8      the whole text of the AuthKey_XXXXXXXXXX.p8 file that was downloaded once
+# See game/docs/IOS_RELEASE.md.
+name: iOS release
+on:
+  push:
+    tags: ['ios-v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version shown in the App Store, like 1.9.7. Empty: the version in game/package.json'
+        required: false
+permissions:
+  contents: read
+concurrency: { group: ios-release, cancel-in-progress: false }
+jobs:
+  upload:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults: { run: { working-directory: game } }
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The four secrets are there
+        env: { ASC_KEY_P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          MISSING=""
+          for NAME in APPLE_TEAM_ID ASC_ISSUER_ID ASC_KEY_ID ASC_KEY_P8; do [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"; done
+          if [ -n "$MISSING" ]; then echo "::error title=Missing secrets::Add these under Settings > Secrets and variables > Actions:$MISSING"; exit 1; fi
+          case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*) ;; *) echo "::error title=ASC_KEY_P8::Paste the whole text of the .p8 file, with its BEGIN and END lines"; exit 1 ;; esac
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: node tools/check_release.ts
+      - run: npx cap sync ios
+      - name: Version and build number
+        env: { ASKED: '${{ inputs.version }}' }
+        run: |
+          VERSION="$ASKED"
+          if [ -z "$VERSION" ] && [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#ios-v}"; fi
+          if [ -z "$VERSION" ]; then VERSION=$(node -p "require('./package.json').version"); fi
+          echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error title=Version::'$VERSION' is not like 1.9.7"; exit 1; }
+          # Apple wants a build number that only ever goes up: the minute of this build (UTC)
+          BUILD=$(date -u +%Y%m%d%H%M)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"; echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          echo "Mochi Hollow $VERSION, build $BUILD" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the app
+        run: |
+          # no signing here: Apple signs the finished app in the next step, so no certificate is ever made or stored on this machine
+          if ! xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build.log 2>&1; then
+            echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
+          fi
+          APP="$RUNNER_TEMP/MochiHollow.xcarchive/Products/Applications/App.app"
+          ls "$APP/PrivacyInfo.xcprivacy" "$APP/public/assets/mochi_hollow/music/mochi_morning.m4a"
+          node tools/check_release.ts "$APP/public"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = dev.hamieton.mochihollow ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION" ]
+      - name: Sign and upload to App Store Connect
+        env: { ASC_KEY_P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"; ( umask 077; printf '%s\n' "$ASC_KEY_P8" > "$KEY" )
+          OPTIONS="$RUNNER_TEMP/export.plist"
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c 'Add :signingStyle string automatic' \
+            -c "Add :teamID string $APPLE_TEAM_ID" -c 'Add :manageAppVersionAndBuildNumber bool false' -c 'Add :uploadSymbols bool true' "$OPTIONS" > /dev/null
+          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" -exportOptionsPlist "$OPTIONS" -exportPath "$RUNNER_TEMP/export" \
+              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > upload.log 2>&1; then
+            echo "::error title=Sign and upload::$(grep -iE 'error' upload.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -60 upload.log; exit 1
+          fi
+          tail -5 upload.log
+          echo "Uploaded. It appears under TestFlight in App Store Connect after Apple has processed it (usually 10 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the key from this machine
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
