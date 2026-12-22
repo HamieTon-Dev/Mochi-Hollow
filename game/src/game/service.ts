@@ -73,7 +73,7 @@ class GameService extends Phaser.Events.EventEmitter {
   shop: Shopkeeper | null = null;
   openShop(store: PurchaseProvider | null): void {
     this.shop = store && new Shopkeeper(store, b => {
-      const r = grantPurchase(this.state, b.id, b.token, b.quantity);
+      const r = grantPurchase(this.state, b.id, b.token, b.quantity, this.biome);
       if (r === 'unknown') return r;
       this.cloud?.bought({ id: b.id, token: b.token, quantity: b.quantity });
       this.commit();

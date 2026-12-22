@@ -8,7 +8,7 @@ import { PACK_DECOR } from '../data/goals.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { fest, finishedTiers, winterOdds, type Result } from '../game/economy.ts';
 import { buyCoinPack, buyEggPack, buyWinterPack, coinPackAmount, eggPackState } from '../game/packs.ts';
-import { owns } from '../game/purchases.ts';
+import { owns, packEggTown } from '../game/purchases.ts';
 import type { Outcome } from '../core/purchases.ts';
 import { eggKeyForTier, winterEggKey } from '../world/views.ts';
 import { num as fmt, withCoin } from './format.ts';
@@ -23,16 +23,16 @@ export const shopTitle = 'Mochi Crystal Shop';
 const SAYS: Partial<Record<Outcome, string>> = { pending: 'Payment is on its way. Your items arrive when it goes through.', cancelled: 'Nothing was bought.', failed: 'That did not work. You were not given anything; please try again.', owned: 'You already own this.' };
 const SOON = 'Not for sale yet. It opens when the game is out in the store.';
 const onSale = (p: Product) => !p.hidden && !!game.shop?.offers.has(p.id);
-/** Everything on the shelf. In the fest a half-price twin takes the place of its pack, if the store sells it. */
-const shelf = () => PRODUCTS.filter(p => !p.season && !p.hidden).map(p => (fest(game.state) !== null && PRODUCTS.find(x => x.was === p.id && onSale(x))) || p);
-/** True only when half-price Crystals can really be bought now. */
-export const crystalSale = (): boolean => shelf().some(p => p.season);
+/** Everything on the shelf. Crystals cost the same all year (owner, 2026-12-22). */
+const shelf = () => PRODUCTS.filter(p => !p.hidden);
 export function shopSig(sel: Sel): string {
   const s = game.state, tab = sel.tab ?? 'crystals', c = s.ledger.wallet.crystals;
-  return `${tab}:${sel.sure}:${c}:${fest(s)}:` + (tab === 'crystals' ? `${shelf().map(p => p.id + owns(s, p.id) + onSale(p)).join()}:${game.shop?.busy}`
+  return `${tab}:${sel.sure}:${c}:${fest(s)}:` + (tab === 'crystals' ? `${shelf().map(p => p.id + owns(s, p.id) + onSale(p)).join()}:${game.shop?.busy}:${packEggTown(s, game.biome)}`
     : tab === 'coins' ? COIN_PACKS.map(p => fmt(coinPackAmount(s, p.id))).join() : `${s.biomes[game.biome].hatchery.level}:${[...finishedTiers(s, game.biome)]}`);
 }
 const inside = (p: Product) => [p.crystals && p.kind === 'once' ? `${fmt(p.crystals)} ◆` : '', ...p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name)].filter(Boolean).join(' + ') || p.note;
+/** The eggs of a pack and the town they are for: a line of its own, so nothing has to shrink. */
+const eggLine = (p: Product) => p.eggs ? `+ ${p.eggs.n} eggs for ${biomeDef(packEggTown(game.state, game.biome)).name}: ${RARITIES[p.eggs.atLeast].name} or better` : '';
 const percent = (x: number) => `${(x * 100).toFixed(x < 0.01 ? 2 : 1)}%`;
 
 function buy(k: Kit, p: Product): void {
@@ -59,18 +59,19 @@ export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
       const id = `shop_crystals_${'abcdef'[packs.indexOf(p)]}`;
       if (pic(id)) k.put(k.scene.add.image(x, y + 47, iconKey(id)).setScale(0.95));
       k.put(fitText(k.txt(x, y + 102, p.name, 21).setOrigin(0.5), { w: w - 14, h: 28 }));
-      k.put(fitText(k.txt(x, y + 126, p.was ? `Half price, was ${shop?.offers.get(p.was)?.price ?? ''}` : p.note, 15, p.was ? CSS.short : CSS.shadow).setOrigin(0.5), { w: w - 14, h: 20 }));
+      k.put(fitText(k.txt(x, y + 126, p.note, 15, CSS.shadow).setOrigin(0.5), { w: w - 14, h: 20 }));
       k.put(fitText(k.txt(x, y + 150, onSale(p) ? shop!.offers.get(p.id)!.price : 'Soon', 21, onSale(p) ? CSS.mochi : CSS.shadow).setOrigin(0.5), { w: w - 14, h: 28 }));
     }, p => buy(k, p), p => ({ color: p.crystals >= 18000 ? C.honey : 0x9fc4ea, on: !shop?.busy }));
     const left = -k.width / 2 + 28, w = k.width - 56;
-    for (const p of shelf().filter(x => x.kind === 'once')) rows.push({ h: 86, draw: y => {
+    for (const p of shelf().filter(x => x.kind === 'once')) { const eggs = owns(s, p.id) ? '' : eggLine(p), h = eggs ? 102 : 76; rows.push({ h: h + 10, draw: y => {
       const mine = owns(s, p.id), g = k.scene.add.graphics();
-      g.fillStyle(0xfffbef, 1).fillRoundedRect(left, y, w, 76, 18).lineStyle(3, C.honey, 1).strokeRoundedRect(left, y, w, 76, 18); markFrame(g, left, y, w, 76, 2); k.put(g);
+      g.fillStyle(0xfffbef, 1).fillRoundedRect(left, y, w, h, 18).lineStyle(3, C.honey, 1).strokeRoundedRect(left, y, w, h, 18); markFrame(g, left, y, w, h, 2); k.put(g);
       k.put(fitText(k.txt(left + 20, y + 25, p.name, 24).setOrigin(0, 0.5), { w: w - 220, h: 34 }));
       k.put(fitText(k.txt(left + 20, y + 55, inside(p), 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
-      const b = makeButton(k.scene, left + w - 96, y + 36, 168, 56, mine ? 'Yours' : onSale(p) ? shop!.offers.get(p.id)!.price : 'Soon', () => { k.tap(); buy(k, p); }, onSale(p), 24);
+      if (eggs) k.put(fitText(k.txt(left + 20, y + 81, eggs, 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
+      const b = makeButton(k.scene, left + w - 96, y + h / 2 - 2, 168, 56, mine ? 'Yours' : onSale(p) ? shop!.offers.get(p.id)!.price : 'Soon', () => { k.tap(); buy(k, p); }, onSale(p), 24);
       b.setEnabled(!mine && !shop?.busy); k.put(b);
-    } });
+    } }); }
     k.line(rows, 'Bought Crystals cannot pay in the prize machines.', 18, CSS.shadow);
     if (shop) k.buttons(rows, [{ label: 'Restore purchases', fn: () => void shop.restore().then(n => { if (k.scene.sys.isActive() && !n) k.toast(n === null ? 'The store cannot be reached right now.' : 'Everything you bought is already here.'); }), primary: false }]);
     return;

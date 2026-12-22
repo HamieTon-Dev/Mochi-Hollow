@@ -10,13 +10,12 @@ import { festKey } from '../world/winter.ts';
 import { duration, timer, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { cards, portrait, rarityHex, type Kit, type Rows } from './goalPanels.ts';
-import { crystalSale } from './shopPanel.ts';
 import { C, CSS, makeButton } from './theme.ts';
 
 const PER = 18, lastDay = (year: number) => new Date((winterEnds(year) - 3600) * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 export function festSig(page = 0): string {
   const s = game.state, b = game.biome;
-  return `${fest(s)}:${page}:${festGiftReady(s)}:${winterEggWait(s, b) > 0}:${s.ledger.wallet.coins >= winterEggPrice(s, b)}:${winterEggPrice(s, b)}:${winterFound(s, b).have}:${crystalSale()}`;
+  return `${fest(s)}:${page}:${festGiftReady(s)}:${winterEggWait(s, b) > 0}:${s.ledger.wallet.coins >= winterEggPrice(s, b)}:${winterEggPrice(s, b)}:${winterFound(s, b).have}`;
 }
 /** A picture, two lines and one button. */
 function eggRow(k: Kit, rows: Rows, o: { art: 'egg' | 'egg_gold'; title: string; sub: string; label: string; enabled: boolean; short?: boolean; fn: () => void; left?: () => string }, live: (() => void)[]): void {
@@ -34,8 +33,7 @@ export function drawFest(k: Kit, rows: Rows, live: (() => void)[], page = 0): st
   const s = game.state, biome = game.biome, year = fest(s), place = biomeDef(biome).name;
   if (year === null) { k.line(rows, 'The fest is over. See you next winter!'); return WINTER.name; }
   k.line(rows, () => `Until ${lastDay(year)}: ${duration(festLeft(game.state))} left`, 24, CSS.mochi, live);
-  const deals = [{ big: `${WINTER.coinsOff * 100}% off`, small: 'Eggs, buildings, upgrades and decorations', go: () => k.go({ kind: 'eggs' }) },
-    ...(crystalSale() ? [{ big: `${WINTER.crystalsOff * 100}% off ◆`, small: 'Crystal packs in the shop', go: () => k.go({ kind: 'shop' }) }] : [])];
+  const deals = [{ big: `${WINTER.coinsOff * 100}% off`, small: 'Eggs, buildings, upgrades and decorations', go: () => k.go({ kind: 'eggs' }) }];
   cards(k, rows, deals, deals.length, 92, (d, x, y, w) => {
     k.put(fitText(k.txt(x, y + 32, d.big, 32, '#a8434f').setOrigin(0.5), { w: w - 20, h: 42 }));
     k.put(fitText(k.txt(x, y + 67, d.small, 18).setOrigin(0.5), { w: w - 20, h: 26 }));

@@ -63,7 +63,7 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
 5. Owner to confirm the new egg prices (asked for cheap normal eggs on 2026-12-19; tracker section 21): curve `25 x (1 + n/10)^2`, 12x per finished lowest rarity, Rare egg 10x, Legendary egg 40x. Merchant chances and countdowns are approved.
 6. Test build `v0.1.0-test.4` was tagged 2026-12-19 (cooking in all biomes, egg merchant, new home screen icon): collect feedback from a real phone.
 
-7. Winter Mochi Fest (tracker section 22): the owner creates the six `winter_crystals_*` products (list: `game/docs/ANDROID.md`) in Play Console, and tries it on a phone.
+7. Winter Mochi Fest (tracker section 22): the owner tries it on a phone. Nothing has to be created in a store for it: the half-price Crystal packs are gone (owner, 2026-12-22, tracker 91).
 
 8. (Done 2026-12-20, tracker section 41) Coin pusher machine (owner's brief 2026-12-20; build only after the capsule, vending and claw machines are finished; the owner gives design input at every step, as with the other machines):
    - A full physics coin pusher: dropped coins push eggs, coin packs, Mochi fruit and ingredient baskets off the edge; new prizes are added from time to time.
@@ -99,7 +99,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 
 **Egg merchant** (2026-12-19, `game/src/data/eggShop.ts`): ten eggs, swapped every 4 h. Rare egg 4% per spot, 10x price, 30 min restock. Legendary egg 0.4%, 40x, 2 h, from hatchery level 3. Normal egg 5 min. A rarity whose Mochi are all home no longer hatches in that biome, and its chance passes to the next rarer one.
 
-**Winter Mochi Fest** (2026-12-19, `game/src/data/winter.ts`): November 30 to January 31 every year; 25% off everything bought with coins; half-price Crystal packs; 180 Winter Mochi that hatch only then; one Legendary Winter egg as a visit gift. Winter egg: 1.5x a normal egg, one per biome every 5 minutes.
+**Winter Mochi Fest** (2026-12-19, `game/src/data/winter.ts`): November 30 to January 31 every year; 25% off everything bought with coins (Crystals are never discounted: owner, 2026-12-22, tracker 91); 180 Winter Mochi that hatch only then; one Legendary Winter egg as a visit gift. Winter egg: 1.5x a normal egg, one per biome every 5 minutes.
 
 **Engine and art**
 - Phaser 4 + TypeScript. Keep it Capacitor-ready. Steam is later work.

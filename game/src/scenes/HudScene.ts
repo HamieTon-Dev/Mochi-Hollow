@@ -89,7 +89,7 @@ import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitch
 import { eggPiles } from '../ui/eggPiles.ts';
 import { drawShop, shopSig, shopTitle, type ShopTab } from '../ui/shopPanel.ts';
 import { productDef } from '../data/products.ts';
-import { owns } from '../game/purchases.ts';
+import { owns, packEggTown } from '../game/purchases.ts';
 import { CookWindow, KITCHEN_WIDE, KITCHEN_WINDOW_H } from '../ui/cookWindow.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
 import { cartStage, stock } from '../game/kitchen.ts';
@@ -438,7 +438,7 @@ export class HudScene extends Phaser.Scene {
     this.dots.get('Mochi\nCards')?.setVisible(s.cards.packs.length > 0);
     this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
   }
-  private onPurchased(id: string): void { const p = productDef(id); if (!p) return; sfx(this, 'mh_sfx_discover', 0.6); this.toast(`Thank you! ${p.name} is yours.`, '#4d7a45'); }
+  private onPurchased(id: string): void { const p = productDef(id); if (!p) return; sfx(this, 'mh_sfx_discover', 0.6); this.toast(`Thank you! ${p.name} is yours.${p.eggs ? ` Your ${p.eggs.n} eggs are in the egg bag of ${biomeDef(packEggTown(game.state, game.biome)).name}.` : ''}`, '#4d7a45'); }
   private onShop(): void { if (this.sheet?.sel.kind === 'shop') this.renderSheet(true); }
   private onReturned(): void { if (!this.travelling && !this.modal) this.checkOffline(); }
   /** Android Back: close the open window or panel. The test ad and reports close like their own button does. */
@@ -870,7 +870,8 @@ export class HudScene extends Phaser.Scene {
     }
     if (sel.kind === 'shop') {
       drawShop(this.kit, rows, sel);
-      if (!import.meta.env.DEV || (sel.tab ?? 'crystals') !== 'crystals') return shopTitle;
+      // mhNoAds: set by the store picture tools, whose pictures must look like the released game (which has no ad row)
+      if (!import.meta.env.DEV || (sel.tab ?? 'crystals') !== 'crystals' || (globalThis as { mhNoAds?: boolean }).mhNoAds) return shopTitle;
       const r = adReward(s), left = adStatus(s).left;
       this.line(rows, 'Watch an ad', 28);
       this.line(rows, `You get ${fmt(r.coins)} coins and ${fmt(r.crystals)} Crystal${r.crystals === 1 ? '' : 's'}.`, 24, CSS.mochi);

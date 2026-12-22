@@ -15,10 +15,11 @@ import { arrange, middle, nearest, touch, type Edge, type Group, type Screen } f
 const B = 'sprout_meadow', summer = new Date(2026, 6, 1).getTime() / 1000, winter = new Date(2026, 11, 20).getTime() / 1000;
 const rich = (at = summer) => { const s = newGame(at, 7); credit(s.ledger, 'crystals', 1e6); return s; };
 
-test('the six Crystal packs the owner chose, each with a half-price winter twin', () => {
-  const on = PRODUCTS.filter(p => p.kind === 'pack' && !p.hidden && !p.season);
+test('the six Crystal packs the owner chose; Crystals are never discounted', () => {
+  const on = PRODUCTS.filter(p => p.kind === 'pack' && !p.hidden);
   assert.deepEqual(on.map(p => [p.crystals, p.guide]), [[150, '$0.99'], [500, '$2.99'], [1000, '$4.99'], [2500, '$9.99'], [6000, '$19.99'], [18000, '$49.99']]);
-  assert.deepEqual(on.map(p => PRODUCTS.find(x => x.was === p.id)?.guide), ['$0.49', '$1.49', '$2.49', '$4.99', '$9.99', '$24.99']);
+  assert.deepEqual(PRODUCTS.filter(p => !p.hidden).map(p => p.id), ['starter_pack', 'crystals_150', 'crystals_500', 'crystals_1000', 'crystals_2500', 'crystals_6000', 'crystals_18000', 'supporter_pack']);   // the eight products the stores get
+  assert.ok(PRODUCTS.filter(p => p.id.startsWith('winter_')).every(p => p.hidden && p.crystals > 0));   // the old Winter packs: not sold, but one bought before still arrives
   for (let i = 1; i < on.length; i++) assert.ok(on[i].crystals / +on[i].guide.slice(1) > on[i - 1].crystals / +on[i - 1].guide.slice(1));
   for (const a of [...'abcdef'].map(c => `shop_crystals_${c}`).concat(COIN_PACKS.map(p => p.art), 'side_build', 'shop_eggs_gold', 'shop_eggs_winter')) assert.ok(existsSync(`public/assets/mochi_hollow/world/kitchen/${a}.png`), a);
 });

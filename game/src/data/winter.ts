@@ -6,8 +6,7 @@ export const WINTER = {
   first: 2026, from: { month: 11, day: 30 }, to: { month: 1, day: 31 },
   /** Everything bought with coins costs this much less. */
   coinsOff: 0.25,
-  /** Crystal packs: half price, through their own store products (data/products.ts). */
-  crystalsOff: 0.5,
+  // Crystals are never discounted (owner, 2026-12-22): the half-price Winter packs are gone.
   /** price: times a normal egg here. restockSec: countdown after buying one, per biome. */
   egg: { price: 1.5, restockSec: 5 * 60 },
   /** The visit gift: one egg, always this rarity or better. */

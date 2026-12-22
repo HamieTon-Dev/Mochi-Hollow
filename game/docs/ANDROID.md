@@ -77,13 +77,7 @@ Until these steps are done the shop says that nothing is for sale.
 | `crystals_2500` | 2,500 Crystals | $9.99 | |
 | `crystals_6000` | 6,000 Crystals | $19.99 | |
 | `crystals_18000` | 18,000 Crystals | $49.99 | |
-| `winter_crystals_150` | 150 Crystals | $0.49 | Shown only during the Winter Mochi Fest |
-| `winter_crystals_500` | 500 Crystals | $1.49 | Shown only during the Winter Mochi Fest |
-| `winter_crystals_1000` | 1,000 Crystals | $2.49 | Shown only during the Winter Mochi Fest |
-| `winter_crystals_2500` | 2,500 Crystals | $4.99 | Shown only during the Winter Mochi Fest |
-| `winter_crystals_6000` | 6,000 Crystals | $9.99 | Shown only during the Winter Mochi Fest |
-| `winter_crystals_18000` | 18,000 Crystals | $24.99 | Shown only during the Winter Mochi Fest |
-| `supporter_pack` | Supporter Pack | $4.99 | Golden Dome, Crystal Dome, thank-you line; once, looks only |
+| `supporter_pack` | Supporter Pack | $4.99 | 800 Crystals, 3 eggs (Abyssal or better), Golden Dome, Crystal Dome, thank-you line; once |
 
    Leave "multi-quantity" off. `remove_ads` waits until the game has real ads.
 4. Add your own account under Settings > License testing, then install from the test track. Testers pay nothing.

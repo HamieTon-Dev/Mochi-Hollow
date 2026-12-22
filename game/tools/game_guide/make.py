@@ -137,13 +137,13 @@ def body():
     add(head('Star Mochi', 2, new_page=True)); add(para(f'These {len(D["stars"])} Mochi hatch only from Star eggs. Which egg holds which Mochi is a surprise. The card of a Star Mochi comes when it hatches.', keep=True)); add(star_mochi())
 
     add(head('Crystal Shop')); add(para('These are the prices planned for the app store. Players see the price in their own money.'))
-    add(table([28, 16, 18, 38], [['Pack', 'Price', 'Winter price', 'Inside'], *[[bold(p['name']), p['price'], p['sale'] or 'No sale', ' and '.join(([f'{p["crystals"]:,} Crystals'] if p['crystals'] else []) + p['decor'])] for p in D['products']]]))
+    add(table([32, 18, 50], [['Pack', 'Price', 'Inside'], *[[bold(p['name']), p['price'], ', '.join(([f'{p["crystals"]:,} Crystals'] if p['crystals'] else []) + ([p['eggs']] if p['eggs'] else []) + p['decor'])] for p in D['products']]]))
     add(head('Coin packs', 2)); add(table([28, 16, 56], [['Pack', 'Crystals', 'Inside'], *[[bold(p['name']), str(p['crystals']), f'{p["hours"]} hours of your income, at least {p["least"]:,} coins (more in later biomes)'] for p in D['coinPacks']]]))
     ep = D['eggPack']; add(head('Egg packs', 2)); add(para(f'{ep["eggs"]} eggs of exactly the rarity shown, for the biome you are in. The hatchery must be able to hatch that rarity. During the Winter Mochi Fest there is also a pack of {ep["winter"]["eggs"]} Winter eggs, each {R[ep["winter"]["atLeast"]]["name"]} or better, for {ep["winter"]["crystals"]} Crystals.'))
     add(table([1, 1, 1, 1], [['Rarity', 'Crystals', 'Rarity', 'Crystals'], *[[bold(R[i]['name']), f'{ep["crystals"][i]:,}', bold(R[i + 6]['name']), f'{ep["crystals"][i + 6]:,}'] for i in range(6)]]))
 
     w = D['winter']; add(head('Winter Mochi Fest')); add(para('Every year from November 30 to January 31, by the clock of the player. All biomes get snow, garlands with blinking lights, a Christmas tree, presents and a snowman.')); add(shots(['winter', 'fest', 'winter_mochi'], 2.0))
-    for t in [f'Everything bought with coins costs {pct(w["coinsOff"])} less.', f'Crystal packs cost {pct(w["crystalsOff"])} less, once their sale products exist in the app store.', f'A visit gift: one Winter egg, {R[w["gift"]["atLeast"]]["name"]} or better, once every winter.',
+    for t in [f'Everything bought with coins costs {pct(w["coinsOff"])} less.', 'Crystal packs cost the same all year.',f'A visit gift: one Winter egg, {R[w["gift"]["atLeast"]]["name"]} or better, once every winter.',
               f'A Winter egg costs {w["egg"]["price"]} times a normal egg. In each biome a new one is out {round(w["egg"]["restockSec"] / 60)} minutes after you buy one.', f'{snow} Winter Mochi, {len(B[0]["winter"])} in each biome, hatch only from Winter eggs. They stay and work for good.', 'A Winter egg left in the bag sleeps until the next fest.']: add(bullet(t))
     for b in B: add(head(f'Winter Mochi of {b["name"]}', 2, new_page=True)); add(grid([(x['pic'], x['name'], False, R[x['tier']]['name']) for x in b['winter']]))
 

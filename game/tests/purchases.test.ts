@@ -2,15 +2,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
+import { eggsLeft, incubate, kindsOf, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
-import { grantPurchase, owns } from '../src/game/purchases.ts';
+import { grantPurchase, owns, packEggTown } from '../src/game/purchases.ts';
 import { credit, debit, debitEarned, earnedCrystals } from '../src/game/ledger.ts';
 import { decorSlots, packDecor, placeDecor } from '../src/game/goals.ts';
 import { buyClawPlay } from '../src/game/claw.ts';
 import { CLAW } from '../src/data/claw.ts';
 import { PACK_DECOR } from '../src/data/goals.ts';
-import { PRODUCTS } from '../src/data/products.ts';
+import { PRODUCTS, productDef } from '../src/data/products.ts';
+import { EGG_PACK } from '../src/data/packs.ts';
+import { rarityIndex } from '../src/data/rarity.ts';
+import { indicesFor, speciesFor } from '../src/data/roster.ts';
 import { Shopkeeper, type Grant } from '../src/core/purchases.ts';
 import { TestStore } from '../src/core/testStore.ts';
 
@@ -44,8 +47,27 @@ test('packs with decorations: once each, free to place in every biome, locked wi
   const s = fresh(), slot = decorSlots(B, false).find(x => x.land === 'core')!.id, coins = s.ledger.wallet.coins;
   assert.equal(placeDecor(s, B, slot, 'golden_dome').ok, false);
   grantPurchase(s, 'supporter_pack', 't'); assert.ok(owns(s, 'supporter_pack')); assert.equal(packDecor(s).length, 2);
-  assert.ok(placeDecor(s, B, slot, 'golden_dome').ok); assert.equal(s.ledger.wallet.coins, coins); assert.equal(s.ledger.bought, 0);
-  grantPurchase(s, 'starter_pack', 'a'); assert.equal(grantPurchase(s, 'starter_pack', 'b'), 'known'); assert.equal(s.ledger.bought, 300);
+  assert.ok(placeDecor(s, B, slot, 'golden_dome').ok); assert.equal(s.ledger.wallet.coins, coins); assert.equal(s.ledger.bought, 800);
+  grantPurchase(s, 'starter_pack', 'a'); assert.equal(grantPurchase(s, 'starter_pack', 'b'), 'known'); assert.equal(s.ledger.bought, 1100);
+});
+test('Supporter Pack: 800 Crystals and an egg pack, Abyssal or better, for the town the player is in; once only', () => {
+  const s = fresh(), had = s.ledger.wallet.crystals, bag = s.eggs.length, abyssal = rarityIndex('ABYSSAL'), p = productDef('supporter_pack')!;
+  assert.equal(abyssal, 9); assert.deepEqual([p.crystals, p.eggs, p.decor, p.guide], [800, { n: EGG_PACK.eggs, atLeast: abyssal }, ['golden_dome', 'crystal_dome'], '$4.99']);
+  assert.equal(grantPurchase(s, 'supporter_pack', 't1', 1, B), 'granted'); assert.equal(s.ledger.wallet.crystals, had + 800);
+  const eggs = s.eggs.slice(bag); assert.equal(eggs.length, 3);
+  for (const e of eggs) assert.deepEqual([e.biome, e.atLeast, e.source, e.prize, e.winter], [B, abyssal, 'pack', undefined, undefined]);
+  assert.equal(new Set(s.eggs.map(e => e.id)).size, s.eggs.length); assert.deepEqual(validate(s), []);
+  assert.equal(grantPurchase(s, 'supporter_pack', 't2', 1, B), 'known'); assert.equal(s.eggs.length, bag + 3); assert.equal(s.ledger.wallet.crystals, had + 800);   // a second receipt (a restore) gives nothing more
+  // the first hatchery of the game still hatches what the egg promises
+  const slots = s.biomes[B].hatchery.slots; slots[0] = null; assert.ok(incubate(s, B, 0, eggs[0].id).ok); assert.ok(slots[0]!.tier >= abyssal); assert.equal(s.eggs.length, bag + 2);
+  // nobody says where (a purchase replayed from the cloud): the newest open town. A locked town is never used.
+  const t = fresh(); t.biomes.petal_creek.unlocked = true; grantPurchase(t, 'supporter_pack', 'x'); assert.ok(t.eggs.slice(-3).every(e => e.biome === 'petal_creek'));
+  assert.equal(packEggTown(t, B), B); assert.equal(packEggTown(t, 'tide_lagoon'), 'petal_creek'); assert.equal(packEggTown(t, 'nowhere'), 'petal_creek');
+  // a town whose Mochi are all home is passed over while another has some to find: paid eggs can always be warmed
+  let n = 0; for (let tier = 0; tier < 12; tier++) for (const id of kindsOf(B, tier)) { const index = indicesFor(B, tier).find(i => speciesFor(B, tier, i).id === id)!, uid = `m_t${n++}`;
+    t.mochi[uid] = { uid, index, speciesId: id, name: id, biome: B, tier, seed: n, attrs: { productivity: 1, construction: 1, speed: 1, luck: 0 }, specialty: 'gather', home: null, pinned: false, bornAt: 0, jobs: 0 }; }
+  assert.equal(eggsLeft(t, B), false); assert.equal(packEggTown(t, B), 'petal_creek');
+  t.biomes.petal_creek.unlocked = false; assert.equal(packEggTown(t, B), B);   // nowhere else to go: they wait in the bag
 });
 test('buying: saved first, then finished; packs can be bought again', async () => {
   const s = fresh(), store = new TestStore(), steps: string[] = [], told: string[] = [];

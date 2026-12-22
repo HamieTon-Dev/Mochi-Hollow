@@ -4,7 +4,7 @@
 
 <h1>Mochi Hollow™<br>Selling in the App Store</h1>
 <p class="sub">Everything needed to make the in-app purchases work on iPhone and iPad, step by step, for a first time.</p>
-<p class="small">Second edition, 22 December 2026, for game versions 1.9.7 and 1.9.8 · app id <span class="id">dev.hamieton.mochihollow</span><br><b>Every blue, underlined text is a link: click it and that page opens in your browser.</b></p>
+<p class="small">Third edition, 22 December 2026 (8 products: the Winter Crystal packs are gone), for game versions 1.9.7 and 1.9.8 · app id <span class="id">dev.hamieton.mochihollow</span><br><b>Every blue, underlined text is a link: click it and that page opens in your browser.</b></p>
 
 <div class="cols">
 <div>
@@ -13,10 +13,10 @@
 <tr><th style="width:9%">Part</th><th>What you do</th><th style="width:31%">Time</th></tr>
 <tr><td class="k"><a href="#part0">0</a></td><td>Register the app with Apple and give the automatic build its four keys</td><td>20 min</td></tr>
 <tr><td class="k"><a href="#partA">A</a></td><td>Accept the Paid Apps Agreement, add a bank account, fill in the tax form</td><td>30 to 60 min; then Apple takes hours to days</td></tr>
-<tr><td class="k"><a href="#partB">B</a></td><td>Create the 14 products (12 Crystal packs, 2 one-time packs)</td><td>45 to 60 min</td></tr>
+<tr><td class="k"><a href="#partB">B</a></td><td>Create the 8 products (6 Crystal packs, 2 one-time packs)</td><td>30 to 40 min</td></tr>
 <tr><td class="k"><a href="#partC">C</a></td><td>Make one test buyer (a "sandbox" account)</td><td>5 min</td></tr>
 <tr><td class="k"><a href="#partD">D</a></td><td>Get a build into TestFlight and buy everything once, for free</td><td>30 min</td></tr>
-<tr><td class="k"><a href="#partE">E</a></td><td>Send the new version and the 14 products to Apple's review together</td><td>10 min; Apple's review takes 1 to 3 days</td></tr>
+<tr><td class="k"><a href="#partE">E</a></td><td>Send the new version and the 8 products to Apple's review together</td><td>10 min; Apple's review takes 1 to 3 days</td></tr>
 </table>
 <div class="box good"><b class="t">What is already built into the game</b>
 The game side is finished. It asks Apple for the products and prices, opens Apple's payment sheet, checks that Apple signed the purchase, saves it, and only then tells Apple it is done. It handles a payment that needs a parent's approval, a purchase that finishes later, and it has a Restore purchases button. <b>No code is waiting on you.</b> A pack shows <b>Soon</b> until Apple offers its product; the moment the products below exist, the prices appear.</div>
@@ -58,7 +58,7 @@ The game side is finished. It asks Apple for the products and prices, opens Appl
 <tr><td class="k">0</td><td>The four secrets on GitHub</td><td><a class="url" href="https://github.com/HamieTon-Dev/Mochi-Hollow/settings/secrets/actions">github.com/HamieTon-Dev/Mochi-Hollow/settings/secrets/actions</a></td><td>The repository › Settings › Secrets and variables › Actions</td></tr>
 <tr><td class="k">A</td><td>Business: agreement, bank, tax</td><td><a class="url" href="https://appstoreconnect.apple.com/business">appstoreconnect.apple.com/business</a></td><td>App Store Connect › Business</td></tr>
 <tr><td class="k">A</td><td>Small Business Program</td><td><a class="url" href="https://developer.apple.com/app-store/small-business-program/">developer.apple.com/app-store/small-business-program</a></td><td>(a page of its own)</td></tr>
-<tr><td class="k">B</td><td>The 14 products</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a><br>then click Mochi Hollow</td><td>Apps › Mochi Hollow › left side, Monetization › In-App Purchases</td></tr>
+<tr><td class="k">B</td><td>The 8 products</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a><br>then click Mochi Hollow</td><td>Apps › Mochi Hollow › left side, Monetization › In-App Purchases</td></tr>
 <tr><td class="k">C</td><td>The test buyer</td><td><a class="url" href="https://appstoreconnect.apple.com/access/users/sandbox">appstoreconnect.apple.com/access/users/sandbox</a></td><td>App Store Connect › Users and Access › Sandbox</td></tr>
 <tr><td class="k">D</td><td>The build while it runs</td><td><a class="url" href="https://github.com/HamieTon-Dev/Mochi-Hollow/actions">github.com/HamieTon-Dev/Mochi-Hollow/actions</a></td><td>The repository › Actions</td></tr>
 <tr><td class="k">D</td><td>TestFlight: builds, testers</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a><br>then click Mochi Hollow</td><td>Apps › Mochi Hollow › TestFlight, at the top</td></tr>
@@ -151,7 +151,7 @@ Apple keeps 30% of every sale. In the <b>App Store Small Business Program</b> it
 </table>
 <p class="small">The answer can be changed later in the same place, or for one app under Apps › Mochi Hollow › <b>App Compliance</b> on the left. Apple says its page is not legal advice, and this guide is not either; a lawyer can tell you for certain.</p>
 
-<h2 class="pagebreak" id="partB">Part B: create the 14 products</h2>
+<h2 class="pagebreak" id="partB">Part B: create the 8 products</h2>
 <div class="go">
 <div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a> (your list of apps), then click <b>Mochi Hollow</b></span></div>
 <div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Apps</b> › <b>Mochi Hollow</b> › on the left side, under <b>Monetization</b> › <b>In-App Purchases</b>.</span></div>
@@ -159,18 +159,18 @@ Apple keeps 30% of every sale. In the <b>App Store Small Business Program</b> it
 </div>
 <p>There are two kinds. A <b>Consumable</b> can be bought again and again (Crystal packs). A <b>Non-Consumable</b> is bought once and belongs to the player for good (Starter Pack, Supporter Pack). Picking the wrong kind cannot be repaired, so check the table before each one.</p>
 
-<h3>One product, step by step (do this 14 times)</h3>
+<h3>One product, step by step (do this 8 times)</h3>
 <ol class="steps">
 <li>Press the <b>+</b> next to "In-App Purchases". Choose <b>Consumable</b> or <b>Non-Consumable</b> as the table says. Enter the <b>Reference Name</b> (only you see it) and the <b>Product ID</b>. Press <b>Create</b>.</li>
 <li><b>Availability:</b> leave all countries and regions selected.</li>
 <li><b>Price Schedule:</b> press <b>Add Pricing</b>, choose <b>United States (USD)</b> as the base country and pick the price from the table. Press <b>Next</b>; Apple shows the prices it worked out for all other countries. <b>Next</b> again, then <b>Confirm</b>.</li>
 <li><b>Localization</b> (under "App Store"): press <b>Add Localization</b> or the <b>+</b>, choose <b>English (U.S.)</b>, enter the <b>Display Name</b> and the <b>Description</b> from the table, save. Apple allows 30 characters for the name and 45 for the description; the ones in the tables fit.</li>
-<li><b>Review Information:</b> upload the <b>App Review Screenshot</b> (use the file "Shop screenshot for App Review.png" that came with this guide for all 14, or your own screenshot of the Shop from your iPhone) and paste the review note printed below the tables into <b>Review Notes</b>.</li>
+<li><b>Review Information:</b> upload the <b>App Review Screenshot</b> (use the file "Shop screenshot for App Review.png" that came with this guide for all 8, or your own screenshot of the Shop from your iPhone) and paste the review note printed below the tables into <b>Review Notes</b>.</li>
 <li><b>Tax Category:</b> leave it as it is ("Match to parent app"). <b>Family Sharing:</b> leave it off.</li>
 <li>Press <b>Save</b>. The status at the top should now read <b>Ready to Submit</b>. If it says <b>Missing Metadata</b>, one of price, localization or screenshot is still missing.</li>
 </ol>
 
-<h3 class="pagebreak">The 12 Crystal packs: type Consumable</h3>
+<h3 class="pagebreak">The 6 Crystal packs: type Consumable</h3>
 <table>
 <tr><th>Product ID (exact)</th><th>Reference name</th><th>Price (USD)</th><th>Display name</th><th>Description</th></tr>
 <tr><td><span class="id">crystals_150</span></td><td>150 Crystals</td><td>0.99</td><td>150 Crystals</td><td>A little sparkle: 150 Crystals.</td></tr>
@@ -179,25 +179,20 @@ Apple keeps 30% of every sale. In the <b>App Store Small Business Program</b> it
 <tr><td><span class="id">crystals_2500</span></td><td>2,500 Crystals</td><td>9.99</td><td>2,500 Crystals</td><td>2,500 Crystals. Good value.</td></tr>
 <tr><td><span class="id">crystals_6000</span></td><td>6,000 Crystals</td><td>19.99</td><td>6,000 Crystals</td><td>6,000 Crystals. Great value.</td></tr>
 <tr><td><span class="id">crystals_18000</span></td><td>18,000 Crystals</td><td>49.99</td><td>18,000 Crystals</td><td>18,000 Crystals. Best value.</td></tr>
-<tr><td><span class="id">winter_crystals_150</span></td><td>Winter 150 Crystals</td><td>0.49</td><td>150 Crystals (Winter)</td><td>Winter Mochi Fest: 150 Crystals, 50% off.</td></tr>
-<tr><td><span class="id">winter_crystals_500</span></td><td>Winter 500 Crystals</td><td>1.49</td><td>500 Crystals (Winter)</td><td>Winter Mochi Fest: 500 Crystals, 50% off.</td></tr>
-<tr><td><span class="id">winter_crystals_1000</span></td><td>Winter 1,000 Crystals</td><td>2.49</td><td>1,000 Crystals (Winter)</td><td>Winter Mochi Fest: 1,000 Crystals, 50% off.</td></tr>
-<tr><td><span class="id">winter_crystals_2500</span></td><td>Winter 2,500 Crystals</td><td>4.99</td><td>2,500 Crystals (Winter)</td><td>Winter Mochi Fest: 2,500 Crystals, 50% off.</td></tr>
-<tr><td><span class="id">winter_crystals_6000</span></td><td>Winter 6,000 Crystals</td><td>9.99</td><td>6,000 Crystals (Winter)</td><td>Winter Mochi Fest: 6,000 Crystals, 50% off.</td></tr>
-<tr><td><span class="id">winter_crystals_18000</span></td><td>Winter 18,000 Crystals</td><td>24.99</td><td>18,000 Crystals (Winter)</td><td>Winter Mochi Fest: 18,000 Crystals, 50% off.</td></tr>
 </table>
-<p class="small">Why both sets: from 30 November to 31 January the Shop shows the six Winter packs at half price, with the usual price beside them ("was $0.99"). That usual price is read from the ordinary pack, so the ordinary six must exist too. From 1 February the Shop shows the ordinary six.</p>
+<p class="small">These six are all the Crystal packs there are. Crystals cost the same all year: the half-price Winter packs of the earlier editions of this guide are gone, so do not create any product whose id starts with <span class="id">winter_</span>. If you already created some, leave them as they are and simply do not add them to the submission; the game no longer shows them.</p>
 
 <h3>The 2 one-time packs: type Non-Consumable</h3>
 <table>
 <tr><th>Product ID (exact)</th><th>Reference name</th><th>Price (USD)</th><th>Display name</th><th>Description</th></tr>
 <tr><td><span class="id">starter_pack</span></td><td>Starter Pack</td><td>2.99</td><td>Starter Pack</td><td>300 Crystals and a Blossom Basket. One time.</td></tr>
-<tr><td><span class="id">supporter_pack</span></td><td>Supporter Pack</td><td>4.99</td><td>Supporter Pack</td><td>Golden Dome and Crystal Dome decorations.</td></tr>
+<tr><td><span class="id">supporter_pack</span></td><td>Supporter Pack</td><td>4.99</td><td>Supporter Pack</td><td>800 Crystals, Abyssal or better eggs, 2 domes</td></tr>
 </table>
+<p class="small">Inside the Supporter Pack, as the game hands it out: 800 Crystals, 3 eggs that each hold an Abyssal or better Mochi (for the town the player is in when buying), the Golden Dome and the Crystal Dome. The description above leaves the number of eggs out on purpose, so it stays right if you choose another number.</p>
 <p class="small">A third one-time product, <span class="id">remove_ads</span> ("No ads", 3.99), is prepared in the game but hidden. Do not create it yet: it goes on sale together with real ads (see the AdMob guide).</p>
 
 <div class="box"><b class="t">Review note to paste into every product</b>
-<p>To find this purchase: start the game, press Play, then tap the Shop button (the crystal icon at the top of the buttons on the right) and stay on the "Crystals" tab. Until 31 January the six Crystal packs are shown as Winter packs at half price (product ids starting with winter_crystals_); from 1 February the same six places show the ordinary packs (ids starting with crystals_). The Starter Pack and the Supporter Pack are listed under the packs. "Restore purchases" is at the bottom of the same screen.</p></div>
+<p>To find this purchase: start the game, press Play, then tap the Shop button (the crystal icon at the top of the buttons on the right) and stay on the "Crystals" tab. The six Crystal packs are the six cards at the top (product ids starting with crystals_). The Starter Pack and the Supporter Pack are listed under the packs. "Restore purchases" is at the bottom of the same screen.</p></div>
 
 <div class="box warn"><b class="t">The prices and amounts are yours to change, before you create the products</b>
 The Crystal amounts and prices above are the ones in the game today, and they are still marked provisional there. The price can be changed in App Store Connect at any time. The <b>amount of Crystals in a pack is fixed in the game</b>, and the product id carries it in its name, so tell me before you create anything if you want other amounts.</div>
@@ -234,10 +229,10 @@ The Crystal amounts and prices above are the ones in the game today, and they ar
 <li><b>Buy "150 Crystals".</b> Apple's sheet says "Environment: Sandbox". After confirming, the Crystals at the top of the screen go up by 150.</li>
 <li><b>Buy the same pack again.</b> It works again (that is what Consumable means).</li>
 <li><b>Buy the Starter Pack.</b> 300 Crystals and the Blossom Basket arrive, and its button now says <b>Yours</b>.</li>
-<li><b>Buy the Supporter Pack.</b> The two domes arrive; the button says Yours.</li>
+<li><b>Buy the Supporter Pack.</b> 800 Crystals, the two domes and 3 eggs arrive (the eggs are in the egg bag of the town you are in, each "Abyssal or better"); the button says Yours.</li>
 <li><b>Close the game completely and open it again.</b> Everything bought is still there, and nothing was given twice.</li>
 <li><b>Cancel a purchase</b> on Apple's sheet. The game says "Nothing was bought." and gives nothing.</li>
-<li><b>Restore:</b> delete the game, install it again from TestFlight, open the Shop and press <b>Restore purchases</b>. The Starter Pack and Supporter Pack say Yours again and their decorations are back. (Crystals bought before are not restored: see the box below.)</li>
+<li><b>Restore:</b> delete the game, install it again from TestFlight, open the Shop and press <b>Restore purchases</b>. The Starter Pack and Supporter Pack say Yours again, and what is inside them arrives in the new saved game: the decorations, their Crystals and the Supporter Pack's eggs. (Crystals from Crystal packs bought before are not restored: see the box below.)</li>
 </ul>
 <div class="box warn"><b class="t">Progress in iCloud comes with version 1.9.8</b>
 <p>One-time packs follow the player's Apple Account in every version. The saved game itself (Crystals, Mochi, everything else) lives on the phone in version 1.9.7: deleting the game deletes it.</p>
@@ -251,7 +246,7 @@ The Crystal amounts and prices above are the ones in the game today, and they ar
 </ul>
 
 <h2 id="partE">Part E: send it to Apple</h2>
-<p>Apple's rule: the <b>first</b> consumable and the <b>first</b> non-consumable of an app must be reviewed <b>together with a new app version</b>. So the 14 products travel with the version you send to review: 1.9.8 if you follow the suggestion in Part D. Apple calls everything that is reviewed together one <b>submission</b>.</p>
+<p>Apple's rule: the <b>first</b> consumable and the <b>first</b> non-consumable of an app must be reviewed <b>together with a new app version</b>. So the 8 products travel with the version you send to review: 1.9.8 if you follow the suggestion in Part D. Apple calls everything that is reviewed together one <b>submission</b>.</p>
 <div class="go">
 <div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a> (your list of apps), then click <b>Mochi Hollow</b></span></div>
 <div class="row"><span class="tag">By clicking</span><span class="v">Everything is on the left side of Mochi Hollow's page: the version under <b>iOS App</b>, the products under <b>Monetization › In-App Purchases</b>, the submission under <b>App Review</b>.</span></div>
@@ -261,11 +256,11 @@ The Crystal amounts and prices above are the ones in the game today, and they ar
 <li>Open <a href="https://appstoreconnect.apple.com/apps">Apps</a> › Mochi Hollow. On the left, under <b>iOS App</b>, open the version. A new app already has one ("1.0 Prepare for Submission"): open it and change its version number to the build's, for example 1.9.8. For a later update the <b>+</b> beside "iOS App" makes a new version.</li>
 <li>Fill in the page (see the box below). Under <b>Build</b> press the <b>+</b> and choose the build you tested. In <b>App Review Information</b> › Notes paste the same review note as in Part B. Press <b>Save</b>.</li>
 <li>At the top right press <b>Add for Review</b> and let it create a new submission. Nothing is sent yet.</li>
-<li>On the left open <b>In-App Purchases</b>, press <b>Edit</b>, tick <b>all 14</b>, press <b>Add for Review</b> and choose the submission from step 3.</li>
-<li>On the left open <b>App Review</b> (or press Draft Submissions at the bottom right) and open the draft. Check that it lists the version <b>and</b> the 14 products, then press <b>Submit for Review</b>.</li>
+<li>On the left open <b>In-App Purchases</b>, press <b>Edit</b>, tick <b>all 8</b>, press <b>Add for Review</b> and choose the submission from step 3.</li>
+<li>On the left open <b>App Review</b> (or press Draft Submissions at the bottom right) and open the draft. Check that it lists the version <b>and</b> the 8 products, then press <b>Submit for Review</b>.</li>
 <li>After approval each product says <b>Approved</b>, and the Shop starts selling as soon as the version is released.</li>
 </ol>
-<p class="small">If your version page shows a section "In-App Purchases and Subscriptions" with a button "Select In-App Purchases", ticking all 14 there does the same as step 4.</p>
+<p class="small">If your version page shows a section "In-App Purchases and Subscriptions" with a button "Select In-App Purchases", ticking all 8 there does the same as step 4.</p>
 <div class="box warn"><b class="t">The first release asks for more than purchases</b>
 This guide is about purchases. For the very first version the same page also wants screenshots for iPhone and for iPad (the game runs on both), the promotional text, a description, keywords, a support web address, the copyright line, the age rating answers, the App Privacy answers, and the price (Free) with the countries. Tell me which field you are at and I give you the words, or a picture in the right size. Apple's lists: <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/">every field of the version page</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/">screenshot sizes</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/">header and other artwork sizes</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/">age rating</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/">App Privacy</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-app-pricing/set-a-price/">price</a>.</div>
 <div class="box"><b class="t">Later products are easier</b>
@@ -288,7 +283,7 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <tr><td>"That did not work. You were not given anything; please try again."</td><td>The payment did not go through or the phone was offline. Nothing was charged in the sandbox. Try again.</td></tr>
 <tr><td>"Payment is on its way. Your items arrive when it goes through."</td><td>Apple is waiting for an approval (Ask to Buy) or a slow payment. The items arrive by themselves, even after a restart.</td></tr>
 <tr><td>A one-time pack will not buy again in the sandbox</td><td>That is correct: it is already owned. To test it again, on the iPhone: Settings › Developer › Sandbox Apple Account › Manage › Clear Purchase History. Or on the <a href="https://appstoreconnect.apple.com/access/users/sandbox">Sandbox page</a>: tick the account and press <b>Clear Purchase History</b>.</td></tr>
-<tr><td>Apple rejects a product: "could not locate it in the app"</td><td>Answer where Apple wrote to you: Apps › Mochi Hollow › <b>App Review</b> on the left › the submission › <b>Reply to App Review</b> (<a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages/">Apple's help</a>). Use the review note from Part B and point out the Winter and ordinary sets.</td></tr>
+<tr><td>Apple rejects a product: "could not locate it in the app"</td><td>Answer where Apple wrote to you: Apps › Mochi Hollow › <b>App Review</b> on the left › the submission › <b>Reply to App Review</b> (<a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages/">Apple's help</a>). Use the review note from Part B.</td></tr>
 </table>
 
 <h2>What has not been tried yet</h2>
@@ -308,11 +303,10 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <li>Tax form completed and Active</li>
 <li>Paid Apps Agreement says Active</li>
 <li>(Optional) Small Business Program enrolled</li>
-<li>6 ordinary Crystal packs created as Consumable: 150, 500, 1,000, 2,500, 6,000, 18,000</li>
-<li>6 Winter Crystal packs created as Consumable: 150, 500, 1,000, 2,500, 6,000, 18,000</li>
+<li>6 Crystal packs created as Consumable: 150, 500, 1,000, 2,500, 6,000, 18,000</li>
 <li>Starter Pack created as Non-Consumable</li>
 <li>Supporter Pack created as Non-Consumable</li>
-<li>All 14 say Ready to Submit</li>
+<li>All 8 say Ready to Submit</li>
 <li>Sandbox test account created</li>
 <li>Build uploaded and visible in TestFlight</li>
 <li>Shop shows prices on the iPhone</li>
@@ -321,7 +315,7 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <li>Restore purchases brings the one-time packs back after a reinstall</li>
 <li>Version 1.9.8: Settings says "iCloud save: on"; progress comes back after a reinstall</li>
 <li>Version page filled in, build chosen, version added for review</li>
-<li>All 14 products added to the same submission</li>
+<li>All 8 products added to the same submission</li>
 <li>Submitted for review</li>
 </ul>
 
