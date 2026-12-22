@@ -5,25 +5,30 @@ import { sale, biomeLevel, isAway, residents, type Mochi } from '../game/economy
 import { cartCost, cartStage, buildCart, stock } from '../game/kitchen.ts';
 import { chestChance, feedOdds, feedEgg, journeyCoins, journeyCrystals, journeySec, journeysOpen, journeyStage, rareChance, resting, restLeft, sendJourney, travellers } from '../game/journey.ts';
 import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES } from '../data/kitchen.ts';
-import { biomeDef } from '../data/biomes.ts';
+import { BIOMES, biomeDef } from '../data/biomes.ts';
+import { packName } from '../data/cards.ts';
+import { packPiles } from '../game/cards.ts';
+import { allEggPiles } from './eggPiles.ts';
+import { packPic } from './cardArt.ts';
+import { eggHex } from '../world/views.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { speciesFor } from '../data/roster.ts';
 import { PITY } from '../data/economy.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
-import { cards, rarityHex, type Kit, type Rows } from './goalPanels.ts';
+import { cards, drawEggs, rarityHex, type Kit, type Rows } from './goalPanels.ts';
 import { coins as fmt, duration, timer, withCoin } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
 import { iconKey } from './kitchenArt.ts';
 import { C, CSS } from './theme.ts';
 
-export type BagTab = 'ingredients' | 'food' | 'fruit';
-export type KitchenSel = { kind: 'items'; tab: BagTab } | { kind: 'journey'; picked?: string[]; page?: number } | { kind: 'feed'; slot: number } | { kind: 'cart' };
+export type BagTab = 'ingredients' | 'food' | 'fruit' | 'eggs' | 'packs';
+export type KitchenSel = { kind: 'items'; tab: BagTab; page?: number } | { kind: 'journey'; picked?: string[]; page?: number } | { kind: 'feed'; slot: number } | { kind: 'cart' };
 const KINDS = new Set(['items', 'journey', 'feed', 'cart']);
 export const isKitchen = (sel: { kind: string }): sel is KitchenSel => KINDS.has(sel.kind);
 
 export function kitchenSig(sel: KitchenSel): string {
   const s = game.state, biome = game.biome;
-  if (sel.kind === 'items') return [...INGREDIENTS, ...RECIPES].map(x => fmt(stock(s, x.id))).join() + FRUIT_IDS.map(k => s.fruit[k]).join();
+  if (sel.kind === 'items') return [...INGREDIENTS, ...RECIPES].map(x => fmt(stock(s, x.id))).join() + FRUIT_IDS.map(k => s.fruit[k]).join() + `:${s.eggs.length}:${s.cards.packs.length}`;
   if (sel.kind === 'journey') return `${journeyStage(s, biome)}:${resting(s, biome).length}:${residents(s, biome).length}:${game.adPlaying}`;
   if (sel.kind === 'feed') { const x = s.biomes[biome].hatchery.slots[sel.slot]; return `${x?.id}:${x?.fed}:${!!x && x.readyAt <= s.clock.simNow}`; }
   return `${cartStage(s, biome)}:${biomeLevel(s, biome).level}:${s.ledger.wallet.coins >= sale(s, cartCost(biome))}`;
@@ -42,9 +47,27 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   const s = game.state, biome = game.biome, now = () => game.state.clock.simNow, b = s.biomes[biome];
 
   if (sel.kind === 'items') {
-    const tab = (id: BagTab, label: string) => ({ label, fn: () => { sel.tab = id; k.redraw(); }, primary: sel.tab === id });
-    k.buttons(rows, [tab('ingredients', 'Ingredients'), tab('food', 'Food'), tab('fruit', 'Hatching fruit')]);
-    if (sel.tab === 'ingredients') {
+    const tab = (id: BagTab, label: string) => ({ label, fn: () => { sel.tab = id; sel.page = 0; k.redraw(); }, primary: sel.tab === id });
+    k.buttons(rows, [tab('eggs', 'Eggs'), tab('packs', 'Packs'), tab('ingredients', 'Pantry'), tab('food', 'Food'), tab('fruit', 'Fruit')]);
+    if (sel.tab === 'eggs') {
+      const all = allEggPiles(s, biome, BIOMES.map(x => x.id)), per = 8, pages = Math.ceil(all.length / per), page = Math.min(sel.page ?? 0, Math.max(0, pages - 1)), here = all.slice(page * per, page * per + per), turn = (n: number) => { sel.page = n; k.redraw(); };
+      const n = s.eggs.length; k.line(rows, n ? `You carry ${n === 1 ? '1 egg' : `${fmt(n)} eggs`}. Warm them in a free slot of the hatchery.` : 'No eggs right now. The Egg Merchant sells them, and games and adventures give them.', 20, CSS.shadow);
+      if (!k.need('portraits', here.filter(x => x.art).map(x => x.art))) k.line(rows, 'Looking in your bag…', 24, CSS.shadow);
+      else drawEggs(k, rows, here.map(x => x.biome === biome ? x : { ...x, sub: biomeDef(x.biome).name }), x => { if (x.biome === biome) k.go({ kind: 'hatchery' }); else k.toast(s.biomes[x.biome]?.unlocked ? `Travel to ${biomeDef(x.biome).name} to warm it` : `It waits for ${biomeDef(x.biome).name} to open`); });
+      if (pages > 1) k.buttons(rows, [{ label: '‹ Prev', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false }, { label: 'Next ›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
+      k.buttons(rows, [{ label: 'Go to the hatchery', fn: () => k.go({ kind: 'hatchery' }) }, { label: 'Egg Merchant', fn: () => k.go({ kind: 'eggs' }), primary: false }]);
+    } else if (sel.tab === 'packs') {
+      const all = packPiles(s, biome), per = 8, pages = Math.ceil(all.length / per), page = Math.min(sel.page ?? 0, Math.max(0, pages - 1)), turn = (n: number) => { sel.page = n; k.redraw(); }, n = s.cards.packs.length;
+      k.line(rows, n ? `You carry ${n === 1 ? '1 pack' : `${fmt(n)} packs`} of Mochi Cards. Open them in the Mochi Cards book.` : 'No packs right now. Adventures, the mini games and Mochi Push give them, and the Mochi Mart sells them.', 20, CSS.shadow);
+      if (!n) { /* nothing to show */ } else if (!k.cardArt()) k.line(rows, 'Looking in your bag…', 24, CSS.shadow);
+      else cards(k, rows, all.slice(page * per, page * per + per), 4, 176, (q, cx, y, w) => {
+        k.put(packPic(k.scene, q.kind, true).setPosition(cx, y + 62).setScale(0.8));
+        k.put(fitText(k.txt(cx, y + 134, `${packName(q.kind)}${q.n > 1 ? ` ×${fmt(q.n)}` : ''}`, 17).setOrigin(0.5), { w: w - 12, h: 24 }));
+        k.put(fitText(k.txt(cx, y + 157, biomeDef(q.biome).name, 15, CSS.shadow).setOrigin(0.5), { w: w - 12, h: 20 }));
+      }, () => k.packs(), q => ({ color: eggHex(q.kind), on: true }));
+      if (pages > 1) k.buttons(rows, [{ label: '‹ Prev', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false }, { label: 'Next ›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
+      if (n) k.buttons(rows, [{ label: 'Open packs', fn: () => k.packs() }]);
+    } else if (sel.tab === 'ingredients') {
       k.line(rows, 'Mochi that work at patches bring these in. Cook with them at the food cart.', 20, CSS.shadow);
       iconCards(k, rows, INGREDIENTS.filter(i => i.biome === biome || stock(s, i.id) > 0 && s.biomes[i.biome].unlocked).sort((a, z) => Number(z.biome === biome) - Number(a.biome === biome)).map(i => ({ id: i.id, name: i.name, sub: `×${fmt(stock(s, i.id))}`, on: stock(s, i.id) > 0 })), 5, () => {});
       if (cartStage(s, biome) !== 'none') k.buttons(rows, [{ label: 'Go to the food cart', fn: () => k.go({ kind: 'cart' }) }]);

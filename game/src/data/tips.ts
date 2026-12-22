@@ -51,7 +51,7 @@ export const TIPS = {
     'A gift waits here every day. Daily and weekly goals pay coins and Crystals, and awards pay Crystals once.',
     'The Goals button glows and shakes while a reward waits for you.'] },
   bag: { title: 'Your bag', pages: [
-    'Everything you carry: ingredients, cooked food, Mochi fruit, and eggs that wait for a free Hatchery slot.',
+    'Everything you carry: eggs that wait for a free Hatchery slot, packs of Mochi Cards, ingredients, cooked food and Mochi fruit.',
     'Feed a Mochi fruit to an egg that is warming: it hatches sooner and gets extra chances at a rarer Mochi. A fruit never makes an egg worse.'] },
   cart: { title: 'The food cart', pages: [
     'Some buildings also give ingredients. Cook them into food at the cart and sell it for coins. Every biome has its own cart and its own recipes.'] },

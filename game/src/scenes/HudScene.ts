@@ -20,7 +20,7 @@ import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
 import { isLand, isWinter, speciesFor } from '../data/roster.ts';
-import { WINTER, setDevWinter } from '../data/winter.ts';
+import { setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
 import { callButton, type Call } from '../ui/callButton.ts';
 import { PediaBook, type BookAt } from '../ui/pediaBook.ts';
@@ -64,7 +64,7 @@ import { music } from '../core/music.ts';
 import { CONCERT_PLAN } from '../data/concert.ts';
 import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
-import { EGG_KINDS, eggOfFamily, FAMILIES, FAMILY_NAMES } from '../data/families.ts';
+import { EGG_KINDS, FAMILIES } from '../data/families.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
@@ -77,6 +77,7 @@ import { CELL, cellAt, mochiCell } from '../ui/mochiCell.ts';
 import { EGG_BY_TIER, idleKey, petReady, PIXEL_EGGS, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { sfx } from '../core/sfx.ts';
 import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitchenPanels.ts';
+import { eggPiles } from '../ui/eggPiles.ts';
 import { drawShop, shopSig, shopTitle, type ShopTab } from '../ui/shopPanel.ts';
 import { productDef } from '../data/products.ts';
 import { owns } from '../game/purchases.ts';
@@ -446,6 +447,7 @@ export class HudScene extends Phaser.Scene {
     put: o => { this.sheet!.root.add(o); },
     open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), moveStick: () => this.moveStick(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
+    cardArt: () => this.withCards(() => { if (this.sheet) this.renderSheet(true); }), packs: () => this.openCards({ biome: PACK_BOOK }),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
     need: (what, keys) => {
       const missing = () => keys.filter(k => what === 'pets' ? !petReady(this, k) : !this.textures.exists(what === 'props' || what === 'band' ? k : `px_${k}_south`)).length;
@@ -843,14 +845,9 @@ export class HudScene extends Phaser.Scene {
       return 'Hatchery';
     }
     if (sel.kind === 'bag') {
-      const eggs = bagFor(s, game.biome), plain = eggs.filter(e => !e.prize && !e.atLeast && !e.winter && !e.family), cold = eggs.filter(e => e.winter), other = s.eggs.length - eggs.length;
+      const eggs = bagFor(s, game.biome), other = s.eggs.length - eggs.length;
       const warm = (id: string) => { if (this.act(incubate(s, game.biome, sel.slot, id), 'Egg is warming up…')) this.openSheet({ kind: 'hatchery' }); };
-      const snowy = [WINTER.gift.atLeast, 0].flatMap(n => { const of = cold.filter(e => (e.atLeast ?? 0) === n), x = of.length > 1 ? ` ×${of.length}` : ''; return of.length ? [{ id: of[0].id, art: '', name: `${n ? 'Legendary Winter egg' : 'Winter egg'}${x}`, sub: n ? `${RARITIES[n].name} or better` : 'A Winter Mochi', tier: n, winter: true }] : []; });
-      const list = [...snowy, ...(plain.length ? [{ id: plain[0].id, art: '', name: `Surprise egg${plain.length > 1 ? ` ×${plain.length}` : ''}`, sub: 'Could be anyone', tier: 0 }] : []),
-        ...FAMILIES.flatMap(f => { const of = eggs.filter(e => e.family === f), x = eggOfFamily(f); return of.length ? [{ id: of[0].id, art: '', name: `${eggName(x)}${of.length > 1 ? ` ×${of.length}` : ''}`, sub: `Only ${FAMILY_NAMES[f].name} Mochi`, tier: x }] : []; }),
-        ...RARITIES.map((_, i) => RARITIES.length - 1 - i).flatMap(x => { const of = x ? eggs.filter(e => e.atLeast === x && !e.winter) : []; return of.length ? [{ id: of[0].id, art: '', name: `${eggName(x)}${of.length > 1 ? ` ×${of.length}` : ''}`, sub: `${RARITIES[x].name} or better`, tier: x }] : []; }),
-        ...eggs.flatMap(e => e.prize ? [{ e, sp: speciesFor(e.biome, e.prize.tier, e.prize.index) }] : []).sort((x, y) => y.sp.tier - x.sp.tier)
-          .map(({ e, sp }) => ({ id: e.id, art: sp.art, name: sp.name, sub: `${RARITIES[sp.tier].name} · ${duration(incubationTime(sp.tier, b.hatchery.level, game.biome))}`, tier: sp.tier, land: e.land }))];
+      const list = eggPiles(eggs, game.biome, b.hatchery.level);
       this.line(rows, `Which egg should warm up in slot ${sel.slot + 1}?`, 24);
       const per = 8, pages = Math.ceil(list.length / per), page = Math.min(this.bagPage, Math.max(0, pages - 1)), here = list.slice(page * per, page * per + per);
       const turn = (n: number) => { this.bagPage = n; this.renderSheet(true); };

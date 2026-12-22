@@ -52,6 +52,7 @@ export interface Kit {
   /** pets: front picture plus idle, ready to play. */
   /** band: the band's pictures for the poster, in the outfits of the coming concert. */
   need(what: 'portraits' | 'pets' | 'props' | 'band', keys: readonly string[]): boolean;
+  /** Loads the pictures of the card packs, then redraws. True when they are ready. */ cardArt(): boolean; /** Opens the Mochi Cards book at the packs. */ packs(): void;
 }
 const GREEN = '#4d7a45';
 const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : ''].filter(Boolean).join(' + ');

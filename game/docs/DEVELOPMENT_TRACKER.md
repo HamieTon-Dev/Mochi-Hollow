@@ -741,3 +741,10 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Cause: `tools/stage.ts` did not copy `eggs/family/*_8x4_128px.png` into release builds, so 1.9.4 and 1.9.5 ship without the Angel, Fairy and Elemental egg pictures (development builds had them).
 - Fix: `stage.ts` now ships the three sheets; new test in `tests/stage.test.ts`. Types, tests, build and release check pass.
 - Released as 1.9.6 (tag `v1.9.6`) on the owner's word.
+
+## 72. Bag: Eggs and Packs sections (2026-12-22)
+- Owner: everything without a place to live belongs in the bag, eggs first.
+- The bag (`ui/kitchenPanels.ts`) has five parts now: Eggs, Packs, Pantry (was "Ingredients", shortened so five buttons fit), Food, Fruit.
+- Eggs: every unhatched egg of every biome in piles, 8 per page; eggs of another biome say where they belong. Tapping goes to the hatchery. The piles are built by `ui/eggPiles.ts`, shared with the egg chooser of the hatchery.
+- Packs: unopened card packs in piles; tapping opens the Mochi Cards book at the packs.
+- Not in a release yet. The game guide is not remade for this yet.
