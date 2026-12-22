@@ -691,5 +691,19 @@
   "winter": true,
   "idea": "rainbow holographic snow leopard cub with pastel rainbow spots, a striped scarf, snowflakes and glitch pixel blocks",
   "skip": []
+ },
+ {
+  "name": "Polarcub",
+  "art": "polarcub",
+  "tier": 8,
+  "winter": true,
+  "idea": "white polar bear cub with a starry night-sky blue scarf, a glowing north star above its head, aurora glow",
+  "skip": [
+   3,
+   4,
+   5,
+   6
+  ],
+  "moved_from": "sprout_meadow (owner 2026-12-22)"
  }
 ]

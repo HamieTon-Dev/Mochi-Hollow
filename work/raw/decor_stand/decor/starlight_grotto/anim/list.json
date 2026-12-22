@@ -709,14 +709,40 @@
   "file": "s3_02.png",
   "name": "Moon Swing",
   "kind": "glow",
-  "play": "pp",
-  "does": "moon glows",
-  "folder": "",
+  "play": "seq",
+  "does": "still; glow breathes over 45 s (own preview)",
+  "folder": "slow",
   "frames": [
    0,
    1,
-   2
-  ]
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "seq": [
+   13
+  ],
+  "cycle_seconds": 45
  },
  {
   "n": 36,

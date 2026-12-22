@@ -121,7 +121,8 @@
   "tier": 2,
   "winter": false,
   "idea": "dark firefly carrying a glowing bellflower lantern",
-  "skip": []
+  "skip": [],
+  "night_glow": "its bellflower lamp glows at night (owner 2026-12-22); night frames in night/glowpetal_0..7.png (0 = the still)"
  },
  {
   "name": "Rosemingo",
@@ -193,7 +194,8 @@
   "tier": 4,
   "winter": false,
   "idea": "shiny gold gecko with jewels along its back and a gold blossom on its tail",
-  "skip": []
+  "skip": [],
+  "fixed": "crown added (owner 2026-12-22); old art in first_try/"
  },
  {
   "name": "Crowncrab",
@@ -655,6 +657,17 @@
   "skip": [
    2,
    3
-  ]
+  ],
+  "idle_frames": 16,
+  "fixed": "snow drifts down in a closed loop, one blink per loop (owner 2026-12-22); 16 idle frames; old in first_try/"
+ },
+ {
+  "name": "Yuzucapy",
+  "art": "yuzucapy",
+  "tier": 2,
+  "winter": true,
+  "idea": "capybara with a yellow yuzu fruit on its head and a small towel, snow on its back, cozy",
+  "skip": [],
+  "moved_from": "sprout_meadow (owner 2026-12-22)"
  }
 ]
