@@ -9,3 +9,8 @@ dist/
 __pycache__/
 # separated voice and drum tracks of the concert songs: made by game/tools/concert_stems.py, only songs.json is kept
 work/music/concert_stems/
+
+# the header film is made in a work folder outside the repository; if it is ever run in place, its save and output stay out
+game/tools/store_header/save/
+game/tools/store_header/out/
+game/tools/store_header/profile/
