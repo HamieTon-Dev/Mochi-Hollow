@@ -20,6 +20,12 @@
 
    Enter them only on that GitHub page. Never in a chat, a file in the repository or an e-mail. Keep the `.p8` file somewhere safe and off the repository.
 
+   On Windows the `.p8` file does not open by double-click. Open Notepad first and use File > Open with "All files", or put its text on the clipboard without showing it:
+   `Get-ChildItem "$env:USERPROFILE\Downloads\AuthKey_*.p8" | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Raw | Set-Clipboard`.
+   The Key ID is also the part of that file's name after `AuthKey_`.
+
+   **The build checks the four in its first step** (added 2026-12-22, after the owner was unsure what belongs in which box): each must be there and be of the right kind. Team ID and Key ID: 10 capital letters and digits. Issuer ID: 36 characters with four dashes. The key: from its BEGIN line to its END line. A space or a line break that came along when pasting is forgiven (the later steps use the cleaned values `TEAM`, `KEY_ID`, `ISSUER`). A wrong one is named within seconds; only its length is printed, never its value. The three ids are handed to that step only, no longer to the whole job.
+
 ## Every release
 
 1. The version is the one in `game/package.json`. Push a tag `ios-v<version>`, for example `ios-v1.9.7`. (Or press Run workflow on the Actions page, once the workflow file is on the default branch.)

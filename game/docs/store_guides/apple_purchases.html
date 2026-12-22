@@ -99,7 +99,7 @@ The game side is finished. It asks Apple for the products and prices, opens Appl
 <h3>The four keys for GitHub</h3>
 <div class="go">
 <div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/access/integrations/api">appstoreconnect.apple.com/access/integrations/api</a></span></div>
-<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Users and Access</b> › <b>Integrations</b>. "App Store Connect API" is already selected on the left.</span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Users and Access</b> › <b>Integrations</b></span></div>
 <div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/">App Store Connect API</a></span></div>
 </div>
 <ol class="steps">
@@ -109,14 +109,16 @@ The game side is finished. It asks Apple for the products and prices, opens Appl
 <li>Open <a href="https://github.com/HamieTon-Dev/Mochi-Hollow/settings/secrets/actions">GitHub's Secrets page of the game</a> (by clicking: the repository HamieTon-Dev / Mochi-Hollow › <b>Settings</b> › <b>Secrets and variables</b> › <b>Actions</b>) and press <b>New repository secret</b>. Make these four, typing each name exactly:</li>
 </ol>
 <table>
-<tr><th style="width:30%">Name</th><th>Value</th></tr>
-<tr><td><span class="id">APPLE_TEAM_ID</span></td><td>the Team ID (10 characters)</td></tr>
-<tr><td><span class="id">ASC_ISSUER_ID</span></td><td>the Issuer ID</td></tr>
-<tr><td><span class="id">ASC_KEY_ID</span></td><td>the Key ID</td></tr>
-<tr><td><span class="id">ASC_KEY_P8</span></td><td>the whole text of the .p8 file: open it with Notepad, select all, copy, paste</td></tr>
+<tr><th style="width:22%">Name</th><th style="width:39%">What goes into the box "Secret"</th><th>Where you find it</th></tr>
+<tr><td><span class="id">APPLE_TEAM_ID</span></td><td>Team ID (10 letters and digits)</td><td><a href="https://developer.apple.com/account#MembershipDetailsCard">Developer account</a> › Membership details</td></tr>
+<tr><td><span class="id">ASC_ISSUER_ID</span></td><td>Issuer ID (36 characters, 4 dashes)</td><td><a href="https://appstoreconnect.apple.com/access/integrations/api">Integrations page</a>, above the keys</td></tr>
+<tr><td><span class="id">ASC_KEY_ID</span></td><td>Key ID (10 letters and digits)</td><td>Same page, beside your key</td></tr>
+<tr><td><span class="id">ASC_KEY_P8</span></td><td>the key file's whole text</td><td>The .p8 file from step 3 (Downloads)</td></tr>
 </table>
+<p>The box <b>Name</b> gets the name, the large box <b>Secret</b> only the value. The Key ID is also in the key file's name, after <span class="id">AuthKey_</span>. The key file's text runs from its BEGIN PRIVATE KEY line to its END PRIVATE KEY line: paste all of it. A wrong one does no harm: press the pencil beside it on the list and paste again. The build checks all four in its first seconds and names one that looks wrong.</p>
+<p><b>The key file does not open?</b> Windows does not know this kind of file. Open <b>Notepad</b>, choose <b>File › Open</b>, set <b>All files</b> at the bottom right and pick the AuthKey file in Downloads; then Ctrl+A, Ctrl+C, and paste into the Secret box. Or ask me for a button that puts its text on your clipboard without showing it.</p>
 <div class="box warn"><b class="t">These four go to GitHub's Secrets page and nowhere else</b>
-Not into our chat, not into an e-mail, not into a file of the game. GitHub hides them after saving; even I cannot read them back. Then tell me "the four keys are in" and that I may start the build.</div>
+Not into our chat, an e-mail or a file of the game. GitHub hides them after saving; even I cannot read them back. Then tell me "the four keys are in" and that I may start the build.</div>
 
 <h2 class="pagebreak" id="partA">Part A: agreement, bank and tax</h2>
 <div class="go">

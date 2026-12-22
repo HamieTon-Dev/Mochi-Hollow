@@ -25,19 +25,33 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     defaults: { run: { working-directory: game } }
-    env:
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
     steps:
       - uses: actions/checkout@v4
-      - name: The four secrets are there
-        env: { ASC_KEY_P8: '${{ secrets.ASC_KEY_P8 }}' }
+      - name: The four secrets are there and look right
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           MISSING=""
           for NAME in APPLE_TEAM_ID ASC_ISSUER_ID ASC_KEY_ID ASC_KEY_P8; do [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"; done
           if [ -n "$MISSING" ]; then echo "::error title=Missing secrets::Add these under Settings > Secrets and variables > Actions:$MISSING"; exit 1; fi
-          case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*) ;; *) echo "::error title=ASC_KEY_P8::Paste the whole text of the .p8 file, with its BEGIN and END lines"; exit 1 ;; esac
+          # A space or a line break that came along when pasting is forgiven. A value of the wrong kind is named here, in the first seconds,
+          # and not twenty minutes later by Apple. Only the length of what is saved is ever printed, never the value.
+          clean() { printf '%s' "$1" | tr -d '[:space:]'; }
+          TEAM=$(clean "$APPLE_TEAM_ID"); KEY_ID=$(clean "$ASC_KEY_ID"); ISSUER=$(clean "$ASC_ISSUER_ID"); BAD=0
+          for V in "$TEAM" "$KEY_ID" "$ISSUER"; do if [ -n "$V" ]; then echo "::add-mask::$V"; fi; done
+          say() { echo "::error title=$1::$2"; BAD=1; }
+          HOW="Open Settings > Secrets and variables > Actions, press the pencil beside it and paste it again."
+          TEN='^[A-Z0-9]{10}$'; LONG='^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
+          [[ "$TEAM" =~ $TEN ]] || say APPLE_TEAM_ID "This should be the Team ID: 10 capital letters and digits, at developer.apple.com/account under Membership details. What is saved has ${#TEAM} characters. $HOW"
+          [[ "$KEY_ID" =~ $TEN ]] || say ASC_KEY_ID "This should be the Key ID: 10 capital letters and digits, beside your key in App Store Connect > Users and Access > Integrations (it is also the part of the key file's name after AuthKey_). What is saved has ${#KEY_ID} characters. $HOW"
+          [[ "$ISSUER" =~ $LONG ]] || say ASC_ISSUER_ID "This should be the Issuer ID: 36 characters with four dashes, above the list of keys in App Store Connect > Users and Access > Integrations. What is saved has ${#ISSUER} characters. $HOW"
+          case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;; *) say ASC_KEY_P8 "This should be the whole text of the AuthKey .p8 file, from its BEGIN PRIVATE KEY line to its END PRIVATE KEY line. $HOW" ;; esac
+          if [ -n "$TEAM" ] && [ "$TEAM" = "$KEY_ID" ]; then say "The same value twice" "APPLE_TEAM_ID and ASC_KEY_ID hold the same text, but they are two different codes: the Team ID is under Membership details, the Key ID is beside your key."; fi
+          [ "$BAD" = 0 ] || exit 1
+          { echo "TEAM=$TEAM"; echo "KEY_ID=$KEY_ID"; echo "ISSUER=$ISSUER"; } >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
       - run: npm ci
@@ -75,8 +89,8 @@ jobs:
           # Sign it here without a certificate ("ad hoc") with those permissions written out; Apple's signing in the next step
           # reads them from the app and keeps the ones the App ID allows.
           APP="$RUNNER_TEMP/MochiHollow.xcarchive/Products/Applications/App.app"
-          ID="$APPLE_TEAM_ID.dev.hamieton.mochihollow"; WANT="$RUNNER_TEMP/app.entitlements"
-          /usr/libexec/PlistBuddy -c "Add :application-identifier string $ID" -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" \
+          ID="$TEAM.dev.hamieton.mochihollow"; WANT="$RUNNER_TEMP/app.entitlements"
+          /usr/libexec/PlistBuddy -c "Add :application-identifier string $ID" -c "Add :com.apple.developer.team-identifier string $TEAM" \
             -c "Add :com.apple.developer.ubiquity-kvstore-identifier string $ID" "$WANT" > /dev/null
           # the list above must be the same as the project's file
           if ! grep -q 'ubiquity-kvstore-identifier' ios/App/App/App.entitlements || [ "$(grep -c '<key>' ios/App/App/App.entitlements)" != 1 ]; then
@@ -90,14 +104,14 @@ jobs:
       - name: Sign and upload to App Store Connect
         env: { ASC_KEY_P8: '${{ secrets.ASC_KEY_P8 }}' }
         run: |
-          KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"; ( umask 077; printf '%s\n' "$ASC_KEY_P8" > "$KEY" )
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; ( umask 077; printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$KEY" )
           OPTIONS="$RUNNER_TEMP/export.plist"; LOOK="$RUNNER_TEMP/look.plist"
           /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c 'Add :signingStyle string automatic' \
-            -c "Add :teamID string $APPLE_TEAM_ID" -c 'Add :manageAppVersionAndBuildNumber bool false' -c 'Add :uploadSymbols bool true' "$OPTIONS" > /dev/null
+            -c "Add :teamID string $TEAM" -c 'Add :manageAppVersionAndBuildNumber bool false' -c 'Add :uploadSymbols bool true' "$OPTIONS" > /dev/null
           # First sign into a file and look inside: the upload only goes ahead when the signed app really holds the iCloud permission.
           sed 's#<string>upload</string>#<string>export</string>#' "$OPTIONS" > "$LOOK"
           if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" -exportOptionsPlist "$LOOK" -exportPath "$RUNNER_TEMP/look" \
-              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > sign.log 2>&1; then
+              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > sign.log 2>&1; then
             echo "::error title=Sign::$(grep -iE 'error' sign.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -60 sign.log; exit 1
           fi
           IPA=$(ls "$RUNNER_TEMP"/look/*.ipa | head -1); unzip -q "$IPA" -d "$RUNNER_TEMP/ipa"
@@ -107,7 +121,7 @@ jobs:
           fi
           echo "The signed app holds the iCloud permission." >> "$GITHUB_STEP_SUMMARY"
           if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" -exportOptionsPlist "$OPTIONS" -exportPath "$RUNNER_TEMP/export" \
-              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > upload.log 2>&1; then
+              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > upload.log 2>&1; then
             echo "::error title=Sign and upload::$(grep -iE 'error' upload.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -60 upload.log; exit 1
           fi
           tail -5 upload.log
