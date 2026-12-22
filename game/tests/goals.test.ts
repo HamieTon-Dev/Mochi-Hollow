@@ -180,7 +180,9 @@ test('far awards: Crystals never grow past the old ones, and a claim hands out i
   for (const a of far) assert.ok(a.egg !== undefined && a.egg >= 4, a.id); assert.equal(far.filter(a => a.egg === 11).length, 15);
   for (const m of new Set(far.map(a => a.metric))) { const l = far.filter(a => a.metric === m); for (let i = 1; i < l.length; i++) assert.ok(l[i].egg! >= l[i - 1].egg!, m); }
   for (const m of new Set(far.map(a => a.metric))) { const l = far.filter(a => a.metric === m); for (let i = 1; i < l.length; i++) { assert.ok(l[i].goal > l[i - 1].goal, m); assert.ok(l[i].crystals <= l[i - 1].crystals, m); } }
-  assert.equal(CARD_COUNT, 4985 + PRIZE_CARDS.length); assert.equal(PRIZE_CARDS.length, 17); assert.equal(cardOf(STAR_EGG_CARD)?.tier, 11);
+  assert.equal(CARD_COUNT, 4985 + PRIZE_CARDS.length); assert.equal(PRIZE_CARDS.length, 17);
+  // owner, 2026-12-22: a Star card says where it came from once it is found; every one of them has an award to name
+  const { cardAward } = await import('../src/data/cards.ts'); for (const c of PRIZE_CARDS) assert.ok(cardAward(c.id), c.id); assert.equal(cardAward(STAR_EGG_CARD), 'The Star Egg'); assert.equal(new Set(PRIZE_CARDS.map(c => cardAward(c.id))).size, PRIZE_CARDS.length); assert.equal(cardAward('sprout_meadow.rosehorn'), undefined); assert.equal(cardOf(STAR_EGG_CARD)?.tier, 11);
   const s = fresh(); s.stats.eggsHatched = 2000; const eggs = s.eggs.length, packs = s.cards.packs.length, gold = s.fruit.gold;
   assert.ok(claimAward(s, 'hatch_1000')); assert.equal(s.cards.packs.length, packs + 1); assert.equal(s.cards.packs.at(-1)!.kind, 8); assert.equal(s.fruit.gold, gold + 3);
   assert.ok(claimAward(s, 'hatch_2000')); assert.equal(s.cards.own[STAR_EGG_CARD], 1); assert.equal(cardsFound(s), 1); assert.equal(cardsFound(s, 'star'), 1);

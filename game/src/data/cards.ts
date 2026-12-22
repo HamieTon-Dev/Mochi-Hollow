@@ -5,7 +5,7 @@ import { BIOMES } from './biomes.ts';
 import { eggOfFamily, FAMILIES, FAMILY_EGG, FAMILY_NAMES, familyOfEgg, type Family } from './families.ts';
 import { RARITIES } from './rarity.ts';
 import { SPECIES, STAR_SPECIES } from './species.ts';
-import { STAR_EGG_CARD, starCard } from './goals.ts';
+import { AWARDS, STAR_EGG_CARD, starCard } from './goals.ts';
 
 export type Card = { /** biome.species */ id: string; biome: string; tier: number; art: string; name: string; family?: Family; /** A card no pack holds: what it shows in place of a Mochi. */ prize?: 'egg'; /** Place among the cards of its rarity, from 1, and how many those are. */ no: number; of: number };
 export const PACK = { cards: 3, /** The other two cards of a rarity pack may be this many rarities lower than the pack. */ below: 2 };
@@ -34,6 +34,8 @@ export const PRIZE_CARDS: Card[] = [{ id: STAR_EGG_CARD, biome: STAR_ZONE, tier:
   ...STAR_SPECIES.map((x, k): Card => ({ id: starCard(x.id), biome: STAR_ZONE, tier: x.tier, art: x.id, name: x.name, no: 2 + k, of: 1 + STAR_SPECIES.length }))];
 const byId = new Map([...Object.values(CARDS).flat(), ...PRIZE_CARDS].map(c => [c.id, c]));
 export const cardOf = (id: string): Card | undefined => byId.get(id);
+/** The award a Star card comes from (owner, 2026-12-22: a Star card says "Unknown" until it is found, then which reward it came from). */
+export const cardAward = (id: string): string | undefined => AWARDS.find(a => a.card === id || (a.star !== undefined && !!STAR_SPECIES[a.star] && starCard(STAR_SPECIES[a.star].id) === id))?.name;
 /** Every card there is: the 4,985 of the packs and the prize cards (owner, 2026-12-22: they count to the collection, and every card added raises this number). */
 export const CARD_COUNT = byId.size;
 const piles = new Map<string, Card[]>();

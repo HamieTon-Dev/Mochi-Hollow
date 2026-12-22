@@ -6,7 +6,7 @@ import { game } from '../game/service.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { FAMILY_NAMES } from '../data/families.ts';
-import { CARD_COUNT, CARDS, PACK, packName, PRIZE_CARDS, STAR_NAME, STAR_ZONE, type Card } from '../data/cards.ts';
+import { cardAward, CARD_COUNT, CARDS, PACK, packName, PRIZE_CARDS, STAR_NAME, STAR_ZONE, type Card } from '../data/cards.ts';
 import { onShow } from '../game/displays.ts';
 import { cardsFound, packPiles, seeCards, type PackPile } from '../game/cards.ts';
 import type { PediaEntry } from '../game/goals.ts';
@@ -212,7 +212,7 @@ export class CardBook extends PediaBook {
   protected override friend(box: Box, v: Exclude<View, { at: number }>, k: number): void {
     const e = this.entry(this.deck(v.biome)[v.i]), r = RARITIES[e.tier], two = this.spread, on = e.hatched > 0, still = loadSettings().reduceMotion, a = this.area(!two || k === 1), mid = a.x + a.w / 2, fam = e.card.family;
     const pack = fam ? `${FAMILY_NAMES[fam].name} packs` : 'rarity packs';
-    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Biome', e.biome === STAR_ZONE ? '★ Star' : biomeDef(e.biome).name], ['Found in', e.card.prize ? 'An award' : pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
+    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Biome', e.biome === STAR_ZONE ? '★ Star' : biomeDef(e.biome).name], ['Found in', e.biome === STAR_ZONE ? (on ? `From ${cardAward(e.card.id) ?? 'an award'} reward` : 'Unknown') : e.card.prize ? 'An award' : pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
       const yy = y + i * step; box.add([this.scene.add.graphics().lineStyle(2, SEAM, 0.6).lineBetween(a.x + 16, yy + step / 2, a.x + a.w - 16, yy + step / 2), this.text(a.x + 20, yy, n, 21, CSS.shadow, { w: a.w * 0.36, h: 30 }).setOrigin(0, 0.5), this.text(a.x + a.w - 20, yy, b, 21, INK, { w: a.w * 0.54, h: 30 }).setOrigin(1, 0.5)]);
     });
     if (two && k === 1) { this.insert(box, a); box.add(this.text(mid, 84, on ? e.name : 'Not found yet', 36, CSS.hollow, { w: a.w - 40, h: 54 }, FONT.display).setOrigin(0.5)); facts(170, 66); return; }
