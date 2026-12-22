@@ -155,3 +155,32 @@ test('others who live in a place: every place has three, each with a name, a pic
   // what they give is the same everywhere, as in Palm Village (PROVISIONAL)
   assert.deepEqual([LAND.sideMinutes, LAND.sideHearts, LAND.sidePoints, LAND.sidePlayPoints], [5, 3, 10, 5]);
 });
+
+test('the Beach has its three others too: a story and a game each, saved like everybody else, and what they ask for lies clear of Captain Coco\'s things', async () => {
+  const { BEACH_AREA: B } = await import('../src/data/lands.ts'), { BEACH } = await import('../src/data/isle.ts'), { beachNav } = await import('../src/game/beach.ts'), { withSides, againOpen, startAgain, againFinds, againPick, againReady, finishAgain } = await import('../src/game/lands.ts');
+  assert.ok(!AREAS.includes(B)); assert.ok(AREAS.every(a => a.id !== B.id)); assert.deepEqual(sidesOf(B).map(x => x.person.id), ['chip', 'pinch', 'koa']); assert.equal(B.people.length, 0);
+  const taken = new Set(AREAS.flatMap(a => everyone(a).map(p => p.id))); for (const sd of sidesOf(B)) { assert.ok(!taken.has(sd.person.id)); assert.ok(existsSync(`public/assets/mochi_hollow/world/lands/${sd.person.id}.png`)); assert.ok(sd.person.hello.length >= 3); }
+  // everything can be walked to, with the pier broken or whole, and nothing lies on anything else
+  const story = [...BEACH.planks, ...BEACH.logs, ...BEACH.cargo, ...BEACH.shells], mine = sidesOf(B).flatMap(sd => sd.steps.flatMap(st => st.at ?? [])), keep = [BEACH.coco, BEACH.hut, BEACH.sign, BEACH.start, ...sidesOf(B).map(x => x.person.at)];
+  assert.equal(mine.length, 15);
+  for (const whole of [false, true]) { const nav = beachNav(whole); for (const sd of sidesOf(B)) { const p = sd.person.at; assert.ok(!nav.isOpen(p.x, p.y), 'nobody walks through them'); assert.ok(nav.find(BEACH.start, { x: p.x, y: p.y + 110 }).length > 0, sd.person.id); } for (const p of mine) assert.ok(nav.isOpen(p.x, p.y) && nav.find(BEACH.start, p).length > 0, JSON.stringify(p)); }
+  mine.forEach((p, i) => { for (const q of story) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 80, JSON.stringify([p, q])); for (const q of keep) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 120, JSON.stringify([p, q])); for (const q of BEACH.palms) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 90, JSON.stringify([p, q])); mine.forEach((q, k) => { if (k !== i) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 120); }); });
+  // no palm stands in front of them, their names or their things
+  const hidden = (x: number, y: number, pad: number, low: number) => BEACH.palms.some(p => Math.abs(x - p.x) < 128 * p.s + pad && y > p.y - 232 * p.s - low && y < p.y + 12);
+  for (const sd of sidesOf(B)) { const p = sd.person.at; assert.ok(!hidden(p.x, p.y + 40, 50, 50) && !hidden(p.x, p.y - 150, 20, 0), `${sd.person.id} behind a palm`); } for (const p of mine) assert.ok(!hidden(p.x, p.y, 40, 30) && !hidden(p.x, p.y - 70, 20, 0), JSON.stringify(p));
+  for (let i = 0; i < 3; i++) for (let k = i + 1; k < 3; k++) { const p = sidesOf(B)[i].person.at, q = sidesOf(B)[k].person.at; assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 400); }
+  for (const sd of sidesOf(B)) for (const q of [BEACH.coco, BEACH.hut, BEACH.sign, BEACH.start, ...BEACH.palms, ...story]) assert.ok(Math.hypot(sd.person.at.x - q.x, sd.person.at.y - q.y) >= 120, `${sd.person.id} ${JSON.stringify(q)}`);
+  // the stories, played to their end
+  const sideLines = (s: GameState, a: Area) => withSides([], s, a);
+  let s = fresh(12); s.isle.hearts = 0; const eggs = JSON.stringify(eggGoals(s, 'isle')); assert.deepEqual(sideLines(s, B), []);
+  sidesOf(B).forEach((sd, n) => {
+    assert.equal(sideGameOpen(s, B, n), false); const h = s.isle.hearts; assert.equal(sideTalked(s, B, n), null); assert.equal(sideLines(s, B).length, 1); s = again(s);
+    const f = sideFinds(s, B).find(x => x.side === n)!; assert.deepEqual(f.at, sd.steps[1].at); f.at.forEach((_, i) => assert.ok(sidePick(s, B, n, i))); assert.equal(sidePick(s, B, n, 0), false); s = again(s);
+    assert.ok(sideGameOpen(s, B, n)); const r = sideWon(s, B, n, sideLevel(s, B, n)); assert.ok(r.first && r.gift); const g = sideTalked(s, B, n); assert.ok(g && g.hearts === LAND.sideHearts); assert.ok(sideDone(s, B, n)); assert.equal(s.isle.hearts, h + LAND.levelHearts + LAND.sideHearts); s = again(s);
+  });
+  assert.deepEqual(Object.keys(s.lands.beach.sides!), ['chip', 'pinch', 'koa']); assert.deepEqual(sideLines(s, B), []); assert.equal(JSON.stringify(eggGoals(s, 'isle').map(g => g.of)), JSON.stringify((JSON.parse(eggs) as { of: number }[]).map(g => g.of)), 'the eggs of the island ask for nothing more');
+  // a save with something impossible in it is refused
+  const bad = JSON.parse(JSON.stringify(s)) as GameState; bad.lands.beach.sides!.chip.step = 99; assert.ok(validate(bad).includes('lands'));
+  // helping again, once every story of the island is told: the same places, a gift at the end
+  if (againOpen(s, B, 0)) { assert.ok(startAgain(s, B, 0)); const f = againFinds(s, B)!; assert.deepEqual(f.at, sidesOf(B)[0].steps[1].at); f.at.forEach((_, i) => assert.ok(againPick(s, B, i))); sideWon(s, B, 0, 1); assert.ok(againReady(s, B)); assert.ok(finishAgain(s, B)); s = again(s); }
+});

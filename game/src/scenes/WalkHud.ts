@@ -7,8 +7,12 @@ import Phaser from 'phaser';
 import { Joystick, StickMover } from '../ui/stick.ts';
 import { sfx } from '../core/sfx.ts';
 import { areaDef, landDef, landKey, type LandId } from '../data/lands.ts';
+import { biomeDef } from '../data/biomes.ts';
+import { loadSettings } from '../core/settings.ts';
+import { withCoin } from '../ui/format.ts';
+import { heartKey, iconKey } from '../ui/kitchenArt.ts';
 import { PLACES } from '../data/isle.ts';
-import { areaOpen, landCalls, type EggGoal } from '../game/lands.ts';
+import { areaOpen, landCalls, type EggGoal, type LandGift } from '../game/lands.ts';
 import { askReady, askWaiting, storyDone } from '../game/isle.ts';
 import { game } from '../game/service.ts';
 import { advKey } from '../world/visitors.ts';
@@ -38,6 +42,18 @@ export abstract class WalkHud extends Phaser.Scene {
   /** What the job button does. */ protected abstract onAct(): void;
 
   /** A row of a gift window for a card pack that was won. */
+  /** What somebody of an adventure place gave. Already paid. */
+  protected landGift(g: LandGift, title: string, line: string): void {
+    const list: { key: string; text: string; size: number; frame?: number }[] = [...(g.hearts ? [{ key: heartKey(this), text: `+${g.hearts} ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }] : []), ...(g.coins ? [{ key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }] : []), ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? `${g.fruit} Mochi fruits` : 'A Mochi fruit', size: 62 }] : []),
+      ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(g.keepsake ? [{ key: iconKey('fruit_common'), text: `Keepsake: ${g.keepsake.name}`, size: 0 }] : []), ...(g.egg ? [{ key: landKey(`egg_${g.egg}`), text: game.state.biomes[landDef(g.egg).home]?.unlocked ? `${landDef(g.egg).egg}! Hatch it in ${biomeDef(landDef(g.egg).home).name}.` : `${landDef(g.egg).egg}! It waits in your bag for ${biomeDef(landDef(g.egg).home).name}.`, size: 80 }] : [])];
+    const say = g.keepsake?.say ?? (g.egg ? `A Mochi of ${landDef(g.egg).name} sleeps inside. It will come to live with you in ${biomeDef(landDef(g.egg).home).name}.` : line), H = 390 + list.length * 94, p = this.window(600, H, g.keepsake ? 'Best friends!' : title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
+    p.add(fitText(this.txt(0, -H / 2 + 134, say, 24, CSS.shadow).setOrigin(0.5), { w: 530, h: 100, wrap: true }));
+    list.forEach((l, i) => {
+      const y = -H / 2 + 244 + i * 94, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 41, 500, 82, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 41, 500, 82, 24);
+      const im = this.add.image(-196, y, l.size ? l.key : heartKey(this), l.size ? l.frame : undefined), z = (l.size || 50) / Math.max(im.width, im.height); im.setScale(calm ? z : 0); p.add([b, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 66, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: z, delay: 160 + i * 150, duration: 320, ease: 'Back.Out' });
+    });
+    p.add(makeButton(this, 0, H / 2 - 72, 300, 86, 'Lovely!', () => { this.tap(); this.close(); }, true, 34)); this.audit('gift');
+  }
   protected packRow(kind: number): { key: string; text: string; size: number; frame?: number } { const ok = this.textures.exists(packKey(kind)); return { key: ok ? packKey(kind) : advKey('gem'), frame: ok && packFrames(kind) > 1 ? 0 : undefined, text: `${aPack(kind)}. It waits in Mochi Cards.`, size: 78 }; }
   protected setup(title: string, lines: Line[]): void {
     if (!queueCardArt(this) && !this.load.isLoading()) this.load.start();

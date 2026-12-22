@@ -2,7 +2,7 @@
 // Everything done is noted in the save at once and stays for good. Hearts are one purse for the whole Adventure Mode (state.isle.hearts).
 import { packHome, winPack, type PackWhy } from './cards.ts';
 import { ISLE } from '../data/isle.ts';
-import { AREAS, areaDef, areasOf, everyone, LAND, landDef, LANDS, sidesOf, type Area, type LandId, type LandStep, type Person, type Side, type Wish } from '../data/lands.ts';
+import { AREAS, areaDef, areasOf, BEACH_AREA, everyone, LAND, landDef, LANDS, sidesOf, type Area, type LandId, type LandStep, type Person, type Side, type Wish } from '../data/lands.ts';
 import { landIndex } from '../data/roster.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { mix, rng } from './advMap.ts';
@@ -129,6 +129,7 @@ export const sideDone = (s: GameState, a: Area, n: number): boolean => !!sidesOf
 export const sideGameOpen = (s: GameState, a: Area, n: number): boolean => { const sd = sidesOf(a)[n]; return !!sd && sideState(s, a, n).step >= sd.steps.findIndex(x => x.do === 'play'); };
 /** Where the things of a step of theirs lie: clear of everything the story of the place ever lays out, and of each other. */
 export function sideSpots(a: Area, n: number, i: number): Pt[] {
+  const fix = sidesOf(a)[n].steps[i].at; if (fix) return fix;
   return spotsOnce(`${a.id}:s${n}:${i}`, () => { const st = sidesOf(a)[n].steps[i], main = a.steps.flatMap((x, k) => x.do === 'find' || x.do === 'tend' ? stepSpots(a, k) : []), others = sidesOf(a).slice(0, n).flatMap((sd, m) => sd.steps.flatMap((x, k) => x.do === 'find' || x.do === 'tend' ? sideSpots(a, m, k) : [])); return spots(a, 2000 + n * 40 + i, st.n ?? 0, 240, [...main, ...others], true); });
 }
 export type SideFinds = Finds & { side: number };
@@ -188,7 +189,7 @@ const keptSpots = (a: Area): Pt[] => spotsOnce(`${a.id}:kept`, () => [...a.steps
 export function againFinds(s: GameState, a: Area): Finds | null {
   const r = againOf(s, a), x = againStep(s, a); if (!r || !x || x.st.do === 'play') return null;
   const who = againWho(s, a), n = who - a.people.length;
-  const at = x.st.do === 'tend' ? n >= 0 ? sideSpots(a, n, x.i) : stepSpots(a, x.i) : spotsOnce(`${a.id}:a${who}:${r.k}:${x.i}`, () => spots(a, 5000 + who * 977 + r.k * 31 + x.i, x.st.n ?? 0, 240, keptSpots(a), true));
+  const at = x.st.at ?? (x.st.do === 'tend' ? n >= 0 ? sideSpots(a, n, x.i) : stepSpots(a, x.i) : spotsOnce(`${a.id}:a${who}:${r.k}:${x.i}`, () => spots(a, 5000 + who * 977 + r.k * 31 + x.i, x.st.n ?? 0, 240, keptSpots(a), true)));
   return { what: x.st.do as 'find' | 'tend', item: x.st.item!, at, got: r.got };
 }
 const onward = (r: Again): void => { r.step++; r.got = 0; };
@@ -253,7 +254,7 @@ function sideLines(s: GameState, a: Area): { text: string; done: boolean }[] {
 }
 /** The card stays short, so that it never hides much of the place: at most CARD_ROWS lines; what does not fit is counted in the last one. */
 const CARD_ROWS = 7;
-function withSides(main: { text: string; done: boolean }[], s: GameState, a: Area): { text: string; done: boolean }[] {
+export function withSides(main: { text: string; done: boolean }[], s: GameState, a: Area): { text: string; done: boolean }[] {
   const side = sideLines(s, a), room = Math.max(1, CARD_ROWS - main.length); if (side.length <= room) return [...main, ...side];
   const rest = side.length - (room - 1); return [...main, ...side.slice(0, room - 1), { text: room > 1 ? `and ${rest} more little errands` : `${rest} little errands for friends`, done: false }];
 }
@@ -276,7 +277,7 @@ export const landCalls = (s: GameState, a: Area): boolean => areaOpen(s, a) && (
 export const landsOk = (s: GameState): boolean => {
   const n = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
   return !!s.lands && !!s.friends && !!s.landEggs && Object.values(s.friends).every(n) && Object.values(s.landEggs).every(x => n(x) && x! <= 4) && Object.entries(s.lands).every(([id, L]) => {
-    const a = AREAS.find(x => x.id === id); return !a || ([L.step, L.got, L.best, L.plays, L.wishes, L.pop, L.eggs].every(n) && L.step <= a.steps.length && L.best <= LAND.levels && L.pop <= LAND.neighbors && (L.wish === null || (n(L.wish.day) && n(L.wish.got) && !!a.wishes[L.wish.i])) && (L.pos === null || (Array.isArray(L.pos) && L.pos.length === 2 && L.pos.every(Number.isFinite))) && (L.sides === undefined || (!!L.sides && typeof L.sides === 'object' && Object.entries(L.sides).every(([p, S]) => { const sd = sidesOf(a).find(x => x.person.id === p); return !!S && [S.step, S.got, S.best, S.plays].every(n) && S.best <= LAND.levels && (!sd || S.step <= sd.steps.length); })))
+    const a = id === BEACH_AREA.id ? BEACH_AREA : AREAS.find(x => x.id === id); return !a || ([L.step, L.got, L.best, L.plays, L.wishes, L.pop, L.eggs].every(n) && L.step <= a.steps.length && L.best <= LAND.levels && L.pop <= LAND.neighbors && (L.wish === null || (n(L.wish.day) && n(L.wish.got) && !!a.wishes[L.wish.i])) && (L.pos === null || (Array.isArray(L.pos) && L.pos.length === 2 && L.pos.every(Number.isFinite))) && (L.sides === undefined || (!!L.sides && typeof L.sides === 'object' && Object.entries(L.sides).every(([p, S]) => { const sd = sidesOf(a).find(x => x.person.id === p); return !!S && [S.step, S.got, S.best, S.plays].every(n) && S.best <= LAND.levels && (!sd || S.step <= sd.steps.length); })))
       && (L.again == null || (typeof L.again === 'object' && typeof L.again.who === 'string' && [L.again.k, L.again.step, L.again.got].every(n))) && (L.agains === undefined || (!!L.agains && typeof L.agains === 'object' && Object.values(L.agains).every(n))));
   });
 };

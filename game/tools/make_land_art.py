@@ -7,9 +7,9 @@ import make_sprout_extra as mse, make_more_mochi as mm
 G = pathlib.Path(__file__).resolve().parent.parent; RAW = G.parent / 'work/raw/lands'; OUT = G / 'public/assets/mochi_hollow/world/lands'; IDLE = G.parent / 'work/raw/roster/families/idle'
 OUT.mkdir(parents=True, exist_ok=True); src = (G / 'src/data/lands.ts').read_text(encoding='utf-8'); LANDS = [(i, m.replace("'", '').replace(' ', '').split(',')) for i, m in re.findall(r"id: '(\w+)', name: '[^']+', hearts: \d+, egg: '[^']+', mochi: \[([^\]]+)\]", src)]; assert len(LANDS) == 6
 mochi = {m for _, l in LANDS for m in l}; TIERS = [4, 5, 6, 7]
-# The three others of every place (Area.sides in src/data/lands.ts), drawn 2026-12-22 like Pelly, Papaya and Kiwi: create_image_pro_flash 128 px, style image Chef Mango. Three more for the Beach wait in work/raw/lands/beach (not in the game yet).
-SIDES = set('lily dabble mellow lulu tapi zippy miso pon lotta dawdle tock hazel yuzu juniper biscuit bubblepig churro sprinkle zephyr drizzle tambo nari clink octavo'.split())
-for p in sorted([*RAW.glob('*.png'), G.parent / 'work/raw/paradise/mango.png', G.parent / 'work/raw/paradise/pearl.png', *[G.parent / f'work/raw/paradise/{n}.png' for n in ('pelly', 'papaya', 'kiwi')]]):
+# The three others of every place (Area.sides in src/data/lands.ts), drawn 2026-12-22 like Pelly, Papaya and Kiwi: create_image_pro_flash 128 px, style image Chef Mango. The three of the Beach (BEACH_AREA) lie in work/raw/lands/beach.
+SIDES = set('lily dabble mellow lulu tapi zippy miso pon lotta dawdle tock hazel yuzu juniper biscuit bubblepig churro sprinkle zephyr drizzle tambo nari clink octavo chip pinch koa'.split())
+for p in sorted([*RAW.glob('*.png'), *(RAW / 'beach').glob('*.png'), G.parent / 'work/raw/paradise/mango.png', G.parent / 'work/raw/paradise/pearl.png', *[G.parent / f'work/raw/paradise/{n}.png' for n in ('pelly', 'papaya', 'kiwi')]]):
     if p.stem in mochi or p.stem.startswith('pack_') or p.stem in ('look', 'egg_angel', 'egg_fairy'): continue
     im = Image.open(p).convert('RGBA'); box = im.getbbox()
     if p.stem in SIDES and box and box[3] < 115: low = Image.new('RGBA', im.size); low.paste(im, (0, 118 - box[3])); im = low   # drawn floating: down to the row where everybody's feet are, so they stand on their shadow

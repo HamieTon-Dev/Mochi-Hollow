@@ -5,8 +5,12 @@ import { sfx } from '../core/sfx.ts';
 import { ASKS, FRIEND_GIFT, HELLOS, ISLE, isleKey } from '../data/isle.ts';
 import { isNight, hourAt } from '../game/daytime.ts';
 import { againNow, againOpen, againReady, againStep, againSteps, finishAgain, startAgain, askReady, askToday, askWaiting, castLine, finishAsk, fishKinds, friendHearts, isleLines, landFish, loseFish, luckyFloat, stepOf, takeAsk, talked, type IsleGift } from '../game/isle.ts';
+import * as L from '../game/lands.ts';
 import { eggGoals, layEgg } from '../game/lands.ts';
-import { landDef, landKey } from '../data/lands.ts';
+import { BEACH_AREA, LAND, landDef, landKey, sidesOf, type Person } from '../data/lands.ts';
+import { aPack } from '../data/cards.ts';
+import { portraitKey } from '../core/pixelMochi.ts';
+import { landGame, LAND_GAME_H, LAND_GAME_W } from '../ui/landGames.ts';
 import { game } from '../game/service.ts';
 import { fitText, setFitted } from '../ui/fit.ts';
 import { fishing, FISHING_H, FISHING_W } from '../ui/fishing.ts';
@@ -16,23 +20,25 @@ import { C, CSS, FONT, makeButton } from '../ui/theme.ts';
 import type { IsleScene } from './IsleScene.ts';
 import { WalkHud } from './WalkHud.ts';
 
-const TITLE = 'Paradise Island', TW = 660, TH = 540;
+const TITLE = 'Paradise Island', TW = 660, TH = 540, B = BEACH_AREA;
+/** Captain Coco's story, then what the three others ask for; never longer than the card of any other place. */
+const lines = () => L.withSides(isleLines(game.state), game.state, B);
 export class IsleHud extends WalkHud {
   private hearts!: Phaser.GameObjects.Container; private heartText!: Phaser.GameObjects.Text; private count = -1; private hello = 0;
   constructor() { super('IsleHud'); }
   private get isle(): IsleScene { return this.scene.get('Isle') as IsleScene; }
 
   create(): void {
-    this.count = -1; this.setup(TITLE, isleLines(game.state));
+    this.count = -1; this.setup(TITLE, lines());
     this.heartText = this.txt(16, 0, '', 28).setOrigin(0.5);
     this.hearts = this.add.container(0, 0, [this.board(-66, -31, 132, 62, 28), this.add.image(-32, 1, heartKey(this)).setScale(4.4), this.heartText]); this.layout(); this.audit('island');
   }
   protected extra(k: number): void { const W = this.scale.width, e = this.inset; this.hearts?.setScale(k).setPosition(W - e.right - 12 - 66 * k, e.top + 12 + 112 * k); }
-  protected onAct(): void { const a = this.isle.act; if (a === 'talk') this.talk(); else if (a === 'mend') this.hammer('Mend the pier', () => { sfx(this, 'mh_k_ding', 0.8); this.time.delayedCall(700, () => { this.close(); this.isle.mended(); }); }); else if (a === 'fish') this.fish(); else if (a === 'sign') this.sign(); }
+  protected onAct(): void { const a = this.isle.act; if (a === 'talk') { if (this.isle.who >= 0) this.sideTalk(this.isle.who); else this.talk(); } else if (a === 'mend') this.hammer('Mend the pier', () => { sfx(this, 'mh_k_ding', 0.8); this.time.delayedCall(700, () => { this.close(); this.isle.mended(); }); }); else if (a === 'fish') this.fish(); else if (a === 'sign') this.sign(); }
   update(_t: number, delta: number): void {
     const a = this.isle; if (!a.ready || !a.sys.isActive()) return;
     if (!this.modal && !this.tip('beach') && againOpen(game.state)) this.tip('again');
-    const lines = isleLines(game.state); if (lines.length !== this.rowCount) this.buildCard(TITLE, lines); else this.paintLines(lines);
+    const now = lines(); if (now.length !== this.rowCount) this.buildCard(TITLE, now); else this.paintLines(now);
     const n = game.state.isle.hearts; if (n !== this.count) { const up = this.count >= 0; this.count = n; setFitted(this.heartText, String(n), { w: 62, h: 40 }); if (up && !loadSettings().reduceMotion) this.tweens.add({ targets: this.heartText, scale: { from: 1.7, to: 1 }, duration: 420, ease: 'Back.Out' }); }
     this.showAct(a.act === 'talk' ? 'Talk' : a.act === 'mend' ? 'Mend the pier' : a.act === 'fish' ? 'Fish' : a.act === 'sign' ? 'Read the sign' : null);
     this.play?.(Math.min(delta, 50) / 1000);
@@ -40,11 +46,11 @@ export class IsleHud extends WalkHud {
 
   // ---------------------------------------------------------------- talking
   /** One page of a talk: who speaks, how good friends you are, and what to answer. */
-  private page(say: string, answers: { label: string; fn: () => void; main?: boolean }[]): void {
-    const p = this.window(TW, TH, '', true), top = -TH / 2, face = this.add.graphics(), have = friendHearts(game.state);
-    face.fillStyle(C.plum, 0.35).fillCircle(-222, top + 73, 92).fillStyle(0xbfeeea, 1).fillCircle(-222, top + 66, 92).fillStyle(0xf6e0b4, 1).slice(-222, top + 66, 92, Math.PI * 0.12, Math.PI * 0.88).fillPath().lineStyle(5, C.plum, 1).strokeCircle(-222, top + 66, 92);
-    const coco = this.add.image(-222, top + 134, isleKey('coco')).setOrigin(0.5, 115 / 128).setScale(1.42); if (!loadSettings().reduceMotion) this.tweens.add({ targets: coco, scaleY: 1.38, scaleX: 1.45, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    p.add([face, coco, fitText(this.txt(-112, top + 62, 'Captain Coco', 36, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 330, h: 50 })]);
+  private page(say: string, answers: { label: string; fn: () => void; main?: boolean }[], /** One of the three others speaks, not Captain Coco. */ q?: Person): void {
+    const p = this.window(TW, TH, '', true), top = -TH / 2, face = this.add.graphics(), have = q ? L.friendLevel(game.state, q.id) : friendHearts(game.state);
+    face.fillStyle(C.plum, 0.35).fillCircle(-222, top + 73, 92).fillStyle(q ? q.tone : 0xbfeeea, 1).fillCircle(-222, top + 66, 92); if (!q) face.fillStyle(0xf6e0b4, 1).slice(-222, top + 66, 92, Math.PI * 0.12, Math.PI * 0.88).fillPath(); face.lineStyle(5, C.plum, 1).strokeCircle(-222, top + 66, 92);
+    const coco = q ? this.add.image(-222, top + 138, landKey(q.id)).setOrigin(0.5, 0.92).setScale(1.28) : this.add.image(-222, top + 134, isleKey('coco')).setOrigin(0.5, 115 / 128).setScale(1.42); if (!loadSettings().reduceMotion) this.tweens.add({ targets: coco, scaleY: 1.38, scaleX: 1.45, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    p.add([face, coco, fitText(this.txt(-112, top + 62, q ? q.name : 'Captain Coco', 36, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 330, h: 50 })]);
     for (let i = 0; i < ISLE.friendHearts; i++) p.add(this.add.image(-96 + i * 40, top + 112, heartKey(this)).setScale(4.4).setAlpha(i < have ? 1 : 0.25));
     p.add(makeButton(this, TW / 2 - 52, top + 50, 60, 56, '✕', () => { this.tap(); this.close(); }, false, 26));
     p.add(fitText(this.txt(-TW / 2 + 40, top + 266, say, 27).setOrigin(0, 0.5).setAlign('left'), { w: TW - 80, h: 190, wrap: true }));
@@ -69,6 +75,39 @@ export class IsleHud extends WalkHud {
     if (againOpen(s)) { again(); return; }
     this.page(HELLOS[this.hello++ % HELLOS.length], [{ label: 'See you, Captain!', fn: bye }]);
   }
+  // ---------------------------------------------------------------- the three others who live on the Beach (their rules are those of the other places: game/lands.ts)
+  /** Their own little story, then their game whenever you like. */
+  private sideTalk(n: number): void {
+    const sd = sidesOf(B)[n], q = sd.person, s = () => game.state, st = L.sideStep(s(), B, n), bye = () => this.close(), save = () => { game.commit(); game.save(); }, play = { label: sd.gameLabel, fn: () => { this.close(); this.playGame(n); }, main: true };
+    const how = 'Follow the little arrow. You only have to walk up to things to pick them up.';
+    if (st?.do === 'talk') {
+      const yes = { label: st.yes!, fn: () => { const g = L.sideTalked(s(), B, n); save(); this.close(); this.isle.changed(); this.isle.heart(n); if (g) this.landGift(g, 'Thank you!', `${sd.gameName} is open for you, for good.`); } };
+      const open = () => this.page(st.say!, st.more ? [yes, { label: 'Tell me more', fn: more }] : [yes], q), more = () => this.page(st.more!, [yes, { label: 'Back', fn: open }], q); open(); return;
+    }
+    if (st?.do === 'play') { this.page(st.say!, [play, { label: 'Later', fn: bye }], q); return; }
+    if (st) { this.page(how, [{ label: 'On my way!', fn: bye }], q); return; }
+    const mine = L.againWho(s(), B) === n, x = L.againStep(s(), B);
+    if (mine && L.againReady(s(), B)) { this.page(`You did it all again! Thank you. The Beach is lucky to have a friend like you. Come back whenever you like.`, [{ label: 'You are welcome!', fn: () => { const g = L.finishAgain(game.state, B); save(); this.close(); this.isle.changed(); this.isle.heart(n); if (g) this.landGift(g, 'Thank you!', 'You can help again whenever you like.'); } }], q); return; }
+    if (mine && x) { if (x.st.do === 'play') this.page('Everything is ready. One more round of our game, and it is done!', [play, { label: 'Later', fn: bye }], q); else this.page(how, [{ label: 'On my way!', fn: bye }], q); return; }
+    const hello = q.hello[this.hello++ % q.hello.length];
+    if (L.againOpen(s(), B, n)) {
+      const l = L.againSteps(s(), B, n).map(e => e.st.list.charAt(0).toLowerCase() + e.st.list.slice(1)), what = l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0];
+      this.page(`${hello}\n\nWould you help me once more: ${what}?`, [{ label: 'I will help!', fn: () => { L.startAgain(game.state, B, n); save(); this.close(); this.isle.changed(); }, main: true }, { ...play, main: false }], q); return;
+    }
+    this.page(hello, [play, { label: 'See you!', fn: bye }], q);
+  }
+  /** The game of the n-th of them. */
+  private playGame(n: number): void {
+    const s = game.state, sd = sidesOf(B)[n]; if (!sd || !L.sideGameOpen(s, B, n)) return;
+    const was = L.sideState(s, B, n), level = was.best >= LAND.levels ? LAND.levels - (was.plays % 4) : L.sideLevel(s, B, n), p = this.window(LAND_GAME_W, LAND_GAME_H, sd.gameName);
+    let won: L.LandGift | null = null; const shut = () => { this.close(); this.isle.changed(); if (won) this.landGift(won, 'Best friends!', ''); };
+    this.play = landGame(this, p, sd.game, {
+      txt: (x, y, t, size, color, font) => this.txt(x, y, t, size, color, font), tap: this.tap, calm: loadSettings().reduceMotion, level, helper: L.bestFriend(s, sd.person.id), lead: this.isle.leadArt(), folk: B.folk.filter(x => this.textures.exists(portraitKey(x))), who: sd.person.id,
+      won: () => { const r = L.sideWon(game.state, B, n, level); game.commit(); game.save(); if (r.gift?.keepsake) won = r.gift; return (r.gift?.coins ? `+${withCoin(r.gift.coins)}   +${r.gift.hearts} ${r.gift.hearts === 1 ? 'Heart' : 'Hearts'}` : 'Played like a champion!') + (r.pack !== null ? `\n${aPack(r.pack)}, too!` : ''); },
+      again: () => { if (won) shut(); else this.playGame(n); }, close: shut,
+    }); this.audit(sd.gameName);
+  }
+
   /** What a chapter or a favor gives. Already paid. */
   private gift(g: IsleGift, title: string, line: string, float = false): void {
     const list: { key: string; text: string; size: number; frame?: number }[] = [...(g.hearts ? [{ key: heartKey(this), text: `+${g.hearts} Island ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }] : []), ...(g.egg ? [{ key: landKey('egg_isle'), text: `${landDef('isle').egg}!`, size: 80 }] : []), { key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }, ...(g.fruit ? [{ key: iconKey('fruit_common'), text: 'A Mochi fruit', size: 62 }] : []), ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(float ? [{ key: isleKey('fish_golden'), text: FRIEND_GIFT.name, size: 76 }] : [])];
@@ -93,7 +132,7 @@ export class IsleHud extends WalkHud {
 
   // ---------------------------------------------------------------- pause
   /** Android Back and Esc: closes one thing at a time. */
-  handleBack(): boolean { if (this.mover) this.endMove(); else if (this.modal) this.close(); else this.openPause(); return true; }
+  handleBack(): boolean { if (this.mover) this.endMove(); else if (this.modal) { const g = this.play; this.close(); if (g) this.isle.changed(); } else this.openPause(); return true; }
   protected openPause(): void {
     const p = this.window(560, 560, 'Paused'), go = (y: number, label: string, fn: () => void, main = false) => p.add(makeButton(this, 0, y, 430, 78, label, () => { this.tap(); fn(); }, main, 28));
     go(-150, 'Keep going', () => this.close(), true); go(-56, 'Move the joystick', () => this.moveStick());

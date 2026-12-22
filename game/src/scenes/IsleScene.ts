@@ -7,13 +7,14 @@ import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { BEACH, ISLE_ART, isleKey, shoreY, type Spot } from '../data/isle.ts';
-import { areaDef, landKey } from '../data/lands.ts';
+import { areaDef, artOf, BEACH_AREA, landKey, sidesOf } from '../data/lands.ts';
 import { ISLE_KEYS } from '../data/shipped.ts';
 import { speciesFor } from '../data/roster.ts';
 import { leaders } from '../game/adventures.ts';
 import { beachNav } from '../game/beach.ts';
 import { hourAt } from '../game/daytime.ts';
 import { againNow, againOpen, againReady, againStep, askReady, askWaiting, canFish, did, finds, isleOpen, mendPier, pickUp, stepOf } from '../game/isle.ts';
+import * as L from '../game/lands.ts';
 import { game } from '../game/service.ts';
 import { blobTexture, dropOtherGround, tileKeys } from '../world/mapgen.ts';
 import type { NavGrid, Pt } from '../world/nav.ts';
@@ -28,12 +29,14 @@ export const ISLE_DIR = 'assets/mochi_hollow/world/isle/', PURPLE = { hi: '#e6d4
 const SPEED = 235, TOP = 1.6e6, TILES = 'tide_lagoon', FOOT = 232 / 256, FOLK = ['boilercrab', 'cherry_pufflet', 'capybay', 'beaniewhale'];
 export type Act = 'talk' | 'mend' | 'fish' | 'sign' | null;
 type Img = Phaser.GameObjects.Image;
-type Thing = { i: number; at: Spot; obj: Img; extra: Img[]; held: number };
+/** side, again: it lies there for one of the three others (their place among them), or for what is done again for one of them. */
+type Thing = { i: number; at: Spot; obj: Img; extra: Img[]; held: number; log?: boolean; side?: number; again?: boolean };
+const B = BEACH_AREA;
 export const queueIsleArt = (s: Phaser.Scene): void => { for (const id of ISLE_ART) if (!s.textures.exists(isleKey(id))) s.load.image(isleKey(id), `${ISLE_DIR}${id}.png`); };
 export const crispIsleArt = (s: Phaser.Scene): void => { for (const id of ISLE_ART) if (id === 'coco' || id.startsWith('fish_')) s.textures.get(isleKey(id)).setFilter(Phaser.Textures.FilterMode.NEAREST); };
 
 export class IsleScene extends Phaser.Scene {
-  ready = false; act: Act = null; leadId = '';
+  ready = false; act: Act = null; leadId = ''; /** Whom 'talk' means: one of the three others, or -1 for Captain Coco. */ who = -1; private bangs: Img[] = [];
   private nav!: NavGrid; private lead!: PixelMochi; private folk: { m: PixelMochi; home: Spot; next: number }[] = []; private things: Thing[] = []; private what = '';
   private coco!: Img; private bang!: Img; private pier!: Img; private sky!: SkyView; private lamps: Lamp[] = []; private boats: Img[] = []; private foam: Img[] = []; private waves: { im: Img; o: number }[] = [];
   private ring!: Phaser.GameObjects.Graphics; private arrow!: Phaser.GameObjects.Graphics;
@@ -48,16 +51,16 @@ export class IsleScene extends Phaser.Scene {
     if (!s.isle.lead || !s.mochi[s.isle.lead]) s.isle.lead = (leaders(s, game.biome)[0] ?? Object.values(s.mochi)[0])?.uid ?? null;
     this.leadId = s.isle.lead ?? '';
     for (const t of tileKeys(TILES)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
-    queueKeys(this, ISLE_KEYS); queueAdvArt(this); queueIsleArt(this); if (!this.textures.exists(landKey('egg_isle'))) this.load.image(landKey('egg_isle'), 'assets/mochi_hollow/world/lands/egg_isle.png'); queuePixelPets(this, this.cast());
+    queueKeys(this, ISLE_KEYS); queueAdvArt(this); queueIsleArt(this); for (const id of artOf(B)) if (!this.textures.exists(landKey(id))) this.load.image(landKey(id), `assets/mochi_hollow/world/lands/${id}.png`); if (!this.textures.exists(landKey('egg_isle'))) this.load.image(landKey('egg_isle'), 'assets/mochi_hollow/world/lands/egg_isle.png'); queuePixelPets(this, this.cast());
   }
-  private leadArt(): string { const m = this.s.mochi[this.leadId]; return m ? speciesFor(m.biome, m.tier, m.index).art : FOLK[0]; }
+  leadArt(): string { const m = this.s.mochi[this.leadId]; return m ? speciesFor(m.biome, m.tier, m.index).art : FOLK[0]; }
   private cast(): string[] { return [...new Set([this.leadArt(), ...FOLK])]; }
 
   create(): void {
     const { w: W, h: H } = BEACH, rnd = new Phaser.Math.RandomDataGenerator(['paradise']), t = (k: string) => `mh_tile_${TILES}_${k}`;
-    this.folk = []; this.things = []; this.what = ''; this.lamps = []; this.boats = []; this.foam = []; this.waves = []; this.act = null; this.leaving = false; this.lastTick = this.lastPos = 0; this.harbor = false;
+    this.folk = []; this.things = []; this.bangs = []; this.who = -1; this.what = ''; this.lamps = []; this.boats = []; this.foam = []; this.waves = []; this.act = null; this.leaving = false; this.lastTick = this.lastPos = 0; this.harbor = false;
     if (this.scene.isActive('Snow')) this.scene.sleep('Snow');   // it never snows on the islands
-    preparePixelArt(this, this.cast()); crispAdvArt(this); crispIsleArt(this); this.sky = new SkyView(this, { w: W, h: H }, this.reduce);
+    preparePixelArt(this, this.cast()); crispAdvArt(this); crispIsleArt(this); for (const id of artOf(B)) if (this.textures.exists(landKey(id))) this.textures.get(landKey(id)).setFilter(Phaser.Textures.FilterMode.NEAREST); this.sky = new SkyView(this, { w: W, h: H }, this.reduce);
     this.add.tileSprite(0, 0, W, H, t('base')).setOrigin(0).setDepth(-1e6);
     const blob = (k: string, n: number, s: number) => Array.from({ length: n }, (_, i) => blobTexture(this, `mh_blob_${TILES}_${k}_${i}`, t(k), s + i)), light = blob('light', 3, 0), path = blob('path', 3, 20);
     const stamp = (k: string, x: number, y: number, s: number, d: number, a: number) => this.add.image(x, y, k).setScale(s).setDepth(d).setAlpha(a).setAngle(rnd.between(0, 359));
@@ -86,6 +89,13 @@ export class IsleScene extends Phaser.Scene {
     this.coco = this.add.image(c.x, c.y, isleKey('coco')).setOrigin(0.5, 115 / 128).setScale(1.5).setDepth(c.y); if (!this.reduce) this.tweens.add({ targets: this.coco, scaleY: 1.44, scaleX: 1.53, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.add.text(c.x, c.y + 24, 'Captain Coco', { fontFamily: FONT.body, fontSize: '26px', fontStyle: 'bold', color: '#4a3350', stroke: '#fff6e4', strokeThickness: 7 }).setOrigin(0.5).setDepth(TOP - 20);
     this.bang = this.add.image(c.x, c.y - 196, advKey('bang')).setScale(1.5).setDepth(TOP - 10); if (!this.reduce) this.tweens.add({ targets: this.bang, y: c.y - 212, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    // the three others who live here: each a little story and a game of their own
+    sidesOf(B).forEach((x, i) => {
+      const p = x.person.at; this.add.ellipse(p.x, p.y - 3, 116, 28, 0x3e3242, 0.22).setDepth(p.y - 1);
+      const im = this.add.image(p.x, p.y, landKey(x.person.id)).setOrigin(0.5, 0.92).setScale(1.42).setDepth(p.y); if (!this.reduce) this.tweens.add({ targets: im, scaleY: 1.36, scaleX: 1.45, duration: 900 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.add.text(p.x, p.y + 24, x.person.name, { fontFamily: FONT.body, fontSize: '26px', fontStyle: 'bold', color: '#4a3350', stroke: '#fff6e4', strokeThickness: 7 }).setOrigin(0.5).setDepth(TOP - 20);
+      const b = this.add.image(p.x, p.y - 184, advKey('bang')).setScale(1.5).setDepth(TOP - 10).setVisible(false); if (!this.reduce) this.tweens.add({ targets: b, y: b.y - 16, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); this.bangs.push(b);
+    });
 
     this.ring = this.add.graphics().setDepth(TOP); this.arrow = this.add.graphics().setDepth(TOP);
     this.arrow.fillStyle(0x4a3350, 1).fillTriangle(-19, -22, -19, 22, 25, 0).fillStyle(0xffd65a, 1).fillTriangle(-13, -13, -13, 13, 14, 0).setVisible(false);
@@ -130,21 +140,27 @@ export class IsleScene extends Phaser.Scene {
   // ---------------------------------------------------------------- things to find
   /** Lays out what the story, or the favor of the day, asks for now. */
   private lay(): void {
-    const f = finds(this.s), R = againNow(this.s), sig = f ? `${f.what}${this.s.isle.step}${this.s.isle.ask?.day ?? ''}${R ? `r${R.k}.${R.step}` : ''}` : ''; if (sig === this.what) return;
-    this.what = sig; for (const t of this.things) this.wipe(t); this.things = []; if (!f) return;
-    f.at.forEach((p, i) => {
+    const s = this.s, f = finds(s), R = againNow(s), others = L.sideFinds(s, B), re = L.againFinds(s, B), R2 = L.againOf(s, B);
+    const sig = `${f ? `${f.what}${s.isle.step}${s.isle.ask?.day ?? ''}${R ? `r${R.k}.${R.step}` : ''}` : ''}|${others.map(x => `${x.side}.${L.sideState(s, B, x.side).step}`).join()}|${R2 ? `${R2.who}.${R2.k}.${R2.step}` : ''}`; if (sig === this.what) return;
+    this.what = sig; for (const t of this.things) this.wipe(t); this.things = [];
+    // what the three others ask for: it is walked up to, like shells
+    for (const x of [...others, ...(re ? [{ ...re, side: undefined, again: true }] : [])]) x.at.forEach((p, i) => {
+      if (x.got & (1 << i)) return; const im = this.add.image(p.x, p.y, landKey(x.item)).setOrigin(0.5, 0.9).setDepth(p.y); im.setScale(74 / im.height); if (!this.reduce) this.tweens.add({ targets: im, y: p.y - 10, duration: 640 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.things.push({ i, at: p, obj: im, extra: [this.add.image(p.x, p.y - 26, 'mh_soft_glow').setTint(0xfff2b0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6).setDisplaySize(150, 150).setDepth(p.y - 1)], held: 0, side: x.side, again: 'again' in x });
+    });
+    if (f) f.at.forEach((p, i) => {
       if (f.got & (1 << i)) return;
       const log = f.what === 'logs', key = f.what === 'planks' ? advKey('planks') : log ? 'mh_prop_mossy_log' : f.what === 'cargo' ? 'mh_b2_prop_supply_crate' : 'mh_prop_coral_shell_cluster', extra: Img[] = [];
       extra.push(this.add.image(p.x, p.y - 24, 'mh_soft_glow').setTint(0xfff2b0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6).setDisplaySize(150, 150).setDepth(p.y - 1));
       const im = this.add.image(p.x, p.y, key).setOrigin(0.5, 0.86).setDepth(p.y); im.setScale((f.what === 'planks' ? 88 : log ? 170 : f.what === 'cargo' ? 124 : 78) / im.width); if (log) im.setTint(0xf0dcc0);
       if (!log && !this.reduce) this.tweens.add({ targets: im, y: p.y - 9, duration: 640 + i * 40, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       if (log) { const b = this.add.image(p.x, p.y - 118, advKey('bang')).setScale(1.1).setDepth(TOP - 10); if (!this.reduce) this.tweens.add({ targets: b, y: b.y - 10, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); extra.push(b); }
-      this.things.push({ i, at: p, obj: im, extra, held: 0 });
+      this.things.push({ i, at: p, obj: im, extra, held: 0, log });
     });
   }
   private wipe(t: Thing): void { for (const o of [t.obj, ...t.extra]) { this.tweens.killTweensOf(o); o.destroy(); } }
   private found(t: Thing): void {
-    const log = this.what.startsWith('logs'); if (!pickUp(this.s, t.i)) return;
+    const log = !!t.log, theirs = t.again || t.side !== undefined; if (theirs ? !(t.again ? L.againPick(this.s, B, t.i) : L.sidePick(this.s, B, t.side!, t.i)) : !pickUp(this.s, t.i)) return;
     this.things = this.things.filter(x => x !== t); t.extra.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); }); this.tweens.killTweensOf(t.obj); const o = t.obj; this.pop('mh_fx_sparkle', o.x, o.y - 30);
     // driftwood rolls back into the sea, everything else hops to the Mochi
     if (log) this.tweens.add({ targets: o, y: shoreY(o.x) - 90, angle: 200, alpha: 0, duration: 800, ease: 'Sine.In', onComplete: () => o.destroy() }); else this.tweens.add({ targets: o, x: this.lead.x, y: this.lead.y - 90, scale: 0, duration: 260, ease: 'Quad.In', onComplete: () => o.destroy() });
@@ -158,13 +174,16 @@ export class IsleScene extends Phaser.Scene {
   changed(): void {
     this.lay(); const h = this.harbor; this.dress(true); const w = stepOf(this.s)?.do;
     if (!h && this.harbor) { for (const f of this.folk) f.m.cheer(); this.pop('mh_fx_heart', this.coco.x, this.coco.y - 150); }
-    if (!this.things.length && (w === 'mend' || w === 'fish') && this.s.isle.got === 0) this.hud.say(w === 'mend' ? 'All the planks! Now to the pier.' : 'The water is clear. Time to fish from the pier!'); else if (w === 'talk' && !this.things.length && this.s.isle.step > 1 && !this.reduce) this.pop('mh_fx_heart', this.coco.x, this.coco.y - 170);
+    const none = !this.things.some(t => !t.again && t.side === undefined);   // nothing of Captain Coco's lies about any more
+    if (none && (w === 'mend' || w === 'fish') && this.s.isle.got === 0) this.hud.say(w === 'mend' ? 'All the planks! Now to the pier.' : 'The water is clear. Time to fish from the pier!'); else if (w === 'talk' && none && this.s.isle.step > 1 && !this.reduce) this.pop('mh_fx_heart', this.coco.x, this.coco.y - 170);
   }
   /** The nails are in. */
   mended(): void {
     if (!mendPier(this.s)) return; game.save(); this.nav = beachNav(true); this.dress(true); for (const [x, y] of [[0, -60], [-60, -220], [50, -380], [0, -520]]) this.pop('mh_fx_sparkle', BEACH.pier.x + x, BEACH.pier.y + y);
     sfx(this, 'mh_sfx_discover', 0.6); this.lead.cheer(); for (const f of this.folk) f.m.cheer(); if (!this.reduce) this.tweens.add({ targets: this.pier, scaleY: { from: BEACH.pier.scale * 0.96, to: BEACH.pier.scale }, duration: 380, ease: 'Back.Out' }); this.hud.say('The pier stands again! Tell Captain Coco.');
   }
+  /** A heart over one of the three others. */
+  heart(n: number): void { const p = sidesOf(B)[n].person.at; this.pop('mh_fx_heart', p.x, p.y - 150); this.lead.cheer(); }
   private keep(): void { this.s.isle.pos = [Math.round(this.lead.x), Math.round(this.lead.y)]; game.save(); }
 
   // ---------------------------------------------------------------- every frame
@@ -194,7 +213,7 @@ export class IsleScene extends Phaser.Scene {
     const g = this.ring.clear(), s = this.s, now = stepOf(s)?.do; let best: Pt | null = null, far = Infinity; const aim = (p: Pt) => { const d = this.near(p); if (d < far) { far = d; best = p; } };
     for (const t of [...this.things]) {
       const d = this.near(t.at); aim(t.at);
-      if (!this.what.startsWith('logs')) { if (d < 70) this.found(t); continue; }
+      if (!t.log) { if (d < 70) this.found(t); continue; }
       if (d >= 118) { t.held = Math.max(0, t.held - dt * 2); continue; }
       t.held += dt; g.lineStyle(12, 0x4a3350, 0.35).strokeCircle(t.at.x, t.at.y - 30, 58).lineStyle(10, 0xffd65a, 1).beginPath().arc(t.at.x, t.at.y - 30, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, t.held / 0.95)).strokePath(); if (t.held >= 0.95) this.found(t);
     }
@@ -202,7 +221,15 @@ export class IsleScene extends Phaser.Scene {
     // blue: the story is told and he would ask again, or what was done again is ready to be told (owner, 2026-12-21)
     const told = againReady(s), blue = !calls && (againOpen(s) || told), key = advKey(blue ? 'bang_blue' : 'bang'); if (this.bang.texture.key !== key) this.bang.setTexture(key); this.bang.setVisible(calls || blue); if (calls || told) aim({ x: BEACH.coco.x, y: BEACH.coco.y + 40 }); if (againStep(s)?.do === 'fish') aim(BEACH.end);
     if (now === 'mend') aim(foot); if (now === 'fish' || (s.isle.ask?.kind === 'fish' && !s.isle.ask.done && !askReady(s) && !calls)) aim(BEACH.end);
-    this.act = this.near(BEACH.coco) < 150 ? 'talk' : now === 'mend' && this.near(foot) < 150 ? 'mend' : canFish(s) && this.near(BEACH.end) < 130 ? 'fish' : this.near(sign) < 130 ? 'sign' : null;
+    // the three others call when their own story wants a word or a game; blue when they would ask again. The arrow leads only to those whose story was begun.
+    const R2 = L.againOf(s, B), rw = L.againWho(s, B), rx = L.againStep(s, B), told2 = L.againReady(s, B);
+    sidesOf(B).forEach((x, n) => {
+      const sst = L.sideStep(s, B, n), c = sst?.do === 'talk' || sst?.do === 'play', bl = R2 ? rw === n && (told2 || rx?.st.do === 'play') : L.againOpen(s, B, n), b = this.bangs[n], k = advKey(bl && !c ? 'bang_blue' : 'bang');
+      if (b.texture.key !== k) b.setTexture(k); b.setVisible(c || bl); if ((c && L.sideState(s, B, n).step > 0) || (bl && R2)) aim({ x: x.person.at.x, y: x.person.at.y + 40 });
+    });
+    if (!best) sidesOf(B).forEach((x, n) => { if (L.sideStep(s, B, n)?.do === 'talk') aim({ x: x.person.at.x, y: x.person.at.y + 40 }); });   // nothing else to do: somebody new would like a word
+    this.who = sidesOf(B).findIndex(x => this.near({ x: x.person.at.x, y: x.person.at.y + 40 }) < 150);
+    this.act = this.who >= 0 || this.near(BEACH.coco) < 150 ? 'talk' : now === 'mend' && this.near(foot) < 150 ? 'mend' : canFish(s) && this.near(BEACH.end) < 130 ? 'fish' : this.near(sign) < 130 ? 'sign' : null;
     const to = best as Pt | null, on = !!to && far > 260; this.arrow.setVisible(on);
     if (on) { const a = Math.atan2(to!.y - this.lead.y, to!.x - this.lead.x), r = 118 + (this.reduce ? 0 : 7 * Math.sin(time / 180)); this.arrow.setPosition(this.lead.x + Math.cos(a) * r, this.lead.y - 40 + Math.sin(a) * r * 0.85).setRotation(a); }
   }

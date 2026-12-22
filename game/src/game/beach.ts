@@ -1,5 +1,6 @@
 // Where a Mochi can walk on the Beach. No engine here, so the tests can walk it too.
 import { BEACH, shoreY } from '../data/isle.ts';
+import { BEACH_AREA, sidesOf } from '../data/lands.ts';
 import { footprint, NavGrid } from '../world/nav.ts';
 
 export function beachNav(pier: boolean): NavGrid {
@@ -14,5 +15,6 @@ export function beachNav(pier: boolean): NavGrid {
   nav.mark(footprint(BEACH.hut.x, BEACH.hut.y, 130)); nav.mark(footprint(BEACH.coco.x, BEACH.coco.y, 26)); nav.mark(footprint(BEACH.coco.x, BEACH.coco.y + 62, 72));   // and his name on the sand
   for (const p of BEACH.palms) nav.mark(footprint(p.x, p.y, 26));
   nav.mark(footprint(BEACH.sign.x, BEACH.sign.y, 26));
+  for (const x of sidesOf(BEACH_AREA)) { const p = x.person.at; nav.mark(footprint(p.x, p.y, 26)); nav.mark(footprint(p.x, p.y + 62, 60)); }   // the three others, and their names
   return nav;
 }

@@ -802,3 +802,14 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Provisional, the owner has not approved:** every one of them pays the `LAND.side...` numbers of Palm Village. 24 people more means about 312 more Island Hearts to earn, so the lands open sooner than before.
 - Seen in the test copy (2026-12-22): all 24 stand where nothing else stands, their talk windows and all 24 game windows open with the right name, the overlap audit found nothing, no errors. Not tried: on a phone; playing every story to its end by hand.
 
+## 79. The Beach gets its three people too (2026-12-22, not released)
+- Chip the seagull ("Chip's snack shack", serving), Pinch the crab ("Pinch's tide pool", bubble pop) and Koa the koala ("Koa's beach towels", pairs). With them all ten places have three people beside the story.
+- The Beach is a scene of its own (`IsleScene`, `IsleHud`, `game/isle.ts`), so they are written as the `sides` of `BEACH_AREA` in `data/lands.ts`: an area that is in no list and on no map, only there so that the rules of the other places (`game/lands.ts`: `sideStep`, `sidePick`, `sideWon`, helping again...) work for them unchanged. Saved under `lands.beach.sides`; `landsOk` checks it. No new save version: an older game simply has no `lands.beach`.
+- What they ask for lies at fixed places (`LandStep.at`), because the Beach is not laid out by the rules of the areas. A test holds: all of it can be walked to with the pier broken or whole, at least 80 from anything of Captain Coco's story, and neither the three nor their names nor their things stand behind the crown of a palm (the first places did: Pinch's name was covered, seen in the test copy and moved).
+- `IsleScene`: the three are drawn like the people of the areas, with their own "!" (blue when they would ask again), nobody walks through them (`beachNav`), their things are picked up by walking to them, also while Captain Coco's driftwood wants holding. `IsleHud`: the talk window takes a person, their game opens from it, the card lists their errands after Captain Coco's (never more than seven lines). The gift window of the areas moved up to `WalkHud.landGift` so that both screens show the same one.
+- **Provisional, the owner has not approved:** the same `LAND.side...` numbers as everybody else (39 more Hearts on the Beach).
+- Seen in the test copy: all three with their talk, the errand on the card, all 15 things on the sand, the three games; overlap audit empty, no errors. Not tried: on a phone; played by hand to the end.
+
+## 80. Star cards say where they came from (2026-12-22, not released)
+- Owner, 2026-12-22: on a Star card "Found in" reads "Unknown" until the player has the card; then "From ____ reward", naming the award it came from (`cardAward` in `data/cards.ts`, shown by `ui/cardBook.ts`). Before, a star Mochi's card wrongly said "rarity packs".
+

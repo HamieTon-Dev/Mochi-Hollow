@@ -1,7 +1,7 @@
 // The places of Adventure Mode after the Beach: the rest of Paradise Island and five more lands (owner, 2026-12-21: "add as many other areas", decided without asking).
 // Everything about a place is written here; scenes/LandScene.ts draws it, game/lands.ts keeps the rules. PROVISIONAL numbers.
 // Saved: ids of places, lands and people, and steps as numbers. Never reorder or remove a step; append only.
-import type { Spot } from './isle.ts';
+import { BEACH, type Spot } from './isle.ts';
 
 export type LandId = 'isle' | 'forest' | 'frost' | 'candy' | 'sky' | 'deep';
 export type GameId = 'serve' | 'dive' | 'echo' | 'pipes' | 'glow' | 'sled' | 'pairs' | 'catch' | 'pop' | 'mail' | 'garden' | 'drum';
@@ -34,7 +34,7 @@ export const LAND = {
 export type Person = { id: string; name: string; at: Spot; hello: string[]; /** Colour behind the face. */ tone: number; gift: string; giftSay: string };
 export type Big = { key: string; x: number; y: number; s: number; /** Half the width that is solid; 0 = walk through. */ r: number; /** Light at night. */ lamp?: number; /** Appears when this many steps are done. */ from?: number };
 export type StepKind = 'talk' | 'find' | 'tend' | 'play' | 'mend' | 'nest';
-export type LandStep = { ch: number; do: StepKind; list: string; who?: number; say?: string; yes?: string; more?: string; n?: number; item?: string; /** Stays there for good afterwards. */ leaves?: string; label?: string; ends?: boolean; fruit?: number };
+export type LandStep = { ch: number; do: StepKind; list: string; who?: number; say?: string; yes?: string; more?: string; n?: number; item?: string; /** Stays there for good afterwards. */ leaves?: string; label?: string; ends?: boolean; fruit?: number; /** Where its things lie, for a place that is not laid out by the rules of the areas (the Beach). */ at?: Spot[] };
 /** Somebody else who lives in a place (owner, 2026-12-21: "at least 3 more NPCs per adventure area that offer quests and minigames"): a short story of their own and a little game that is played with them, begun by talking to them.
  * Not part of the story of the place, of its wishes or of the goals of the land's eggs. Saved by the id of the person and steps as numbers: append only. */
 export type Side = { person: Person; game: GameId; gameName: string; gameLabel: string; steps: LandStep[] };
@@ -360,6 +360,25 @@ export const AREAS: Area[] = [
       END(3, 0, 'Open the Pearl Ball', 'See how they dance! The deep is shining again, all the way up to your clouds. This egg was laid in the first pearl of the sea. No one but you should have it.', 'Shall we dance?', { fruit: 3 })],
     wishes: [W(1, 'it_shellcoin', 5, 'Find shell coins', 'Bloop! I counted the treasure and sneezed. Five coins flew off!', 'All there! I did not sneeze. Nobody sneezed.'), W(0, 'it_spiral', 5, 'Gather spiral shells', 'The corals would like a bedtime story. Five spiral shells, please.', 'Listen how they sigh. Thank you.'), P(1, 1, 'Pop the bubbles', 'The bubble wall is back! To arms! To… fins!', 'Bloop! Victory!')] },
 ];
+/** The Beach is a place of its own (IsleScene, game/isle.ts): Captain Coco's story is not written here. Only the three others who live there are (owner, 2026-12-21: "at least 3 more NPCs per adventure area"), as the `sides` of an area that is in no list and on no map.
+ * Their little stories are saved like everybody else's, under `lands.beach.sides`. What they ask for lies at fixed places, clear of everything Captain Coco's story lays on the sand, and neither they nor their things stand behind the crown of a palm (tests/lands.test.ts). */
+export const BEACH_AREA: Area = {
+  id: 'beach', land: 'isle', name: 'The Beach', w: BEACH.w, h: BEACH.h, start: BEACH.start, sign: BEACH.sign, ground: ['#f3dda6', '#f3dda6', '#efd3a0'], pools: [], bigs: [], trees: [], plants: [], folk: ['boilercrab', 'cherry_pufflet', 'capybay', 'beaniewhale'], people: [],
+  game: 'serve', gameName: '', gameAt: BEACH.start, gameLabel: '', steps: [], wishes: [],
+  sides: [
+    SIDE('chip', 'Chip', 860, 1160, 0xd8ecf8, ['Squawk! I never take a snack. I only look after it.', 'The best seat on the beach is the roof of the hut.', 'Low tide is snack time. So is high tide.', 'I can spot a crumb from three palms away.'], 'Shell Whistle', 'Best friends share the last bite. Take my Shell Whistle: one toot, and every dish at my shack is ready in half the time.', 'serve', "Chip's snack shack", 'Serve at the shack', [
+      T(1, 0, 'Talk to Chip', 'Squawk! You there! I am opening a snack shack for the boats that come in. Coconut everything! Only the coconuts rolled away over the sand. Could you gather five?', 'On my way!', { more: 'Captain Coco says a harbor needs three things: a pier, a lantern and something to nibble. He mended the first two. The third is my job.' }),
+      { ...F(1, 'Gather coconuts', 'it_coconut', 5), at: [{ x: 490, y: 1870 }, { x: 1080, y: 1370 }, { x: 1620, y: 1620 }, { x: 2020, y: 1510 }, { x: 1250, y: 1850 }] }, GS('Serve at the shack', 'Five coconuts! And look, guests already. Each one shows what they would like in a bubble. Tap that dish and everybody is happy. Will you serve with me?'),
+      END(1, 0, 'Tell Chip', 'Not a crumb left over. Well. One. I looked after it. The shack is open for good: come and serve with me whenever you like.', 'Squawk!')]),
+    SIDE('pinch', 'Pinch', 1840, 1590, 0xffd8cc, ['Click, click! That means hello.', 'I walk sideways. It is the scenic way.', 'A tide pool is a tiny sea with good manners.', 'Careful with the claws? I am always careful with the claws.'], 'Bubble Pipe', 'Best friends blow bubbles together. Take my Bubble Pipe. It pops nothing at all, but every bubble comes out a little rounder.', 'pop', "Pinch's tide pool", 'Pop tide bubbles', [
+      T(1, 0, 'Talk to Pinch', 'Click, click! My tide pool makes the finest bubbles on the island. This morning the wind carried five of them off before I could count them. Could you catch them for me?', 'I will catch them!', { more: 'The little fish in my pool like to hide behind the bubbles. Too many bubbles, though, and nobody finds anybody. It is a fine balance.' }),
+      { ...F(1, 'Catch the bubbles', 'it_bubble', 5), at: [{ x: 320, y: 1730 }, { x: 1050, y: 1560 }, { x: 1310, y: 1630 }, { x: 2250, y: 1810 }, { x: 1280, y: 1430 }] }, GS('Pop tide bubbles', 'All five, and not one popped! Oh. Now the pool is full to the brim. Tap bubbles of one color that touch, and they pop together. Shall we?'),
+      END(1, 0, 'Tell Pinch', 'Pop, pop, pop! The little fish can see each other again. Come and pop bubbles with me whenever you like.', 'Click, click!')]),
+    SIDE('koa', 'Koa', 620, 1660, 0xdcecd0, ['Mmm. Good morning. Or is it evening?', 'A nap in the shade is never wasted.', 'I folded a towel once. It took all day. Worth it.', 'The palms rustle the best lullabies.'], 'Sun Hat', 'Best friends share the shade. Take my Sun Hat: under it you see so clearly that the towels stay open longer before they turn over.', 'pairs', "Koa's beach towels", 'Play towel pairs', [
+      T(1, 0, 'Talk to Koa', 'Oh. Hello. I look after the beach towels, one pair for every guest. Then I dozed off, just a little, and the breeze took five of them. Would you gather them? I would go myself, but the sand is so warm.', 'Stay there, I will go!', { more: 'Every towel has a twin. Guests like to lie next to somebody with the same stripes. It starts the nicest talks.' }),
+      { ...F(1, 'Gather the towels', 'it_towel', 5), at: [{ x: 400, y: 1180 }, { x: 860, y: 1580 }, { x: 1470, y: 1650 }, { x: 2065, y: 1090 }, { x: 1120, y: 1760 }] }, GS('Play towel pairs', 'There they are. Thank you. Now they are all mixed up. Look where they lie, remember, then find two of a kind. No hurry. Shall we?'),
+      END(1, 0, 'Tell Koa', 'Every towel has its twin again. That was a lot of work. I think I will lie down. Come and play with me whenever you like.', 'Sleep well!')])],
+};
 export const sidesOf = (a: Area): Side[] => a.sides ?? [];
 /** Everybody who can be talked to: the people of the story first, then the others. */
 export const everyone = (a: Area): Person[] => [...a.people, ...sidesOf(a).map(x => x.person)];
@@ -372,7 +391,7 @@ export const landDef = (id: LandId): LandDef => LANDS.find(l => l.id === id)!;
 /** Foods at the cart. */
 export const DISHES = ['it_smoothie', 'it_grillfish', 'it_noodles', 'it_riceball', 'it_skewer', 'it_pancakes', 'it_shavedice', 'it_curry'];
 /** Pictures in world/lands/. People are pictures by their id. */
-export const LAND_ART = [...new Set([...AREAS.flatMap(a => [...sideArt(a), ...a.people.map(p => p.id), ...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...a.steps.flatMap(s => [s.item, s.leaves]), ...a.wishes.map(w => w.item)]), ...DISHES, 'it_coconut', ...LANDS.map(l => `egg_${l.id}`)])]
+export const LAND_ART = [...new Set([...sideArt(BEACH_AREA), ...AREAS.flatMap(a => [...sideArt(a), ...a.people.map(p => p.id), ...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...a.steps.flatMap(s => [s.item, s.leaves]), ...a.wishes.map(w => w.item)]), ...DISHES, 'it_coconut', ...LANDS.map(l => `egg_${l.id}`)])]
   .filter((k): k is string => !!k && !k.startsWith('mh_') && k !== 'hut' && k !== 'boat');
 export const landKey = (id: string): string => id.startsWith('mh_') ? id : id === 'hut' || id === 'boat' ? `mh_isle_${id}` : `mh_land_${id}`;
 /** What one place needs. */
