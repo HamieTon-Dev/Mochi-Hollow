@@ -8,7 +8,22 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Progress stays on your phone. Deleting the app deletes it, and a later test build may need a fresh install.
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
-**New in this build (1.9.6)**
+**New in this build (1.9.7)**
+- Mochi take strolls: about a quarter of the time each one walks to a decoration it likes and shows hearts, watches the eggs, visits a friend or rests at its favourite spot, and stays a while. Its panel says what it is doing
+- Awards reach much further. The far ones give packs of cards, eggs and Mochi fruit
+- Star eggs: special eggs from awards with a surprise Mochi inside. 16 Star Mochi can be found
+- A new award for finishing the story of each adventure place, and one for finishing them all
+- The Star Egg card for hatching 2,000 eggs, and a Star cards chapter in the Mochi Cards book
+- Five decorations that come only from awards
+- Claiming a goal, the daily gift or an award opens the window "Gifts for you!"
+- The bag is one scrolling list: eggs, card packs, ingredients, food and hatching fruit
+- 27 new friends with a little story and a game: three more in eight places of the adventure lands, and Chip, Pinch and Koa on the Beach of Paradise Island
+- A welcome concert starts a minute or two after a town is expanded
+- Expanding a town costs what your Mochi earn in 12 hours (it was 36 hours), or 1,000 Crystals as before
+- Glitched cards have a glitched shine of their own
+- The reminder of a waiting adventure says who still needs your help
+
+**New in 1.9.6**
 - Fixed: the Angel, Fairy and Elemental eggs show their pictures again (they were a black square in 1.9.4 and 1.9.5)
 
 **New in 1.9.4**
