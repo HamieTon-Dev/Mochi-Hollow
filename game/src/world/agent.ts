@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { PixelMochi } from '../core/pixelMochi.ts';
 import type { Activity } from '../game/economy.ts';
-import { seenActivityAt } from '../game/daytime.ts';
+import { seenActivityAt, strolling, tastes, type Desire } from '../game/daytime.ts';
 import type { JobAction } from '../data/workstations.ts';
 import type { NavGrid, Pt } from './nav.ts';
 
@@ -16,10 +16,16 @@ export type AgentWorld = {
   /** Where this Mochi should be for the activity, or null to wander near home. */
   seatFor(agent: MochiAgent, act: Activity): Seat | null;
   wanderPoint(near: Pt): Pt;
+  /** Where a strolling Mochi goes next: what this Mochi itself feels like. `last`: where it has just been. */
+  sight(agent: MochiAgent, last?: Sight): Sight;
   fx(key: string, x: number, y: number, opts?: { scale?: number; rise?: number; depth?: number; tint?: number }): void;
   reduceMotion: boolean;
 };
 
+/** `look`: what it turns to once it stands there. `id`: which decoration. `who`: the friend it visits. */
+export type Sight = Pt & { kind: Desire; look?: Pt; id?: string; who?: MochiAgent };
+/** How long a strolling Mochi stays where it went, in seconds. A calm one stays up to half as long again. Nothing has to move the whole time (owner). */
+const STAY: Record<Desire, [number, number]> = { decor: [12, 26], eggs: [10, 22], friend: [12, 28], spot: [24, 48], roam: [6, 14] };
 export type AgentInfo = { uid: string; seed: number; art: string; tier: number; ghost?: boolean };
 
 const FX_FOR: Record<JobAction, string> = {
@@ -30,9 +36,14 @@ const FX_FOR: Record<JobAction, string> = {
 export class MochiAgent {
   readonly view: PixelMochi;
   activity: Activity | 'travel' | 'wander' = 'wander';
-  private target: Activity | null = null;
+  private target: Activity | 'stroll' | null = null;
   private seat: Seat | null = null;
   private nextThink = 0;
+  /** Each stroll has its own number, so an older one can never walk on beside a newer one. */
+  private strollRun = 0;
+  /** What it feels like on its stroll, and whether it has settled down at its own spot. */
+  private mood: Desire | null = null;
+  private settled = false;
   private poseTimer?: Phaser.Time.TimerEvent;
   private rand: Phaser.Math.RandomDataGenerator;
   ring?: Phaser.GameObjects.Ellipse;
@@ -60,9 +71,16 @@ export class MochiAgent {
   update(now: number): void {
     if (this.called || now < this.nextThink) return;
     this.nextThink = now + 1000 + this.rand.between(0, 400);
-    const act = seenActivityAt(this.info.seed, this.world.simNow()).act;
-    if (act !== this.target) this.go(act);
+    const t = this.world.simNow(), want = strolling(this.info.seed, t) ? 'stroll' : seenActivityAt(this.info.seed, t).act;
+    if (want !== this.target) void (want === 'stroll' ? this.stroll() : this.go(want));
   }
+  /** Out exploring the town (owner, 2026-12-22). Its work is paid as always: rewards never depend on where a Mochi stands. */
+  get strolls(): boolean { return this.target === 'stroll'; }
+  /** What it feels like on its stroll: null while it makes up its mind, or when it is not out. */
+  get strollMood(): Desire | null { return this.target === 'stroll' ? this.mood : null; }
+  /** A friend has come to stand beside it: it turns to them, unless it is busy or has sat down. */
+  greet(from: Pt): void { if (this.target === 'stroll' && this.activity === 'wander' && !this.settled) this.lookAt(from); }
+  private lookAt(p: Pt): void { const dx = p.x - this.view.x, dy = p.y - this.view.y; this.view.face(Math.abs(dx) > Math.abs(dy) * 1.2 ? dx > 0 ? 'east' : 'west' : dy > 0 ? 'south' : 'north'); }
 
   /** The concert calls this Mochi to a place in the crowd; null sends it back to its day. Nothing of its work waits for that: rewards never depend on where a Mochi stands. */
   call(p: { x: number; y: number } | null): void {
@@ -80,7 +98,7 @@ export class MochiAgent {
   atShow = false;
 
   /** Force a re-plan (e.g. home station changed). */
-  replan(): void { this.target = null; this.nextThink = 0; }
+  replan(): void { if (this.target === 'stroll') return; this.target = null; this.nextThink = 0; }   // a stroll needs no station: it goes on
 
   private async go(act: Activity): Promise<void> {
     this.target = act;
@@ -103,8 +121,76 @@ export class MochiAgent {
     if (seat) this.pose(act, seat); else this.idleWander(act);
   }
 
+  private wait(ms: number): Promise<void> { return new Promise(r => this.scene.time.delayedCall(ms, r)); }
+  /** A way there that is not a ruler line: a longer walk bends a little to one side. `second` begins at the bend. */
+  private way(to: Pt): { first: Pt[]; second: Pt[] } {
+    const v = this.view, from = { x: v.x, y: v.y }, nav = this.world.nav, dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy);
+    if (d > 320) {
+      const k = this.rand.realInRange(0.35, 0.65), bend = this.rand.pick([-1, 1]) * Math.min(150, d * this.rand.realInRange(0.07, 0.16));
+      const via = { x: from.x + dx * k - dy / d * bend, y: from.y + dy * k + dx / d * bend };
+      if (nav.isOpen(via.x, via.y)) return { first: nav.find(from, via), second: nav.find(via, to) };
+    }
+    return { first: nav.find(from, to), second: [] };
+  }
+  /** A stroll (owner, 2026-12-22): this Mochi follows what it feels like. It walks to a place it fancies, stays there a good while,
+   *  then feels like something else. Hearts at a decoration. It is seen only: its work is paid as always. */
+  private async stroll(): Promise<void> {
+    const run = ++this.strollRun, v = this.view, calm = tastes(this.info.seed).calm;
+    const mine = () => this.target === 'stroll' && this.strollRun === run && v.active;
+    this.target = 'stroll'; this.seat = null; this.mood = null; this.settled = false; this.endPose(); v.stop(); v.clearPose();
+    await this.wait(this.rand.between(0, 2500));
+    let last: Sight | undefined;
+    while (mine()) {
+      const to = this.world.sight(this, last), { first, second } = this.way(to), path = [...first, ...second];
+      last = to; this.mood = to.kind;
+      const far = path.reduce((a, p, i) => a + Math.hypot(p.x - (i ? path[i - 1].x : v.x), p.y - (i ? path[i - 1].y : v.y)), 0);
+      const speed = (56 - 12 * calm + this.rand.between(-4, 4)) * Math.min(1.6, Math.max(1, far / 1100)) * (this.world.reduceMotion ? 0.7 : 1);   // an easy pace; a long way a little faster
+      this.activity = 'travel';
+      let ok = await v.walkPath(first, speed);
+      if (ok && mine() && second.length) {
+        if (this.rand.frac() < 0.45) {   // it stops on the way and looks about
+          this.activity = 'wander'; v.face(this.rand.pick(['south', 'east', 'west'] as const));
+          await this.wait(this.rand.between(1200, 3000)); if (!mine()) return;
+          this.activity = 'travel';
+        }
+        ok = await v.walkPath(second, speed);
+      }
+      if (!mine()) return;
+      this.activity = 'wander';
+      if (!ok) { await this.wait(2500); continue; }
+      await this.chill(to, mine, calm);
+    }
+  }
+  /** Staying where it went. Mostly it just stands and looks. */
+  private async chill(to: Sight, mine: () => boolean, calm: number): Promise<void> {
+    const v = this.view, s = v.baseScale, time = this.scene.time, quiet = this.world.reduceMotion;
+    const until = time.now + this.rand.between(STAY[to.kind][0] * 1000, STAY[to.kind][1] * 1000) * (1 + calm * 0.5);
+    const heart = () => this.world.fx('mh_fx_heart', v.x + this.rand.between(-10, 10), v.y - 110 * s, { scale: 0.6, rise: 40 });
+    if (to.look) this.lookAt(to.look);
+    if (to.who) to.who.greet({ x: v.x, y: v.y });
+    if (to.kind === 'spot') {   // its own place: it settles down
+      this.settled = true; v.face('south'); v.clearPose();
+      if (quiet) v.sprite.setScale(s * 1.06, s * 0.88);
+      else this.scene.tweens.chain({ targets: v.sprite, tweens: [{ scaleX: s * 1.06, scaleY: s * 0.88, duration: 600, ease: 'Sine.Out' }, { scaleY: s * 0.85, duration: 2200, yoyo: true, repeat: -1, ease: 'Sine.InOut' }] });
+    }
+    let first = true;
+    while (mine() && time.now < until) {
+      await this.wait(Math.max(400, Math.min(until - time.now, first ? this.rand.between(900, 1800) : this.rand.between(3500, 7500))));
+      if (!mine()) return;
+      if (time.now >= until && !first) break;
+      if (to.kind === 'decor') heart();
+      else if (to.kind === 'eggs') { if (first || this.rand.frac() < 0.35) { if (quiet || this.rand.frac() < 0.5) heart(); else v.cheer(); } }
+      else if (to.kind === 'friend' && to.who) {
+        if (Math.hypot(to.who.x - v.x, to.who.y - v.y) > 210) break;   // the friend has gone on its way
+        this.lookAt(to.who); if (first || this.rand.frac() < 0.3) heart();
+      } else if (to.kind === 'roam' && !first) v.face(this.rand.pick(['south', 'east', 'west'] as const));
+      first = false;
+    }
+    if (this.settled && mine()) { this.settled = false; v.clearPose(); v.face('south'); }
+  }
+
   private idleWander(act: Activity): void {
-    this.poseTimer = this.scene.time.delayedCall(this.rand.between(2500, 6000), async () => {
+    this.poseTimer = this.scene.time.delayedCall(this.rand.between(5000, 14000), async () => {   // it stands a while between little walks
       if (this.target !== act) return;
       const p = this.world.wanderPoint({ x: this.view.x, y: this.view.y });
       await this.view.walkPath(this.world.nav.find({ x: this.view.x, y: this.view.y }, p), 50);

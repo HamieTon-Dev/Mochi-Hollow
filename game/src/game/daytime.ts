@@ -50,3 +50,37 @@ export function seenActivityAt(seed: number, t: number, zone?: number): { act: A
   if (t < end) return { act: 'sleep', start, end };
   return { act: now.act, start: Math.max(now.start, end), end: now.end };
 }
+
+/** Owner, 2026-12-22: about a quarter of the time every Mochi just wants to explore the town: look at the decorations (with hearts), look at the eggs,
+ * wander anywhere on the map. Each Mochi has its own stretches, of random length, at random moments. Only what is SEEN changes: the economy pays by the
+ * rhythm exactly as before. A Mochi that is asleep stays asleep. `cycle` seconds hold one stroll each; a stroll lasts share +- spread of it. */
+export const STROLL = { share: 0.25, spread: 0.1, cycle: 720 } as const;
+const mix = (a: number, b: number): number => { let h = (a ^ Math.imul(b + 0x9e3779b9, 0x85ebca6b)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+export function strollAt(seed: number, t: number): { on: boolean; start: number; end: number } {
+  const off = mix(seed, 7) * STROLL.cycle, k = Math.floor((t + off) / STROLL.cycle), base = k * STROLL.cycle - off;
+  const len = STROLL.cycle * (STROLL.share - STROLL.spread + mix(seed, k * 2 + 11) * STROLL.spread * 2), start = base + mix(seed, k * 2 + 12) * (STROLL.cycle - len);
+  return { on: t >= start && t < start + len, start, end: start + len };
+}
+/** What a Mochi is seen doing, strolls included. */
+export const strolling = (seed: number, t: number, zone?: number): boolean => strollAt(seed, t).on && seenActivityAt(seed, t, zone).act !== 'sleep';
+
+/** What a strolling Mochi can feel like (owner, 2026-12-22: "They need natural movement and desires"). */
+export type Desire = 'decor' | 'eggs' | 'friend' | 'spot' | 'roam';
+/** How much the average Mochi likes each. Every Mochi has its own multiple of these, fixed for life:
+ *  one keeps going back to the eggs, another is mostly found at its own quiet spot. */
+export const DESIRES: Record<Desire, number> = { decor: 3, eggs: 1.5, friend: 1.5, spot: 2.5, roam: 1.5 };
+/** This Mochi's own tastes, and how calm it is (0 lively .. 1 very calm: it walks slower and stays longer). */
+export function tastes(seed: number): { like: Record<Desire, number>; calm: number } {
+  const like = {} as Record<Desire, number>; let n = 20;
+  for (const k of Object.keys(DESIRES) as Desire[]) like[k] = DESIRES[k] * (0.3 + mix(seed, n++) * 1.4);
+  return { like, calm: mix(seed, 31) };
+}
+/** What it feels like next, among what is there to choose, by its tastes. The eggs, its friend and its own spot are never chosen twice in a row; another decoration or another corner of town may follow the last one. */
+export function pickDesire(like: Record<Desire, number>, roll: number, can: readonly Desire[], last?: Desire): Desire {
+  const open = can.filter(k => k !== last || k === 'decor' || k === 'roam'), pool = open.length ? open : [...can];
+  let r = roll * pool.reduce((a, k) => a + like[k], 0);
+  for (const k of pool) { r -= like[k]; if (r < 0) return k; }
+  return pool[pool.length - 1] ?? 'roam';
+}
+/** How much this Mochi likes one named thing (a decoration, another Mochi), 0 to 1: its own, and always the same. */
+export const liking = (seed: number, what: string): number => mix(seed, [...what].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7));

@@ -17,7 +17,7 @@ import { biomeLevel, crewCounts, fest, gatherRate, isAway, residents, sale, work
 import { type BiomeDef } from '../data/biomes.ts';
 import { PIXEL_STATION_ART, type StationArt, workstationDef } from '../data/workstations.ts';
 import { music } from '../core/music.ts';
-import { hourAt } from '../game/daytime.ts';
+import { hourAt, tastes, pickDesire, liking, type Desire } from '../game/daytime.ts';
 import { SkyView, type Lamp } from '../world/sky.ts';
 import { lightsOf } from '../world/life.ts';
 import { addWater, queueWater } from '../world/water.ts';
@@ -43,7 +43,7 @@ import { beginConcert, concertDue, type ConcertWish } from '../game/concert.ts';
 const concertWish = (): ConcertWish => { const st = loadSettings(); return { on: st.concerts, every: st.concertEvery }; };
 import { STAGE_NAMES } from '../world/stage.ts';
 import { crispAdvArt, evenly, onRoad, paintRoads, queueAdvArt, VisitorView, paceOn } from '../world/visitors.ts';
-import { MochiAgent, type AgentWorld, type Seat } from '../world/agent.ts';
+import { MochiAgent, type AgentWorld, type Seat, type Sight } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
 import { crispLandEggs, queueLandEggs, CartView, EggCartView, HatcheryView, MachineView, queueMachineArt, stationObstacles, StationView, tierColor } from '../world/views.ts';
@@ -305,6 +305,7 @@ export class WorldScene extends Phaser.Scene {
     simNow: () => game.state.clock.simNow,
     seatFor: (a, act) => this.seatFor(a, act),
     wanderPoint: p => this.wanderPoint(p),
+    sight: (a, last) => this.sight(a, last),
     fx: (k, x, y, o) => this.fx(k, x, y, o),
     reduceMotion: false,
   };
@@ -386,6 +387,52 @@ export class WorldScene extends Phaser.Scene {
   private anywhere(): Pt {
     for (let i = 0; i < 60; i++) { const p = { x: Phaser.Math.Between(300, this.size.w - 300), y: Phaser.Math.Between(480, this.size.h - 300) }; if (this.nav.isOpen(p.x, p.y) && this.landOpen(p.x, p.y)) return p; }
     return this.wanderPoint(this.hatchery);
+  }
+  /** Where a strolling Mochi goes next (owner, 2026-12-22: "natural movement and desires"): what this Mochi itself feels like.
+   *  Its tastes are its own (game/daytime.ts): a decoration it likes, the eggs, its friend, its own quiet spot, or a corner of town a little way off.
+   *  "Beside" is a step away, never on top: decorations and the hatchery are solid for walking anyway. */
+  private sight(a: MochiAgent, last?: Sight): Sight {
+    const seed = a.info.seed, decor = [...this.decor.entries()], pal = this.friendOf(a);
+    const beside = (c: Pt, half: number, near = 70, far = 130): Pt => {
+      for (let i = 0; i < 24; i++) {
+        const ang = Phaser.Math.FloatBetween(0, Math.PI * 2), d = half + Phaser.Math.Between(near, far), p = { x: c.x + Math.cos(ang) * d * 1.25, y: c.y + Math.sin(ang) * d * 0.7 + 10 };
+        if (this.nav.isOpen(p.x, p.y)) return p;
+      }
+      return this.nav.nearestOpen({ x: c.x, y: c.y + half + 90 });
+    };
+    const can: Desire[] = ['roam', 'spot', 'eggs', ...(decor.length ? ['decor' as const] : []), ...(pal ? ['friend' as const] : [])];
+    const kind = pickDesire(tastes(seed).like, Math.random(), can, last?.kind);
+    if (kind === 'decor') {
+      // mostly one of its two favourites; not the one it has just left, and not one where three Mochi already stand
+      const crowd = (im: Pt) => { let n = 0; for (const x of this.agents.values()) if (x !== a && x.strolls && Math.hypot(x.x - im.x, x.y - im.y) < 200) n++; return n; };
+      const all = decor.map(([id, d]) => ({ id, im: d.im, like: liking(seed, id) })).sort((p, q) => q.like - p.like);
+      const free = all.filter(o => o.id !== last?.id && crowd(o.im) < 3);
+      if (free.length) {   // with every decoration busy it goes to see a corner of town instead: none is ever mobbed
+        const pick = free[Math.floor(Math.random() * (Math.random() < 0.65 ? Math.min(2, free.length) : free.length))], at = { x: pick.im.x, y: pick.im.y - 20 };
+        return { ...beside(at, pick.im.displayWidth * 0.3), look: at, kind, id: pick.id };
+      }
+    }
+    if (kind === 'eggs') { const at = { x: this.hatchery.x, y: this.hatchery.y }; return { ...beside(at, 110), look: at, kind }; }
+    if (kind === 'friend' && pal) {
+      const p = { x: pal.x + (Math.random() < 0.5 ? -1 : 1) * Phaser.Math.Between(64, 90), y: pal.y + Phaser.Math.Between(-8, 14) };
+      return { ...(this.nav.isOpen(p.x, p.y) ? p : beside(pal, 0, 60, 90)), look: { x: pal.x, y: pal.y }, who: pal, kind };
+    }
+    if (kind === 'spot') {   // its own quiet place: always the same one, wherever the town leaves room for it
+      for (let i = 0; i < 40; i++) { const p = { x: 300 + liking(seed, `spot x ${i}`) * (this.size.w - 600), y: 480 + liking(seed, `spot y ${i}`) * (this.size.h - 780) }; if (this.nav.isOpen(p.x, p.y) && this.landOpen(p.x, p.y)) return { ...p, kind }; }
+      return { ...this.wanderPoint(this.hatchery), kind };
+    }
+    // a corner of town a little way off: over a few walks it sees all of it
+    for (let i = 0; i < 30; i++) {
+      const ang = Phaser.Math.FloatBetween(0, Math.PI * 2), d = Phaser.Math.Between(380, 1000), p = { x: a.x + Math.cos(ang) * d, y: a.y + Math.sin(ang) * d * 0.8 };
+      if (p.x > 300 && p.x < this.size.w - 300 && p.y > 480 && p.y < this.size.h - 300 && this.nav.isOpen(p.x, p.y) && this.landOpen(p.x, p.y)) return { ...p, kind: 'roam' };
+    }
+    return { ...this.anywhere(), kind: 'roam' };
+  }
+  /** The Mochi this one likes best among those living here: always the same one. Null while that friend is walking, asleep, at a concert or in a pool. */
+  private friendOf(a: MochiAgent): MochiAgent | null {
+    let best: MochiAgent | null = null, top = -1;
+    for (const x of this.agents.values()) { if (x === a || x.info.ghost) continue; const l = liking(a.info.seed, x.info.uid); if (l > top) { top = l; best = x; } }
+    return best && best.activity !== 'travel' && best.activity !== 'sleep' && !best.atShow && this.nav.isOpen(best.x, best.y) ? best : null;
   }
   wanderPoint(near: Pt): Pt {
     for (let i = 0; i < 40; i++) {

@@ -979,8 +979,8 @@ export class HudScene extends Phaser.Scene {
       this.taskRow(rows, () => {
         const a = seenActivityAt(m.seed, now()), st = m.home ? workstationDef(s.biomes[game.biome].stations[m.home.split(':')[1]].type) : null;
         const building = [b.hatchery.timer, ...Object.values(b.stations).map(x => x.timer)].some(t => t?.builders?.includes(m.uid));
-        const walking = this.world.agents.get(m.uid)?.activity === 'travel', words = taskWords({ act: a.act, station: st?.id ?? null, stationName: st?.name, building, away: away(), walking });
-        return away() || walking ? words : `${words} · ${duration(a.end - now())} more`;
+        const agent = this.world.agents.get(m.uid), strolling = !!agent?.strolls, walking = agent?.activity === 'travel', words = taskWords({ act: a.act, station: st?.id ?? null, stationName: st?.name, building, away: away(), walking, strolling, mood: agent?.strollMood });
+        return away() || walking || strolling ? words : `${words} · ${duration(a.end - now())} more`;
       }, live);
       // pinning is gone from the panel; a Mochi pinned in an older version can still be set free
       if (m.pinned) this.buttons(rows, [{ label: 'Let it choose its own job', fn: () => { this.act(pinMochi(s, m.uid, null)); this.world.agents.get(m.uid)?.replan(); }, enabled: !away(), primary: false }]);
@@ -1240,7 +1240,7 @@ export class HudScene extends Phaser.Scene {
   private openTrip(): void {
     const t = game.state.adv.trip; if (!t || this.modal || this.travelling) return;
     const p = this.openModal(400), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); };
-    p.add([fitText(this.txt(0, -136, 'Your adventure waits', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 58 }), fitText(this.txt(0, -46, `${VISITORS[t.npc].name} from ${villageName(t.village)} still needs you.`, 26).setOrigin(0.5).setAlign('center'), { w: 500, h: 90, wrap: true }),
+    p.add([fitText(this.txt(0, -136, 'Your adventure waits', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 58 }), fitText(this.txt(0, -46, `${VISITORS[t.npc].name} from ${villageName(t.village)} still needs your help.`, 26).setOrigin(0.5).setAlign('center'), { w: 500, h: 90, wrap: true }),
       makeButton(this, -132, 112, 230, 84, 'Later', () => { this.tap(); shut(); }, false, 30), makeButton(this, 132, 112, 230, 84, 'Continue', () => { this.tap(); shut(); void this.enterAdventure(); }, true, 32)]);
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('open adventure'); });
   }

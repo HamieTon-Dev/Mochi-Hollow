@@ -1,5 +1,6 @@
 // What a Mochi is doing, in words, for its panel. Every workplace needs a line here (tests/tasks.test.ts).
 import type { Activity } from '../game/economy.ts';
+import type { Desire } from '../game/daytime.ts';
 
 export const JOB_WORDS: Record<string, string> = {
   berry_patch: 'Picking berries', flower_bed: 'Tending the flowers', seed_mill: 'Grinding seeds', honey_hive: 'Collecting honey', orange_orchard: 'Picking oranges',
@@ -17,9 +18,15 @@ export const JOB_WORDS: Record<string, string> = {
 const PASTIME = { play: 'Playing', rest: 'Soaking in the hot spring', sleep: 'Napping' } as const;
 const GOING = { play: 'Off to play', rest: 'Walking to the hot spring', sleep: 'Looking for a nap spot' } as const;
 
-export type Doing = { act: Activity; /** Type of the station it works at. */ station: string | null; stationName?: string; building: boolean; away: boolean; walking: boolean };
+export type Doing = { act: Activity; /** Type of the station it works at. */ station: string | null; stationName?: string; building: boolean; away: boolean; walking: boolean; /** Out exploring the town: only seen, its work is paid as always. */ strolling?: boolean; /** What it feels like on its stroll. */ mood?: Desire | null };
+/** A stroll in words: on the way there, and once it is there. */
+const STROLL: Record<Desire, [string, string]> = {
+  decor: ['Off to see a decoration', 'Admiring a decoration'], eggs: ['Off to see the eggs', 'Watching the eggs'], friend: ['Off to see a friend', 'Visiting a friend'],
+  spot: ['Off to its favourite spot', 'Relaxing at its favourite spot'], roam: ['Exploring the town', 'Looking around'],
+};
 export function taskWords(d: Doing): string {
   if (d.away) return 'Away on a journey';
+  if (d.strolling) return d.mood ? STROLL[d.mood][d.walking ? 0 : 1] : 'Out for a stroll';
   if (d.act !== 'work') return d.walking ? GOING[d.act] : PASTIME[d.act];
   if (d.station) return d.walking ? `Walking to the ${d.stationName}` : JOB_WORDS[d.station];
   return d.building ? d.walking ? 'Walking to the building site' : 'Helping build' : 'Waiting for a free job';
