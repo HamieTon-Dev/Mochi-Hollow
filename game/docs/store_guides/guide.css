@@ -32,4 +32,15 @@ tr { break-inside: avoid; }
 .pagebreak { break-before: page; }
 .where { color: #6a6270; font-size: 10pt; }
 .k { font-weight: 700; }
-a { color: #7a4a8a; text-decoration: none; }
+/* a link has to look like one, on screen and on paper */
+a { color: #1a5fb4; text-decoration: underline; text-underline-offset: 1.5pt; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.url { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; overflow-wrap: anywhere; }
+/* where a step happens: the link, the way there by clicking, Apple's own page about it */
+.go { border-left: 4px solid #1a5fb4; background: #eef4fc; border-radius: 0 6px 6px 0; padding: 6pt 10pt; margin: 4pt 0 9pt; font-size: 10pt; break-inside: avoid; }
+.go .row { display: flex; gap: 8pt; margin-bottom: 3pt; }
+.go .row:last-child { margin-bottom: 0; }
+.go .tag { flex: none; width: 64pt; font-weight: 700; color: #5b4a63; }
+.go .v { flex: 1; min-width: 0; }
+table.links td { font-size: 9.5pt; }
+table.links td:first-child { text-align: center; }

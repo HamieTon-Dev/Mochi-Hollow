@@ -4,19 +4,19 @@
 
 <h1>Mochi Hollow™<br>Selling in the App Store</h1>
 <p class="sub">Everything needed to make the in-app purchases work on iPhone and iPad, step by step, for a first time.</p>
-<p class="small">Written 22 December 2026 for game versions 1.9.7 and 1.9.8 · app id <span class="id">dev.hamieton.mochihollow</span> · Apple's screens change now and then, so a button may sit in a slightly different place than described here.</p>
+<p class="small">Second edition, 22 December 2026, for game versions 1.9.7 and 1.9.8 · app id <span class="id">dev.hamieton.mochihollow</span><br><b>Every blue, underlined text is a link: click it and that page opens in your browser.</b></p>
 
 <div class="cols">
 <div>
 <h2 style="margin-top:6pt">The whole job on one page</h2>
 <table>
-<tr><th style="width:9%">Part</th><th>What you do</th><th style="width:27%">Time</th></tr>
-<tr><td class="k">0</td><td>Register the app with Apple and give the automatic build its four keys</td><td>20 min</td></tr>
-<tr><td class="k">A</td><td>Accept the Paid Apps Agreement, add a bank account, fill in the tax form</td><td>30 to 60 min of forms, then Apple needs a few hours up to a few days</td></tr>
-<tr><td class="k">B</td><td>Create the 14 products (12 Crystal packs, 2 one-time packs)</td><td>45 to 60 min</td></tr>
-<tr><td class="k">C</td><td>Make one test buyer (a "sandbox" account)</td><td>5 min</td></tr>
-<tr><td class="k">D</td><td>Get a build into TestFlight and buy everything once, for free</td><td>30 min</td></tr>
-<tr><td class="k">E</td><td>Send the new version and the 14 products to Apple's review together</td><td>10 min, then Apple's review (usually 1 to 3 days)</td></tr>
+<tr><th style="width:9%">Part</th><th>What you do</th><th style="width:31%">Time</th></tr>
+<tr><td class="k"><a href="#part0">0</a></td><td>Register the app with Apple and give the automatic build its four keys</td><td>20 min</td></tr>
+<tr><td class="k"><a href="#partA">A</a></td><td>Accept the Paid Apps Agreement, add a bank account, fill in the tax form</td><td>30 to 60 min; then Apple takes hours to days</td></tr>
+<tr><td class="k"><a href="#partB">B</a></td><td>Create the 14 products (12 Crystal packs, 2 one-time packs)</td><td>45 to 60 min</td></tr>
+<tr><td class="k"><a href="#partC">C</a></td><td>Make one test buyer (a "sandbox" account)</td><td>5 min</td></tr>
+<tr><td class="k"><a href="#partD">D</a></td><td>Get a build into TestFlight and buy everything once, for free</td><td>30 min</td></tr>
+<tr><td class="k"><a href="#partE">E</a></td><td>Send the new version and the 14 products to Apple's review together</td><td>10 min; Apple's review takes 1 to 3 days</td></tr>
 </table>
 <div class="box good"><b class="t">What is already built into the game</b>
 The game side is finished. It asks Apple for the products and prices, opens Apple's payment sheet, checks that Apple signed the purchase, saves it, and only then tells Apple it is done. It handles a payment that needs a parent's approval, a purchase that finishes later, and it has a Restore purchases button. <b>No code is waiting on you.</b> A pack shows <b>Soon</b> until Apple offers its product; the moment the products below exist, the prices appear.</div>
@@ -24,34 +24,89 @@ The game side is finished. It asks Apple for the products and prices, opens Appl
 <img src="shop.jpg" alt="The Shop in the game">
 </div>
 
-<div class="box warn"><b class="t">Three things to know before you start</b>
+<div class="box warn pagebreak"><b class="t">Three things to know before you start</b>
 <ul>
 <li><b>Only the Account Holder</b> of the Apple Developer account can do Part A. If that is you, fine.</li>
 <li><b>Nothing can be bought or even tested until Part A says "Active".</b> Start it first, because Apple takes its time with bank details.</li>
 <li><b>A product id can never be changed or used again</b>, not even after deleting the product. Type each one exactly as printed here: small letters and underscores only.</li>
 </ul></div>
 
-<h2 class="pagebreak">Part 0: the app itself, and the four keys</h2>
+<h2 id="links">Where everything is</h2>
+<p>You will use three websites. Apple's two look alike and are easy to mix up: <b>almost everything in this guide happens in App Store Connect, not on developer.apple.com.</b></p>
+<table>
+<tr><th style="width:36%">Website</th><th>What is there</th></tr>
+<tr><td><b>Apple Developer account</b><br><a class="url" href="https://developer.apple.com/account">developer.apple.com/account</a></td><td>Your membership, your Team ID, and <b>Certificates, IDs &amp; Profiles</b>, where the App ID is registered. Only the first step of Part 0 happens here.</td></tr>
+<tr><td><b>App Store Connect</b><br><a class="url" href="https://appstoreconnect.apple.com">appstoreconnect.apple.com</a></td><td>Everything else: <b>Apps</b>, <b>Business</b> (agreement, bank, tax), <b>Users and Access</b> (the keys, the test buyer), TestFlight, and sending to review. These names are on its start page and at the top of its pages.</td></tr>
+<tr><td><b>GitHub</b><br><a class="url" href="https://github.com/HamieTon-Dev/Mochi-Hollow">github.com/HamieTon-Dev/Mochi-Hollow</a></td><td>The game's own place: the four keys go in here, and the automatic build runs here.</td></tr>
+</table>
+
+<div class="box"><b class="t">Good to know about these links</b>
+<ul>
+<li>Apple and GitHub ask you to sign in first. If the start page appears afterwards instead of the page you wanted, click the link in this guide once more.</li>
+<li>Three pages belong to Mochi Hollow itself (the products, TestFlight, the version). Their address carries the app's own number, which only your account shows. Their link opens your list of apps: click <b>Mochi Hollow</b> there, then the name in the last column. Send me the address your browser shows on one of those pages and I make these links go straight there as well.</li>
+<li>I cannot sign in to your Apple account, so I could not try the pages behind the sign-in myself. The way by clicking stands beside every link, in case Apple has moved a page or a button since.</li>
+</ul></div>
+
+<h3 class="pagebreak">Every page of this guide, with its link</h3>
+<table class="links">
+<tr><th style="width:7%">Part</th><th style="width:22%">Page</th><th style="width:38%">Link</th><th>The same page by clicking</th></tr>
+<tr><td class="k">0</td><td>Register the App ID</td><td><a class="url" href="https://developer.apple.com/account/resources/identifiers/add/bundleId">developer.apple.com/account/resources/identifiers/add/bundleId</a></td><td>Developer account › Certificates, IDs &amp; Profiles › Identifiers › +</td></tr>
+<tr><td class="k">0</td><td>Your App IDs</td><td><a class="url" href="https://developer.apple.com/account/resources/identifiers/list">developer.apple.com/account/resources/identifiers/list</a></td><td>Developer account › Certificates, IDs &amp; Profiles › Identifiers</td></tr>
+<tr><td class="k">0</td><td>Your Team ID</td><td><a class="url" href="https://developer.apple.com/account#MembershipDetailsCard">developer.apple.com/account#MembershipDetailsCard</a></td><td>Developer account › Membership details</td></tr>
+<tr><td class="k">0</td><td>Your apps, and New App</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a></td><td>App Store Connect › Apps</td></tr>
+<tr><td class="k">0</td><td>The keys for the build</td><td><a class="url" href="https://appstoreconnect.apple.com/access/integrations/api">appstoreconnect.apple.com/access/integrations/api</a></td><td>App Store Connect › Users and Access › Integrations</td></tr>
+<tr><td class="k">0</td><td>The four secrets on GitHub</td><td><a class="url" href="https://github.com/HamieTon-Dev/Mochi-Hollow/settings/secrets/actions">github.com/HamieTon-Dev/Mochi-Hollow/settings/secrets/actions</a></td><td>The repository › Settings › Secrets and variables › Actions</td></tr>
+<tr><td class="k">A</td><td>Business: agreement, bank, tax</td><td><a class="url" href="https://appstoreconnect.apple.com/business">appstoreconnect.apple.com/business</a></td><td>App Store Connect › Business</td></tr>
+<tr><td class="k">A</td><td>Small Business Program</td><td><a class="url" href="https://developer.apple.com/app-store/small-business-program/">developer.apple.com/app-store/small-business-program</a></td><td>(a page of its own)</td></tr>
+<tr><td class="k">B</td><td>The 14 products</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a><br>then click Mochi Hollow</td><td>Apps › Mochi Hollow › left side, Monetization › In-App Purchases</td></tr>
+<tr><td class="k">C</td><td>The test buyer</td><td><a class="url" href="https://appstoreconnect.apple.com/access/users/sandbox">appstoreconnect.apple.com/access/users/sandbox</a></td><td>App Store Connect › Users and Access › Sandbox</td></tr>
+<tr><td class="k">D</td><td>The build while it runs</td><td><a class="url" href="https://github.com/HamieTon-Dev/Mochi-Hollow/actions">github.com/HamieTon-Dev/Mochi-Hollow/actions</a></td><td>The repository › Actions</td></tr>
+<tr><td class="k">D</td><td>TestFlight: builds, testers</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a><br>then click Mochi Hollow</td><td>Apps › Mochi Hollow › TestFlight, at the top</td></tr>
+<tr><td class="k">D</td><td>TestFlight app for the iPhone</td><td><a class="url" href="https://apps.apple.com/app/testflight/id899247664">apps.apple.com/app/testflight/id899247664</a></td><td>On the iPhone: App Store, search for TestFlight</td></tr>
+<tr><td class="k">E</td><td>The version and its review</td><td><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a><br>then click Mochi Hollow</td><td>Apps › Mochi Hollow › left side, iOS App and App Review</td></tr>
+</table>
+
+
+<h2 class="pagebreak" id="part0">Part 0: the app itself, and the four keys</h2>
 <p>The automatic build on GitHub makes the iPhone app, lets Apple sign it and uploads it. For that Apple must know the app, and GitHub needs four values from your Apple account.</p>
+
 <h3>Register the App ID</h3>
-<p class="where">Where: <a href="https://developer.apple.com/account/resources/identifiers/list">developer.apple.com</a> › Account › <b>Identifiers</b> › <b>+</b> › App IDs › App.</p>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://developer.apple.com/account/resources/identifiers/add/bundleId">developer.apple.com/account/resources/identifiers/add/bundleId</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://developer.apple.com/account">developer.apple.com/account</a> › <b>Certificates, IDs &amp; Profiles</b> › <b>Identifiers</b> › the blue <b>+</b>. This is the Developer account website, not App Store Connect.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/account/identifiers/register-an-app-id/">Register an App ID</a></span></div>
+</div>
 <ol class="steps">
+<li>Choose <b>App IDs</b>, press <b>Continue</b>. Choose <b>App</b>, press <b>Continue</b>.</li>
 <li><b>Description:</b> Mochi Hollow (any words; only you see them). <b>Bundle ID:</b> Explicit, exactly <span class="id">dev.hamieton.mochihollow</span></li>
 <li>In the long list of capabilities tick only <b>iCloud</b> (keep "Include CloudKit support"). It lets the game keep a player's progress in their Apple Account. <b>In-App Purchase</b> is already ticked for every app. Everything else stays empty.</li>
-<li><b>Continue</b>, then <b>Register</b>. The 10 characters shown as <b>App ID Prefix (Team ID)</b> are your Team ID: you need them below.</li>
+<li><b>Continue</b>, then <b>Register</b>. The 10 characters shown as <b>App ID Prefix (Team ID)</b> are your Team ID: you need them below. You can read it again at any time under <a href="https://developer.apple.com/account#MembershipDetailsCard">Membership details</a>. The App ID is now in <a href="https://developer.apple.com/account/resources/identifiers/list">your list of identifiers</a>.</li>
 </ol>
+
 <h3>Create the app in App Store Connect</h3>
-<p class="where">Where: <a href="https://appstoreconnect.apple.com">appstoreconnect.apple.com</a> › <b>Apps</b> › <b>+</b> › New App. Skip this if Mochi Hollow is already in your list of apps with this Bundle ID.</p>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Apps</b> › the <b>+</b> at the top left › <b>New App</b>.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/">Add a new app</a></span></div>
+</div>
+<p class="small">Skip this if Mochi Hollow is already in your list of apps with this Bundle ID. If there is no <b>+</b>, an agreement is waiting for you in <a href="https://appstoreconnect.apple.com/business">Business</a>: accept it first (Part A).</p>
 <ol class="steps">
 <li>Platform <b>iOS</b>. Name <b>Mochi Hollow</b>. Primary Language <b>English (U.S.)</b>.</li>
-<li>Bundle ID: choose the one you registered. SKU: <span class="id">mochihollow</span> (a private code nobody sees). User Access: Full Access. <b>Create</b>.</li>
+<li>Bundle ID: choose the one you registered. SKU: <span class="id">mochihollow</span> (a private code nobody sees).</li>
+<li>User Access: <b>Full Access</b>. This only decides which people of your own Apple team may see the app in App Store Connect. Full Access means all of them; with you as the only person it changes nothing. Press <b>Create</b>.</li>
 </ol>
+
 <h3>The four keys for GitHub</h3>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/access/integrations/api">appstoreconnect.apple.com/access/integrations/api</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Users and Access</b> › <b>Integrations</b>. "App Store Connect API" is already selected on the left.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/">App Store Connect API</a></span></div>
+</div>
 <ol class="steps">
-<li>App Store Connect › <b>Users and Access</b> › <b>Integrations</b> › <b>App Store Connect API</b>. The first time, press <b>Request Access</b> and agree.</li>
-<li>Under <b>Team Keys</b> press <b>+</b>. Name: GitHub. Access: <b>Admin</b> (Apple only signs apps for Admin keys). <b>Generate</b>.</li>
-<li>Press <b>Download</b> beside the new key. Apple gives you this file (<span class="id">AuthKey_XXXXXXXXXX.p8</span>) <b>one time only</b>; keep it somewhere safe. Note the <b>Key ID</b> beside the key and the <b>Issuer ID</b> above the list.</li>
-<li>On GitHub open the repository <b>HamieTon-Dev / Mochi-Hollow</b> › <b>Settings</b> › <b>Secrets and variables</b> › <b>Actions</b> › <b>New repository secret</b>. Make these four, typing each name exactly:</li>
+<li>The first time the page only shows <b>Request Access</b>: press it, tick the box, press <b>Submit</b>. Only the Account Holder can do this.</li>
+<li>Open <b>Team Keys</b> and press <b>Generate API Key</b> (if a key already exists, the button is a <b>+</b>). Name: GitHub. Access: <b>Admin</b> (Apple only signs apps for Admin keys). Press <b>Generate</b>.</li>
+<li>Press <b>Download API Key</b> beside the new key. Apple gives you this file (<span class="id">AuthKey_XXXXXXXXXX.p8</span>) <b>one time only</b>; keep it somewhere safe. Note the <b>Key ID</b> beside the key and the <b>Issuer ID</b> above the list.</li>
+<li>Open <a href="https://github.com/HamieTon-Dev/Mochi-Hollow/settings/secrets/actions">GitHub's Secrets page of the game</a> (by clicking: the repository HamieTon-Dev / Mochi-Hollow › <b>Settings</b> › <b>Secrets and variables</b> › <b>Actions</b>) and press <b>New repository secret</b>. Make these four, typing each name exactly:</li>
 </ol>
 <table>
 <tr><th style="width:30%">Name</th><th>Value</th></tr>
@@ -63,33 +118,52 @@ The game side is finished. It asks Apple for the products and prices, opens Appl
 <div class="box warn"><b class="t">These four go to GitHub's Secrets page and nowhere else</b>
 Not into our chat, not into an e-mail, not into a file of the game. GitHub hides them after saving; even I cannot read them back. Then tell me "the four keys are in" and that I may start the build.</div>
 
-<h2>Part A: agreement, bank and tax</h2>
-<p class="where">Where: <a href="https://appstoreconnect.apple.com">appstoreconnect.apple.com</a> › <b>Business</b> (it used to be called "Agreements, Tax, and Banking").</p>
+<h2 class="pagebreak" id="partA">Part A: agreement, bank and tax</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/business">appstoreconnect.apple.com/business</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Business</b>, at the top of the page. It is in App Store Connect, not on developer.apple.com, and it used to be called "Agreements, Tax, and Banking".</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/">Sign and update agreements</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-banking-information/enter-banking-information/">Enter banking information</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information/">Provide tax information</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-agreements/view-agreements-status/">What each status means</a></span></div>
+</div>
 <p>Have ready: your legal name and address exactly as on your tax papers, your bank's routing and account number (outside the US: IBAN and SWIFT/BIC), and your tax number (in the US: your Social Security Number, or an EIN if you sell as a company).</p>
 <ol class="steps">
-<li>Open <b>Business</b>. Under <b>Agreements</b> you see <b>Free Apps</b> (already active) and <b>Paid Apps</b>. Next to Paid Apps press <b>View and Agree to Terms</b>, read it, tick the box, press <b>Agree</b>.</li>
-<li><b>Bank account:</b> press <b>Add Bank Account</b>. Choose the bank's country, enter the routing number, the account number and the name of the account holder exactly as the bank has it. Save.</li>
-<li><b>Tax forms:</b> press <b>Select Tax Forms</b> (or <b>Complete Tax Forms</b>). Everyone fills in a United States form. If you live in the US this is the <b>W-9</b>: name, address, tax classification (usually "Individual / sole proprietor") and your tax number. Outside the US Apple offers the W-8BEN instead and may add a form for your own country.</li>
+<li>Open <a href="https://appstoreconnect.apple.com/business">Business</a>. On the <b>Agreements</b> tab you see <b>Free Apps</b> (already active) and <b>Paid Apps</b>. In the Paid Apps row press <b>View and Agree to Terms</b>, read it, tick the box, press <b>Agree</b>. Apple may first ask for a verification code that it sends to your phone.</li>
+<li><b>Bank account:</b> on the same Agreements tab, in the section <b>Bank Accounts</b>, press <b>Add Bank Account</b>. Choose the bank's country, enter the routing number, the account number and the name of the account holder exactly as the bank has it. Save.</li>
+<li><b>Tax forms:</b> in the section <b>Tax Forms</b> press <b>Add Tax Info</b> beside the form. Everyone fills in a United States form. If you live in the US this is the <b>W-9</b>: name, address, tax classification (usually "Individual / sole proprietor") and your tax number. Outside the US Apple offers the W-8BEN instead and may add a form for your own country. If no form is listed, press the <b>+</b> beside Tax Forms, choose Paid Apps, tick the form and press Add.</li>
 <li>If Apple asks for <b>contacts</b> (finance, legal, senior management), you may put yourself in all of them.</li>
-<li>Wait until the Paid Apps line says <b>Active</b>, and the Bank Accounts and Tax Forms sections also say <b>Active</b>. Until then it says "Pending User Info" or "Processing". You can go on with Part B while you wait.</li>
+<li>Wait until the Paid Apps row says <b>Active</b>, and the Bank Accounts and Tax Forms sections also say <b>Active</b>. Until then it says "Pending User Info" or "Processing". You can go on with Part B while you wait.</li>
 </ol>
-<div class="box"><b class="t">Two extras worth knowing</b>
-<ul>
-<li><b>Apple's share.</b> Apple keeps 30% of every sale. In the <b>App Store Small Business Program</b> it keeps 15% instead; you may join if you earned less than 1 million US dollars last year. It is free: <a href="https://developer.apple.com/app-store/small-business-program/">developer.apple.com/app-store/small-business-program</a>. Enrol once the agreement is active.</li>
-<li><b>Europe.</b> To sell in the European Union Apple needs your "trader status" (Business › Compliance). If the game is already available in Europe you have answered this before; if Apple asks again while you set up purchases, answer it, because selling counts as trading.</li>
-</ul></div>
+<div class="box"><b class="t">Apple's share, and how to halve it</b>
+Apple keeps 30% of every sale. In the <b>App Store Small Business Program</b> it keeps 15% instead; you may join if you earned less than 1 million US dollars last year. It is free: <a href="https://developer.apple.com/app-store/small-business-program/">developer.apple.com/app-store/small-business-program</a>. Enrol once the agreement is active.</div>
 
-<h2>Part B: create the 14 products</h2>
-<p class="where">Where: App Store Connect › <b>Apps</b> › <b>Mochi Hollow</b> › left side, under <b>Monetization</b> › <b>In-App Purchases</b>.</p>
+<h3>Europe: Apple asks whether you are a "trader"</h3>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/business">appstoreconnect.apple.com/business</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com/business">Business</a> › <b>Agreements</b> tab › scroll down to <b>Compliance</b> › beside Digital Services Act press <b>Complete Compliance Requirements</b>. Apple may also ask in a window of its own while you set up the app.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/">Digital Services Act trader requirements</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store/">Choosing the countries</a></span></div>
+</div>
+<p>A law of the European Union makes Apple ask everyone who offers apps in the EU's 27 countries. You answer for yourself. The two choices:</p>
+<table>
+<tr><th style="width:31%">Choice</th><th>When it fits, and what follows</th></tr>
+<tr><td><b>I'm a trader under the DSA</b></td><td>Fits when the game is offered in the EU <b>and</b> earns money. Apple's own list names in-app purchases and ads as signs of a trader, so this is the fitting answer once Mochi Hollow sells there. Apple then asks for an address or P.O. Box, a phone number and an e-mail address, checks them (two codes, and a document that shows the address, such as a bill) and <b>shows all three on the game's store page in EU countries</b>.</td></tr>
+<tr><td><b>I'm not a trader under the DSA or I don't plan to distribute in the EU</b></td><td>Fits while the game is <b>not offered in the EU</b>: leave the EU countries unticked when you choose the game's countries. Nothing of yours is shown.</td></tr>
+</table>
+<p class="small">The answer can be changed later in the same place, or for one app under Apps › Mochi Hollow › <b>App Compliance</b> on the left. Apple says its page is not legal advice, and this guide is not either; a lawyer can tell you for certain.</p>
+
+<h2 class="pagebreak" id="partB">Part B: create the 14 products</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a> (your list of apps), then click <b>Mochi Hollow</b></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Apps</b> › <b>Mochi Hollow</b> › on the left side, under <b>Monetization</b> › <b>In-App Purchases</b>.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-consumable-or-non-consumable-in-app-purchases/">Create consumable or non-consumable In-App Purchases</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/set-a-price-for-an-in-app-purchase/">Set a price</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/view-and-edit-in-app-purchase-information/">Names and descriptions</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information/">Every field explained</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-statuses/">What each status means</a></span></div>
+</div>
 <p>There are two kinds. A <b>Consumable</b> can be bought again and again (Crystal packs). A <b>Non-Consumable</b> is bought once and belongs to the player for good (Starter Pack, Supporter Pack). Picking the wrong kind cannot be repaired, so check the table before each one.</p>
 
 <h3>One product, step by step (do this 14 times)</h3>
 <ol class="steps">
-<li>Press the <b>+</b> next to "In-App Purchases". Choose the <b>Type</b> from the table. Enter the <b>Reference Name</b> (only you see it) and the <b>Product ID</b>. Press <b>Create</b>.</li>
+<li>Press the <b>+</b> next to "In-App Purchases". Choose <b>Consumable</b> or <b>Non-Consumable</b> as the table says. Enter the <b>Reference Name</b> (only you see it) and the <b>Product ID</b>. Press <b>Create</b>.</li>
 <li><b>Availability:</b> leave all countries and regions selected.</li>
-<li><b>Price Schedule:</b> press <b>Add Pricing</b> (or "Set Up Pricing"), choose <b>United States (USD)</b> as the base country and pick the price from the table. Apple works out all other countries. Confirm.</li>
-<li><b>App Store Localization:</b> press <b>+</b>, choose <b>English (U.S.)</b>, enter the <b>Display Name</b> and the <b>Description</b> from the table, save.</li>
-<li><b>Review Information:</b> upload the <b>screenshot</b> (use the file "Shop screenshot for App Review.png" that came with this guide for all 14, or your own screenshot of the Shop from your iPhone) and paste the review note printed below the tables.</li>
+<li><b>Price Schedule:</b> press <b>Add Pricing</b>, choose <b>United States (USD)</b> as the base country and pick the price from the table. Press <b>Next</b>; Apple shows the prices it worked out for all other countries. <b>Next</b> again, then <b>Confirm</b>.</li>
+<li><b>Localization</b> (under "App Store"): press <b>Add Localization</b> or the <b>+</b>, choose <b>English (U.S.)</b>, enter the <b>Display Name</b> and the <b>Description</b> from the table, save. Apple allows 30 characters for the name and 45 for the description; the ones in the tables fit.</li>
+<li><b>Review Information:</b> upload the <b>App Review Screenshot</b> (use the file "Shop screenshot for App Review.png" that came with this guide for all 14, or your own screenshot of the Shop from your iPhone) and paste the review note printed below the tables into <b>Review Notes</b>.</li>
 <li><b>Tax Category:</b> leave it as it is ("Match to parent app"). <b>Family Sharing:</b> leave it off.</li>
 <li>Press <b>Save</b>. The status at the top should now read <b>Ready to Submit</b>. If it says <b>Missing Metadata</b>, one of price, localization or screenshot is still missing.</li>
 </ol>
@@ -103,19 +177,19 @@ Not into our chat, not into an e-mail, not into a file of the game. GitHub hides
 <tr><td><span class="id">crystals_2500</span></td><td>2,500 Crystals</td><td>9.99</td><td>2,500 Crystals</td><td>2,500 Crystals. Good value.</td></tr>
 <tr><td><span class="id">crystals_6000</span></td><td>6,000 Crystals</td><td>19.99</td><td>6,000 Crystals</td><td>6,000 Crystals. Great value.</td></tr>
 <tr><td><span class="id">crystals_18000</span></td><td>18,000 Crystals</td><td>49.99</td><td>18,000 Crystals</td><td>18,000 Crystals. Best value.</td></tr>
-<tr><td><span class="id">winter_crystals_150</span></td><td>Winter 150 Crystals</td><td>0.49</td><td>150 Crystals (Winter)</td><td>Winter Mochi Fest: 150 Crystals, half price.</td></tr>
-<tr><td><span class="id">winter_crystals_500</span></td><td>Winter 500 Crystals</td><td>1.49</td><td>500 Crystals (Winter)</td><td>Winter Mochi Fest: 500 Crystals, half price.</td></tr>
-<tr><td><span class="id">winter_crystals_1000</span></td><td>Winter 1,000 Crystals</td><td>2.49</td><td>1,000 Crystals (Winter)</td><td>Winter Mochi Fest: 1,000 Crystals, half price.</td></tr>
-<tr><td><span class="id">winter_crystals_2500</span></td><td>Winter 2,500 Crystals</td><td>4.99</td><td>2,500 Crystals (Winter)</td><td>Winter Mochi Fest: 2,500 Crystals, half price.</td></tr>
-<tr><td><span class="id">winter_crystals_6000</span></td><td>Winter 6,000 Crystals</td><td>9.99</td><td>6,000 Crystals (Winter)</td><td>Winter Mochi Fest: 6,000 Crystals, half price.</td></tr>
-<tr><td><span class="id">winter_crystals_18000</span></td><td>Winter 18,000 Crystals</td><td>24.99</td><td>18,000 Crystals (Winter)</td><td>Winter Mochi Fest: 18,000 Crystals, half price.</td></tr>
+<tr><td><span class="id">winter_crystals_150</span></td><td>Winter 150 Crystals</td><td>0.49</td><td>150 Crystals (Winter)</td><td>Winter Mochi Fest: 150 Crystals, 50% off.</td></tr>
+<tr><td><span class="id">winter_crystals_500</span></td><td>Winter 500 Crystals</td><td>1.49</td><td>500 Crystals (Winter)</td><td>Winter Mochi Fest: 500 Crystals, 50% off.</td></tr>
+<tr><td><span class="id">winter_crystals_1000</span></td><td>Winter 1,000 Crystals</td><td>2.49</td><td>1,000 Crystals (Winter)</td><td>Winter Mochi Fest: 1,000 Crystals, 50% off.</td></tr>
+<tr><td><span class="id">winter_crystals_2500</span></td><td>Winter 2,500 Crystals</td><td>4.99</td><td>2,500 Crystals (Winter)</td><td>Winter Mochi Fest: 2,500 Crystals, 50% off.</td></tr>
+<tr><td><span class="id">winter_crystals_6000</span></td><td>Winter 6,000 Crystals</td><td>9.99</td><td>6,000 Crystals (Winter)</td><td>Winter Mochi Fest: 6,000 Crystals, 50% off.</td></tr>
+<tr><td><span class="id">winter_crystals_18000</span></td><td>Winter 18,000 Crystals</td><td>24.99</td><td>18,000 Crystals (Winter)</td><td>Winter Mochi Fest: 18,000 Crystals, 50% off.</td></tr>
 </table>
 <p class="small">Why both sets: from 30 November to 31 January the Shop shows the six Winter packs at half price, with the usual price beside them ("was $0.99"). That usual price is read from the ordinary pack, so the ordinary six must exist too. From 1 February the Shop shows the ordinary six.</p>
 
 <h3>The 2 one-time packs: type Non-Consumable</h3>
 <table>
 <tr><th>Product ID (exact)</th><th>Reference name</th><th>Price (USD)</th><th>Display name</th><th>Description</th></tr>
-<tr><td><span class="id">starter_pack</span></td><td>Starter Pack</td><td>2.99</td><td>Starter Pack</td><td>300 Crystals and a Blossom Basket. One time only.</td></tr>
+<tr><td><span class="id">starter_pack</span></td><td>Starter Pack</td><td>2.99</td><td>Starter Pack</td><td>300 Crystals and a Blossom Basket. One time.</td></tr>
 <tr><td><span class="id">supporter_pack</span></td><td>Supporter Pack</td><td>4.99</td><td>Supporter Pack</td><td>Golden Dome and Crystal Dome decorations.</td></tr>
 </table>
 <p class="small">A third one-time product, <span class="id">remove_ads</span> ("No ads", 3.99), is prepared in the game but hidden. Do not create it yet: it goes on sale together with real ads (see the AdMob guide).</p>
@@ -126,18 +200,30 @@ Not into our chat, not into an e-mail, not into a file of the game. GitHub hides
 <div class="box warn"><b class="t">The prices and amounts are yours to change, before you create the products</b>
 The Crystal amounts and prices above are the ones in the game today, and they are still marked provisional there. The price can be changed in App Store Connect at any time. The <b>amount of Crystals in a pack is fixed in the game</b>, and the product id carries it in its name, so tell me before you create anything if you want other amounts.</div>
 
-<h2 class="pagebreak">Part C: a test buyer</h2>
-<p class="where">Where: App Store Connect › <b>Users and Access</b> › <b>Sandbox</b> › <b>Test Accounts</b>.</p>
+<h2 class="pagebreak" id="partC">Part C: a test buyer</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/access/users/sandbox">appstoreconnect.apple.com/access/users/sandbox</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://appstoreconnect.apple.com">App Store Connect</a> › <b>Users and Access</b> › <b>Sandbox</b>, in the row of names at the top.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/test-in-app-purchases/create-a-sandbox-apple-account/">Create a Sandbox Apple Account</a></span></div>
+</div>
 <ol class="steps">
-<li>Press <b>+</b>. Enter any first and last name, an <b>e-mail address that has never been an Apple Account</b>, a password you will remember, and your country. Press <b>Create</b>.<br><span class="small">Tip: with Gmail, your own address with "+mochitest" before the @ works (you+mochitest@gmail.com). Mail still reaches you, and Apple sees a new address.</span></li>
+<li>Press <b>+</b> (the very first time the button says <b>Create Test Accounts</b>). Enter any first and last name, an <b>e-mail address that has never been an Apple Account</b>, a password you will remember, and your country. Press <b>Create</b>.<br><span class="small">Tip: with Gmail, your own address with "+mochitest" before the @ works (you+mochitest@gmail.com). Mail still reaches you, and Apple sees a new address.</span></li>
 <li>Do <b>not</b> sign in with this account anywhere in the normal iPhone settings or on a website. It is only for the sandbox step in Part D.</li>
 </ol>
 <p>Purchases made in a TestFlight build never cost money, with any account. The sandbox account adds test tools: you can clear its purchase history and try interrupted payments.</p>
 
-<h2>Part D: try it on your iPhone</h2>
+<h2 id="partD">Part D: try it on your iPhone</h2>
+<div class="go">
+<div class="row"><span class="tag">The build</span><span class="v"><a class="url" href="https://github.com/HamieTon-Dev/Mochi-Hollow/actions">github.com/HamieTon-Dev/Mochi-Hollow/actions</a></span></div>
+<div class="row"><span class="tag">TestFlight</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a>, then click <b>Mochi Hollow</b> and <b>TestFlight</b> at the top</span></div>
+<div class="row"><span class="tag">On the iPhone</span><span class="v">the free TestFlight app: <a class="url" href="https://apps.apple.com/app/testflight/id899247664">apps.apple.com/app/testflight/id899247664</a></span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/">Add internal testers</a> · <a href="https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight/">Testing In-App Purchases in TestFlight</a></span></div>
+</div>
 <ol class="steps">
-<li>Get the build onto your phone: once the four keys from Part 0 are in, tell me to start the build. I set a version tag and GitHub does the rest in about half an hour. When Apple has processed the build it appears in App Store Connect under <b>TestFlight</b>. Add yourself as an internal tester, install the <b>TestFlight</b> app on the iPhone, and install Mochi Hollow from it.</li>
-<li>You can buy with <b>your own Apple Account</b>: in a TestFlight build nothing is ever charged. To use the test buyer from Part C instead (it can wipe its purchases and start over): <b>Settings › Developer › Sandbox Apple Account</b> and sign in there. On older iOS it is under Settings › App Store › Sandbox Account. If you cannot find either entry, make one purchase with your own account first; the entry appears after that.</li>
+<li><b>The build:</b> once the four keys from Part 0 are in, tell me to start it. I set a version tag and GitHub does the rest in about half an hour; you can watch it on <a href="https://github.com/HamieTon-Dev/Mochi-Hollow/actions">GitHub's Actions page</a>.</li>
+<li><b>Make yourself a tester:</b> when Apple has processed the build it appears under <a href="https://appstoreconnect.apple.com/apps">Apps</a> › Mochi Hollow › <b>TestFlight</b>. Press the <b>+</b> beside <b>Internal Testing</b> on the left, give the group a name (for example "Me"), keep "Enable automatic distribution" ticked, press <b>Create</b>. Then press <b>Invite Testers</b> and tick yourself.</li>
+<li><b>On the iPhone:</b> install the free <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight app</a> from the App Store, open Apple's invitation e-mail on the phone and install Mochi Hollow from it.</li>
+<li>You can buy with <b>your own Apple Account</b>: in a TestFlight build nothing is ever charged. To use the test buyer from Part C instead (it can wipe its purchases and start over): <b>Settings › Developer › Sandbox Apple Account</b> on the iPhone and sign in there. On older iOS it is under Settings › App Store › Sandbox Account. If you cannot find either entry, make one purchase with your own account first; the entry appears after that.</li>
 <li>Open the game, press Play, open the <b>Shop</b>.</li>
 </ol>
 <h3>What to check, and what it means</h3>
@@ -162,18 +248,26 @@ The Crystal amounts and prices above are the ones in the game today, and they ar
 <li>If you have a second iPhone or an iPad with the same Apple Account: the progress appears there too.</li>
 </ul>
 
-<h2 class="pagebreak">Part E: send it to Apple</h2>
-<p>Apple's rule: the <b>first</b> consumable and the <b>first</b> non-consumable of an app must be reviewed <b>together with a new app version</b>. So the 14 products travel with the version you send to review: 1.9.8 if you follow the suggestion in Part D.</p>
+<h2 id="partE">Part E: send it to Apple</h2>
+<p>Apple's rule: the <b>first</b> consumable and the <b>first</b> non-consumable of an app must be reviewed <b>together with a new app version</b>. So the 14 products travel with the version you send to review: 1.9.8 if you follow the suggestion in Part D. Apple calls everything that is reviewed together one <b>submission</b>.</p>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://appstoreconnect.apple.com/apps">appstoreconnect.apple.com/apps</a> (your list of apps), then click <b>Mochi Hollow</b></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v">Everything is on the left side of Mochi Hollow's page: the version under <b>iOS App</b>, the products under <b>Monetization › In-App Purchases</b>, the submission under <b>App Review</b>.</span></div>
+<div class="row"><span class="tag">Apple's help</span><span class="v"><a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/">Submit an app</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/">Submit an In-App Purchase</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-builds/choose-a-build-to-submit/">Choose a build</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages/">Reply to App Review</a></span></div>
+</div>
 <ol class="steps">
-<li>App Store Connect › Apps › Mochi Hollow › <b>Distribution</b>. On the left press the <b>+</b> next to "iOS App" and enter the new version number (for example 1.9.8).</li>
-<li>Fill in <b>What's New in This Version</b>, and under <b>Build</b> choose the build you tested.</li>
-<li>Scroll to <b>In-App Purchases and Subscriptions</b> on that page, press <b>Select In-App Purchases</b> (or the + beside it), tick <b>all 14</b>, press <b>Done</b>.</li>
-<li>In <b>App Review Information</b> › Notes, paste the same review note as in Part B.</li>
-<li>Press <b>Add for Review</b>, check that the submission lists the version <b>and</b> the 14 products, then <b>Submit for Review</b>.</li>
+<li>Open <a href="https://appstoreconnect.apple.com/apps">Apps</a> › Mochi Hollow. On the left, under <b>iOS App</b>, open the version. A new app already has one ("1.0 Prepare for Submission"): open it and change its version number to the build's, for example 1.9.8. For a later update the <b>+</b> beside "iOS App" makes a new version.</li>
+<li>Fill in the page (see the box below). Under <b>Build</b> press the <b>+</b> and choose the build you tested. In <b>App Review Information</b> › Notes paste the same review note as in Part B. Press <b>Save</b>.</li>
+<li>At the top right press <b>Add for Review</b> and let it create a new submission. Nothing is sent yet.</li>
+<li>On the left open <b>In-App Purchases</b>, press <b>Edit</b>, tick <b>all 14</b>, press <b>Add for Review</b> and choose the submission from step 3.</li>
+<li>On the left open <b>App Review</b> (or press Draft Submissions at the bottom right) and open the draft. Check that it lists the version <b>and</b> the 14 products, then press <b>Submit for Review</b>.</li>
 <li>After approval each product says <b>Approved</b>, and the Shop starts selling as soon as the version is released.</li>
 </ol>
+<p class="small">If your version page shows a section "In-App Purchases and Subscriptions" with a button "Select In-App Purchases", ticking all 14 there does the same as step 4.</p>
+<div class="box warn"><b class="t">The first release asks for more than purchases</b>
+This guide is about purchases. For the very first version the same page also wants screenshots for iPhone and for iPad (the game runs on both), the promotional text, a description, keywords, a support web address, the copyright line, the age rating answers, the App Privacy answers, and the price (Free) with the countries. Tell me which field you are at and I give you the words, or a picture in the right size. Apple's lists: <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/">every field of the version page</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/">screenshot sizes</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/">header and other artwork sizes</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/">age rating</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/">App Privacy</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-app-pricing/set-a-price/">price</a>.</div>
 <div class="box"><b class="t">Later products are easier</b>
-Once one consumable and one non-consumable are approved, a new product of the same kind can be sent to review on its own, without a new version.</div>
+Once one consumable and one non-consumable are approved, a new product of the same kind can be sent to review on its own with <b>Add for Review</b>, without a new version.</div>
 
 <h3>Forms that purchases do and do not touch</h3>
 <table>
@@ -184,24 +278,23 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <tr><td>Random items</td><td>Apple requires that the chances are shown before buying anything random. The game does this: the Egg packs tab lists the chance of each rarity, and rarity eggs say "exactly the rarity shown". Keep it that way for anything new that is sold for Crystals.</td></tr>
 </table>
 
-<h2>If something does not work</h2>
+<h2 class="pagebreak">If something does not work</h2>
 <table>
 <tr><th style="width:34%">What you see</th><th>Most likely cause, in this order</th></tr>
-<tr><td>Every pack says <b>Soon</b></td><td>1. The Paid Apps Agreement, the bank account or the tax form is not Active yet. 2. The products were created less than an hour ago (Apple needs up to an hour). 3. The app in App Store Connect has a different bundle ID than <span class="id">dev.hamieton.mochihollow</span>.</td></tr>
+<tr><td>Every pack says <b>Soon</b></td><td>1. The Paid Apps Agreement, the bank account or the tax form is not Active yet: look in <a href="https://appstoreconnect.apple.com/business">Business</a>. 2. The products were created less than an hour ago (Apple needs up to an hour). 3. The app in App Store Connect has a different bundle ID than <span class="id">dev.hamieton.mochihollow</span>. Apple's own list of causes: <a href="https://developer.apple.com/documentation/technotes/tn3186-troubleshooting-in-app-purchases-availability-in-the-sandbox">technote TN3186</a>.</td></tr>
 <tr><td>Some packs say Soon, others show a price</td><td>A typing mistake in that Product ID, or that product still says Missing Metadata.</td></tr>
 <tr><td>"That did not work. You were not given anything; please try again."</td><td>The payment did not go through or the phone was offline. Nothing was charged in the sandbox. Try again.</td></tr>
 <tr><td>"Payment is on its way. Your items arrive when it goes through."</td><td>Apple is waiting for an approval (Ask to Buy) or a slow payment. The items arrive by themselves, even after a restart.</td></tr>
-<tr><td>A one-time pack will not buy again in the sandbox</td><td>That is correct: it is already owned. To test it again: Settings › Developer › Sandbox Apple Account › Manage › Clear Purchase History.</td></tr>
-<tr><td>Apple rejects a product: "could not locate it in the app"</td><td>Answer in the Resolution Center with the review note from Part B, pointing out the Winter and ordinary sets.</td></tr>
+<tr><td>A one-time pack will not buy again in the sandbox</td><td>That is correct: it is already owned. To test it again, on the iPhone: Settings › Developer › Sandbox Apple Account › Manage › Clear Purchase History. Or on the <a href="https://appstoreconnect.apple.com/access/users/sandbox">Sandbox page</a>: tick the account and press <b>Clear Purchase History</b>.</td></tr>
+<tr><td>Apple rejects a product: "could not locate it in the app"</td><td>Answer where Apple wrote to you: Apps › Mochi Hollow › <b>App Review</b> on the left › the submission › <b>Reply to App Review</b> (<a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages/">Apple's help</a>). Use the review note from Part B and point out the Winter and ordinary sets.</td></tr>
 </table>
 
 <h2>What has not been tried yet</h2>
-<p>Said plainly, so you know where a surprise could come from:</p>
 <ul>
 <li>The game has <b>never run on a real iPhone</b> and no purchase has ever been made with an Apple sandbox account. The automatic build has compiled the iPhone app and started it in Apple's simulator, where the store is not available. Part D is the first real test. If anything in it fails, tell me exactly what the screen said.</li>
 <li>The signed build that uploads to App Store Connect has <b>never run</b>; its first run may need a fix.</li>
 <li><b>Saving to iCloud</b> (version 1.9.8) is new iPhone-only code. Its rules for two devices are tested on my side, but the part that talks to iCloud can only be tried on a real iPhone, and the signed build has to carry the iCloud permission, which its first run will show.</li>
-<li>A payment waiting for a parent's approval (Ask to Buy) and a refund are written by the book but untested. The sandbox account can try Ask to Buy: App Store Connect › Users and Access › Sandbox › the account › Edit.</li>
+<li>A payment waiting for a parent's approval (Ask to Buy) and a refund are written by the book but untested. Apple shows how to try Ask to Buy under <a href="https://developer.apple.com/help/app-store-connect/test-in-app-purchases/manage-sandbox-apple-account-settings/">Manage Sandbox Apple Account settings</a>.</li>
 </ul>
 
 <h2 class="pagebreak">Checklist to tick off</h2>
@@ -225,9 +318,10 @@ Once one consumable and one non-consumable are approved, a new product of the sa
 <li>Bought both one-time packs, both say Yours</li>
 <li>Restore purchases brings the one-time packs back after a reinstall</li>
 <li>Version 1.9.8: Settings says "iCloud save: on"; progress comes back after a reinstall</li>
-<li>New version created, build chosen, all 14 products selected on the version page</li>
+<li>Version page filled in, build chosen, version added for review</li>
+<li>All 14 products added to the same submission</li>
 <li>Submitted for review</li>
 </ul>
 
-<p class="small" style="margin-top:14pt">Sources (Apple Developer Help): Overview for configuring In-App Purchases · Create consumable or non-consumable In-App Purchases · Submit an In-App Purchase · Provide tax information · Create a Sandbox Apple Account · Testing subscriptions and In-App Purchases in TestFlight · TN3186 Troubleshooting In-App Purchases availability in the sandbox.</p>
+<p class="small" style="margin-top:14pt">Sources (Apple Developer Help, read on 22 December 2026): <a href="https://developer.apple.com/help/app-store-connect/configure-in-app-purchase-settings/overview-for-configuring-in-app-purchases/">Overview for configuring In-App Purchases</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-consumable-or-non-consumable-in-app-purchases/">Create consumable or non-consumable In-App Purchases</a> · <a href="https://developer.apple.com/help/app-store-connect/reference/in-app-purchases-and-subscriptions/in-app-purchase-information/">In-App Purchase information</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/">Submit an In-App Purchase</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/">Submit an app</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/">Sign and update agreements</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-banking-information/enter-banking-information/">Enter banking information</a> · <a href="https://developer.apple.com/help/app-store-connect/manage-tax-information/provide-tax-information/">Provide tax information</a> · <a href="https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/">App Store Connect API</a> · <a href="https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/">Add a new app</a> · <a href="https://developer.apple.com/help/account/identifiers/register-an-app-id/">Register an App ID</a> · <a href="https://developer.apple.com/help/app-store-connect/test-in-app-purchases/create-a-sandbox-apple-account/">Create a Sandbox Apple Account</a> · <a href="https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/">Add internal testers</a> · <a href="https://developer.apple.com/help/app-store-connect/test-a-beta-version/testing-subscriptions-and-in-app-purchases-in-testflight/">Testing subscriptions and In-App Purchases in TestFlight</a> · <a href="https://developer.apple.com/documentation/technotes/tn3186-troubleshooting-in-app-purchases-availability-in-the-sandbox">TN3186 Troubleshooting In-App Purchases availability in the sandbox</a>.</p>
 </body></html>
