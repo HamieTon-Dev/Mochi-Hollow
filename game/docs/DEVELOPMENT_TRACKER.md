@@ -742,9 +742,10 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Fix: `stage.ts` now ships the three sheets; new test in `tests/stage.test.ts`. Types, tests, build and release check pass.
 - Released as 1.9.6 (tag `v1.9.6`) on the owner's word.
 
-## 72. Bag: Eggs and Packs sections (2026-12-22)
-- Owner: everything without a place to live belongs in the bag, eggs first.
-- The bag (`ui/kitchenPanels.ts`) has five parts now: Eggs, Packs, Pantry (was "Ingredients", shortened so five buttons fit), Food, Fruit.
-- Eggs: every unhatched egg of every biome in piles, 8 per page; eggs of another biome say where they belong. Tapping goes to the hatchery. The piles are built by `ui/eggPiles.ts`, shared with the egg chooser of the hatchery.
-- Packs: unopened card packs in piles; tapping opens the Mochi Cards book at the packs.
+## 72. Bag: one scrolling list (2026-12-22)
+- Owner: everything without a place to live belongs in the bag, eggs first; no tabs ("too many tab menus"), one scrolling list with a heading per kind; the bag symbol top left, the title "Bag" top middle.
+- The bag (`ui/kitchenPanels.ts`) is one list: Eggs, Card packs, Ingredients, Food, Hatching fruit. A heading shows the amount, or "none".
+- Eggs: every unhatched egg of every biome in piles; eggs of another biome say where they belong. Tapping goes to the hatchery. Piles come from `ui/eggPiles.ts`, shared with the egg chooser of the hatchery.
+- Card packs: unopened packs in piles; tapping opens the Mochi Cards book at the packs.
+- Scrolling (`HudScene.renderSheet`, `sheetScrolling`): only for the bag. The window keeps its size and the list moves row by row (finger drag or mouse wheel), with a bar at the right edge. No clipping is used, so nothing is ever cut in half. Rows left out call `drop` to remove text made ahead of time.
 - Not in a release yet. The game guide is not remade for this yet.

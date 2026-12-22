@@ -53,7 +53,7 @@ import type { Selection, WorldScene } from './WorldScene.ts';
 import { machineArt } from '../world/views.ts';
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
-import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel } from '../ui/goalPanels.ts';
+import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
 import { landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import type { TipId } from '../data/tips.ts';
@@ -96,7 +96,7 @@ const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An'
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
-type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[] };
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[]; /** A list longer than the screen (the bag): the first row shown, the height of every row, and the last row that may be first. */ top?: number; scroll?: { h: number[]; last: number } };
 
 /** The drawn part of an egg picture: size, and how far its middle lies from the picture's middle. */
 function eggBox(scene: Phaser.Scene, key: string): { w: number; h: number; cx: number; cy: number } {
@@ -155,7 +155,7 @@ export class HudScene extends Phaser.Scene {
 
   create(): void {
     this.travelling = this.tripEnding = false;
-    this.sheet = this.modal = undefined;
+    this.sheet = this.modal = undefined; this.sheetScrolling();
     this.toasts = [];
     this.coach = undefined; this.coachStep = -1; this.barKey = '';
     this.arranging = undefined; this.mover = undefined; this.sheetBox = undefined;
@@ -302,7 +302,7 @@ export class HudScene extends Phaser.Scene {
     this.side = new SideButtons(this, kind => {
       if (this.travelling) return;
       if (kind === 'fest' || kind === 'shop' || kind === 'builds') { this.tap(); this.openSheet({ kind }); }
-      else if (kind === 'bag') { this.tap(); this.openSheet({ kind: 'items', tab: 'ingredients' }); }
+      else if (kind === 'bag') { this.tap(); this.openSheet({ kind: 'items' }); }
       else if (kind === 'adventure') { if (game.state.adv.trip) { this.tap(); this.closeSheet(); this.openTrip(); } else this.world.select({ kind: 'visitor' }); }
       else this.world.select({ kind });
     }, () => this.tap());
@@ -578,15 +578,46 @@ export class HudScene extends Phaser.Scene {
   }
 
   /** Rebuild sheet content when its signature changes (so buttons are not recreated mid-press). */
+  private scrollFrom: number | null = null; private sheetDragged = false;
+  private inSheet(p: Phaser.Input.Pointer): boolean { const b = this.sheetBox; return !!this.sheet?.scroll && !this.modal && !!b && p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1; }
+  /** Scrolling the bag: a finger drags the list, the mouse wheel steps through it. */
+  private sheetScrolling(): void {
+    this.scrollFrom = null; this.sheetDragged = false;
+    const step = (n: number): boolean => { const sh = this.sheet, sc = sh?.scroll; if (!sh || !sc) return false; const to = Math.max(0, Math.min(sc.last, (sh.top ?? 0) + n)); if (to === sh.top) return false; sh.top = to; return true; };
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { this.scrollFrom = this.inSheet(p) ? p.y : null; });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      const sh = this.sheet, sc = sh?.scroll; if (!sh || !sc || this.scrollFrom === null || !p.isDown) return;
+      const z = sh.root.scaleY; let moved = false;
+      for (;;) {
+        const d = (this.scrollFrom - p.y) / z, top = sh.top ?? 0, down = sc.h[top], up = sc.h[top - 1] ?? 0;
+        if (d >= Math.max(down * 0.6, 16 / z) && step(1)) { this.scrollFrom -= down * z; moved = true; }
+        else if (-d >= Math.max(up * 0.6, 16 / z) && step(-1)) { this.scrollFrom += up * z; moved = true; }
+        else break;
+      }
+      if (moved) { this.sheetDragged = true; this.renderSheet(true); }
+    });
+    this.input.on('pointerup', () => { this.scrollFrom = null; if (this.sheetDragged) this.time.delayedCall(0, () => { this.sheetDragged = false; if (this.sheet) this.renderSheet(true); }); });
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => { if (this.inSheet(p) && step(dy > 0 ? 1 : -1)) this.renderSheet(true); });
+  }
   private renderSheet(force: boolean): void {
     const sh = this.sheet!;
     const sig = this.sheetSig(sh.sel);
     if (!force && sig === sh.sig) return;
     sh.sig = sig; sh.live = [];
     sh.root.removeAll(true);
-    const rows: { h: number; draw: (y: number) => void }[] = [];
+    const rows: Rows = [];
     const title = this.sheetContent(sh.sel, rows, sh.live);
-    const H = 110 + rows.reduce((a, r) => a + r.h, 0);
+    // The bag is one long list: when it is higher than the screen it scrolls, row by row, in a window that keeps its size.
+    const bag = sh.sel.kind === 'items', full = rows.reduce((a, r) => a + r.h, 0), room = Math.floor((this.sheetY() - this.edge.top - 12) / this.frame().k) - 110, scrolls = bag && full > room;
+    let shown = rows, first = 0; sh.scroll = undefined;
+    if (scrolls) {
+      let last = rows.length, sum = 0; while (last > 0 && sum + rows[last - 1].h <= room) sum += rows[--last].h;
+      last = Math.min(last, rows.length - 1); first = Math.max(0, Math.min(sh.top ?? 0, last));
+      let n = first, hh = 0; do hh += rows[n++].h; while (n < rows.length && hh + rows[n].h <= room);
+      shown = rows.slice(first, n); sh.scroll = { h: rows.map(r => r.h), last };
+    }
+    sh.top = first;
+    const H = 110 + (scrolls ? Math.max(room, shown.reduce((a, r) => a + r.h, 0)) : full);
     const g = this.add.graphics();
     g.fillStyle(C.plum, 0.3).fillRoundedRect(-SHEET_W / 2, -H + 8, SHEET_W, H, 34);
     g.fillStyle(C.cream, 0.98).fillRoundedRect(-SHEET_W / 2, -H, SHEET_W, H, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-SHEET_W / 2, -H, SHEET_W, H, 34);
@@ -596,12 +627,19 @@ export class HudScene extends Phaser.Scene {
     const who = sh.sel.kind === 'mochi' ? game.state.mochi[sh.sel.uid] : undefined, pic = who ? this.mochiPicture(-SHEET_W / 2 + 62, -H + 49, speciesFor(who.biome, who.tier, who.index).art) : [], left = pic.length ? 112 : 34;
     const twins = sh.sel.kind === 'roster'; sh.root.add(pic);
     if (twins) sh.root.add(makeButton(this, SHEET_W / 2 - 236, -H + 46, 292, 56, 'Duplicate Mochis', () => { this.tap(); this.closeSheet(); this.openTwins(); }, true, 26));
-    sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16 - (twins ? 306 : 0), h: 50 }));
+    if (bag) { sh.root.add(this.add.image(-SHEET_W / 2 + 58, -H + 48, iconKey('backpack')).setScale(0.62)); sh.root.add(fitText(this.txt(0, -H + 26, title, 36, CSS.hollow, FONT.display).setOrigin(0.5, 0), { w: SHEET_W - 260, h: 50 })); }
+    else sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16 - (twins ? 306 : 0), h: 50 }));
+    if (sh.scroll) {   // the bar at the right edge shows where in the list this is
+      const y0 = -H + 96, len = H - 96 - 18, before = sh.scroll.h.slice(0, first).reduce((a, n) => a + n, 0), seen = shown.reduce((a, r) => a + r.h, 0);
+      g.fillStyle(C.plum, 0.15).fillRoundedRect(SHEET_W / 2 - 20, y0, 8, len, 4).fillStyle(C.plum, 0.6).fillRoundedRect(SHEET_W / 2 - 20, y0 + len * before / full, 8, Math.max(24, len * seen / full), 4);
+    }
     const x = makeButton(this, SHEET_W / 2 - 50, -H + 46, 64, 56, '✕', () => { this.tap(); this.closeSheet(); }, false, 26);
     sh.root.add(x);
     const z = Math.min(this.frame().k, (this.sheetY() - this.edge.top - 12) / H), sx = this.frame().sheet; sh.root.setScale(z); this.sheetBox = { x0: sx - SHEET_W / 2 * z, x1: sx + SHEET_W / 2 * z, y0: this.sheetY() - H * z, y1: this.sheetY() };   // a very full menu shrinks a little instead of leaving the screen
     let y = -H + 92;
-    for (const r of rows) { r.draw(y); y += r.h; }
+    for (const r of shown) { r.draw(y); y += r.h; }
+    for (const r of rows) if (!shown.includes(r)) r.drop?.();   // rows outside the window: what they made ahead of time goes away
+    if (this.sheetDragged) sh.root.add(this.add.zone(0, -H / 2, SHEET_W, H).setInteractive());   // the finger that scrolls does not also tap what lands under it
     if (import.meta.env.DEV) this.time.delayedCall(0, () => { if (this.sheet?.root === sh.root) this.devAudit(`sheet ${sh.sel.kind}`); });
   }
 
@@ -638,11 +676,11 @@ export class HudScene extends Phaser.Scene {
   }
 
   // row helpers
-  private line(rows: { h: number; draw: (y: number) => void }[], text: string | (() => string), size = 24, color: string = CSS.plum, live?: (() => void)[]) {
+  private line(rows: Rows, text: string | (() => string), size = 24, color: string = CSS.plum, live?: (() => void)[]) {
     // create now so wrapped text is measured before layout
     const t = this.txt(-SHEET_W / 2 + 36, 0, typeof text === 'string' ? text : text(), size, color).setWordWrapWidth(SHEET_W - 72);
     const box = { w: SHEET_W - 72, h: Math.max(size + 8, t.height), wrap: true };
-    rows.push({ h: box.h + 8, draw: y => {
+    rows.push({ h: box.h + 8, drop: () => t.destroy(), draw: y => {
       t.setY(y);
       this.sheet!.root.add(t);
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));

@@ -27,7 +27,7 @@ import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import type { KitchenSel } from './kitchenPanels.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
 
-export type Rows = { h: number; draw: (y: number) => void }[];
+export type Rows = { h: number; draw: (y: number) => void; /** Called instead of draw when a scrolling list leaves the row out: removes what was made ahead of time. */ drop?: () => void }[];
 import { landKey } from '../data/lands.ts';
 import { eggHex, eggKeyForTier, eggPic, winterEggKey } from '../world/views.ts';
 import { festGiftReady, claimFestGift } from '../game/winter.ts';
