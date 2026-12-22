@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import { cardOf, packName } from '../data/cards.ts';
+import { activeText, CHECK_MS, cleanCode, CODE_LENGTH, FRIEND_MAX, showCode, type FriendRow } from '../game/friendsCore.ts';
+import { askText, closeAsk } from '../ui/askText.ts';
+import { FriendMail } from '../ui/friendMail.ts';
+import { FRIEND_SAYS, type FriendPath, friendCall, friendsOn, socialOf } from '../core/friendsApi.ts';
 import { landKey } from '../data/lands.ts';
 import { DISPLAY } from '../data/venues.ts';
 import { queueDisplayArt } from '../ui/displayStand.ts';
@@ -97,7 +101,7 @@ const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An'
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
-type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[]; /** A list longer than the screen (the bag): the first row shown, the height of every row, and the last row that may be first. */ top?: number; scroll?: { h: number[]; last: number } };
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'friends'; who?: string; sure?: boolean } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[]; /** A list longer than the screen (the bag): the first row shown, the height of every row, and the last row that may be first. */ top?: number; scroll?: { h: number[]; last: number } };
 
 /** The drawn part of an egg picture: size, and how far its middle lies from the picture's middle. */
 function eggBox(scene: Phaser.Scene, key: string): { w: number; h: number; cx: number; cy: number } {
@@ -227,6 +231,8 @@ export class HudScene extends Phaser.Scene {
     const version = fitText(this.txt(100, CLOCK_Y + 21, VERSION_LABEL, 16, CSS.plum).setOrigin(0, 0.5).setStroke(CSS.cream, 4), { w: 90, h: 28 });
     this.top.add([cg, this.clockFace, this.clockLabel, version]);
     cg.setInteractive(new Phaser.Geom.Rectangle(-88, CLOCK_Y, 176, 40), Phaser.Geom.Rectangle.Contains);
+    // Friends, top left beside the clock (owner's place for it, 2026-12-22). Only in a build that knows a friends server.
+    if (friendsOn()) { const open = () => { if (this.travelling) return; this.tap(); if (this.sheet?.sel.kind === 'friends') this.closeSheet(); else this.openFriends(); }; this.mail = new FriendMail(this, -124, CLOCK_Y + 20, open); this.top.add([makeButton(this, -250, CLOCK_Y + 20, 180, 40, 'Friends', open, false, 22), this.mail]); this.watchFriends(); }
     this.expand = new ExpandButton(this, 122 + EXPAND_H / 2, () => { if (this.travelling) return; this.tap(); this.openTown(); }); this.top.add(this.expand); this.expand.setVisible(false);
     this.gig = new ExpandButton(this, 122 + EXPAND_H / 2, () => { const sh = this.world.show; if (this.travelling || !sh) return; this.tap(); this.closeSheet(); this.world.focusOn(sh.centre.x, sh.centre.y, 0.85); this.gig.setVisible(false); }, true); this.gig.say('♪ Concert! Go to the stage ♪'); this.top.add(this.gig); this.gig.setVisible(false);
     this.fitTop();
@@ -432,6 +438,7 @@ export class HudScene extends Phaser.Scene {
   /** Android Back: close the open window or panel. The test ad and reports close like their own button does. */
   handleBack(): boolean {
     if (this.travelling) return true;
+    if (closeAsk()) return true;
     if (this.modal) { this.closeModal(); return true; }
     if (this.arranging) { this.arranging.close(); return true; }
     if (this.mover) { this.endMove(); return true; }
@@ -551,6 +558,7 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- sheets (bottom panels)
   private closeSheet(): void {
     if (!this.sheet) return;
+    closeAsk();
     const r = this.sheet.root; this.sheet = undefined; this.confirmSkip = null;
     if (this.world?.sys.isActive()) this.world.showSpot(null);
     this.tweens.add({ targets: r, y: r.y + 60, alpha: 0, duration: 140, onComplete: () => r.destroy() });
@@ -609,7 +617,7 @@ export class HudScene extends Phaser.Scene {
     const rows: Rows = [];
     const title = this.sheetContent(sh.sel, rows, sh.live);
     // The bag is one long list: when it is higher than the screen it scrolls, row by row, in a window that keeps its size.
-    const bag = sh.sel.kind === 'items', full = rows.reduce((a, r) => a + r.h, 0), room = Math.floor((this.sheetY() - this.edge.top - 12) / this.frame().k) - 110, scrolls = bag && full > room;
+    const bag = sh.sel.kind === 'items', long = bag || sh.sel.kind === 'friends', full = rows.reduce((a, r) => a + r.h, 0), room = Math.floor((this.sheetY() - this.edge.top - 12) / this.frame().k) - 110, scrolls = long && full > room;
     let shown = rows, first = 0; sh.scroll = undefined;
     if (scrolls) {
       let last = rows.length, sum = 0; while (last > 0 && sum + rows[last - 1].h <= room) sum += rows[--last].h;
@@ -657,6 +665,7 @@ export class HudScene extends Phaser.Scene {
   private sheetSig(sel: Sheet['sel']): string {
     if (isPanel(sel)) return panelSig(sel);
     if (isKitchen(sel)) return kitchenSig(sel);
+    if (sel.kind === 'friends') return JSON.stringify([sel.who, sel.sure, this.friends, game.state.social?.code, game.state.social?.names]);
     const s = game.state, b = s.biomes[game.biome], now = s.clock.simNow;
     const coinsBucket = Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20);
     switch (sel.kind) {
@@ -687,7 +696,7 @@ export class HudScene extends Phaser.Scene {
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
     } });
   }
-  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg' }[]) {
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg' | /** A friend: a lit green dot, or an empty ring. */ 'on' | 'off' }[]) {
     const tall = Math.min(view.ui, 1) * this.frame().tall / Math.min(1, this.frame().k), high = 70 * Math.max(0.86, tall);
     rows.push({ h: high + 22, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
@@ -700,6 +709,10 @@ export class HudScene extends Phaser.Scene {
           if (d.icon === 'egg') {   // the Celestial egg (owner, 2026-12-20), feet and top measured from its picture
             const egg = this.add.image(0, -2, eggKeyForTier(8)), e = eggBox(this, eggKeyForTier(8)), z = Math.min(44, high * 0.6) / e.h, ew = e.w * z; fitText(t, { w: w - ew - gap - 40, h: high - 14 }); t.x = (ew + gap) / 2;
             egg.setScale(z).setPosition(t.x - t.displayWidth / 2 - gap - ew / 2 - e.cx * z, -2 - e.cy * z); b.addAt(egg, 2); this.sheet!.root.add(b); return;
+          }
+          if (d.icon === 'on' || d.icon === 'off') {
+            const q = 10, x = t.x - half - gap - q, dot = this.add.graphics(); if (d.icon === 'on') dot.fillStyle(0x6fe08a, 0.35).fillCircle(x, -1, q + 5).fillStyle(0x39c35c, 1).fillCircle(x, -1, q).lineStyle(3, 0x1f7f3a, 1).strokeCircle(x, -1, q); else dot.fillStyle(0xffffff, 0.7).fillCircle(x, -1, q).lineStyle(3, C.plum, 0.8).strokeCircle(x, -1, q);
+            b.addAt(dot, 2); if (d.call) callButton(this, b, w, high, true); this.sheet!.root.add(b); return;
           }
           const at = t.x - half - gap - r, badge = this.add.graphics().fillStyle(d.icon === 'crystal' ? 0x9fd8ff : C.honey, 1).fillCircle(at, -2, r).lineStyle(3, C.plum, 1).strokeCircle(at, -2, r);
           b.addAt([badge, this.txt(at, -2, d.icon === 'crystal' ? '◆' : '¢', d.icon === 'crystal' ? r * 1.05 : r * 1.3, CSS.plum).setOrigin(0.5)], 2);
@@ -807,6 +820,35 @@ export class HudScene extends Phaser.Scene {
       if (import.meta.env.DEV) this.buttons(rows, [{ label: 'Dev tools', fn: () => this.openSheet({ kind: 'dev' }), primary: false }]);
       this.buttons(rows, [{ label: 'Back to title', fn: () => { this.scene.stop(); this.scene.stop('World'); this.scene.start('Title'); }, primary: false }]);
       return 'Menu';
+    }
+    if (sel.kind === 'friends') {
+      const f = this.friends, me = s.social, list = f.list ?? [], names = me?.names ?? {}, nameOf = (c: string) => names[c] ?? `Friend ${showCode(c)}`;
+      const act = (t: number) => activeText((f.now ?? Date.now()) + (performance.now() - (f.at ?? performance.now())) - t);
+      const one = sel.who ? list.find(x => x.code === sel.who) : undefined;
+      if (one) {   // one friend's card: everything that can be done with a friend goes here, so the list stays one button each
+        this.line(rows, nameOf(one.code), 34, CSS.hollow);
+        { const a = act(one.seen); this.buttons(rows, [{ label: a.on ? a.text : `Offline · ${a.text}`, fn: () => undefined, primary: false, icon: a.on ? 'on' : 'off' }]); }
+        if (names[one.code]) this.line(rows, `Code ${showCode(one.code)}`, 22, CSS.shadow);
+        if (sel.sure) { this.line(rows, 'Remove this friend? You will leave their list too.', 22, CSS.short); this.buttons(rows, [{ label: 'Keep', fn: () => this.openSheet({ kind: 'friends', who: one.code }), primary: false }, { label: 'Yes, remove', fn: () => { this.openSheet({ kind: 'friends' }); void this.friendDo('remove', one.code); }, primary: false }]); }
+        else this.buttons(rows, [{ label: 'Give a nickname', fn: () => { void askText({ title: 'A nickname for this friend', hint: 'Only you see it.', value: names[one.code] ?? '', max: 16, ok: 'Save' }).then(n => { if (n === null || !this.scene.isActive()) return; const to = socialOf(s).names; if (n) to[one.code] = n; else delete to[one.code]; game.commit(); game.save(); this.renderSheet(true); }); }, primary: false },
+          { label: 'Remove friend', fn: () => this.openSheet({ kind: 'friends', who: one.code, sure: true }), primary: false, enabled: !f.busy }]);
+        this.buttons(rows, [{ label: 'Back to friends', fn: () => this.openSheet({ kind: 'friends' }), primary: false }]);
+        return 'Friend';
+      }
+      this.line(rows, 'Your friend code', 22, CSS.shadow);
+      this.line(rows, me?.code ? showCode(me.code) : f.busy ? 'Asking for your code…' : 'No code yet', 44, CSS.hollow);
+      this.line(rows, 'Give this code to a friend, or type in theirs. When the other one says yes, you are friends.', 20, CSS.shadow);
+      this.buttons(rows, [{ label: 'Copy my code', fn: () => { void navigator.clipboard?.writeText(showCode(me?.code ?? '')).then(() => this.toast('Code copied!', '#4d7a45'), () => this.toast('Could not copy. Please write it down.', CSS.short)); }, enabled: !!me?.code, primary: false },
+        { label: 'Add a friend', fn: () => { void askText({ title: 'Your friend\'s code', hint: '8 letters and numbers', max: CODE_LENGTH + 1, ok: 'Add', tidy: t => { const c = cleanCode(t).slice(0, CODE_LENGTH); return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c; } }).then(c => { if (c && this.scene.isActive()) void this.friendDo('add', cleanCode(c)); }); }, enabled: !!me?.code && !f.busy }]);
+      if (f.error) { this.line(rows, f.error, 22, CSS.short); if (!me?.code) this.buttons(rows, [{ label: 'Try again', fn: () => void this.friendDo('join'), enabled: !f.busy, primary: false }]); }
+      for (const x of f.requests ?? []) {
+        this.line(rows, `${showCode(x.code)} wants to be your friend`, 24, CSS.mochi);
+        this.buttons(rows, [{ label: 'Yes, be friends', fn: () => void this.friendDo('accept', x.code), enabled: !f.busy }, { label: 'No thanks', fn: () => void this.friendDo('decline', x.code), enabled: !f.busy, primary: false }]);
+      }
+      for (const c of f.sent ?? []) this.buttons(rows, [{ label: `Asked ${showCode(c)}`, fn: () => undefined, enabled: false, primary: false }, { label: 'Take back', short: true, fn: () => void this.friendDo('decline', c), enabled: !f.busy, primary: false }]);
+      this.line(rows, list.length ? `Friends: ${list.length} of ${FRIEND_MAX}` : f.busy ? 'Looking for your friends…' : me?.code ? 'No friends yet. Add one with their code!' : '', 24, CSS.plum);
+      for (const x of [...list].sort((p, q) => q.seen - p.seen)) this.buttons(rows, [{ label: `${nameOf(x.code)} · ${act(x.seen).text}`, icon: act(x.seen).on ? 'on' : 'off', fn: () => this.openSheet({ kind: 'friends', who: x.code }), primary: false }]);
+      return 'Friends';
     }
     if (sel.kind === 'shop') {
       drawShop(this.kit, rows, sel);
@@ -1391,6 +1433,28 @@ export class HudScene extends Phaser.Scene {
     });
     p.add(makeButton(this, 0, H / 2 - 70, 300, 84, 'Lovely!', () => { this.tap(); this.closeModal(); }, true, 34));
     this.time.delayedCall(900, () => { if (this.modal === m) this.devAudit('goal gift'); });
+  }
+  // ------------------------------------------------------------ friends
+  /** What the friends server last said. Never saved: the list is asked for again every time the page opens. */
+  private friends: { busy: boolean; list?: FriendRow[]; requests?: FriendRow[]; sent?: string[]; error?: string; /** The server's clock at the last answer, and this device's running clock then. */ now?: number; at?: number } = { busy: false };
+  private mail?: FriendMail;
+  private openFriends(): void { this.openSheet({ kind: 'friends' }); void this.friendDo('join'); }
+  /** Looks for news from friends now and then, but only for a player who has a friend code: nobody is told to a server before they open Friends themself. */
+  private watchFriends(): void {
+    const look = () => { if (game.state.social?.code && !document.hidden) void this.friendDo('friends', undefined, true); };   // this is also what shows me as Online to my friends
+    this.time.delayedCall(4000, look); this.time.addEvent({ delay: CHECK_MS, loop: true, callback: look });
+  }
+  private async friendDo(path: FriendPath, code?: string, quiet = false): Promise<void> {
+    const f = this.friends, draw = () => { if (this.scene.isActive() && this.sheet?.sel.kind === 'friends') this.renderSheet(true); };
+    if (f.busy) return; f.busy = true; if (!quiet) { f.error = undefined; draw(); }
+    const r = await friendCall(game.state, path, code); f.busy = false;
+    if ('error' in r) { if (!quiet) f.error = FRIEND_SAYS[r.error] ?? FRIEND_SAYS.bad; }
+    else {
+      const me = socialOf(game.state), fresh = me.code !== r.code, c = cleanCode(code); me.code = r.code; f.now = r.now; f.at = performance.now(); f.list = r.friends; f.requests = r.requests; f.sent = r.sent; if (fresh) { game.commit(); game.save(); }
+      if (path === 'add' || path === 'accept') this.toast(r.friends.some(x => x.code === c) ? 'You are friends now!' : 'Request sent!', '#4d7a45');
+      this.mail?.set(r.requests.length ? 'often' : 'none');   // a friend request waits for an answer; later: trade requests and gifts ('often'), coin bags ('calm')
+    }
+    draw();
   }
   private modalClosed?: () => void;
   private closeModal(): void {

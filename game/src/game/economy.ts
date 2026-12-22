@@ -92,6 +92,8 @@ export type GameState = {
   drops: { day: number; count: number };
   stats: { jobs: number; eggsHatched: number; upgrades: number; pets: number };
   pendingOffline: OfflineReport | null;
+  /** Friends (core/friendsApi.ts): who this save is to the friends server, its friend code, and the nicknames the player gave their friends (kept only here). Made when the Friends page is first opened. */
+  social?: { id: string; key: string; code?: string; names: Record<string, string> };
   ads: AdState;
   goals: GoalState;
   claw: ClawState;
