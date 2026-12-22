@@ -62,6 +62,10 @@ export const winterIndices = (biome: string, tier: number): number[] => winterPo
 /** Every egg number that can hatch from a normal egg in this biome at this rarity. */
 export const indicesFor = (biome: string, tier: number): number[] => pools.get(`${biome}:${tier}`) ?? [];
 
+/** Is there really a Mochi with this egg number, of this rarity, that can live in this biome? Normal, family and Winter Mochi belong to one biome; Mochi of the adventure lands and Star Mochi live in any launched biome. For what comes from outside the game (a friend's trade): speciesFor answers for any number. */
+export const mochiExists = (biome: string, tier: number, index: number): boolean =>
+  isLand(index) ? extra.get(index)?.tier === tier && !!CORE_SPECIES[biome]?.length : indicesFor(biome, tier).includes(index) || winterIndices(biome, tier).includes(index);
+
 export type SpeciesDef = { id: string; name: string; biome: string; tier: number; art: string; placeholder: boolean };
 
 /**

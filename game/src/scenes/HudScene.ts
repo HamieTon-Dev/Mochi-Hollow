@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { cardOf, cardPets, packName } from '../data/cards.ts';
 import { coinBag, openCoinBag } from '../game/friendGifts.ts';
-import { activeText, BAG_EVERY, CHECK_MS, HOUR, cleanCode, CODE_LENGTH, FRIEND_MAX, showCode, type FriendRow } from '../game/friendsCore.ts';
+import { activeText, BAG_EVERY, CHECK_MS, HOUR, cleanCode, CODE_LENGTH, FRIEND_MAX, showCode, TRADE_ITEMS_MAX, type FriendList, type FriendRow, type TradeItem, type TradeRow } from '../game/friendsCore.ts';
+import { heldTrades, holdTrade, pickWhy, releaseTrade, spareCards, spareMochi, syncTrades, takeWhy, tradeWaits, type TradeNews, type TradePick } from '../game/friendTrades.ts';
+import { thingLine, thingOf, tileArt, TILE, tradeTile, type TileThing } from '../ui/tradeTiles.ts';
 import { askText, closeAsk } from '../ui/askText.ts';
 import { FriendMail } from '../ui/friendMail.ts';
-import { FRIEND_SAYS, type FriendPath, friendCall, friendsOn, socialOf } from '../core/friendsApi.ts';
+import { FRIEND_SAYS, type FriendPath, friendCall, friendsOn, newTradeId, socialOf } from '../core/friendsApi.ts';
 import { landKey } from '../data/lands.ts';
 import { DISPLAY } from '../data/venues.ts';
 import { queueDisplayArt } from '../ui/displayStand.ts';
@@ -33,7 +35,7 @@ import { callButton, type Call } from '../ui/callButton.ts';
 import { PediaBook, type BookAt } from '../ui/pediaBook.ts';
 import { CardBook, PACK_BOOK } from '../ui/cardBook.ts';
 import { PackWindow, packSize, type PackState } from '../ui/packWindow.ts';
-import { queueCardArt } from '../ui/cardArt.ts';
+import { drawCard, queueCardArt } from '../ui/cardArt.ts';
 import { givePack, openPack, packPiles } from '../game/cards.ts';
 import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
 import { VERSION_LABEL } from '../core/version';
@@ -103,7 +105,9 @@ const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An'
 /** Text boxes inside the top pills (pill width minus icon and padding). */
 const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
 
-type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'friends'; who?: string; sure?: boolean } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[]; /** A list longer than the screen (the bag): the first row shown, the height of every row, and the last row that may be first. */ top?: number; scroll?: { h: number[]; last: number } };
+/** The trade part of the Friends page: with which friend, which trade on the server (none yet for a new request), what I chose to give, and whether the list to choose from is open. */
+type TradeSel = { code: string; id?: string; picks: TradePick[]; choose?: boolean };
+type Sheet = { sel: Selection | { kind: 'dev' } | { kind: 'size' } | { kind: 'roster' } | { kind: 'biomes' } | { kind: 'menu' } | { kind: 'friends'; who?: string; sure?: boolean; trade?: TradeSel } | { kind: 'shop'; tab?: ShopTab; sure?: string } | { kind: 'builds'; page?: number } | { kind: 'bag'; slot: number } | PanelSel | KitchenSel; root: Phaser.GameObjects.Container; sig: string; live: (() => void)[]; /** A list longer than the screen (the bag): the first row shown, the height of every row, and the last row that may be first. */ top?: number; scroll?: { h: number[]; last: number } };
 
 /** The drawn part of an egg picture: size, and how far its middle lies from the picture's middle. */
 function eggBox(scene: Phaser.Scene, key: string): { w: number; h: number; cx: number; cy: number } {
@@ -667,7 +671,7 @@ export class HudScene extends Phaser.Scene {
   private sheetSig(sel: Sheet['sel']): string {
     if (isPanel(sel)) return panelSig(sel);
     if (isKitchen(sel)) return kitchenSig(sel);
-    if (sel.kind === 'friends') return JSON.stringify([sel.who, sel.sure, this.friends, game.state.social?.code, game.state.social?.names]);
+    if (sel.kind === 'friends') return JSON.stringify([sel.who, sel.sure, sel.trade, this.friends, game.state.social?.code, game.state.social?.names, Object.keys(heldTrades(game.state))]);
     const s = game.state, b = s.biomes[game.biome], now = s.clock.simNow;
     const coinsBucket = Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20);
     switch (sel.kind) {
@@ -826,7 +830,8 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'friends') {
       const f = this.friends, me = s.social, list = f.list ?? [], names = me?.names ?? {}, nameOf = (c: string) => names[c] ?? `Friend ${showCode(c)}`;
       const now = () => (f.now ?? Date.now()) + (performance.now() - (f.at ?? performance.now())), act = (t: number) => activeText(now() - t);
-      const one = sel.who ? list.find(x => x.code === sel.who) : undefined;
+      const one = sel.who ? list.find(x => x.code === sel.who) : undefined, waits = (f.trades ?? []).filter(x => x.state === 'asked' || x.state === 'answered');
+      if (sel.trade) return this.tradeRows(rows, sel.trade);
       if (one) {   // one friend's card: everything that can be done with a friend goes here, so the list stays one button each
         this.line(rows, nameOf(one.code), 34, CSS.hollow);
         { const a = act(one.seen); this.buttons(rows, [{ label: a.on ? a.text : `Offline · ${a.text}`, fn: () => undefined, primary: false, icon: a.on ? 'on' : 'off' }]); }
@@ -835,7 +840,8 @@ export class HudScene extends Phaser.Scene {
         else this.buttons(rows, [{ label: 'Give a nickname', fn: () => { void askText({ title: 'A nickname for this friend', hint: 'Only you see it.', value: names[one.code] ?? '', max: 16, ok: 'Save' }).then(n => { if (n === null || !this.scene.isActive()) return; const to = socialOf(s).names; if (n) to[one.code] = n; else delete to[one.code]; game.commit(); game.save(); this.renderSheet(true); }); }, primary: false },
           { label: 'Remove friend', fn: () => this.openSheet({ kind: 'friends', who: one.code, sure: true }), primary: false, enabled: !f.busy }]);
         if (!sel.sure) { const sentAt = f.bagged?.find(x => x.code === one.code)?.seen, left = sentAt === undefined ? 0 : Math.max(1, Math.ceil((sentAt + BAG_EVERY - now()) / HOUR));
-          this.buttons(rows, [{ label: sentAt === undefined ? 'Send a coin bag' : `Coin bag sent · next in ${left} h`, fn: () => void this.friendDo('bag', one.code), enabled: sentAt === undefined && !f.busy }]); }
+          this.buttons(rows, [{ label: sentAt === undefined ? 'Send a coin bag' : `Coin bag sent · next in ${left} h`, fn: () => void this.friendDo('bag', one.code), enabled: sentAt === undefined && !f.busy }]);
+          const ours = waits.find(x => x.code === one.code); this.buttons(rows, [{ label: ours ? 'Look at our trade' : 'Trade Mochi and cards', fn: () => this.openSheet({ kind: 'friends', trade: { code: one.code, id: ours?.id, picks: [] } }), call: !!ours && tradeWaits(ours) }]); }
         this.buttons(rows, [{ label: 'Back to friends', fn: () => this.openSheet({ kind: 'friends' }), primary: false }]);
         return 'Friend';
       }
@@ -849,6 +855,8 @@ export class HudScene extends Phaser.Scene {
         this.line(rows, `${showCode(x.code)} wants to be your friend`, 24, CSS.mochi);
         this.buttons(rows, [{ label: 'Yes, be friends', fn: () => void this.friendDo('accept', x.code), enabled: !f.busy }, { label: 'No thanks', fn: () => void this.friendDo('decline', x.code), enabled: !f.busy, primary: false }]);
       }
+      for (const x of waits) { const mine = tradeWaits(x); this.buttons(rows, [{ label: mine ? x.mine ? `${nameOf(x.code)} made an offer back` : `${nameOf(x.code)} wants to trade` : `Trade with ${nameOf(x.code)} · waiting for them`, fn: () => this.openSheet({ kind: 'friends', trade: { code: x.code, id: x.id, picks: [] } }), primary: mine, call: mine }]); }
+      for (const [id, h] of Object.entries(heldTrades(s))) if (f.trades && !f.trades.some(x => x.id === id)) this.buttons(rows, [{ label: `Trade with ${nameOf(h.with)} · not sent yet. Try again`, fn: () => void this.friendDo('friends'), enabled: !f.busy, primary: false }]);   // the connection broke on the way: what was set aside waits until the server tells what it knows
       if (f.bags?.length) {
         const can = (f.opens ?? 0) > 0;
         this.line(rows, can ? `Coin bags from friends · ${fmt(coinBag(s))} coins each` : 'You opened all your coin bags for today. These wait for you.', 22, can ? CSS.mochi : CSS.shadow);
@@ -1430,13 +1438,19 @@ export class HudScene extends Phaser.Scene {
       ...(r.star !== undefined ? [{ text: 'A Star egg', key: landKey('egg_star') }] : []), ...(r.card ? [{ text: `The card ${cardOf(r.card)?.name ?? ''}`, sign: '★', hue: 0xffd76a }] : []),
       ...(r.decor ? [{ text: `Decoration: ${decorDef(r.decor)?.name ?? ''}`, key: decorDef(r.decor)?.prop }] : []), ...(r.pack !== undefined ? [{ text: `A ${packName(r.pack)}`, sign: '▮', hue: 0xf8c9d4 }] : []),
       ...(r.egg !== undefined ? [{ text: `A ${eggName(r.egg)}`, key: eggKeyForTier(r.egg) }] : []), ...(r.fruit ? [{ text: `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}`, key: iconKey(`fruit_${r.fruit[0]}`) }] : [])];
-    if (!list.length) return;
-    const H = 270 + list.length * 92, p = this.openModal(H), m = this.modal, calm = loadSettings().reduceMotion;
-    p.add(fitText(this.txt(0, -H / 2 + 70, list.length > 1 ? 'Gifts for you!' : 'A gift for you!', 46, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 64 }));
+    if (list.length) this.giftWindow(list.length > 1 ? 'Gifts for you!' : 'A gift for you!', list);
+  }
+  /** A window that lists what just arrived, with "Lovely!" to close it. `from`: a small line under the title. */
+  private giftWindow(title: string, list: { text: string; key?: string; sign?: string; hue?: number; /** A card to show as itself. */ card?: string }[], from?: string): void {
+    const top = from ? 44 : 0, H = 270 + top + list.length * 92, p = this.openModal(H), m = this.modal, calm = loadSettings().reduceMotion;
+    p.add(fitText(this.txt(0, -H / 2 + 70, title, 46, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 64 }));
+    if (from) p.add(fitText(this.txt(0, -H / 2 + 122, from, 26, CSS.shadow).setOrigin(0.5), { w: 500, h: 34 }));
     list.forEach((l, i) => {
-      const y = -H / 2 + 172 + i * 92, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 40, 500, 80, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 40, 500, 80, 24); p.add(b);
+      const y = -H / 2 + 172 + top + i * 92, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 40, 500, 80, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 40, 500, 80, 24); p.add(b);
       let pic: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
-      if (l.key && this.textures.exists(l.key)) { const im = this.add.image(-196, y, l.key); im.setData('z', 68 / Math.max(im.width, im.height)); pic = im; }
+      const card = l.card ? cardOf(l.card) : undefined;
+      if (card && queueCardArt(this)) pic = drawCard(this, card, 50, true).setPosition(-196, y).setData('z', 1);
+      else if (l.key && this.textures.exists(l.key)) { const im = this.add.image(-196, y, l.key); im.setData('z', 68 / Math.max(im.width, im.height)); pic = im; }
       else pic = this.add.container(-196, y, [this.add.graphics().fillStyle(l.hue ?? C.honey, 1).fillCircle(0, 0, 28).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 28), this.txt(0, 0, l.sign ?? '★', 32, CSS.plum).setOrigin(0.5)]).setData('z', 1);
       const z = pic.getData('z') as number; pic.setScale(calm ? z : 0); p.add([pic, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 66, wrap: true })]);
       if (!calm) this.tweens.add({ targets: pic, scale: z, delay: 140 + i * 130, duration: 300, ease: 'Back.Out' });
@@ -1446,28 +1460,147 @@ export class HudScene extends Phaser.Scene {
   }
   // ------------------------------------------------------------ friends
   /** What the friends server last said. Never saved: the list is asked for again every time the page opens. */
-  private friends: { busy: boolean; list?: FriendRow[]; requests?: FriendRow[]; sent?: string[]; bags?: FriendRow[]; bagged?: FriendRow[]; opens?: number; error?: string; /** The server's clock at the last answer, and this device's running clock then. */ now?: number; at?: number } = { busy: false };
+  private friends: { busy: boolean; list?: FriendRow[]; requests?: FriendRow[]; sent?: string[]; bags?: FriendRow[]; bagged?: FriendRow[]; opens?: number; trades?: TradeRow[]; tradesLeft?: number; error?: string; /** The server's clock at the last answer, and this device's running clock then. */ now?: number; at?: number } = { busy: false };
   private mail?: FriendMail;
+  private friendName(code: string): string { return game.state.social?.names[code] ?? `Friend ${showCode(code)}`; }
   private openFriends(): void { this.openSheet({ kind: 'friends' }); void this.friendDo('join'); }
   /** Looks for news from friends now and then, but only for a player who has a friend code: nobody is told to a server before they open Friends themself. */
   private watchFriends(): void {
     const look = () => { if (game.state.social?.code && !document.hidden) void this.friendDo('friends', undefined, true); };   // this is also what shows me as Online to my friends
     this.time.delayedCall(4000, look); this.time.addEvent({ delay: CHECK_MS, loop: true, callback: look });
   }
-  private async friendDo(path: FriendPath, code?: string, quiet = false): Promise<void> {
+  /** The calls to the friends server go one after another; a quiet look is on its way. */
+  private friendTurn: Promise<void> = Promise.resolve(); private friendLooks = false;
+  /** quiet: the look from time to time. It lights the letter, and leaves the save alone unless the Friends page is open.
+   *  prep: for a step of a trade. It runs right before the call is sent, after every earlier answer was taken in, and says which trade and what I give; null stops the call. */
+  private async friendDo(path: FriendPath, code?: string, quiet = false, prep?: () => { trade: string; give?: TradeItem[] } | null): Promise<boolean> {
     const f = this.friends, draw = () => { if (this.scene.isActive() && this.sheet?.sel.kind === 'friends') this.renderSheet(true); };
-    if (f.busy) return; f.busy = true; if (!quiet) { f.error = undefined; draw(); }
-    const r = await friendCall(game.state, path, code); f.busy = false;
-    if ('error' in r) { if (!quiet) f.error = FRIEND_SAYS[r.error] ?? FRIEND_SAYS.bad; }
-    else {
-      const me = socialOf(game.state), fresh = me.code !== r.code, c = cleanCode(code), was = f.bagged?.length ?? 0, bag = path === 'open' ? f.bags?.find(x => x.code === c) : undefined;
-      me.code = r.code; f.now = r.now; f.at = performance.now(); f.list = r.friends; f.requests = r.requests; f.sent = r.sent; f.bags = r.bags; f.bagged = r.bagged; f.opens = r.opens; if (fresh) { game.commit(); game.save(); }
+    if (quiet ? f.busy || this.friendLooks : f.busy) return false;   // a tap is left out only while another tap's call runs (its button is grey then), never because of a quiet look
+    if (quiet) this.friendLooks = true; else { f.busy = true; f.error = undefined; draw(); }
+    const before = this.friendTurn; let free!: () => void; this.friendTurn = new Promise<void>(done => { free = done; });
+    try {
+      await before;
+      const more = prep?.(); if (more === null) { f.error = FRIEND_SAYS.bad; return false; }
+      let r = await friendCall(game.state, path, code, more);
+      if ('error' in r) {
+        // The server said no: nothing was sent, so what I set aside comes back at once. With no answer at all it stays set aside, because the request may have arrived: the next answer of the server tells.
+        if (more?.give && r.error !== 'offline' && releaseTrade(game.state, more.trade)) game.commit();
+        if (!quiet) f.error = FRIEND_SAYS[r.error] ?? FRIEND_SAYS.bad;
+        return false;
+      }
+      const brings = !quiet || (this.scene.isActive() && !this.travelling && this.sheet?.sel.kind === 'friends');   // a quiet look changes the save only while the Friends page is open
+      if (brings) r = await this.tradeNews(r);
+      const me = socialOf(game.state), fresh = me.code !== r.code, c = cleanCode(code), was = f.bagged?.length ?? 0, bag = path === 'open' ? f.bags?.find(x => x.code === c) : undefined, held = heldTrades(game.state);
+      me.code = r.code; f.now = r.now; f.at = performance.now(); f.list = r.friends; f.requests = r.requests; f.sent = r.sent; f.bags = r.bags; f.bagged = r.bagged; f.opens = r.opens; f.trades = r.trades; f.tradesLeft = r.tradesLeft; if (fresh) { game.commit(); game.save(); }
       if (!quiet && (path === 'add' || path === 'accept')) this.toast(r.friends.some(x => x.code === c) ? 'You are friends now!' : 'Request sent!', '#4d7a45');
       if (path === 'bag') { const n = r.bagged.length - was; this.toast(n > 1 ? `Coin bags sent to ${n} friends!` : n === 1 ? 'Coin bag sent!' : 'Nobody can get a coin bag right now.', n > 0 ? '#4d7a45' : CSS.shadow); }
       if (bag) { const coins = openCoinBag(game.state, bag.code, bag.seen); if (coins) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.6); draw(); this.goalGift({ coins, crystals: 0 }); } }   // the server has marked it opened; the ledger pays this bag once only
-      this.mail?.set(r.requests.length ? 'often' : r.bags.length && r.opens > 0 ? 'calm' : 'none');   // a friend request waits for an answer: often; a coin bag: calm; later trade requests and delivered gifts: often
+      // A friend request, a trade that waits for me, or a trade that has ended and has something for me: often. A coin bag: calm.
+      const tradeCall = r.trades.some(x => tradeWaits(x) || (x.state !== 'asked' && x.state !== 'answered' && !!held[x.id]));
+      this.mail?.set(r.requests.length || tradeCall ? 'often' : r.bags.length && r.opens > 0 ? 'calm' : 'none');
+      if (brings) this.time.delayedCall(60, () => this.tradeTold());
+      return true;
+    } finally { if (quiet) this.friendLooks = false; else f.busy = false; free(); draw(); }
+  }
+
+  // ------------------------------------------------------------ trades with friends
+  /** What arrived from finished trades, and the friends whose trade ended without a swap: told once the page is free. */
+  private tradeGot: TradeNews['arrived'] = []; private tradeBack = new Set<string>();
+  /** Takes in what the server says about my trades, then tells the server what I put away and what has to end. The save is written before the server hears "I have it". */
+  private async tradeNews(r: FriendList): Promise<FriendList> {
+    for (let round = 0; round < 4; round++) {
+      const news = syncTrades(game.state, r.trades, r.gone);
+      if (news.arrived.length || news.back.length) game.commit();
+      this.tradeGot.push(...news.arrived); for (const c of news.back) this.tradeBack.add(c);
+      let last: FriendList | undefined;
+      for (const [path, ids] of [['got', news.got], ['refuse', news.refuse]] as const) for (const id of ids) { const x = await friendCall(game.state, path, undefined, { trade: id }); if (!('error' in x)) last = x; }
+      if (!last) break;
+      r = last;
     }
-    draw();
+    return r;
+  }
+  /** Says what came of my trades: a line for the ones that ended, a window for what arrived. */
+  private tradeTold(tries = 0): void {
+    if (!this.scene.isActive() || (!this.tradeBack.size && !this.tradeGot.length)) return;
+    if (this.modal || this.travelling) { if (tries < 40) this.time.delayedCall(1500, () => this.tradeTold(tries + 1)); return; }
+    if (this.tradeBack.size) { const who = [...this.tradeBack].map(c => this.friendName(c)); this.tradeBack.clear(); this.toast(`The trade with ${who.join(' and ')} ended.\nYour Mochi and cards are back.`, CSS.shadow); }
+    const got = this.tradeGot.splice(0); if (!got.length) return;
+    const show = () => {
+      if (this.modal || this.travelling) { this.tradeGot.unshift(...got); this.time.delayedCall(1500, () => this.tradeTold()); return; }
+      sfx(this, 'mh_sfx_discover', 0.6);
+      this.giftWindow(got.length > 1 ? 'Trades done!' : 'Trade done!', got.flatMap(g => [
+        ...g.mochi.map(m => ({ text: `${m.name}, ${RARITIES[m.tier].name}, moved into ${biomeDef(m.biome).name}`, key: portraitKey(speciesFor(m.biome, m.tier, m.index).art), sign: '♥', hue: C.mint })),
+        ...g.cards.map(id => ({ text: `The card ${cardOf(id)?.name ?? ''}`, sign: '★', hue: 0xffd76a, card: id }))]), `From ${[...new Set(got.map(g => this.friendName(g.with)))].join(' and ')}`);
+    };
+    if (queuePortraits(this, got.flatMap(g => g.mochi.map(m => speciesFor(m.biome, m.tier, m.index).art)))) { this.load.once(Phaser.Loader.Events.COMPLETE, show); if (!this.load.isLoading()) this.load.start(); } else show();
+  }
+  /** One step of a trade. For a request or an answer, what I give is set aside and saved right before the call goes out. */
+  private tradeDo(path: 'trade' | 'answer' | 'agree' | 'refuse', code: string, id: string, picks: readonly TradePick[] = []): void {
+    const gives = path === 'trade' || path === 'answer';
+    void this.friendDo(path, path === 'trade' ? code : undefined, false, () => {
+      if (!gives) return { trade: id };
+      const give = holdTrade(game.state, id, code, path === 'trade', picks); if (!give) return null;
+      game.commit(); return { trade: id, give };
+    }).then(ok => {
+      if (!this.scene.isActive() || this.sheet?.sel.kind !== 'friends') return;
+      if (ok && gives) { this.toast('Offer sent!', '#4d7a45'); this.openSheet({ kind: 'friends', trade: { code, id, picks: [] } }); }
+      else this.openSheet({ kind: 'friends' });   // done, ended, or it did not go out: the list shows what is true now
+    });
+  }
+  /** Front pictures the trade tiles asked for: each is asked for once, and the page is drawn again when they are there. */
+  private tileAsked = new Set<string>();
+  private wantTileArt(arts: readonly (string | undefined)[]): void {
+    const need = [...new Set(arts)].filter((a): a is string => !!a && !this.tileAsked.has(a) && !this.textures.exists(portraitKey(a))), cards = !this.tileAsked.has('cards') && !queueCardArt(this);
+    if (!need.length && !cards) return;
+    for (const a of need) this.tileAsked.add(a); if (cards) this.tileAsked.add('cards');
+    queuePortraits(this, need);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => { queueCardArt(this); if (this.scene.isActive() && this.sheet?.sel.kind === 'friends' && this.sheet.sel.trade) this.renderSheet(true); });
+    if (!this.load.isLoading()) this.load.start();
+  }
+  /** The trade part of the Friends page: one trade with one friend, or the list of what I can spare. Wording (owner, 2026-12-22): nothing is "given" in a trade. You are offering, the other player offers back, and the one who asked accepts the trade. */
+  private tradeRows(rows: Rows, t: TradeSel): string {
+    const s = game.state, f = this.friends, name = this.friendName(t.code), again = () => this.renderSheet(true);
+    const tiles = (list: { thing: TileThing; line?: string; tap?: () => void; out?: boolean }[]) => rows.push({ h: TILE.h + 14, draw: y => {
+      this.wantTileArt(list.map(c => tileArt(c.thing)));
+      list.forEach((c, i) => this.sheet!.root.add(tradeTile(this, (x, ty, str, size, color) => this.txt(x, ty, str, size, color), -SHEET_W / 2 + 36 + TILE.w / 2 + i * TILE.dx, y + TILE.h / 2 + 4, c.thing, c.line ?? thingLine(c.thing), c.tap && (() => { if (!this.travelling) { this.tap(); c.tap!(); } }), c.out)));
+    } });
+    const mine = (p: TradePick): TileThing => { if (p.k === 'c') return { k: 'c', id: p.id }; const m = s.mochi[p.uid]; return m ? { k: 'm', art: speciesFor(m.biome, m.tier, m.index).art, name: m.name, tier: m.tier } : { k: 'unknown' }; };
+    if (t.choose) {   // everything I can spare, biome by biome: a tap puts it into the trade
+      const add = (p: TradePick) => { t.picks.push(p); t.choose = false; this.sheet!.top = 0; again(); };
+      this.buttons(rows, [{ label: 'Back to the trade', fn: () => { t.choose = false; this.sheet!.top = 0; again(); }, primary: false }]);
+      const mochi = spareMochi(s).filter(m => !pickWhy(s, [...t.picks, { k: 'm', uid: m.uid }])), cards = spareCards(s).map(c => ({ id: c.id, spare: c.spare - t.picks.filter(p => p.k === 'c' && p.id === c.id).length })).filter(c => c.spare > 0);
+      if (!mochi.length && !cards.length) this.line(rows, 'Nothing to spare right now. One of every kind always stays with you, so only doubles can be traded.', 22, CSS.shadow);
+      for (const b of BIOMES) {
+        const here = mochi.filter(m => m.biome === b.id); if (!here.length) continue;
+        this.line(rows, `${b.name} · ${here.length} spare Mochi`, 24, CSS.plum);
+        for (let i = 0; i < here.length; i += TILE.cols) tiles(here.slice(i, i + TILE.cols).map(m => ({ thing: mine({ k: 'm', uid: m.uid }), tap: () => add({ k: 'm', uid: m.uid }) })));
+      }
+      for (const b of BIOMES) {
+        const here = cards.filter(c => cardOf(c.id)?.biome === b.id); if (!here.length) continue;
+        this.line(rows, `${b.name} · ${here.length} spare ${here.length === 1 ? 'card' : 'cards'}`, 24, CSS.plum);
+        for (let i = 0; i < here.length; i += TILE.cols) tiles(here.slice(i, i + TILE.cols).map(c => ({ thing: { k: 'c', id: c.id }, line: c.spare > 1 ? `${c.spare} to spare` : undefined, tap: () => add({ k: 'c', id: c.id }) })));
+      }
+      return 'Choose what to offer';
+    }
+    const row = t.id ? f.trades?.find(x => x.id === t.id) : undefined, mode = !t.id ? 'new' : !row ? 'over' : row.state === 'asked' ? row.mine ? 'wait' : 'answer' : row.state === 'answered' ? row.mine ? 'decide' : 'wait' : 'over';
+    const picking = mode === 'new' || mode === 'answer', left = f.tradesLeft ?? 1;
+    if (f.error) this.line(rows, f.error, 22, CSS.short);
+    if (mode === 'over' || !row && mode !== 'new') { this.line(rows, f.busy ? 'One moment…' : 'This trade is over.', 24, CSS.shadow); this.buttons(rows, [{ label: 'Back to friends', fn: () => this.openSheet({ kind: 'friends' }), primary: false }]); return `Trade with ${name}`; }
+    if (picking) while (t.picks.length && pickWhy(s, t.picks)) t.picks.pop();   // something chosen is no longer free: it leaves the trade
+    this.line(rows, mode === 'new' ? `Choose up to ${TRADE_ITEMS_MAX} of your spare Mochi and cards to offer. ${name} then chooses what to offer back, and you accept the trade or say no thanks.` : mode === 'answer' ? `${name} wants to trade. Choose up to ${TRADE_ITEMS_MAX} of your spare Mochi and cards to offer back.`
+      : mode === 'decide' ? `${name} made an offer back. Accept the trade, or say no thanks.` : row!.state === 'asked' ? `Waiting for ${name} to choose what to offer back.` : `Waiting for ${name} to accept the trade.`, 22, CSS.shadow);
+    if (row?.get.length) { this.line(rows, `${name} offers you`, 24, CSS.plum); tiles(row.get.map(x => ({ thing: thingOf(x) }))); }
+    this.line(rows, 'You are offering', 24, CSS.plum);
+    if (picking) tiles([...t.picks.map((p, i) => ({ thing: mine(p), out: true, tap: () => { t.picks.splice(i, 1); again(); } })), ...(t.picks.length < TRADE_ITEMS_MAX ? [{ thing: { k: 'add' } as TileThing, tap: () => { t.choose = true; this.sheet!.top = 0; again(); } }] : [])]);
+    else tiles(row!.give.map(x => ({ thing: thingOf(x) })));
+    const why = mode === 'answer' ? takeWhy(s, row!.get, t.picks) : mode === 'decide' ? takeWhy(s, row!.get) : null, spent = left < 1 && (mode === 'answer' || mode === 'decide');
+    if (why || spent) this.line(rows, why ? `${why}.` : 'You finished all your trades for today. Come back tomorrow.', 22, CSS.short);
+    const back = { label: 'Back to friends', fn: () => this.openSheet({ kind: 'friends' }), primary: false }, no = (label: string) => ({ label, fn: () => this.tradeDo('refuse', t.code, t.id!), enabled: !f.busy, primary: false });
+    if (mode === 'new') this.buttons(rows, [{ label: 'Send offer', fn: () => this.tradeDo('trade', t.code, newTradeId(), t.picks), enabled: t.picks.length > 0 && !f.busy }, back]);
+    else if (mode === 'answer') { this.buttons(rows, [{ label: 'Send offer', fn: () => this.tradeDo('answer', t.code, t.id!, t.picks), enabled: t.picks.length > 0 && !why && !spent && !f.busy }, no('No thanks')]); this.buttons(rows, [back]); }
+    else if (mode === 'decide') { this.buttons(rows, [{ label: 'Accept trade', fn: () => this.tradeDo('agree', t.code, t.id!), enabled: !why && !spent && !f.busy }, no('No thanks')]); this.buttons(rows, [back]); }
+    else this.buttons(rows, [no('Take back my offer'), back]);
+    return `Trade with ${name}`;
   }
   private modalClosed?: () => void;
   private closeModal(): void {

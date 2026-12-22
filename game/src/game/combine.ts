@@ -2,7 +2,8 @@
 // One Mochi of every kind always stays, so combining never opens a hole in the collection.
 import { assignHomes, crewCounts, isAway, newId, noEggsWhy, openOdds, refreshProgress, residents, workRate, type GameState, type Mochi } from './economy.ts';
 
-const busy = (s: GameState, uid: string) => isAway(s, uid) || s.kitchen.cooking?.cook === uid || s.adv.trip?.lead === uid;
+/** Away, cooking or leading an adventure: such a Mochi cannot be given away or combined right now. */
+export const mochiBusy = (s: GameState, uid: string) => isAway(s, uid) || s.kitchen.cooking?.cook === uid || s.adv.trip?.lead === uid;
 /** Every Mochi of this biome whose kind the player owns more than once: plainest and lowest earning first. */
 export function duplicates(s: GameState, biome: string): Mochi[] {
   const here = residents(s, biome), n = new Map<string, number>(); for (const m of here) n.set(m.speciesId, (n.get(m.speciesId) ?? 0) + 1);
@@ -15,7 +16,7 @@ export function combineWhy(s: GameState, biome: string, uids: readonly string[])
   const left = new Map<string, number>(); for (const m of residents(s, biome)) left.set(m.speciesId, (left.get(m.speciesId) ?? 0) + 1);
   for (const u of uids) {
     const m = s.mochi[u]; if (!m || m.biome !== biome) return 'That Mochi is not here';
-    if (busy(s, u)) return `This ${m.name} is busy right now`;
+    if (mochiBusy(s, u)) return `This ${m.name} is busy right now`;
     const n = left.get(m.speciesId)! - 1; if (n < 1) return `One ${m.name} always stays with you`; left.set(m.speciesId, n);
   }
   return null;

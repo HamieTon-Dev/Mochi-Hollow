@@ -93,7 +93,9 @@ export type GameState = {
   stats: { jobs: number; eggsHatched: number; upgrades: number; pets: number };
   pendingOffline: OfflineReport | null;
   /** Friends (core/friendsApi.ts): who this save is to the friends server, its friend code, and the nicknames the player gave their friends (kept only here). Made when the Friends page is first opened. */
-  social?: { id: string; key: string; code?: string; names: Record<string, string> };
+  social?: { id: string; key: string; code?: string; names: Record<string, string>;
+    /** Trades that wait (game/friendTrades.ts), by the trade's id: the friend's code, whether I asked, and what I set aside for it. Those Mochi and card copies are out of the town and the card book until the trade ends. */
+    trades?: Record<string, { with: string; mine: boolean; at: number; mochi: Mochi[]; cards: string[] }> };
   ads: AdState;
   goals: GoalState;
   claw: ClawState;
