@@ -205,8 +205,8 @@
   "file": "s1_12.png",
   "name": "Stalagmite Fountain",
   "kind": "both",
-  "play": "pp",
-  "does": "water flows, glitter on the stone",
+  "play": "loop",
+  "does": "water flows down, glitter on the stone",
   "folder": "",
   "frames": [
    0,
@@ -217,7 +217,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
@@ -245,8 +253,8 @@
   "file": "s1_14.png",
   "name": "Crystal Wishing Well",
   "kind": "both",
-  "play": "pp",
-  "does": "crystals sparkle, water trickles",
+  "play": "loop",
+  "does": "crystals sparkle, water trickles down",
   "folder": "",
   "frames": [
    0,
@@ -257,7 +265,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
@@ -757,8 +773,8 @@
   "file": "s3_06.png",
   "name": "Nebula Pond",
   "kind": "move",
-  "play": "pp",
-  "does": "water swirls",
+  "play": "loop",
+  "does": "rings spread one way",
   "folder": "code",
   "frames": [
    0,
@@ -769,7 +785,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
@@ -852,7 +876,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {

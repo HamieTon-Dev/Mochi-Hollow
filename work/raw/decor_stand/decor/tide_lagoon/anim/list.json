@@ -122,15 +122,28 @@
   "file": "s3_13.png",
   "name": "Glass Float Lantern",
   "kind": "glow",
-  "play": "pp",
-  "does": "glows; light flickers on the post",
-  "folder": "",
+  "play": "seq",
+  "does": "soft steady glow on float and post",
+  "folder": "code",
   "frames": [
    0,
    1,
    2,
+   3
+  ],
+  "seq": [
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
    3,
-   4
+   3,
+   3,
+   2,
+   2,
+   2
   ]
  },
  {
@@ -198,8 +211,8 @@
   "file": "s1_11.png",
   "name": "Tide Pool",
   "kind": "move",
-  "play": "pp",
-  "does": "water shifts",
+  "play": "loop",
+  "does": "water moves one way",
   "folder": "",
   "frames": [
    0,
@@ -210,7 +223,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
@@ -279,8 +300,8 @@
   "file": "s3_02.png",
   "name": "Sailboat Pond",
   "kind": "move",
-  "play": "pp",
-  "does": "boat bobs, water ripples",
+  "play": "loop",
+  "does": "water ripples one way, boat bobs",
   "folder": "",
   "frames": [
    0,
@@ -291,7 +312,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {

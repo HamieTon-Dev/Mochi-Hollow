@@ -81,3 +81,13 @@ starlight_grotto 47 s3_14 4 a1e8974d-c448-4445-98d9-aa9b298dd9e9
 starlight_grotto 48 s3_15 4 c2b6e144-be56-4b7c-9be9-6a9c8b5af0a2
 starlight_grotto 24 s2_07 4 b7205efa-dfa6-4e9a-b1aa-70f01613eaa8
 starlight_grotto 41 s3_08 16 8ef38943-0e22-4526-ba21-43a7ed3a6b34
+petal_creek 28 s2_11 16 08b23ac3-a5d1-4cc3-ba28-14241fcbae32
+petal_creek 36 s3_03 16 55b7731a-d761-41da-b92c-8ef7cb8d2476
+petal_creek 43 s3_10 16 1e4da040-20ac-4a49-8ef6-b8fb15d7c404
+tide_lagoon 12 s1_11 16 ac56acc0-0720-409e-956d-730fd685e814
+tide_lagoon 35 s3_02 16 a201f763-06ad-4416-a776-9a95993aec63
+starlight_grotto 13 s1_12 16 904e00db-9d0f-47a9-98db-4e2e926e3128
+starlight_grotto 15 s1_14 16 6a7afd7d-8436-4720-8cb0-55e97df04a03
+starlight_grotto 39 s3_06 16 59967aa9-1bb0-4252-8670-6191ad567208
+starlight_grotto 44 s3_11 16 65a83fac-5e3c-4517-bc6c-5871b3b6c875
+sprout_meadow 28 s2_11 16 7dda6b5b-51e7-4f8d-9eab-11529c15a611

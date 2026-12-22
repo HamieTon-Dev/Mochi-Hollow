@@ -430,13 +430,14 @@
   "skip": []
  },
  {
-  "name": "Lockopus",
-  "art": "lockopus",
+  "name": "Vaultocto",
+  "art": "vaultocto",
   "tier": 10,
   "winter": false,
   "idea": "dark teal octopus with short curled tentacles covered in glowing green digital circuit lines and falling green data squares",
   "skip": [],
-  "was": "Cryptopus"
+  "was": "Cryptopus",
+  "was2": "Lockopus"
  },
  {
   "name": "Circuitstag",

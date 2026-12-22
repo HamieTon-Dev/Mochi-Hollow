@@ -85,7 +85,7 @@
   "name": "Leaf Birdbath",
   "kind": "move",
   "play": "once",
-  "does": "bird flies in, bathes, flies back; plays now and then"
+  "does": "bird flies in, bathes, flies back"
  },
  {
   "file": "s2_03",
@@ -93,7 +93,7 @@
   "name": "Picket Gate",
   "kind": "move",
   "play": "all",
-  "does": "3 butterflies, each on its own circle; see s2_03/circles.json"
+  "does": "3 butterflies, each its own circle"
  },
  {
   "file": "s2_09",
@@ -108,8 +108,8 @@
   "n": 28,
   "name": "Frog Pond",
   "kind": "move",
-  "play": "pp",
-  "does": "water shifts"
+  "play": "loop",
+  "does": "water ripples one way"
  },
  {
   "file": "s2_14",

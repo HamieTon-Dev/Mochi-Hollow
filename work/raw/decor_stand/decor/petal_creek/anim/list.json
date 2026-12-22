@@ -65,9 +65,9 @@
   "file": "s3_03.png",
   "name": "Lotus Lamp",
   "kind": "both",
-  "play": "pp",
-  "does": "glows, water ripples",
-  "folder": "",
+  "play": "loop",
+  "does": "glows at night, water ripples one way",
+  "folder": "code",
   "frames": [
    0,
    1,
@@ -77,7 +77,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
@@ -214,8 +222,8 @@
   "file": "s2_11.png",
   "name": "Blossom Rain Barrel",
   "kind": "move",
-  "play": "pp",
-  "does": "water ripples, duck bobs",
+  "play": "loop",
+  "does": "water ripples one way, duck bobs",
   "folder": "",
   "frames": [
    0,
@@ -226,7 +234,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
@@ -314,8 +330,8 @@
   "file": "s3_10.png",
   "name": "Swan Pond",
   "kind": "move",
-  "play": "pp",
-  "does": "swan glides, water ripples",
+  "play": "loop",
+  "does": "water ripples one way, swan bobs",
   "folder": "",
   "frames": [
    0,
@@ -326,7 +342,15 @@
    5,
    6,
    7,
-   8
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ]
  },
  {
