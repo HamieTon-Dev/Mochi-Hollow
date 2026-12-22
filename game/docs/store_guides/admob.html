@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mochi Hollow: Google AdMob, step by step</title>
+<link rel="stylesheet" href="guide.css"></head><body>
+
+<h1>Mochi Hollow™<br>Google AdMob for a first time</h1>
+<p class="sub">How to get real reward ads into the game: what only you can do, in order, and what is done for you.</p>
+<p class="small">Written 22 December 2026 for game version 1.9.7 and later · Google's screens change now and then, so a button may sit in a slightly different place than described here.</p>
+
+<h2 style="margin-top:8pt">What AdMob is, in four sentences</h2>
+<p>AdMob is Google's service that puts adverts into apps and pays the app's owner. You make an account, tell it about your app, and it gives you two kinds of numbers: one <b>App ID</b> for the app and one <b>Ad unit ID</b> for each place an ad can appear. The game hands those numbers to Google's ad software, which fetches a video and tells the game when the player has watched it to the end. Google pays you once a month for the ads your players watched.</p>
+
+<h3>How the game uses ads</h3>
+<p>Only <b>reward ads</b>: a player taps <b>Watch</b> because they want the gift, watches a short video, and gets the gift. Nothing ever pops up by itself. There are three places: the Shop ("Watch an ad" for coins and a Crystal), Mochi Push (more coins to drop) and the shortcuts. After 3 ads the game makes the player wait 25 minutes. All of that is decided inside the game, not in AdMob.</p>
+
+<table>
+<tr><th style="width:9%">Part</th><th>What you do</th><th style="width:26%">Time</th></tr>
+<tr><td class="k">A</td><td>Create the AdMob account</td><td>15 min</td></tr>
+<tr><td class="k">B</td><td>Add the app (iPhone now, Android when it is public on Google Play)</td><td>5 min each</td></tr>
+<tr><td class="k">C</td><td>Create one reward ad unit per app</td><td>5 min each</td></tr>
+<tr><td class="k">D</td><td>Send me four numbers (they are not secrets)</td><td>1 min</td></tr>
+<tr><td class="k">E</td><td>Put the small file "app-ads.txt" on your website</td><td>15 min, then a day of waiting</td></tr>
+<tr><td class="k">F</td><td>Publish the privacy messages (Europe, US states)</td><td>15 min</td></tr>
+<tr><td class="k">G</td><td>Choose which kinds of ads may appear</td><td>5 min</td></tr>
+<tr><td class="k">H</td><td>Update the store forms (Apple, Google Play)</td><td>20 min</td></tr>
+<tr><td class="k">I</td><td>Test with test ads, then switch to real ads</td><td>15 min</td></tr>
+<tr><td class="k">J</td><td>Later: get paid</td><td>when earnings reach $10</td></tr>
+</table>
+
+<div class="box warn"><b class="t">The four rules that get new accounts closed</b>
+<ul>
+<li><b>Never tap or watch your own real ads</b>, and do not ask friends or family to. Google sees it and closes accounts for it, usually for good. Part I shows how to test safely.</li>
+<li><b>One AdMob account per person or company.</b> If you ever had AdSense or AdMob under another Google login, use that one.</li>
+<li><b>The name and address</b> you give must match your bank account and your ID exactly.</li>
+<li><b>Never pay or reward players for tapping on the advert itself.</b> Rewarding them for watching it to the end is fine: that is what a reward ad is.</li>
+</ul></div>
+
+<h2>Part A: create the account</h2>
+<p class="where">Where: <a href="https://admob.google.com">admob.google.com</a> › <b>Get started</b>.</p>
+<ol class="steps">
+<li>Sign in with the Google account you want the money to belong to. A plain Gmail account is fine.</li>
+<li>Choose your <b>country</b>, <b>time zone</b> and <b>billing currency</b>. <b>The currency cannot be changed later.</b></li>
+<li>Read and accept the AdMob terms. Press <b>Create AdMob account</b>.</li>
+<li>Google may ask to <b>verify your phone number</b>. It may also ask about e-mail tips: answer as you like.</li>
+<li>You land on the AdMob home page. Top right, the account menu shows your <b>Publisher ID</b> (it starts with <span class="id">pub-</span>). You will need it in Part E.</li>
+</ol>
+
+<h2>Part B: add the app</h2>
+<p class="where">Where: AdMob › left side <b>Apps</b> › <b>Add app</b>.</p>
+<ol class="steps">
+<li>Platform: <b>iOS</b>.</li>
+<li>"Is the app listed on a supported app store?" Choose <b>Yes</b>, search for <b>Mochi Hollow</b> (if it does not show up, paste the App Store address of the game instead) and select it.</li>
+<li>Leave <b>User metrics</b> switched on. Press <b>Add app</b>.</li>
+<li>AdMob shows the <b>App ID</b>. It looks like <span class="id">ca-app-pub-1234567890123456~1234567890</span>, with a wavy line <b>~</b> in the middle. Copy it into the table in Part D.</li>
+<li><b>Android:</b> do the same again with platform <b>Android</b> once the game is public on Google Play. While it is only in testing there, answer <b>No</b> to the store question, type the name "Mochi Hollow", and link it to the store later (Apps › the app › App settings).</li>
+</ol>
+
+<h2>Part C: create the reward ad unit</h2>
+<p class="where">Where: AdMob › <b>Apps</b> › Mochi Hollow (iOS) › <b>Ad units</b> › <b>Add ad unit</b>.</p>
+<ol class="steps">
+<li>Choose <b>Rewarded</b>. (Not "Rewarded interstitial".)</li>
+<li>Ad unit name: <b>Mochi Hollow reward iOS</b>.</li>
+<li>Reward settings: amount <b>1</b>, item <b>Reward</b>. The game ignores these and gives its own gift; Google only wants the boxes filled.</li>
+<li>Leave everything under "Advanced settings" as it is. Press <b>Create ad unit</b>.</li>
+<li>AdMob shows the <b>Ad unit ID</b>. It looks like <span class="id">ca-app-pub-1234567890123456/1234567890</span>, with a slash <b>/</b> in the middle. Copy it into the table in Part D. Press <b>Done</b>.</li>
+<li>Do the same for the Android app, name <b>Mochi Hollow reward Android</b>.</li>
+</ol>
+<p class="small">One ad unit per app is enough for all three places in the game. If you later want to see in AdMob which place earns most, make more units and I give each place its own.</p>
+
+<h2>Part D: send me four numbers</h2>
+<p>These are <b>not secrets</b>: every app carries them in plain sight. Paste them into our chat and I put them in the game (one small file, <span class="id">game/ads.config.json</span>). That is the whole "connecting".</p>
+<table>
+<tr><th style="width:34%">What</th><th>Looks like</th><th style="width:28%">Yours</th></tr>
+<tr><td>iOS App ID</td><td><span class="id">ca-app-pub-…~…</span></td><td></td></tr>
+<tr><td>iOS reward Ad unit ID</td><td><span class="id">ca-app-pub-…/…</span></td><td></td></tr>
+<tr><td>Android App ID</td><td><span class="id">ca-app-pub-…~…</span></td><td></td></tr>
+<tr><td>Android reward Ad unit ID</td><td><span class="id">ca-app-pub-…/…</span></td><td></td></tr>
+</table>
+<div class="box good"><b class="t">What is done for you once I have the numbers</b>
+<ul>
+<li>Google's ad software is built into the iPhone and Android apps and started only when it is needed.</li>
+<li>The App IDs are written into the app files where Google requires them (the build does it).</li>
+<li>The Watch buttons appear in the store versions and play real reward ads. A player who closes the ad early gets nothing; if no ad is available the game says so and gives nothing.</li>
+<li>The first time a player taps Watch, the game shows Google's consent message where the law asks for one, and then Apple's "Allow tracking?" question on iPhone. Whatever the player answers, ads still work; they are just less personal.</li>
+<li>Test builds show Google's harmless sample ads, clearly marked "Test Ad".</li>
+</ul></div>
+
+<h2 class="pagebreak">Part E: the app-ads.txt file</h2>
+<p>This is a one-line text file on <b>your website</b> that says "Google may sell ads for my apps". Advertisers check it; without it you earn noticeably less. It must sit at the very top of the website named in the game's store page.</p>
+<p>Your privacy policy already lives at <span class="id">hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy</span>. The top of that website is <span class="id">hamieton-dev.github.io</span>, so the file must be reachable at <span class="id">https://hamieton-dev.github.io/app-ads.txt</span>. GitHub serves that address from a repository with one special name.</p>
+<ol class="steps">
+<li>AdMob › <b>Apps</b> › <b>View all apps</b> › tab <b>app-ads.txt</b> › <b>How to set up app-ads.txt</b>. Copy the line shown. It looks like this, with your own Publisher ID:<br><span class="id">google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0</span></li>
+<li>On GitHub, signed in as the owner of <b>HamieTon-Dev</b>: <b>New repository</b>, name it exactly <span class="id">HamieTon-Dev.github.io</span>, <b>Public</b>, press <b>Create repository</b>.</li>
+<li>Tell me it exists and paste me the line from step 1. I add two files there: <span class="id">app-ads.txt</span> with your line, and a small home page that links to the game and the privacy policy. (Or do it yourself: <b>Add file › Create new file</b>, name <span class="id">app-ads.txt</span>, paste the line, <b>Commit changes</b>.)</li>
+<li>In that repository: <b>Settings › Pages</b>. Under "Build and deployment" choose <b>Deploy from a branch</b>, branch <b>main</b>, folder <b>/ (root)</b>, <b>Save</b>. A minute later <span class="id">https://hamieton-dev.github.io/app-ads.txt</span> shows your line in a browser.</li>
+<li><b>App Store Connect</b> › Mochi Hollow › the version page › <b>Marketing URL</b>: enter <span class="id">https://hamieton-dev.github.io</span>. (It is saved with the next version you submit.) <b>Google Play Console</b> › Store presence › Store settings › <b>Website</b>: the same address.</li>
+<li>Wait at least a day. Then AdMob › Apps › app-ads.txt should say <b>Authorized</b> for the app. If not, press <b>Check for updates</b> there.</li>
+</ol>
+
+<h2>Part F: the privacy messages</h2>
+<p>In Europe, the United Kingdom and Switzerland, Google only delivers ads if the player was asked for consent with an approved message. Google gives you that message for free; you only switch it on. The game shows it when needed.</p>
+<p class="where">Where: AdMob › left side <b>Privacy &amp; messaging</b>.</p>
+<ol class="steps">
+<li><b>European regulations</b> › <b>Create message</b>. Select both Mochi Hollow apps. Languages: tick the ones Google offers that you want (English at least).</li>
+<li>Where it asks for your <b>privacy policy</b>, enter <span class="id">https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/</span>.</li>
+<li>Keep the buttons <b>Consent</b>, <b>Do not consent</b> and <b>Manage options</b>. Colours and wording may stay as they are. Press <b>Publish</b>.</li>
+<li><b>US state regulations</b> › <b>Create message</b>, select the apps, <b>Publish</b>. (It gives players in some US states a "Do not sell or share my data" choice.)</li>
+<li><b>Do not create the "IDFA explainer message".</b> The game shows Apple's tracking question itself; with both, players would be asked twice.</li>
+</ol>
+<div class="box warn"><b class="t">The privacy policy must mention ads before real ads go live</b>
+It has to say that the game shows adverts through Google AdMob, that Google and its partners may use the device's advertising ID and similar data to show and measure ads, and how to opt out. I will draft that paragraph for you; it then goes onto the privacy policy page. Real ads should not be switched on before it is published.</div>
+
+<h2 class="pagebreak">Part G: which ads may appear</h2>
+<p class="where">Where: AdMob › <b>Blocking controls</b> › the app.</p>
+<ol class="steps">
+<li><b>Ad content rating:</b> choose the highest rating you accept. For a cozy game I suggest <b>G</b> (fit for everyone) or <b>PG</b>. Stricter means fewer ads and a little less money; it also means nothing unsuitable next to your Mochi.</li>
+<li><b>Sensitive categories:</b> you may block whole kinds of adverts here, for example gambling, dating or alcohol.</li>
+</ol>
+<div class="box warn"><b class="t">Is the game made for children? Decide this once, deliberately</b>
+<p>If you say anywhere that Mochi Hollow is <b>aimed at children under 13</b> (Apple's Kids category, or Google Play "Designed for Families" with a child age group), very strict advertising rules apply, and ordinary AdMob ads are not allowed without special settings.</p>
+<p>The simple, usual path for a game like this: <b>it is for everyone, not aimed at children</b>. Do not pick the Kids category on the App Store. On Google Play choose target ages of 13 and up. Then the settings in this guide are all you need. If you want it to be a children's game instead, tell me first: the ad setup has to be different.</p></div>
+
+<h2>Part H: store forms that ads change</h2>
+<h3>Apple: App Store Connect</h3>
+<table>
+<tr><th style="width:28%">Form</th><th>What to enter</th></tr>
+<tr><td>App Privacy</td><td>Press <b>Edit</b> next to "Data Types" and add what Google's ad software collects (table below). Purposes: <b>Third-Party Advertising</b> and <b>Analytics</b>. Google keeps the exact, current list here, and you should check your answers against it on the day: <a href="https://developers.google.com/admob/ios/privacy/data-disclosure">developers.google.com/admob/ios/privacy/data-disclosure</a></td></tr>
+<tr><td>Tracking</td><td>Answer <b>Yes</b> to "used to track you" for Device ID and Advertising Data. The game asks every player for permission first (Apple's own question).</td></tr>
+<tr><td>Age rating</td><td>If the questionnaire asks whether the app contains advertising, answer <b>Yes</b>.</td></tr>
+<tr><td>Marketing URL</td><td><span class="id">https://hamieton-dev.github.io</span> (Part E)</td></tr>
+</table>
+<table>
+<tr><th style="width:34%">Apple's data type</th><th>Why Google's ad software has it</th></tr>
+<tr><td>Location › Coarse Location</td><td>The internet address of the phone shows roughly which region it is in</td></tr>
+<tr><td>Identifiers › Device ID</td><td>The phone's advertising ID, if the player allowed tracking</td></tr>
+<tr><td>Usage Data › Advertising Data</td><td>Which adverts were shown</td></tr>
+<tr><td>Usage Data › Product Interaction</td><td>App starts, taps on adverts, video views</td></tr>
+<tr><td>Diagnostics › Crash Data and Performance Data</td><td>To find faults in the ad software</td></tr>
+</table>
+<h3>Google Play Console (when the Android version gets ads)</h3>
+<ul>
+<li><b>App content › Ads:</b> "Yes, my app contains ads".</li>
+<li><b>App content › Advertising ID:</b> "Yes", used for <b>Advertising or marketing</b> and <b>Analytics</b>.</li>
+<li><b>App content › Data safety:</b> add the same data as above (approximate location, device or other IDs, app interactions, advertising data, diagnostics), shared with Google for advertising.</li>
+<li><b>App content › Target audience:</b> 13 and up (see Part G).</li>
+</ul>
+
+<h2 class="pagebreak">Part I: test first, safely</h2>
+<p>The first build with ads that reaches your iPhone through TestFlight uses <b>Google's sample ads</b>. They say "Test Ad" at the top, always load, pay nothing, and you may tap them as much as you like.</p>
+<ul class="check">
+<li>Shop › "Watch an ad" › <b>Watch</b>. The first time: Apple's tracking question appears (in Europe also Google's consent message). Answer either way.</li>
+<li>A video marked <b>Test Ad</b> plays. Watch it to the end and close it: the gift arrives and "Ads left" goes down by one.</li>
+<li>Watch another and <b>close it early</b>: the game says "Ad closed early, so no reward this time."</li>
+<li>Watch the third: after it the button waits 25 minutes.</li>
+<li>Mochi Push › more coins by ad: the machine opens again after the ad with the extra coins.</li>
+<li>Turn on Airplane mode and tap Watch: the game says the ad did not play, and gives nothing.</li>
+</ul>
+<p>When all of that works, tell me. I switch the game to your real Ad unit IDs and that build goes to the store. From then on <b>do not watch the real ads yourself</b>.</p>
+<div class="box"><b class="t">Why real ads may be empty at first</b>
+A new AdMob account and a new app go through Google's review ("app readiness"). Until Apps › the app says <b>Ready</b>, and for the first days after, real ads load rarely or not at all. The game then says that no ad is available. Nothing is broken; it fills up by itself. The file from Part E speeds this up.</div>
+
+<h2>Part J: getting paid</h2>
+<p class="where">Where: AdMob › <b>Payments</b>.</p>
+<ol class="steps">
+<li>When your earnings reach <b>$10</b>, Google checks who you are (a photo of an ID) and then posts a letter with a 6-digit <b>PIN</b> to your address. It can take 2 to 3 weeks. Enter the PIN under Payments › Verification. You have 4 months; after that Google stops the ads until it is done.</li>
+<li>Add your <b>tax information</b> when Payments asks for it (in the US a W-9, as with Apple).</li>
+<li>Add a <b>bank account</b> as the payment method.</li>
+<li>When the balance reaches <b>$100</b>, Google pays around the 21st of the following month. Smaller amounts roll over.</li>
+</ol>
+
+<h2>Who does what</h2>
+<table>
+<tr><th style="width:50%">Done for you, in the game and the build</th><th>Only you can do</th></tr>
+<tr><td>Google's ad software in both apps; starts only when needed</td><td>Create the AdMob account and accept Google's terms</td></tr>
+<tr><td>One place for the four numbers; the build writes them where Google wants them</td><td>Add the app, create the ad units, send me the four numbers</td></tr>
+<tr><td>Consent message and Apple's tracking question shown at the right moment</td><td>Publish the messages in AdMob (Part F)</td></tr>
+<tr><td>Reward only after a finished ad, once; no reward for a closed or failed ad</td><td>Create the GitHub repository for app-ads.txt</td></tr>
+<tr><td>Sample ads in test builds; real ads only when you say so</td><td>The store forms (Part H) and the privacy policy page</td></tr>
+<tr><td>The app-ads.txt file and the paragraph for the privacy policy, ready to paste</td><td>Identity, address, tax and bank for payment</td></tr>
+</table>
+<p>If you would like less clicking: once the account exists and you are signed in to AdMob in the browser beside our chat, I can do the clicking for Parts B, C, F and G while you watch and approve. Part A and everything about your identity and money has to be you.</p>
+
+<h2 class="pagebreak">Checklist to tick off</h2>
+<ul class="check">
+<li>AdMob account created; currency chosen; Publisher ID noted</li>
+<li>iOS app added; App ID copied</li>
+<li>iOS reward ad unit created; Ad unit ID copied</li>
+<li>Android app added; App ID copied</li>
+<li>Android reward ad unit created; Ad unit ID copied</li>
+<li>Four numbers sent</li>
+<li>Repository HamieTon-Dev.github.io created; app-ads.txt online</li>
+<li>Marketing URL (Apple) and Website (Google Play) set to https://hamieton-dev.github.io</li>
+<li>app-ads.txt says Authorized in AdMob</li>
+<li>European regulations message published</li>
+<li>US state regulations message published</li>
+<li>Ad content rating chosen; unwanted categories blocked</li>
+<li>Decided: the game is for everyone, not aimed at children</li>
+<li>Privacy policy page mentions ads and AdMob</li>
+<li>Apple: App Privacy updated; Google Play: Ads, Advertising ID, Data safety updated</li>
+<li>Test ads tried on the iPhone (Part I), all six checks fine</li>
+<li>Told Claude to switch to real ads</li>
+<li>Later: identity verified, PIN entered, tax information and bank account added</li>
+</ul>
+
+<p class="small" style="margin-top:14pt">Sources (Google): AdMob Help: Set up an app in AdMob · Create a rewarded ad unit · Set up an app-ads.txt file for your app · Payment thresholds · Address verification (PIN) overview · Steps to getting paid. Google for Developers: App store data disclosure (iOS) · Authorized Sellers for Apps (app-ads.txt).</p>
+</body></html>

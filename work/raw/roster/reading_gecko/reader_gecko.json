@@ -1,34 +1,45 @@
 {
- "name": "ReaderGecko",
- "tier": 11,
- "found_in": "every biome",
- "owner": "2026-12-22: gecko C, book 15, book faces him; reads like a real reader; turns a page every 20-45 s; helps build only when no other Mochi can; otherwise sits and reads near (not on) water decorations or wind chimes",
- "frames": {
-  "stand": "stand.png",
-  "idle": "idle/1..7.png",
-  "sit_down": "sit_down/0..16.png (0 = stand, 16 = sit); stand up = the same backwards",
-  "sit": "sit.png",
-  "look": "read/look_<g+2>_<dy>.png, g -2 (line start) .. +2 (line end), dy 0 top half of page, 1 lower half",
-  "blink": "blink/1..3.png",
-  "page_turn": "page_turn/1..8.png"
- },
- "reading": {
-  "fixation_ms": [
-   200,
-   300
-  ],
-  "steps_per_line": 5,
-  "regression_chance": 0.12,
-  "regression": "one step back for one fixation, then on",
-  "return_sweep": "from line end jump to g=-1 for about 130 ms, then to g=-2",
-  "blink": "about every 8-14 s, at the end of a line, three frames of 70 ms",
-  "page_turn_every_s": [
-   20,
-   45
-  ],
-  "page_turn_frame_ms": 130,
-  "after_page_turn": "g=-2, dy=0; dy becomes 1 for the second half of the page"
- },
- "odds": "not set; needs the owner's approval",
- "status": "waiting for the owner's approval of the animations; not in the game"
+  "name": "ReaderGecko",
+  "tier": 11,
+  "found_in": "every biome",
+  "owner": "2026-12-22: gecko C, book 15, book faces him; reads like a real reader; turns a page every 20-45 s; helps build only when no other Mochi can; otherwise sits and reads near (not on) water decorations or wind chimes",
+  "frames": {
+    "stand": "stand.png",
+    "idle": "idle/1..7.png",
+    "sit_down": "sit_down/0..16.png (0 = stand, 16 = sit); stand up = the same backwards",
+    "sit": "sit.png",
+    "look": "read/look_<g+2>_<dy>.png, g -2 (line start) .. +2 (line end), dy 0 top half of page, 1 lower half",
+    "blink": "blink/1..3.png",
+    "page_turn": "page_turn/1..8.png"
+  },
+  "reading": {
+    "fixation_ms": [
+      200,
+      300
+    ],
+    "steps_per_line": 5,
+    "regression_chance": 0.12,
+    "regression": "one step back for one fixation, then on",
+    "return_sweep": "from line end jump to g=-1 for about 130 ms, then to g=-2",
+    "blink": "about every 8-14 s, at the end of a line, three frames of 70 ms",
+    "page_turn_every_s": [
+      20,
+      45
+    ],
+    "page_turn_frame_ms": 130,
+    "after_page_turn": "g=-2, dy=0; dy becomes 1 for the second half of the page"
+  },
+  "odds": "not set; needs the owner's approval",
+  "status": "waiting for the owner's approval of the animations; not in the game",
+  "hatch_reveal": {
+    "owner": "2026-12-22",
+    "order": [
+      "stand about 1 second (idle frames)",
+      "sit down (sit_down 0..16)",
+      "read with moving eyes",
+      "turn a page (page_turn 1..8)",
+      "keep reading"
+    ],
+    "note": "Like the preview, with the standing part cut short. Not built: he is not in the roster yet."
+  }
 }
