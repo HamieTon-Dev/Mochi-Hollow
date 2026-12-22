@@ -12,7 +12,8 @@ import { AWARDS, AWARD_DECOR, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECO
 import { BIOMES } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { LAND_SPECIES, SPECIES, STAR_SPECIES } from '../data/species.ts';
-import { LANDS } from '../data/lands.ts';
+import { AREAS, LANDS } from '../data/lands.ts';
+import { COCO } from '../data/isle.ts';
 import { indicesFor, isLand, landIndex, speciesFor, starIndex, winterIndices } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
@@ -143,6 +144,7 @@ export function refreshGoals(s: GameState): { paid: number } {
 function awardCounts(s: GameState): Record<AwardMetric, number> {
   const books = BIOMES.map(b => pediaFor(s, b.id)), known = books.flat().filter(e => e.hatched);
   return {
+    stories: AREAS.filter(a => (s.lands?.[a.id]?.step ?? 0) >= a.steps.length).length + ((s.isle?.step ?? 0) >= COCO.length ? 1 : 0),   // the nine areas and the beach
     jobs: s.stats.jobs, earned: earned(s), hatch: s.stats.eggsHatched, upgrades: s.stats.upgrades, pets: s.stats.pets,
     species: known.length, tier: Math.max(-1, ...known.map(e => e.tier)),
     biomes: Object.values(s.biomes).filter(b => b.unlocked).length,

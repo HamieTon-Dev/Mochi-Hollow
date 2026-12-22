@@ -3,5 +3,6 @@
  {"id": "medalotter", "name": "Medalotter", "concept": "S1", "tier": 8, "front": {"feet": 115, "height": 97, "scale": 0.95, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
  {"id": "champcub", "name": "Champcub", "concept": "S2", "tier": 8, "front": {"feet": 115, "height": 101, "scale": 0.94, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
  {"id": "crownwhale", "name": "Crownwhale", "concept": "S3", "tier": 8, "front": {"feet": 115, "height": 101, "scale": 0.86, "blink": 6, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
- {"id": "cometfox", "name": "Cometfox", "concept": "S4", "tier": 8, "front": {"feet": 115, "height": 97, "scale": 0.85, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}}
+ {"id": "cometfox", "name": "Cometfox", "concept": "S4", "tier": 8, "front": {"feet": 115, "height": 97, "scale": 0.85, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+ {"id": "starhoot", "name": "Starhoot", "concept": "S5", "tier": 8, "front": {"feet": 114, "height": 88, "scale": 1, "blink": 2, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}}
 ]

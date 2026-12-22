@@ -23,7 +23,7 @@ export const GOALS = {
   min: { daily: { jobs: 10, earned: 100 }, weekly: { jobs: 300, earned: 5000 } },
 } as const;
 
-export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor' | 'cards';
+export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor' | 'cards' | 'stories';
 /** What an award can give besides Crystals. pack: a pack of Mochi Cards (its kind, data/cards.ts). egg: an egg of this rarity or better. fruit: Mochi fruit, kind and number. card: a card that comes only from this award (PRIZE_CARDS in data/cards.ts). star: a star egg with this star Mochi inside (its place in STAR_SPECIES). decor: a decoration that comes only from this award (AWARD_DECOR). */
 export type Prize = { pack?: number; egg?: number; fruit?: ['common' | 'gold' | 'glitched', number]; card?: string; star?: number; decor?: string };
 export type Award = { id: string; name: string; text: string; metric: AwardMetric; goal: number; crystals: number } & Prize;
@@ -70,6 +70,7 @@ export const AWARDS: Award[] = [
   // and the awards pay packs of cards, eggs and Mochi fruit instead. The last hatching award gives a card found nowhere else.
   // Every one of them gives an egg (owner, 2026-12-22): Legendary on the first steps, rarer and rarer after, and the 15 furthest give a Glitched Encrypted egg.
   // PROVISIONAL: the steps and every prize.
+  a('adventure_all', 'Hero of Every Land', 'Finish the story of all 10 adventure areas', 'stories', 10, 0, { star: 5, card: starCard('starhoot') }),
   a('hatch_500', 'Nest Keeper', 'Hatch 500 eggs', 'hatch', 500, 10, { pack: 4, egg: 4 }),
   a('hatch_1000', 'Thousand Shells', 'Hatch 1,000 eggs', 'hatch', 1000, 5, { decor: 'award_podium', pack: 8, fruit: ['gold', 3], egg: 11 }),
   a('hatch_2000', 'The Star Egg', 'Hatch 2,000 eggs', 'hatch', 2000, 0, { card: STAR_EGG_CARD, egg: 11 }),
