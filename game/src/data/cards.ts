@@ -33,8 +33,8 @@ export const STAR_ZONE = 'star', STAR_NAME = 'Star cards';
 export const PRIZE_CARDS: Card[] = [{ id: STAR_EGG_CARD, biome: STAR_ZONE, tier: RARITIES.length - 1, art: 'egg', name: 'The Star Egg', prize: 'egg', no: 1, of: 1 }];
 const byId = new Map([...Object.values(CARDS).flat(), ...PRIZE_CARDS].map(c => [c.id, c]));
 export const cardOf = (id: string): Card | undefined => byId.get(id);
-/** The cards of the packs: prize cards are counted apart. */
-export const CARD_COUNT = byId.size - PRIZE_CARDS.length;
+/** Every card there is: the 4,985 of the packs and the prize cards (owner, 2026-12-22: they count to the collection, and every card added raises this number). */
+export const CARD_COUNT = byId.size;
 const piles = new Map<string, Card[]>();
 /** The cards of one rarity that a pack can hold. */
 export function cardsIn(biome: string, tier: number, family: Family | null): Card[] { const k = `${biome}:${tier}:${family}`; let l = piles.get(k); if (!l) piles.set(k, l = CARDS[biome].filter(c => c.tier === tier && (c.family ?? null) === family)); return l; }

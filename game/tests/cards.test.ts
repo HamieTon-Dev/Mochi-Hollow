@@ -13,7 +13,7 @@ import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/ga
 const T0 = 40 * 86400, B = 'sprout_meadow';
 
 test('cards: one card for every Mochi, 4,985, numbered inside its rarity', () => {
-  assert.equal(CARD_COUNT, 4985);
+  assert.equal(CARD_COUNT, 4986);   // 4,985 in the packs and the Star Egg
   for (const b of BIOMES) { assert.equal(CARDS[b.id].length, SPECIES[b.id].length); for (let t = 0; t < 12; t++) { const of = CARDS[b.id].filter(c => c.tier === t); of.forEach((c, i) => { assert.equal(c.no, i + 1); assert.equal(c.of, of.length); const x = SPECIES[b.id].find(x => x.id === c.art)!; assert.equal(x.tier, t); assert.equal(c.name, x.name); }); for (const f of [null, ...FAMILIES]) assert.ok(cardsIn(b.id, t, f).length > 0); } }
 });
 test('cards: a pack gives three cards of its biome, the last of its rarity or better, and is gone', () => {

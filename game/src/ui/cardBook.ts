@@ -24,7 +24,7 @@ export const POCKETS = 9;
 /** The punched strip beside the rings. */
 const STRIP = 46, EDGE = 12, BLUE = 0xa9d4f0, DEEP = 0x6fa9d6, SEAM = 0x86b8dc, STEEL = [0x5d6b80, 0xb9c6d6, 0xf4f8fc];
 export type CardHost = BookHost & { /** Opens a pack. */ open(p: PackPile): void; /** Choosing a card for a display: a tapped card is the answer. */ pick?(card: string): void };
-/** Cards are counted exactly: 4,985. */
+/** Cards are counted exactly: 4,986. */
 const num = (n: number) => n.toLocaleString('en-US');
 type Entry = PediaEntry & { card: Card };
 type Box = Phaser.GameObjects.Container;

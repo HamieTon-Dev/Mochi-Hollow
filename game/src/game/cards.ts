@@ -1,5 +1,5 @@
 // Trading card rules: packs in the bag, opening them, and the cards a player owns. Engine-free.
-import { cardOdds, cardOf, cardsIn, PACK, PACK_WINS, packKind, STAR_ZONE, type Card } from '../data/cards.ts';
+import { cardOdds, cardOf, cardsIn, PACK, PACK_WINS, packKind, type Card } from '../data/cards.ts';
 import { mix, rng } from './advMap.ts';
 import { dayOf } from './goals.ts';
 import { FAMILY_EGG, familyOfEgg, type Family } from '../data/families.ts';
@@ -43,7 +43,7 @@ export function openPack(s: GameState, id: string): Pulled[] | null {
   }
   s.cards.opened++; return out;
 }
-/** Cards found, of one chapter or of all the packs (prize cards are counted in their own chapter only). */
-export const cardsFound = (s: GameState, biome?: string): number => Object.keys(s.cards.own).filter(id => biome ? cardOf(id)?.biome === biome : cardOf(id)?.biome !== STAR_ZONE).length;
+/** Cards found, of one chapter or of them all, prize cards included. */
+export const cardsFound = (s: GameState, biome?: string): number => Object.keys(s.cards.own).filter(id => biome ? cardOf(id)?.biome === biome : !!cardOf(id)).length;
 /** The player looked at these cards in the book. */
 export function seeCards(s: GameState, ids: readonly string[]): boolean { const n = s.cards.fresh.length; s.cards.fresh = s.cards.fresh.filter(x => !ids.includes(x)); return s.cards.fresh.length < n; }
