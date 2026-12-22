@@ -28,3 +28,13 @@ https://developer.apple.com/help/app-store-connect/reference/app-information/cre
    then `py -3 -I finish.py in.png out.png 5244 2950 1921 660 1402 962 look.jpg`.
 
 The numbers in `film.mjs` (places, camera paths) belong to the owner's Petal Creek as it stood on 2026-12-22; another town needs its own.
+
+## Store screenshots (scouted 2026-12-22, to be taken when the backlog is in the game)
+Apple's sizes (read 2026-12-22, https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/):
+iPhone large 1320 x 2868, iPhone medium 1206 x 2622, iPad 13 inch 2064 x 2752; PNG or JPEG without transparency, 1 to 10 per size.
+- `shots_boot.mjs` opens the game at a device's size in points with its pixel ratio (440 x 956 at 3, 402 x 874 at 3, 1032 x 1376 at 2) and walks into the town with all buttons showing.
+  The picture is the browser's own screenshot, so it is exactly what that device shows (the game draws 720 units wide and the screen scales it up).
+- `shots_scout.mjs <W> <name> <width> <height> <ratio>` takes three town views and eight windows (Hatchery, a hatch, Mochi Cards, Mochi Push, Mochipedia, Goals, Mochi Capsules, the Mochi list).
+- Before a picture is kept: the test line at the bottom (`Hud.devText`) is made invisible; in Mochi Push the button "DEV: 3 card packs" and the ad button do not exist in a released game and must not be in the picture.
+- A concert starts by itself in a grown town and darkens it: take the day pictures first, or switch concerts off in the copied settings and call `World.startConcert()` for the night picture.
+- A good set, in this order: title, town by day, "New Mochi discovered!", Mochi Cards, Mochi Push, concert at night, Mochipedia.

@@ -12,6 +12,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 ## iPhone version
 The Xcode project is in `game/ios`. See `game/docs/DEVELOPMENT_TRACKER.md` section 24.
 Signed upload to App Store Connect: `game/docs/IOS_RELEASE.md` (workflow `ios-release.yml`, started by a tag `ios-v<version>`). **Written, never run.** The owner entered the four GitHub secrets on 2026-12-22; the build's first step checks them and names one of the wrong kind (tracker section 86). It still needs the owner's word for the push and the tag.
+**Owner, 2026-12-22, later the same day: the first iPhone build waits until the whole backlog is finished (section 2, top). The 1.9.7 upload below is off unless the owner asks for it again.**
 **Which commit for the first upload:** the 1.9.7 game is `666a7619`; the local branch `ios-1.9.7` is that commit plus the build recipe with the key check, and is what the tag `ios-v1.9.7` should point to (the Android tag `v1.9.7` goes on `666a7619`). Everything after it on `codex/phase5-stability` belongs to 1.9.8.
 **Saving to iCloud (for 1.9.8):** `ios/App/App/AppleCloudPlugin.swift`, `src/game/appleDrive.ts`, tracker section 84. Never compiled or run on a device; the signed build gives the app its iCloud permission in a step of its own and refuses to upload without it. Before release: a paragraph in the privacy policy (publishing it needs the owner's permission), words in the game guide, and a first try on a real iPhone.
 The owner's step-by-step guides for App Store purchases and Google AdMob are in `game/docs/store_guides/` (`bash make.sh <folder>` prints them to PDF with Edge); the PDFs lie in the folder `store-guides` beside this repository. The owner wants a clickable link for every page a guide names (tracker section 85); the AdMob guide does not have them yet.
@@ -30,6 +31,19 @@ The owner's step-by-step guides for App Store purchases and Google AdMob are in 
 Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatching fruit and the bag work in all five biomes (tracker sections 15 and 16). Eggs are sold by the Mochi Egg Merchant; the hatchery only hatches (section 17). Before it: 240 Mochi in Sprout Meadow, the slot machine (since replaced by three machines), choosing eggs from the bag, and day and night (tracker section 12).
 
 ## 2. Next tasks
+
+**Owner, 2026-12-22 (latest; replaces "upload 1.9.7 to App Store Connect today"): no iPhone or TestFlight build until the whole backlog is finished.** Their words: "I need you to build a wire the decoration seller before publishing to iphone after the friend biuld. all backlog work I need you to finihsh before we build for test flight". Order: friends first, then the Decoration seller, then the rest. The backlog as shown to the owner that day (my reading of "all"):
+1. **Friends** (tracker 76, 77, 89 onward): codes, requests, the button with its letter, online dots and coin bags are built and switched off in releases. To build: trading cards and Mochi, visiting a friend's biome. Owner: put the server online (`server/README.md`; the owner deploys, never the assistant), approve the page's look and the coin bag numbers, say "add in friends feature" before any release build gets `VITE_FRIENDS_URL`; privacy policy and the stores' privacy answers first.
+2. **Decoration shop** (tracker 81): a hut per biome (the owner still picks one of eight), the Decorator (pastel chameleon) walks in and stands there like the Egg Merchant, 5 slots of biome-only decorations, a paper sign "Out of stock - come back in ..." and a refill after 12 hours; 45 decorations per biome with the approved animations and their rules. Owner: the hut, prices, which three of each 48 to leave out.
+3. **ReaderGecko** (tracker 81): Glitched Encrypted in every biome; hatch reveal (stands about a second, sits, reads, turns a page); reads near water decorations and wind chimes, builds only when nobody else is free. Needs the Decoration shop. Owner: his odds.
+4. **400 new Mochi** (tracker 81): join the roster (append only); the Halloween and Easter ones stay out; home capacity numbers.
+5. **Real ads**: the AdMob install is in `git stash`; the owner's ad unit ids come from their AdMob account; reward numbers need approval.
+6. **Owner decisions owed, to ask again with pictures:** tutorial wording, fruit trees design, Egg Merchant odds.
+7. **Translation into 27 languages** (owner's `tr()` + CRC keys method), after friends.
+8. **iCloud saving** (tracker 84): never compiled; its first real test is the first TestFlight build.
+9. **Store page** (`game/docs/store_page/README.md`): screenshots after the backlog, a support address, privacy policy words for iPhone, age rating and App Privacy answers.
+10. **Small fixes:** "a Abyssal pack" / "a Epic pack" in `goalPanels.ts`; tiny text in long award rows; the Mochipedia's header count leaves out Adventure Mochi; guide pictures and page links for the AdMob guide.
+11. Game guide, what's-new PDF, release notes and version for whatever goes out.
 
 **Owner, 2026-12-21, adventure areas:** every area gets at least 3 more people with a quest and a mini game. Done for Palm Village (tracker section 62) and, 2026-12-22, for eight more areas (section 78). Their Hearts and coins are still the provisional `LAND.side...` numbers: owner decision.
 
