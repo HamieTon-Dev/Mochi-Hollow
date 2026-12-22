@@ -15,4 +15,9 @@ make() {
 }
 make apple_purchases.html "Mochi Hollow - App Store purchases, step by step.pdf"
 [ -f "$HERE/admob.html" ] && make admob.html "Mochi Hollow - Google AdMob, step by step.pdf"
+if [ -f "$HERE/friends_server.html" ]; then
+  make friends_server.html "Mochi Hollow - Friends server, step by step.pdf"
+  # the one file the owner pastes into Cloudflare's editor; as .txt so a double-click opens it in Notepad
+  NODE=${NODE:-node} bash "$HERE/../../../server/build.sh" > /dev/null && cp "$HERE/../../../server/dist/worker.js" "$OUT/friends-server.txt" && ls -la "$OUT/friends-server.txt" | awk '{print $5, $NF}'
+fi
 exit 0

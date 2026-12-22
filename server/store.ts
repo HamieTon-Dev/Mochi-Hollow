@@ -3,6 +3,25 @@
 import type { FriendStore, Trade, TradeItem, TradeState } from '../game/src/game/friendsCore.ts';
 
 export type D1 = { prepare(q: string): { bind(...v: unknown[]): { first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<{ meta?: { changes?: number } }> } }; batch(l: unknown[]): Promise<unknown> };
+/** The tables, as in schema.sql (a test keeps the two the same). The server makes whatever is missing the first time it is used, so putting it online needs no SQL typed by hand, and an update that adds a table needs nothing at all. */
+export const TABLES: readonly string[] = [
+  'CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, key_hash TEXT NOT NULL, code TEXT NOT NULL UNIQUE, made INTEGER NOT NULL, seen INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, made INTEGER NOT NULL, PRIMARY KEY (a, b))',
+  'CREATE TABLE IF NOT EXISTS asks (a TEXT NOT NULL, b TEXT NOT NULL, made INTEGER NOT NULL, PRIMARY KEY (a, b))',
+  'CREATE INDEX IF NOT EXISTS asks_to ON asks (b)',
+  'CREATE TABLE IF NOT EXISTS bags (a TEXT NOT NULL, b TEXT NOT NULL, made INTEGER NOT NULL, opened INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (a, b))',
+  'CREATE INDEX IF NOT EXISTS bags_to ON bags (b)',
+  'CREATE TABLE IF NOT EXISTS trades (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, state TEXT NOT NULL, give_a TEXT NOT NULL, give_b TEXT NOT NULL, made INTEGER NOT NULL, at INTEGER NOT NULL, got_a INTEGER NOT NULL DEFAULT 0, got_b INTEGER NOT NULL DEFAULT 0)',
+  'CREATE INDEX IF NOT EXISTS trades_a ON trades (a)',
+  'CREATE INDEX IF NOT EXISTS trades_b ON trades (b)',
+];
+const made = new WeakMap<object, Promise<unknown>>();
+/** Makes the missing tables, once for as long as this copy of the server runs; a failure is tried again at the next call. */
+export function ready(db: D1): Promise<unknown> {
+  let p = made.get(db);
+  if (!p) { p = db.batch(TABLES.map(q => db.prepare(q).bind())); made.set(db, p); p.catch(() => made.delete(db)); }
+  return p;
+}
 type TradeSql = { id: string; a: string; b: string; state: TradeState; give_a: string; give_b: string; made: number; at: number; got_a: number; got_b: number };
 const items = (x: string): TradeItem[] => { try { const v: unknown = JSON.parse(x); return Array.isArray(v) ? v as TradeItem[] : []; } catch { return []; } };
 const tradeOf = (r: TradeSql): Trade => ({ id: r.id, a: r.a, b: r.b, state: r.state, giveA: items(r.give_a), giveB: items(r.give_b), made: r.made, at: r.at, gotA: !!r.got_a, gotB: !!r.got_b });

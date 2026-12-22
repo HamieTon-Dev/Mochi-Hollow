@@ -5,20 +5,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { BAG_EVERY, friendRequest, HOUR, MemoryFriends, TRADE_DAY_MAX, TRADE_ITEMS_MAX, TRADE_KEEP, TRADE_OPEN_MAX, cleanItems, type FriendList, type FriendStore, type TradeItem } from '../src/game/friendsCore.ts';
-import { store, type D1 } from '../../server/store.ts';
+import { ready, store, TABLES, type D1 } from '../../server/store.ts';
+import worker from '../../server/worker.ts';
 
 type Arg = string | number | null;
 /** Node's SQLite, spoken to the way a Worker speaks to D1. */
-function sqlStore(): FriendStore {
-  const db = new DatabaseSync(':memory:'); db.exec(readFileSync(new URL('../../server/schema.sql', import.meta.url), 'utf8'));
+const SCHEMA = readFileSync(new URL('../../server/schema.sql', import.meta.url), 'utf8');
+function sqlD1(schema = SCHEMA): D1 {
+  const db = new DatabaseSync(':memory:'); if (schema) db.exec(schema);
   const d1: D1 = {
-    prepare: q => ({ bind: (...v) => { const st = db.prepare(q), a = v as Arg[]; return Object.assign({
-      first: async <T>() => { const r = st.get(...a); return r ? { ...r } as T : null; }, all: async <T>() => ({ results: st.all(...a).map(r => ({ ...r })) as T[] }),   // plain objects, as D1 gives them
-      run: async () => ({ meta: { changes: Number(st.run(...a).changes) } }) }, { now: () => { st.run(...a); } }); } }),
+    // each statement is looked at only when it runs, as D1 does: a batch may make a table and then an index on it
+    prepare: q => ({ bind: (...v) => { const a = v as Arg[], st = () => db.prepare(q); return Object.assign({
+      first: async <T>() => { const r = st().get(...a); return r ? { ...r } as T : null; }, all: async <T>() => ({ results: st().all(...a).map(r => ({ ...r })) as T[] }),   // plain objects, as D1 gives them
+      run: async () => ({ meta: { changes: Number(st().run(...a).changes) } }) }, { now: () => { st().run(...a); } }); } }),
     batch: async l => { db.exec('BEGIN'); try { for (const s of l as { now(): void }[]) s.now(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } },
   };
-  return store(d1);
+  return d1;
 }
+const sqlStore = (): FriendStore => store(sqlD1());
 const who = (n: number) => ({ id: String(n).padStart(32, 'a'), key: String(n).padStart(48, 'b') });
 const tid = (n: number) => String(n).padStart(24, 'c');
 const ok = (r: Awaited<ReturnType<typeof friendRequest>>) => { assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body as FriendList; };
@@ -112,3 +116,19 @@ for (const [name, make] of [['in memory', () => new MemoryFriends()], ['the serv
     assert.equal(await db.addTrade({ id: tid(950), a: who(1).id, b: who(2).id, state: 'asked', giveA: [], giveB: [], made: t, at: t, gotA: false, gotB: false }), false);
   });
 }
+
+test('friends server: it makes its own tables, the same ones as schema.sql, and answers like the real thing', async () => {
+  assert.deepEqual(SCHEMA.split('\n').filter(l => l.startsWith('CREATE')).map(l => l.replace(/;\s*$/, '')), [...TABLES]);
+  const db = sqlD1(''), post = (path: string, body: unknown, env: { DB?: D1 } = { DB: db }) => worker.fetch(new Request(`https://friends.example/v1/${path}`, { method: 'POST', body: JSON.stringify(body) }), env);
+  assert.match(await (await worker.fetch(new Request('https://friends.example/'), {})).text(), /NOT READY.*variable name DB/);   // opened in a browser before the database is connected
+  assert.equal((await post('join', who(1), {})).status, 503);
+  assert.match(await (await worker.fetch(new Request('https://friends.example/'), { DB: db })).text(), /friends server: ready\./);   // an empty database: the tables are made on the way
+  const a = await post('join', who(1)); assert.equal(a.status, 200); assert.equal(a.headers.get('access-control-allow-origin'), '*');
+  const code = (await a.json() as FriendList).code; assert.match(code, /^[A-Z0-9]{8}$/);
+  const b = await (await post('join', who(2))).json() as FriendList; await post('add', { ...who(2), code }); const list = await (await post('accept', { ...who(1), code: b.code })).json() as FriendList;
+  assert.deepEqual(list.friends.map(f => f.code), [b.code]);
+  const t1 = await (await post('trade', { ...who(1), code: b.code, trade: tid(1), give: [M(3)] })).json() as FriendList; assert.equal(t1.trades[0].state, 'asked');
+  assert.equal((await post('join', 'not json at all')).status, 400); assert.equal((await post('nothing', who(1))).status, 400);
+  assert.equal((await worker.fetch(new Request('https://friends.example/v1/join', { method: 'OPTIONS' }), { DB: db })).status, 204);
+  await ready(db); await ready(sqlD1(''));
+});
