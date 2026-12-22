@@ -154,7 +154,7 @@ export class CardBook extends PediaBook {
     const all = this.deck(p.biome), found = (l: Card[]) => l.filter(c => s.cards.own[c.id]).length;
     if (p.kind === 'contents' && p.biome === STAR_ZONE) {
       add(this.text(mid, 52, STAR_NAME, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5)); add(this.text(mid, 98, this.host.pick ? 'Tap a card to put it on display' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5));
-      add(this.text(mid, 190, 'No pack holds these cards. Each one is the prize of a far award, and the star on it stands for the highest rarity there is.', 22, INK, { w: a.w - 60, h: 200, wrap: true }).setOrigin(0.5, 0));
+      add(this.text(mid, 190, 'Not obtained in packs. Each one is the prize of a late game award or special event, and the star on it stands for the highest rarity in the game.', 22, INK, { w: a.w - 60, h: 200, wrap: true }).setOrigin(0.5, 0));
       this.touch(box, a.x, 150, a.w, this.ph - 200, () => this.go(this.find({ biome: STAR_ZONE, tier: RARITIES.length - 1 })));
       return;
     }
