@@ -1,12 +1,12 @@
 // Holographic cards (owner, 2026-12-21): from Rare up, every rarity shines in its own moving way. The light is worked out dot by dot in the size of the card art, 16 pictures that run round.
-// Glitched Encrypted has the glitched holo. Glitched cards get theirs later (owner): until then theirs is a plain mosaic; to switch, give tier 5 the kind 'glitch' in KIND and in glitchy().
+// Glitched and Glitched Encrypted have the glitched holo (Glitched since 2026-12-22; before that a plain mosaic, which is kept in case the owner wants the two to differ again).
 import Phaser from 'phaser';
 export const HOLO_W = 118, HOLO_H = 166;
 const N = 16, COLS = 4;
 type Kind = 'waves' | 'hearts' | 'rays' | 'mosaic' | 'embers' | 'bolts' | 'stars' | 'ripples' | 'code' | 'glitch';
-const KIND: (Kind | null)[] = [null, null, 'waves', 'hearts', 'rays', 'mosaic', 'embers', 'bolts', 'stars', 'ripples', 'code', 'glitch'];
+const KIND: (Kind | null)[] = [null, null, 'waves', 'hearts', 'rays', 'glitch', 'embers', 'bolts', 'stars', 'ripples', 'code', 'glitch'];
 export const isHolo = (tier: number) => !!KIND[tier];
-export const glitchy = (tier: number) => tier === 11;
+export const glitchy = (tier: number) => tier === 5 || tier === 11;
 const TAU = Math.PI * 2, wave = (x: number) => 0.5 + 0.5 * Math.cos(TAU * x), peak = (x: number, sharp: number) => wave(x) ** sharp;
 const noise = (a: number, b: number) => { let h = Math.imul(a + 71, 374761393) ^ Math.imul(b + 13, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32; };
 const HEART = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'], STAR = ['0001000', '0001000', '0011100', '1111111', '0011100', '0001000', '0001000'];
