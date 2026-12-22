@@ -3,7 +3,7 @@ name: iOS check
 on:
   push:
     branches: ['codex/phase5-stability']
-    paths: ['.github/workflows/ios-check.yml', 'game/ios/**', 'game/capacitor.config.json', 'game/package.json']
+    paths: ['.github/workflows/ios-check.yml', 'game/ios/**', 'game/capacitor.config.json', 'game/package.json', 'game/tools/check_ios_icon.ts']
 permissions:
   contents: read
 jobs:
@@ -23,6 +23,10 @@ jobs:
               echo "::error title=$SDK::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
             fi
           done
+      - name: The app icon is in the app
+        run: |
+          # right in the project, compiled into the app, and named where the home screen, App Store Connect and TestFlight look for it
+          node tools/check_ios_icon.ts "$(find build/iphoneos -name App.app -path '*Products*' | head -1)"
       - name: Start it
         run: |
           APP=$(find build/iphonesimulator -name App.app -path '*Products*' | head -1)

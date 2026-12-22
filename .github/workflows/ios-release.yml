@@ -83,6 +83,8 @@ jobs:
           node tools/check_release.ts "$APP/public"
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = dev.hamieton.mochihollow ]
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION" ]
+          # the app icon: right in the project, compiled into the app, and named where App Store Connect and TestFlight look for it
+          node tools/check_ios_icon.ts "$APP"
       - name: Give the app its iCloud permission
         run: |
           # The app was built without signing, so the permissions in ios/App/App/App.entitlements are not in it yet.
@@ -120,6 +122,9 @@ jobs:
             echo "::error title=iCloud permission missing::The signed app has no iCloud permission, so saves would stay on the phone. Tick iCloud for the App ID dev.hamieton.mochihollow (developer.apple.com > Identifiers), see game/docs/IOS_RELEASE.md."; exit 1
           fi
           echo "The signed app holds the iCloud permission." >> "$GITHUB_STEP_SUMMARY"
+          # the icon once more, in the very app that goes to Apple
+          GITHUB_STEP_SUMMARY= node tools/check_ios_icon.ts "$SIGNED"
+          echo "The signed app holds the app icon." >> "$GITHUB_STEP_SUMMARY"
           if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" -exportOptionsPlist "$OPTIONS" -exportPath "$RUNNER_TEMP/export" \
               -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > upload.log 2>&1; then
             echo "::error title=Sign and upload::$(grep -iE 'error' upload.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -60 upload.log; exit 1

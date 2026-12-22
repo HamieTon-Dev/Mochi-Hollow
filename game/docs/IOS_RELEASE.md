@@ -34,6 +34,13 @@
 
 The build number is the minute of the build (for example `202612221530`), so every upload is newer than the last.
 
+## The app icon
+
+- **The picture.** `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`: the official Mochi Hollow icon (the same painting as the Google Play icon in `store/icon_512.png`), 1024 x 1024, no alpha channel, square corners (Apple rounds them itself), marked as sRGB. `Contents.json` beside it names that one picture as the icon for every size (`universal`, `ios`, `1024x1024`): Xcode makes all the smaller sizes from it. The Xcode project asks for it by the name `AppIcon`.
+- **To change it.** In `game/`: `py tools/ios_icon.py PICTURE` with a square picture of at least 1024 px without see-through parts. Without a picture it only marks the one in place as sRGB. The Android icons are separate (`tools/store_art/phone_icon.py`) and are not touched.
+- **The check.** `node tools/check_ios_icon.ts` (also part of `npm test`, `tests/iosIcon.test.ts`) fails when the picture has the wrong size, an alpha channel, cut corners, no sRGB mark, or when the catalog or the project no longer name it. With the path of a built app it also looks inside: `CFBundleIconName` must be `AppIcon` for iPhone and iPad in the app's `Info.plist` (App Store Connect and TestFlight find the icon through it), and `Assets.car` must hold the pictures named `AppIcon`. Both workflows run it on the built app; the release workflow runs it again on the signed app just before the upload.
+- **Status (2026-12-22):** the picture and the catalog are checked on Windows. The look inside a compiled app has never run: it runs the first time one of the two workflows does. If it fails there although the icon shows in the build, the check's reading of `assetutil` is what to look at first (only a missing name or a missing `AppIcon` fails the build; the count of sizes is a warning).
+
 ## What the build does not do
 
 - It does not create the in-app purchase products. They must exist in App Store Connect with the ids in `docs/ANDROID.md` before the shop can sell them; until then every pack shows "Soon".
