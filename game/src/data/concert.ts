@@ -101,6 +101,9 @@ export const CONCERT_PLAN = {
   encore: { id: 'new_game_plus', name: 'New Game+', choices: ['new_game_plus', 'new_game_remix'] },
   /** PROVISIONAL seconds: the news of the show, the longest walk in, the wave in front of the stage (2 s: the owner's number), jumping up and putting up the instruments, the last applause, the wave, the longest walk out. */
   announce: 6, arrive: 34, greet: 2, setup: 5, applause: 11, wave: 5, leave: 40,
+  /** Owner, 2026-12-22: "Concert happens within 1-2 minutes of you expanding." Seconds from paying for the larger town to the news of the show,
+   * so the band is walking in and playing by about the two minute mark. */
+  welcome: [60, 75],
   /** PROVISIONAL: how long the game stays in a larger town before a concert that is due begins. */
   settle: 20,
   /** Seconds of quiet between two instruments at the soundcheck (owner, 2026-12-21: "reduce the pause ... to 0.25 seconds"). */

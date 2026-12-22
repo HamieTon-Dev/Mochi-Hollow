@@ -9,6 +9,7 @@ import { landKey } from '../data/lands.ts';
 import { DISPLAY } from '../data/venues.ts';
 import { queueDisplayArt } from '../ui/displayStand.ts';
 import { growTown, isWide, TOWN, townCost, townStage } from '../game/town.ts';
+import { welcomeConcert } from '../game/concert.ts';
 import { EXPAND_H, ExpandButton, fillTown, queueTownPics, TOWN_H, TOWN_W, BUILD_SFX } from '../ui/townWindow.ts';
 /** How long the clouds stay closed while a town is made larger. */
 const BUILD_MS = 4600;
@@ -1120,7 +1121,7 @@ export class HudScene extends Phaser.Scene {
   private buildUntil = 0;
   private async expandTown(id: string, pay: 'coins' | 'crystals'): Promise<void> {
     const r = growTown(game.state, id, pay); if (!r.ok) { this.toast(r.reason); return; }
-    game.commit(); game.save(); this.closeModal(); this.closeSheet(); sfx(this, 'mh_sfx_discover', 0.6); this.expand.setVisible(false);
+    welcomeConcert(game.state); game.commit(); game.save(); this.closeModal(); this.closeSheet(); sfx(this, 'mh_sfx_discover', 0.6); this.expand.setVisible(false);
     this.travelling = true; const token = ++this.tripToken;
     try {
       await CloudScene.of(this).cover(biomeDef(id).name, 'Upgrading'); if (token !== this.tripToken || !this.sys.isActive()) return;

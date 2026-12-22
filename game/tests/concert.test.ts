@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BAND, BAND_NAME, bandFile, CONCERT_EVERY, CONCERT_PLAN, MEMBERS, WINK, winking, concertScript, encoreSteps, outfitOf, roamPlan, ROLES, SFX_SEC, SINGER, SONGS, SPOTS, type Step } from '../src/data/concert.ts';
-import { beginConcert, concertDue, concertOf, concertWait, retime } from '../src/game/concert.ts';
+import { beginConcert, concertDue, concertFine, concertOf, concertWait, retime, welcomeConcert } from '../src/game/concert.ts';
 import { newGame } from '../src/game/economy.ts';
 import { migrate, validate } from '../src/game/save.ts';
 
@@ -122,4 +122,19 @@ test('the fox winks now and then, never in step with his strumming', () => {
     const gaps = starts.slice(1).map((v, i) => +(v - starts[i]).toFixed(1)); assert.ok(Math.min(...gaps) >= 1.5, 'no two winks in a row'); assert.ok(new Set(gaps).size >= gaps.length - 1, 'the gaps differ');
   }
   assert.notDeepEqual([...Array(600)].map((_, i) => winking(i / 4, 0)), [...Array(600)].map((_, i) => winking(i / 4, 1)), 'another song, other moments');
+});
+test('concert: a town that just grew has its concert one to two minutes later, also in the day with "at night only", never when switched off', () => {
+  const B = 'sprout_meadow', [a, b] = CONCERT_PLAN.welcome; assert.ok(a >= 60 && b <= 120 && a < b);
+  for (const roll of [0, 0.5, 1]) {
+    const s = newGame(1e6, 5); s.clock.simNow = 5000; s.biomes[B].wide = true; welcomeConcert(s, roll);
+    assert.equal(s.concert!.next, 5000 + a + roll * (b - a)); assert.equal(s.concert!.played, 0); assert.ok(concertFine(s.concert));
+    s.clock.simNow = 5000 + a - 1; assert.equal(concertDue(s, B, { on: true, every: 'two' }, 12), false);
+    s.clock.simNow = 5000 + b; assert.ok(concertDue(s, B, { on: true, every: 'two' }, 12)); assert.ok(concertDue(s, B, { on: true, every: 'night' }, 12), 'the welcome does not wait for the night');
+    assert.equal(concertWait(s, { on: true, every: 'night' }, () => 12), 0); assert.equal(concertDue(s, B, { on: false, every: 'two' }, 12), false);
+    assert.equal(beginConcert(s, { on: true, every: 'night' }), 0); assert.equal(s.concert!.soon, undefined); assert.equal(s.concert!.next, s.clock.simNow + CONCERT_PLAN.every.night);
+    assert.equal(concertDue(s, B, { on: true, every: 'night' }, 12), false);
+  }
+  // a second town grows while a concert is two hours away: the concert comes forward; one that is nearer stays
+  const s = newGame(1e6, 5); s.clock.simNow = 100; s.concert = { next: 100 + 7200, played: 3 }; welcomeConcert(s, 0); assert.equal(s.concert.next, 100 + a); assert.equal(s.concert.played, 3);
+  s.concert = { next: 110, played: 3 }; welcomeConcert(s, 1); assert.equal(s.concert.next, 110); assert.equal(concertFine({ next: 1, played: 0, soon: 'yes' }), false);
 });
