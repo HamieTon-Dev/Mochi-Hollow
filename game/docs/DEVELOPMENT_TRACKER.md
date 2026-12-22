@@ -787,3 +787,10 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - **Owner, 2026-12-22: Friends stays out of every testing release until the owner says "add in friends feature".** It is only for the owner's own test game on this PC. That is how it is built: no `VITE_FRIENDS_URL` in a build means no Friends button, no letter, no contact with any server; the GitHub release build sets no such variable and must not until the owner says so.
 - Still to do: the owner's approval of the look; putting the server online; request limits; privacy policy and Data safety form; then gifts, trades, visits.
 
+## 77. Friends, step 2: coin bags (2026-12-22, not released) and FRIENDS PARKED
+- **Owner, 2026-12-22: stop work on the friends features; not needed for at least two weeks.** Everything below is saved and switched off in releases (section 76). Pick up again only when the owner asks. Next would have been: trading, visiting a friend's biome, the server online.
+- Owner's idea: "their own personal coin bag that can be based on their income". Built so: a friend sends only "a bag"; the coins are worked out on the receiver's device from the receiver's own income (`game/friendGifts.ts`), paid once through the ledger (`friendbag:<code>:<time sent>`). The server never handles coins.
+- **Provisional numbers, the owner has not approved them:** one bag = 10 minutes of the receiver's income (floor 40 coins), like a daily goal; one bag to each friend every 20 hours; a bag waits 7 days; at most 10 opened in any 24 hours (so at most 100 minutes of income a day from friends).
+- Server: paths `bag` (one friend, or everyone who can get one) and `open`; table `bags`. Page: "Open <name>'s coin bag" rows at the top with the coin symbol, "Send a coin bag to every friend", and on a friend's card "Send a coin bag" / "Coin bag sent · next in N h". Opening shows the gift window. The letter beside the Friends button glows calmly while a bag waits.
+- Seen in the test copy with the local test server: bags listed, opened (+40 coins on a new save, gift window shown), sent to all. Not tried: on a phone, with the real server, the day limit on screen.
+

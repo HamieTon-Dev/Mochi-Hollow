@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { cardOf, packName } from '../data/cards.ts';
-import { activeText, CHECK_MS, cleanCode, CODE_LENGTH, FRIEND_MAX, showCode, type FriendRow } from '../game/friendsCore.ts';
+import { coinBag, openCoinBag } from '../game/friendGifts.ts';
+import { activeText, BAG_EVERY, CHECK_MS, HOUR, cleanCode, CODE_LENGTH, FRIEND_MAX, showCode, type FriendRow } from '../game/friendsCore.ts';
 import { askText, closeAsk } from '../ui/askText.ts';
 import { FriendMail } from '../ui/friendMail.ts';
 import { FRIEND_SAYS, type FriendPath, friendCall, friendsOn, socialOf } from '../core/friendsApi.ts';
@@ -823,7 +824,7 @@ export class HudScene extends Phaser.Scene {
     }
     if (sel.kind === 'friends') {
       const f = this.friends, me = s.social, list = f.list ?? [], names = me?.names ?? {}, nameOf = (c: string) => names[c] ?? `Friend ${showCode(c)}`;
-      const act = (t: number) => activeText((f.now ?? Date.now()) + (performance.now() - (f.at ?? performance.now())) - t);
+      const now = () => (f.now ?? Date.now()) + (performance.now() - (f.at ?? performance.now())), act = (t: number) => activeText(now() - t);
       const one = sel.who ? list.find(x => x.code === sel.who) : undefined;
       if (one) {   // one friend's card: everything that can be done with a friend goes here, so the list stays one button each
         this.line(rows, nameOf(one.code), 34, CSS.hollow);
@@ -832,6 +833,8 @@ export class HudScene extends Phaser.Scene {
         if (sel.sure) { this.line(rows, 'Remove this friend? You will leave their list too.', 22, CSS.short); this.buttons(rows, [{ label: 'Keep', fn: () => this.openSheet({ kind: 'friends', who: one.code }), primary: false }, { label: 'Yes, remove', fn: () => { this.openSheet({ kind: 'friends' }); void this.friendDo('remove', one.code); }, primary: false }]); }
         else this.buttons(rows, [{ label: 'Give a nickname', fn: () => { void askText({ title: 'A nickname for this friend', hint: 'Only you see it.', value: names[one.code] ?? '', max: 16, ok: 'Save' }).then(n => { if (n === null || !this.scene.isActive()) return; const to = socialOf(s).names; if (n) to[one.code] = n; else delete to[one.code]; game.commit(); game.save(); this.renderSheet(true); }); }, primary: false },
           { label: 'Remove friend', fn: () => this.openSheet({ kind: 'friends', who: one.code, sure: true }), primary: false, enabled: !f.busy }]);
+        if (!sel.sure) { const sentAt = f.bagged?.find(x => x.code === one.code)?.seen, left = sentAt === undefined ? 0 : Math.max(1, Math.ceil((sentAt + BAG_EVERY - now()) / HOUR));
+          this.buttons(rows, [{ label: sentAt === undefined ? 'Send a coin bag' : `Coin bag sent · next in ${left} h`, fn: () => void this.friendDo('bag', one.code), enabled: sentAt === undefined && !f.busy }]); }
         this.buttons(rows, [{ label: 'Back to friends', fn: () => this.openSheet({ kind: 'friends' }), primary: false }]);
         return 'Friend';
       }
@@ -845,8 +848,14 @@ export class HudScene extends Phaser.Scene {
         this.line(rows, `${showCode(x.code)} wants to be your friend`, 24, CSS.mochi);
         this.buttons(rows, [{ label: 'Yes, be friends', fn: () => void this.friendDo('accept', x.code), enabled: !f.busy }, { label: 'No thanks', fn: () => void this.friendDo('decline', x.code), enabled: !f.busy, primary: false }]);
       }
+      if (f.bags?.length) {
+        const can = (f.opens ?? 0) > 0;
+        this.line(rows, can ? `Coin bags from friends · ${fmt(coinBag(s))} coins each` : 'You opened all your coin bags for today. These wait for you.', 22, can ? CSS.mochi : CSS.shadow);
+        for (const x of f.bags) this.buttons(rows, [{ label: `Open ${nameOf(x.code)}'s coin bag`, icon: 'coin', fn: () => void this.friendDo('open', x.code), enabled: can && !f.busy }]);
+      }
       for (const c of f.sent ?? []) this.buttons(rows, [{ label: `Asked ${showCode(c)}`, fn: () => undefined, enabled: false, primary: false }, { label: 'Take back', short: true, fn: () => void this.friendDo('decline', c), enabled: !f.busy, primary: false }]);
       this.line(rows, list.length ? `Friends: ${list.length} of ${FRIEND_MAX}` : f.busy ? 'Looking for your friends…' : me?.code ? 'No friends yet. Add one with their code!' : '', 24, CSS.plum);
+      if (list.length) { const free = list.filter(x => !f.bagged?.some(b => b.code === x.code)).length; this.buttons(rows, [{ label: free ? `Send a coin bag to ${free === list.length ? 'every friend' : `${free} ${free === 1 ? 'friend' : 'friends'}`}` : 'Coin bags sent to every friend', fn: () => void this.friendDo('bag'), enabled: free > 0 && !f.busy }]); }
       for (const x of [...list].sort((p, q) => q.seen - p.seen)) this.buttons(rows, [{ label: `${nameOf(x.code)} · ${act(x.seen).text}`, icon: act(x.seen).on ? 'on' : 'off', fn: () => this.openSheet({ kind: 'friends', who: x.code }), primary: false }]);
       return 'Friends';
     }
@@ -1436,7 +1445,7 @@ export class HudScene extends Phaser.Scene {
   }
   // ------------------------------------------------------------ friends
   /** What the friends server last said. Never saved: the list is asked for again every time the page opens. */
-  private friends: { busy: boolean; list?: FriendRow[]; requests?: FriendRow[]; sent?: string[]; error?: string; /** The server's clock at the last answer, and this device's running clock then. */ now?: number; at?: number } = { busy: false };
+  private friends: { busy: boolean; list?: FriendRow[]; requests?: FriendRow[]; sent?: string[]; bags?: FriendRow[]; bagged?: FriendRow[]; opens?: number; error?: string; /** The server's clock at the last answer, and this device's running clock then. */ now?: number; at?: number } = { busy: false };
   private mail?: FriendMail;
   private openFriends(): void { this.openSheet({ kind: 'friends' }); void this.friendDo('join'); }
   /** Looks for news from friends now and then, but only for a player who has a friend code: nobody is told to a server before they open Friends themself. */
@@ -1450,9 +1459,12 @@ export class HudScene extends Phaser.Scene {
     const r = await friendCall(game.state, path, code); f.busy = false;
     if ('error' in r) { if (!quiet) f.error = FRIEND_SAYS[r.error] ?? FRIEND_SAYS.bad; }
     else {
-      const me = socialOf(game.state), fresh = me.code !== r.code, c = cleanCode(code); me.code = r.code; f.now = r.now; f.at = performance.now(); f.list = r.friends; f.requests = r.requests; f.sent = r.sent; if (fresh) { game.commit(); game.save(); }
-      if (path === 'add' || path === 'accept') this.toast(r.friends.some(x => x.code === c) ? 'You are friends now!' : 'Request sent!', '#4d7a45');
-      this.mail?.set(r.requests.length ? 'often' : 'none');   // a friend request waits for an answer; later: trade requests and gifts ('often'), coin bags ('calm')
+      const me = socialOf(game.state), fresh = me.code !== r.code, c = cleanCode(code), was = f.bagged?.length ?? 0, bag = path === 'open' ? f.bags?.find(x => x.code === c) : undefined;
+      me.code = r.code; f.now = r.now; f.at = performance.now(); f.list = r.friends; f.requests = r.requests; f.sent = r.sent; f.bags = r.bags; f.bagged = r.bagged; f.opens = r.opens; if (fresh) { game.commit(); game.save(); }
+      if (!quiet && (path === 'add' || path === 'accept')) this.toast(r.friends.some(x => x.code === c) ? 'You are friends now!' : 'Request sent!', '#4d7a45');
+      if (path === 'bag') { const n = r.bagged.length - was; this.toast(n > 1 ? `Coin bags sent to ${n} friends!` : n === 1 ? 'Coin bag sent!' : 'Nobody can get a coin bag right now.', n > 0 ? '#4d7a45' : CSS.shadow); }
+      if (bag) { const coins = openCoinBag(game.state, bag.code, bag.seen); if (coins) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.6); draw(); this.goalGift({ coins, crystals: 0 }); } }   // the server has marked it opened; the ledger pays this bag once only
+      this.mail?.set(r.requests.length ? 'often' : r.bags.length && r.opens > 0 ? 'calm' : 'none');   // a friend request waits for an answer: often; a coin bag: calm; later trade requests and delivered gifts: often
     }
     draw();
   }

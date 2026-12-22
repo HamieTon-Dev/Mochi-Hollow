@@ -10,6 +10,15 @@ const store = (db: D1): FriendStore => ({
   async touch(id, now) { await db.prepare('UPDATE players SET seen = ? WHERE id = ?').bind(now, id).run(); },
   async link(a, b, now) { await db.batch([db.prepare('INSERT OR IGNORE INTO friends (a, b, made) VALUES (?, ?, ?)').bind(a, b, now), db.prepare('INSERT OR IGNORE INTO friends (a, b, made) VALUES (?, ?, ?)').bind(b, a, now)]); },
   async unlink(a, b) { await db.batch([db.prepare('DELETE FROM friends WHERE a = ? AND b = ?').bind(a, b), db.prepare('DELETE FROM friends WHERE a = ? AND b = ?').bind(b, a)]); },
+  bag: (a, b) => db.prepare('SELECT made, opened FROM bags WHERE a = ? AND b = ?').bind(a, b).first<{ made: number; opened: number }>(),
+  async putBag(a, b, now) { await db.prepare('INSERT INTO bags (a, b, made, opened) VALUES (?, ?, ?, 0) ON CONFLICT (a, b) DO UPDATE SET made = excluded.made, opened = 0').bind(a, b, now).run(); },
+  async openBag(a, b, now) { await db.prepare('UPDATE bags SET opened = ? WHERE a = ? AND b = ?').bind(now, a, b).run(); },
+  async bags(id, since, sentSince) {
+    const got = (await db.prepare('SELECT p.code AS code, g.made AS seen FROM bags g JOIN players p ON p.id = g.a WHERE g.b = ? AND g.opened = 0 AND g.made > ? ORDER BY g.made').bind(id, since).all<{ code: string; seen: number }>()).results;
+    const out = (await db.prepare('SELECT p.code AS code, g.made AS seen FROM bags g JOIN players p ON p.id = g.b WHERE g.a = ? AND g.made > ?').bind(id, sentSince).all<{ code: string; seen: number }>()).results;
+    return { in: got, out };
+  },
+  async opened(id, since) { return (await db.prepare('SELECT COUNT(*) AS n FROM bags WHERE b = ? AND opened > ?').bind(id, since).first<{ n: number }>())?.n ?? 0; },
   async ask(a, b, now) { await db.prepare('INSERT OR IGNORE INTO asks (a, b, made) VALUES (?, ?, ?)').bind(a, b, now).run(); },
   async unask(a, b) { await db.prepare('DELETE FROM asks WHERE a = ? AND b = ?').bind(a, b).run(); },
   async asks(id) {
