@@ -180,9 +180,29 @@ test('far awards: Crystals never grow past the old ones, and a claim hands out i
   for (const a of far) assert.ok(a.egg !== undefined && a.egg >= 4, a.id); assert.equal(far.filter(a => a.egg === 11).length, 15);
   for (const m of new Set(far.map(a => a.metric))) { const l = far.filter(a => a.metric === m); for (let i = 1; i < l.length; i++) assert.ok(l[i].egg! >= l[i - 1].egg!, m); }
   for (const m of new Set(far.map(a => a.metric))) { const l = far.filter(a => a.metric === m); for (let i = 1; i < l.length; i++) { assert.ok(l[i].goal > l[i - 1].goal, m); assert.ok(l[i].crystals <= l[i - 1].crystals, m); } }
-  assert.equal(CARD_COUNT, 4985 + PRIZE_CARDS.length); assert.equal(PRIZE_CARDS.length, 1); assert.equal(cardOf(STAR_EGG_CARD)?.tier, 11);
+  assert.equal(CARD_COUNT, 4985 + PRIZE_CARDS.length); assert.equal(PRIZE_CARDS.length, 6); assert.equal(cardOf(STAR_EGG_CARD)?.tier, 11);
   const s = fresh(); s.stats.eggsHatched = 2000; const eggs = s.eggs.length, packs = s.cards.packs.length, gold = s.fruit.gold;
   assert.ok(claimAward(s, 'hatch_1000')); assert.equal(s.cards.packs.length, packs + 1); assert.equal(s.cards.packs.at(-1)!.kind, 8); assert.equal(s.fruit.gold, gold + 3);
   assert.ok(claimAward(s, 'hatch_2000')); assert.equal(s.cards.own[STAR_EGG_CARD], 1); assert.equal(cardsFound(s), 1); assert.equal(cardsFound(s, 'star'), 1);
   assert.equal(claimAward(s, 'hatch_2000'), null); assert.equal(s.cards.own[STAR_EGG_CARD], 1); assert.equal(s.eggs.length, eggs + 2); assert.equal(s.eggs.at(-1)!.atLeast, 11);
+});
+
+test('star eggs and award decorations come only from claimed awards', async () => {
+  const { AWARD_DECOR, starCard } = await import('../src/data/goals.ts'), { STAR_SPECIES } = await import('../src/data/species.ts'), { isLand, isStar, speciesFor, starIndex } = await import('../src/data/roster.ts');
+  const { landPedia, packDecor, placeDecor, starHome, decorSlots } = await import('../src/game/goals.ts'), { cardOf } = await import('../src/data/cards.ts');
+  const stars = AWARDS.filter(a => a.star !== undefined), gifts = AWARDS.filter(a => a.decor);
+  assert.deepEqual(stars.map(a => a.star).sort(), STAR_SPECIES.map((_, k) => k)); assert.deepEqual(gifts.map(a => a.decor).sort(), AWARD_DECOR.map(d => d.id).sort());
+  for (const a of stars) { const x = STAR_SPECIES[a.star!]; assert.equal(a.card, starCard(x.id)); assert.equal(cardOf(a.card!)?.art, x.id); assert.ok(existsSync(`public/assets/mochi_hollow/pets/lands/star/${x.id}/idle_4x2_128px.png`), x.id); }
+  for (const d of AWARD_DECOR) assert.ok(existsSync(`public/assets/mochi_hollow/world/awards/${d.prop.replace('mh_award_', '')}.png`), d.id);
+  assert.ok(existsSync('public/assets/mochi_hollow/world/lands/egg_star.png'));
+  // no normal egg can hold a star Mochi
+  for (const b of BIOMES) for (let t = 0; t < RARITIES.length; t++) for (const i of indicesFor(b.id, t)) assert.ok(!isStar(i));
+  STAR_SPECIES.forEach((x, k) => { const { tier, index } = starIndex(k); assert.ok(isStar(index) && isLand(index)); assert.equal(speciesFor(starHome(k), tier, index).art, x.id); });
+  const s = fresh(); assert.equal(packDecor(s).length, 0); const spot = decorSlots(BIOMES[0].id, false)[0].id;
+  assert.equal(placeDecor(s, BIOMES[0].id, spot, 'award_trophy').ok, false);
+  s.stats.jobs = 1e6; const eggs = s.eggs.length; assert.ok(claimAward(s, 'jobs_1000000'));
+  const egg = s.eggs.find(e => e.prize && isStar(e.prize.index))!; assert.equal(s.eggs.length, eggs + 2); assert.equal(egg.biome, starHome(1)); assert.equal(speciesFor(egg.biome, egg.prize!.tier, egg.prize!.index).art, 'medalotter'); assert.equal(s.cards.own[starCard('medalotter')], 1);
+  assert.equal(landPedia(s).filter(e => STAR_SPECIES.some(x => x.id === e.art)).length, STAR_SPECIES.length);
+  s.goals.awards.push('level_40'); assert.deepEqual(packDecor(s).map(d => d.id), ['award_trophy']); const coins = s.ledger.wallet.coins;
+  assert.ok(placeDecor(s, BIOMES[0].id, spot, 'award_trophy').ok); assert.equal(s.ledger.wallet.coins, coins); assert.equal(s.goals.decor[BIOMES[0].id].placed[spot], 'award_trophy');
 });

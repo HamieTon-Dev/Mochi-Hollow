@@ -1,5 +1,6 @@
 // Phase 6 panels: goals, awards, Mochipedia, decorations and settings.
 // They only show state and call the rules in goals.ts; the HUD owns the sheet they draw into.
+import { STAR_SPECIES } from '../data/species.ts';
 import { cardOf, packName } from '../data/cards.ts';
 import { eggName } from '../game/eggShop.ts';
 import { FRUIT } from '../data/kitchen.ts';
@@ -60,7 +61,7 @@ export interface Kit {
 }
 const GREEN = '#4d7a45';
 /** What an award gives besides Crystals, in words. */
-const prizes = (r: Prize): string[] => [r.card ? `the card ${cardOf(r.card)?.name ?? ''}` : '', r.pack !== undefined ? `a ${packName(r.pack)}` : '', r.egg !== undefined ? `a ${eggName(r.egg)}` : '', r.fruit ? `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}` : ''].filter(Boolean);
+const prizes = (r: Prize): string[] => [r.star !== undefined ? `a Star egg with ${STAR_SPECIES[r.star].name} and its card` : '', r.decor ? `the decoration ${decorDef(r.decor)?.name ?? ''}` : '', r.card && r.star === undefined ? `the card ${cardOf(r.card)?.name ?? ''}` : '', r.pack !== undefined ? `a ${packName(r.pack)}` : '', r.egg !== undefined ? `a ${eggName(r.egg)}` : '', r.fruit ? `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}` : ''].filter(Boolean);
 const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : '', ...prizes(r)].filter(Boolean).join(' + ');
 
 /** Changes when a panel must be rebuilt. */

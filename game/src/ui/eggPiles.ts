@@ -3,7 +3,7 @@ import { incubationTime, type EggItem, type GameState } from '../game/economy.ts
 import { eggName } from '../game/eggShop.ts';
 import { eggOfFamily, FAMILIES, FAMILY_NAMES } from '../data/families.ts';
 import { RARITIES } from '../data/rarity.ts';
-import { speciesFor } from '../data/roster.ts';
+import { isStar, speciesFor, STAR_LAND } from '../data/roster.ts';
 import { WINTER } from '../data/winter.ts';
 import { duration } from './format.ts';
 
@@ -17,7 +17,7 @@ export function eggPiles(eggs: EggItem[], biome: string, hatchLevel: number): Eg
     ...FAMILIES.flatMap(f => { const of = eggs.filter(e => e.family === f), x = eggOfFamily(f); return of.length ? [{ id: of[0].id, biome, art: '', name: `${eggName(x)}${many(of.length)}`, sub: `Only ${FAMILY_NAMES[f].name} Mochi`, tier: x }] : []; }),
     ...RARITIES.map((_, i) => RARITIES.length - 1 - i).flatMap(x => { const of = x ? eggs.filter(e => e.atLeast === x && !e.winter) : []; return of.length ? [{ id: of[0].id, biome, art: '', name: `${eggName(x)}${many(of.length)}`, sub: `${RARITIES[x].name} or better`, tier: x }] : []; }),
     ...eggs.flatMap(e => e.prize ? [{ e, sp: speciesFor(e.biome, e.prize.tier, e.prize.index) }] : []).sort((x, y) => y.sp.tier - x.sp.tier)
-      .map(({ e, sp }) => ({ id: e.id, biome, art: sp.art, name: sp.name, sub: `${RARITIES[sp.tier].name} · ${duration(incubationTime(sp.tier, hatchLevel, biome))}`, tier: sp.tier, land: e.land }))];
+      .map(({ e, sp }) => ({ id: e.id, biome, art: sp.art, name: sp.name, sub: `${isStar(e.prize!.index) ? 'Star egg' : RARITIES[sp.tier].name} · ${duration(incubationTime(sp.tier, hatchLevel, biome))}`, tier: sp.tier, land: e.land ?? (isStar(e.prize!.index) ? STAR_LAND : undefined) }))];
 }
 /** Every egg the player carries: the biome they are in first, then the others in the order of the map. Eggs of another biome say where they belong. */
 export function allEggPiles(s: GameState, here: string, order: readonly string[]): EggPile[] {

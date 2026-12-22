@@ -12,7 +12,7 @@ for (const spread of [false, true]) test(`book: every Mochi stands on exactly on
     const all = winter ? winterPedia(s, b.id) : pediaFor(s, b.id), printed = pages.filter(p => p.biome === b.id && p.kind === 'list' && p.winter === winter).flatMap(p => entriesOf(s, p));
     assert.deepEqual(printed.map(e => e.art), all.map(e => e.art)); all.forEach((e, i) => assert.ok(entriesOf(s, pages[pageOf(pages, b.id, winter, i)]).some(x => x.art === e.art)));
   }
-  assert.equal(pages.filter(p => p.biome === LAND_BOOK && p.kind === 'list').flatMap(p => entriesOf(s, p)).length, 24);
+  assert.equal(pages.filter(p => p.biome === LAND_BOOK && p.kind === 'list').flatMap(p => entriesOf(s, p)).length, 29);   // 24 of the lands and the five star Mochi
   for (const p of pages) { const l = entriesOf(s, p); assert.ok(l.length <= PER_PAGE); if (p.kind === 'list') { assert.ok(l.length); if (!p.winter && p.biome !== LAND_BOOK) assert.ok(l.every(e => e.tier === p.tier)); } }
   if (spread) { assert.equal(pages.length % 2, 0); pages.forEach((p, i) => { if (p.kind === 'contents') assert.equal(i % 2, 0); }); }
 });

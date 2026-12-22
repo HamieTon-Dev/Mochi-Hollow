@@ -3,7 +3,8 @@ import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenA
 import type { StationState, HatcheryState } from '../game/economy.ts';
 import { eggSlots, visualStage } from '../game/economy.ts';
 import { PIXEL_STATION_ART, workstationDef, type WorkstationDef } from '../data/workstations.ts';
-import { familyOf, isLand, isWinter, landOf } from '../data/roster.ts';
+import { familyOf, isLand, isWinter, landOf, STAR_LAND } from '../data/roster.ts';
+import { AWARD_DECOR } from '../data/goals.ts';
 import { LANDS, landKey } from '../data/lands.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
@@ -36,8 +37,10 @@ export const eggPic = (scene: Phaser.Scene, x: number, y: number, key: string): 
 export const winterEggKey = (tier: number) => festKey(tier >= 4 ? 'egg_gold' : 'egg');
 /** The picture of any egg: a land's own egg, a Winter egg, or the one of its rarity. */
 export const eggKeyOf = (e: { tier: number; index: number }): string => isLand(e.index) ? landKey(`egg_${landOf(e.index)}`) : isWinter(e.index) ? winterEggKey(e.tier) : familyOf(e.index) ? familyEggKey(familyOf(e.index)!) : eggKeyForTier(e.tier);
-export const queueLandEggs = (scene: Phaser.Scene): void => { for (const l of LANDS) { const k = landKey(`egg_${l.id}`); if (!scene.textures.exists(k)) scene.load.image(k, `assets/mochi_hollow/world/lands/egg_${l.id}.png`); } };
-export const crispLandEggs = (scene: Phaser.Scene): void => { for (const l of LANDS) { const k = landKey(`egg_${l.id}`); if (scene.textures.exists(k)) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); } };
+/** The eggs of the lands and the star egg, and the decorations of the awards (few and small, so they are always at hand). */
+const OWN_EGGS = [...LANDS.map(l => l.id), STAR_LAND];
+export const queueLandEggs = (scene: Phaser.Scene): void => { for (const l of OWN_EGGS) { const k = landKey(`egg_${l}`); if (!scene.textures.exists(k)) scene.load.image(k, `assets/mochi_hollow/world/lands/egg_${l}.png`); } for (const d of AWARD_DECOR) if (!scene.textures.exists(d.prop)) scene.load.image(d.prop, `assets/mochi_hollow/world/awards/${d.prop.replace('mh_award_', '')}.png`); };
+export const crispLandEggs = (scene: Phaser.Scene): void => { for (const k of [...OWN_EGGS.map(l => landKey(`egg_${l}`)), ...AWARD_DECOR.map(d => d.prop)]) { if (scene.textures.exists(k)) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); } };
 export const tierColor = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
 
 function label(scene: Phaser.Scene, y: number, text: string, size = 22) {

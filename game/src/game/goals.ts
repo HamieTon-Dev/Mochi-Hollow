@@ -8,12 +8,12 @@ import { festSpot } from '../world/layout.ts';
 import { concertPoints, type Places, placesOf } from '../data/places.ts';
 import { CONCERT } from '../data/venues.ts';
 import { isWide } from './town.ts';
-import { AWARDS, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECOR_SMALL, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric, type Prize } from '../data/goals.ts';
+import { AWARDS, AWARD_DECOR, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECOR_SMALL, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric, type Prize } from '../data/goals.ts';
 import { BIOMES } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
-import { LAND_SPECIES, SPECIES } from '../data/species.ts';
+import { LAND_SPECIES, SPECIES, STAR_SPECIES } from '../data/species.ts';
 import { LANDS } from '../data/lands.ts';
-import { indicesFor, isLand, landIndex, speciesFor, winterIndices } from '../data/roster.ts';
+import { indicesFor, isLand, landIndex, speciesFor, starIndex, winterIndices } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
 import { newId, biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, sale, workRate, type GameState, type Goal, type Result } from './economy.ts';
@@ -62,8 +62,11 @@ export function winterPedia(s: GameState, biome: string): PediaEntry[] {
 export const LAND_BOOK = 'lands';
 export function landPedia(s: GameState): PediaEntry[] {
   const mine = BIOMES.flatMap(b => residents(s, b.id)).filter(m => isLand(m.index));
-  return LANDS.flatMap(l => LAND_SPECIES[l.id].map((x, k) => { const { index } = landIndex(l.id, k), p = s.pedia[index]; return { art: x.id, name: x.name, biome: LAND_BOOK, tier: x.tier, hatched: p?.count ?? 0, owned: mine.filter(m => m.index === index).length, first: p?.first ?? null }; }));
+  return LANDS.flatMap(l => LAND_SPECIES[l.id].map((x, k) => { const { index } = landIndex(l.id, k), p = s.pedia[index]; return { art: x.id, name: x.name, biome: LAND_BOOK, tier: x.tier, hatched: p?.count ?? 0, owned: mine.filter(m => m.index === index).length, first: p?.first ?? null }; }))
+    .concat(STAR_SPECIES.map((x, k) => { const { index } = starIndex(k), p = s.pedia[index]; return { art: x.id, name: x.name, biome: LAND_BOOK, tier: x.tier, hatched: p?.count ?? 0, owned: mine.filter(m => m.index === index).length, first: p?.first ?? null }; }));
 }
+/** The biome a star Mochi hatches in: the n-th Mochi in the n-th biome. */
+export const starHome = (k: number): string => BIOMES[k % BIOMES.length].id;
 /** The Mochi of a chapter of the Mochipedia. */
 export const chapterOf = (s: GameState, id: string): PediaEntry[] => id === LAND_BOOK ? landPedia(s) : pediaFor(s, id);
 /** What the ones living with you do: total pay, best earner and favourite jobs. */
@@ -159,10 +162,11 @@ export function awards(s: GameState): AwardView[] {
 export function claimAward(s: GameState, id: string, biome?: string): Reward | null {
   const x = awards(s).find(y => y.id === id);
   if (!x || !x.done || x.claimed) return null;
-  const r: Reward = { coins: 0, crystals: x.crystals, pack: x.pack, egg: x.egg, fruit: x.fruit, card: x.card }, home = biome && s.biomes[biome]?.unlocked ? biome : Object.values(s.biomes).find(b => b.unlocked)!.id;
+  const r: Reward = { coins: 0, crystals: x.crystals, pack: x.pack, egg: x.egg, fruit: x.fruit, card: x.card, star: x.star, decor: x.decor }, home = biome && s.biomes[biome]?.unlocked ? biome : Object.values(s.biomes).find(b => b.unlocked)!.id;
   s.goals.awards.push(id);
   if (x.pack !== undefined) s.cards.packs.push({ id: newId(s, 'pack'), biome: home, kind: x.pack, at: s.clock.simNow });
   if (x.egg !== undefined) s.eggs.push({ id: newId(s, 'egg'), biome: home, source: 'gift', at: s.clock.simNow, ...(x.egg > 0 ? { atLeast: x.egg } : {}) });
+  if (x.star !== undefined) s.eggs.push({ id: newId(s, 'egg'), biome: starHome(x.star), source: 'gift', at: s.clock.simNow, prize: starIndex(x.star) });   // decorations need nothing saved: a claimed award is what owns them
   if (x.fruit) s.fruit[x.fruit[0]] += x.fruit[1];
   if (x.card && !s.cards.own[x.card]) { s.cards.own[x.card] = 1; s.cards.fresh.push(x.card); }
   return !r.crystals || credit(s.ledger, 'crystals', r.crystals, `award_${id}`) ? r : null;
@@ -254,11 +258,11 @@ function largeSlots(l: Places): DecorSlot[] {
   }
   return out;
 }
-export const decorDef = (id: string) => DECOR.find(x => x.id === id) ?? PACK_DECOR.find(x => x.id === id);
+export const decorDef = (id: string) => DECOR.find(x => x.id === id) ?? PACK_DECOR.find(x => x.id === id) ?? AWARD_DECOR.find(x => x.id === id);
 export const decorCost = (biome: string, id: string) => Math.round((DECOR.find(x => x.id === id)?.cost ?? 0) * biomeScale(biome));
-const isPack = (id: string) => PACK_DECOR.some(x => x.id === id);
-/** Decorations from bought packs, usable in every biome. */
-export const packDecor = (s: GameState) => PACK_DECOR.filter(x => PRODUCTS.some(p => p.decor.includes(x.id) && owns(s, p.id)));
+const isPack = (id: string) => PACK_DECOR.some(x => x.id === id) || AWARD_DECOR.some(x => x.id === id);
+/** Decorations from claimed awards and from bought packs, usable in every biome. */
+export const packDecor = (s: GameState): { id: string; name: string; prop: string; scale: number }[] => [...AWARD_DECOR.filter(x => AWARDS.some(a => a.decor === x.id && s.goals.awards.includes(a.id))), ...PACK_DECOR.filter(x => PRODUCTS.some(p => p.decor.includes(x.id) && owns(s, p.id)))];
 const book = (s: GameState, biome: string) => s.goals.decor[biome] ??= { owned: [], placed: {} };
 export const decorIn = (s: GameState, biome: string) => s.goals.decor[biome] ?? { owned: [], placed: {} };
 /** Put a decoration in a spot, buying it first if this biome does not own it. null clears the spot. */
@@ -268,7 +272,7 @@ export function placeDecor(s: GameState, biome: string, slot: string, id: string
   if (id === null) { delete book(s, biome).placed[slot]; return OK; }
   if (!decorDef(id)) return fail('Unknown decoration');
   const d = book(s, biome);
-  if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail('Comes with a shop pack'); d.placed[slot] = id; return OK; }
+  if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail(AWARD_DECOR.some(x => x.id === id) ? 'Comes from an award' : 'Comes with a shop pack'); d.placed[slot] = id; return OK; }
   if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', sale(s, decorCost(biome, id)))) return fail('Not enough coins'); d.owned.push(id); }
   d.placed[slot] = id;
   return OK;

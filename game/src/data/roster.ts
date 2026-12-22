@@ -1,7 +1,7 @@
 // Egg index -> biome -> species/variant mapping. STABLE: changing this file
 // changes which Mochi an existing egg index hatches, so it needs a migration.
 import type { Family } from './families.ts';
-import { CORE_SPECIES, EXTRA_SPECIES, LAND_SPECIES, SPECIES, WINTER_SPECIES, type Species } from './species.ts';
+import { CORE_SPECIES, EXTRA_SPECIES, LAND_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type Species } from './species.ts';
 import eggIndex from './egg_index.json' with { type: 'json' };
 
 /**
@@ -48,7 +48,14 @@ const LAND_FROM = 300000, LAND_PER = 100, LAND_ORDER = Object.keys(LAND_SPECIES)
 for (const [n, l] of LAND_ORDER.entries()) LAND_SPECIES[l].forEach((x, k) => extra.set(LAND_FROM + n * LAND_PER + k, x));
 export const isLand = (index: number): boolean => index >= LAND_FROM;
 /** The land an egg number belongs to. */
-export const landOf = (index: number): string => LAND_ORDER[Math.floor((index - LAND_FROM) / LAND_PER)] ?? LAND_ORDER[0];
+/** Star Mochi: far above the lands, in the order of STAR_SPECIES. Counted with the land Mochi (isLand), because they too hatch only from their own eggs. */
+const STAR_FROM = 390000;
+STAR_SPECIES.forEach((x, k) => extra.set(STAR_FROM + k, x));
+export const isStar = (index: number): boolean => index >= STAR_FROM && index < STAR_FROM + 1000;
+export const starIndex = (k: number): { tier: number; index: number } => ({ tier: STAR_SPECIES[k].tier, index: STAR_FROM + k });
+/** The picture name of the star egg, where a land's name goes. */
+export const STAR_LAND = 'star';
+export const landOf = (index: number): string => isStar(index) ? STAR_LAND : LAND_ORDER[Math.floor((index - LAND_FROM) / LAND_PER)] ?? LAND_ORDER[0];
 export const landIndex = (land: string, k: number): { tier: number; index: number } => ({ tier: LAND_SPECIES[land][k].tier, index: LAND_FROM + LAND_ORDER.indexOf(land) * LAND_PER + k });
 /** Egg numbers of this biome's Winter Mochi of one rarity. */
 export const winterIndices = (biome: string, tier: number): number[] => winterPools.get(`${biome}:${tier}`) ?? [];

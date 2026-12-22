@@ -757,3 +757,12 @@ Additional portrait smoke test: using the real hatchery button callbacks with de
 - Not built: Mochi and decorations found only in awards. They need new drawings (PixelLab): ask the owner with a list and the cost first.
 - Decoration spots (asked by the owner): small town 8 per biome; large town 50 / 51 / 48 / 48 / 54 (Sprout Meadow, Petal Creek, Honey Orchard, Tide Lagoon, Starlight Grotto), so 42 / 43 / 40 / 40 / 46 new ones.
 - Eggs (owner, same day): every one of the 35 new awards gives an egg. The 15 furthest give a Glitched Encrypted egg; the 20 before them climb from Legendary (Legendary, Forged, Voltaic, Abyssal along a ladder). Which 15 count as furthest is my choice: the top step of all ten ladders and the second-highest of the five longest.
+
+## 74. Star eggs, star Mochi and award decorations (2026-12-22, not released)
+- Owner: Mochi, cards and decorations that come only from awards; "the reward Mochis will come in special star eggs that only come from rewards and special events"; "Yes, finish the set".
+- **Five star Mochi** (`src/data/species_stars.json`, `STAR_SPECIES`, numbers from 390000 in `roster.ts`: order is save data, append only): Trophybun, Medalotter, Champcub, Crownwhale, Cometfox. Celestial (provisional). The n-th hatches in the n-th biome (`starHome`). They count as land Mochi (`isLand`) and stand in the Adventure chapter of the Mochipedia under "Star Mochi".
+- **Star egg**: an egg with `prize: starIndex(k)`; picture `world/lands/egg_star.png`. Given by `claimAward` for `Prize.star`, together with the Mochi's own card (`starCard`, six Star cards now, 4,991 cards in all). Awards: species_1800, jobs_1000000, upgrades_3000, earned_1e30, cards_2500 (provisional).
+- **Five award decorations** (`AWARD_DECOR`, pictures `world/awards/`, pixel drawings at 256 px standing on line 232 like the painted props): Champion Trophy (level_40), Golden Bunny (pets_250), Star Lamp (gifts_70), Star Fountain (decor_30), Winner's Podium (hatch_1000), all provisional. Nothing new is saved: a claimed award owns its decoration, free in every biome (`packDecor`).
+- Art: `tools/make_award_art.py` from `work/raw/awards`. `tools/stage.ts` ships `world/awards`. PixelLab: 40 generations (3 sheets of 4, 2 movement clips); a lavender owl with a medal is drawn and unused.
+- Not done: no special event gives star eggs yet; the guide is not remade; the Star card page heading says Glitched Encrypted for every Star card.
+

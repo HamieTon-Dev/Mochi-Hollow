@@ -14,6 +14,7 @@ import honeyMore from './species_honey_orchard_more.json' with { type: 'json' };
 import tideMore from './species_tide_lagoon_more.json' with { type: 'json' };
 import starMore from './species_starlight_grotto_more.json' with { type: 'json' };
 import lands from './species_lands.json' with { type: 'json' };
+import stars from './species_stars.json' with { type: 'json' };
 import sproutLate from './species_sprout_meadow_late.json' with { type: 'json' };   // one by one, after the big batches
 import { familiesOf, type Family } from './families.ts';
 import winter from './species_winter.json' with { type: 'json' };
@@ -49,3 +50,5 @@ export const SPECIES: Record<string, Species[]> = Object.fromEntries(Object.entr
 export const WINTER_SPECIES = winter as Record<string, Species[]>;
 /** The Mochi of the adventure lands, four each: hatch only from the land's own eggs (data/lands.ts), in any biome. Order is saved: append only. */
 export const LAND_SPECIES = lands as Record<string, Species[]>;
+/** Star Mochi (owner, 2026-12-22): they hatch only from star eggs, and star eggs come only from awards and special events. The n-th lives in the n-th biome. Order is saved: append only. */
+export const STAR_SPECIES = stars as Species[];

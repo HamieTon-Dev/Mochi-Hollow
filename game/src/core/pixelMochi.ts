@@ -1,6 +1,6 @@
 import { FAMILIES, type Family } from '../data/families.ts';
 import Phaser from 'phaser';
-import { LAND_SPECIES, SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
+import { LAND_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
 import { PaintedFile, type Painted } from './paintedPets.ts';
 
 // Hybrid art rule: the WORLD is painted (illustrated backdrops, scenery, props,
@@ -22,7 +22,7 @@ export const PIXEL_PETS: Record<string, PixelPetDef> = {
   bubblefin: { id: 'bubblefin', folder: 'pet_02_bubblefin', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [3, 4, 5, 6, 7] },
   honeybop: { id: 'honeybop', folder: 'pet_04_honeybop', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [0, 5, 6, 7] },
 };
-for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTER_SPECIES), ...Object.entries(LAND_SPECIES).map(([l, x]) => [`lands/${l}`, x] as const)]) for (const s of list)
+for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTER_SPECIES), ...Object.entries(LAND_SPECIES).map(([l, x]) => [`lands/${l}`, x] as const), ['lands/star', STAR_SPECIES] as const]) for (const s of list)
   if (s.front) PIXEL_PETS[s.id] = { id: s.id, folder: `${biome}/${s.id}`, sheets: { south: ['idle'] }, front: s.front,
     ...(s.paint ? { painted: { url: `${ROOT}${biome}/${s.base}/idle_4x2_128px.png`, still: `px_${s.id}_south`, sheet: `px_${s.id}_south_idle`, look: s.paint.look, tier: s.tier, seed: s.paint.seed, blink: s.paint.blink } } : {}) };
 
