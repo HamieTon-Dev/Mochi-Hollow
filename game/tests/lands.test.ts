@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { AREAS, everyone, LAND, LAND_ART, LAND_TIERS, LANDS, landDef, sidesOf, type Area } from '../src/data/lands.ts';
+import { AREAS, artOf, everyone, LAND, LAND_ART, LAND_TIERS, LANDS, landDef, sidesOf, type Area, type GameId } from '../src/data/lands.ts';
 import { isLand, landIndex, landOf, speciesFor } from '../src/data/roster.ts';
 import { LAND_SPECIES, SPECIES } from '../src/data/species.ts';
 import { claim, incubate, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
@@ -81,12 +81,14 @@ test('others who live in a place: nothing of its story moves for them, and all t
   for (const a of WITH) {
     const bare: Area = { ...a, sides: undefined }, busy = a.steps.flatMap((st, i) => st.n && (st.do === 'find' || st.do === 'tend') ? spots(a, i + 1, st.n) : []);
     a.steps.forEach((st, i) => { if (st.do === 'find' || st.do === 'tend') assert.deepEqual(stepSpots(a, i), stepSpots(bare, i), `${a.id} step ${i}`); });
+    assert.deepEqual(busy, bare.steps.flatMap((st, i) => st.n && (st.do === 'find' || st.do === 'tend') ? spots(bare, i + 1, st.n) : []), `${a.id}: the plants and the folk of the place keep away from the same spots as before`);
     for (let r = 0; r < 6; r++) assert.deepEqual(spots(a, 500 + r, LAND.eggs), spots(bare, 500 + r, LAND.eggs), `${a.id} nest ${r}`);
     for (let i = 0; i < 24; i++) assert.deepEqual(spots(a, 3000 + i, 1), spots(bare, 3000 + i, 1), `${a.id} home ${i}`);
     assert.deepEqual(spots(a, 777, a.folk.length, 420, busy), spots(bare, 777, a.folk.length, 420, busy)); assert.deepEqual(spots(a, 9000, 18, 170, busy), spots(bare, 9000, 18, 170, busy));
     const nav = landNav(a, 99), seen = reach(nav, a.start), main = a.steps.flatMap((st, i) => st.do === 'find' || st.do === 'tend' ? stepSpots(a, i) : []), all: { x: number; y: number }[] = [];
     // nothing of the story lies behind one of them or under their name
-    const eggs = [0, 1, 2, 3, 4, 5].flatMap(r => spots(a, 500 + r, LAND.eggs)); for (const sd of sidesOf(a)) assert.ok(![...main, ...eggs].some(t => Math.abs(t.x - sd.person.at.x) < 160 && t.y - sd.person.at.y > -220 && t.y - sd.person.at.y < 125), sd.person.name);
+    const eggs = a.nest ? [0, 1, 2, 3, 4, 5].flatMap(r => spots(a, 500 + r, LAND.eggs)) : [];   // eggs lie about only where there is a nest
+    for (const sd of sidesOf(a)) assert.ok(![...main, ...eggs].some(t => Math.abs(t.x - sd.person.at.x) < 160 && t.y - sd.person.at.y > -220 && t.y - sd.person.at.y < 125), sd.person.name);
     assert.equal(new Set(everyone(a).map(p => p.id)).size, everyone(a).length); assert.equal(new Set(everyone(a).map(p => p.name)).size, everyone(a).length);
     sidesOf(a).forEach((sd, n) => {
       assert.ok(reached(nav, seen, { x: sd.person.at.x, y: sd.person.at.y + 105 }), sd.person.name); assert.ok(sd.person.at.y <= a.h - 370, `${sd.person.name} stands under the trees of the lower edge`); assert.ok(everyone(a).every(p => p === sd.person || Math.hypot(p.at.x - sd.person.at.x, p.at.y - sd.person.at.y) > 300), sd.person.name);
@@ -123,4 +125,33 @@ test('others who live in a place: a short story each, a game of their own with t
     while (!landDone(s, a)) step(s, a); const L = landLines(s, a); assert.ok(L.length <= 6, JSON.stringify(L)); assert.ok(L.some(l => l.text === `Game levels ${(sidesOf(a).length + 1) * LAND.levels - LAND.levels + s.lands[a.id].best}/${(sidesOf(a).length + 1) * LAND.levels}`), JSON.stringify(L));
     takeWish(s, a); const f = landFinds(s, a); if (f) f.at.forEach((_, i) => landPick(s, a, i)); else for (let i = 0; i < 9; i++) gameWon(s, a, 1); finishWish(s, a); assert.equal(landCalls(s, a), false);
   }
+});
+// ---------------------------------------------------------------- three more people in every place (owner, 2026-12-22: the same as Palm Village for the other areas)
+test('others who live in a place: every place has three, each with a name, a picture, a quest and a game of an existing kind that is not the game of the place', () => {
+  assert.equal(AREAS.length, 9); assert.deepEqual(AREAS.map(a => sidesOf(a).length), AREAS.map(() => 3)); assert.deepEqual(WITH, AREAS);
+  // ids are saved (friendship, LandState.sides) and are file names: the first three of each place never change, new ones are appended
+  assert.deepEqual(Object.fromEntries(AREAS.map(a => [a.id, sidesOf(a).map(x => x.person.id)])), { village: ['pelly', 'papaya', 'kiwi'], lagoon: ['lily', 'dabble', 'mellow'], jungle: ['lulu', 'tapi', 'zippy'], volcano: ['miso', 'pon', 'lotta'], forest: ['dawdle', 'tock', 'hazel'], frost: ['yuzu', 'juniper', 'biscuit'], candy: ['bubblepig', 'churro', 'sprinkle'], sky: ['zephyr', 'drizzle', 'tambo'], deep: ['nari', 'clink', 'octavo'] });
+  const all = AREAS.flatMap(a => everyone(a)), things = new Set(AREAS.flatMap(a => [...a.bigs.map(b => b.key), ...a.trees.map(t => t[0]), ...a.plants.map(t => t[0]), ...LANDS.flatMap(l => [...l.mochi, `egg_${l.id}`])]));
+  assert.equal(new Set(all.map(p => p.id)).size, all.length, 'an id twice'); assert.equal(new Set(all.map(p => p.name)).size, all.length, 'a name twice'); assert.ok(all.every(p => p.id !== 'coco' && !things.has(p.id) && !p.id.startsWith('it_')));
+  // what every kind of game draws (ui/landGames.ts)
+  const NEEDS: Record<GameId, string[]> = { serve: ['it_smoothie', 'it_grillfish', 'it_noodles', 'it_riceball', 'it_skewer', 'it_pancakes', 'it_shavedice', 'it_curry'], dive: ['it_pearl'], echo: ['stone'], pipes: [], glow: ['it_jar'], sled: ['sled', 'pine', 'it_flake'], pairs: ['it_candy', 'it_cupcake', 'it_ribbon', 'it_star', 'it_cocoa', 'it_hibiscus', 'it_shavedice', 'it_pancakes', 'it_note', 'it_flake'], catch: ['it_star', 'it_note'], pop: [], mail: [], garden: ['it_hibiscus'], drum: ['it_note'] };
+  for (const a of AREAS) {
+    const games = [a.game, ...sidesOf(a).map(x => x.game)], art = new Set(artOf(a)), story = new Set([...a.steps, ...a.wishes].flatMap(x => [x.item, 'leaves' in x ? x.leaves : undefined]));
+    assert.equal(new Set(games).size, 4, `${a.id}: four different games`); assert.equal(new Set([a.gameName, ...sidesOf(a).map(x => x.gameName)]).size, 4);
+    for (const g of games) { assert.ok(g in NEEDS, g); for (const k of NEEDS[g]) assert.ok(art.has(k), `${a.id} ${g} ${k}`); }
+    for (const id of art) { assert.match(id, /^[a-z0-9_]+$/); if (!id.startsWith('mh_') && id !== 'hut' && id !== 'boat') { assert.match(id, /^[a-z_]+$/, `${id}: tools/stage.ts ships world/lands/[a-z_]+.png`); assert.ok(existsSync(`public/assets/mochi_hollow/world/lands/${id}.png`), id); } }
+    for (const sd of sidesOf(a)) {
+      const p = sd.person, quest = sd.steps.filter(x => x.do === 'find' || x.do === 'tend'); assert.ok(art.has(p.id)); assert.ok(existsSync(`public/assets/mochi_hollow/world/lands/${p.id}.png`), p.id);
+      assert.deepEqual(sd.steps.map(x => x.do), ['talk', quest[0].do, 'play', 'talk'], p.name); assert.ok(sd.steps[0].more && sd.steps[0].yes && sd.steps[3].yes);
+      // their things never look like the things of the story or a wish of the place, so two errands are never mixed up
+      assert.ok(!story.has(quest[0].item), `${p.name}: ${quest[0].item} is used by the story`); if (quest[0].do === 'tend') assert.ok(!story.has(quest[0].leaves), p.name); assert.ok(quest[0].n! >= 4 && quest[0].n! <= 6);
+      // words fit where they are shown
+      assert.ok(p.name.length <= 16 && sd.gameName.length <= 22 && sd.gameLabel.length <= 19, p.name); assert.equal(p.hello.length, 4); assert.ok(p.hello.every(h => h.length >= 8 && h.length <= 62), p.name); assert.ok(p.gift.length <= 20 && p.giftSay.length <= 160 && p.giftSay.startsWith('Best friends'), p.name);
+      assert.ok(sd.steps.every(x => x.list.length <= 27 && (x.yes ?? '').length <= 21), p.name); assert.ok(p.tone > 0xa0a0a0 && p.tone <= 0xffffff);
+      assert.ok(p.at.x >= 200 && p.at.x <= a.w - 200 && p.at.y >= 500, `${p.name} stands in the trees of the edge`); assert.ok(!a.pools.some(([X, Y, rx, ry]) => ((p.at.x - X) / (rx + 20)) ** 2 + ((p.at.y - Y) / (ry + 20)) ** 2 < 1), `${p.name} stands in the water`);
+      assert.ok(!a.bigs.some(b => b.r && Math.abs(p.at.x - b.x) < b.r + 50 && p.at.y < b.y && p.at.y > b.y - b.r * 2.7), `${p.name} stands behind a house`);
+    }
+  }
+  // what they give is the same everywhere, as in Palm Village (PROVISIONAL)
+  assert.deepEqual([LAND.sideMinutes, LAND.sideHearts, LAND.sidePoints, LAND.sidePlayPoints], [5, 3, 10, 5]);
 });
