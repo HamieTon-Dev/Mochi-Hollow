@@ -125,7 +125,7 @@ export class CardBook extends PediaBook {
       if (this.spread && (out.length - start) % 2) out.push({ kind: 'end', biome: b.id });
     }
     // the last chapter: cards that no pack holds
-    const stars = this.deck(STAR_ZONE); if (stars.length) { const start = out.length; out.push({ kind: 'contents', biome: STAR_ZONE }, { kind: 'list', biome: STAR_ZONE, tier: RARITIES.length - 1, part: 0, parts: 1, winter: false, from: 0, to: stars.length }); if (this.spread && (out.length - start) % 2) out.push({ kind: 'end', biome: STAR_ZONE }); }
+    const stars = this.deck(STAR_ZONE); if (stars.length) { const start = out.length; const m = Math.ceil(stars.length / POCKETS); out.push({ kind: 'contents', biome: STAR_ZONE }); for (let part = 0; part < m; part++) out.push({ kind: 'list', biome: STAR_ZONE, tier: RARITIES.length - 1, part, parts: m, winter: false, from: part * POCKETS, to: Math.min(stars.length, (part + 1) * POCKETS) }); if (this.spread && (out.length - start) % 2) out.push({ kind: 'end', biome: STAR_ZONE }); }
     return out;
   }
   /** The cards of a biome; while choosing one for a display, only those the player has. */
@@ -172,9 +172,9 @@ export class CardBook extends PediaBook {
       return;
     }
     // a 9-pocket page
-    const here = this.onPage(p), tier = all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()).fillStyle(0xffffff, 0.85).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12).fillStyle(hexOf(p.tier), 0.5).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
+    const here = this.onPage(p), tier = p.biome === STAR_ZONE ? all : all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()).fillStyle(0xffffff, 0.85).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12).fillStyle(hexOf(p.tier), 0.5).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
     const sym = raritySymbol(sc, p.tier, 28); if (sym) add(sym.setPosition(a.x + 26, 31));
-    add(this.text(a.x + 46, 31, RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
+    add(this.text(a.x + 46, 31, p.biome === STAR_ZONE ? STAR_NAME : RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
     const y0 = 60, ph = (this.ph - y0 - 32) / 3, pw = a.w / 3, w = Math.min(pw - 16, (ph - 18) * CARD_W / CARD_H), h = w * CARD_H / CARD_W, fresh = s.cards.fresh, shown = this.host.pick ? onShow(s) : [];
     for (let i = 0; i < POCKETS; i++) {
       const x = a.x + (i % 3) * pw, y = y0 + Math.floor(i / 3) * ph, e = here[i], [under, over] = this.pocket(x + 1, y + 1, pw - 2, ph - 3); add(under);

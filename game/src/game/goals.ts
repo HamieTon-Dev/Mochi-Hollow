@@ -143,8 +143,10 @@ export function refreshGoals(s: GameState): { paid: number } {
 // ------------------------------------------------------------------ awards
 function awardCounts(s: GameState): Record<AwardMetric, number> {
   const books = BIOMES.map(b => pediaFor(s, b.id)), known = books.flat().filter(e => e.hatched);
+  // the stories told to the end: the beach and the nine areas
+  const told: [string, boolean][] = [['beach', (s.isle?.step ?? 0) >= COCO.length], ...AREAS.map((a): [string, boolean] => [a.id, (s.lands?.[a.id]?.step ?? 0) >= a.steps.length])];
   return {
-    stories: AREAS.filter(a => (s.lands?.[a.id]?.step ?? 0) >= a.steps.length).length + ((s.isle?.step ?? 0) >= COCO.length ? 1 : 0),   // the nine areas and the beach
+    ...Object.fromEntries(told.map(([id, yes]) => [`story_${id}`, yes ? 1 : 0])), stories: told.filter(x => x[1]).length,
     jobs: s.stats.jobs, earned: earned(s), hatch: s.stats.eggsHatched, upgrades: s.stats.upgrades, pets: s.stats.pets,
     species: known.length, tier: Math.max(-1, ...known.map(e => e.tier)),
     biomes: Object.values(s.biomes).filter(b => b.unlocked).length,

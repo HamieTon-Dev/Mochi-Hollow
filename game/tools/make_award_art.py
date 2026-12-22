@@ -9,7 +9,8 @@ import make_sprout_extra as mse, make_more_mochi as mm
 G = pathlib.Path(__file__).resolve().parent.parent; RAW = G.parent / 'work/raw/awards'; ROOT = G / 'public/assets/mochi_hollow'
 TIER = 8   # Celestial, provisional
 # id, name, where its movement frames are: (clip, quarter) of a 256 px clip of four, or (clip, None) of its own
-MOCHI = [('trophybun', 'Trophybun', 'a', 0), ('medalotter', 'Medalotter', 'a', 1), ('champcub', 'Champcub', 'a', 2), ('crownwhale', 'Crownwhale', 'a', 3), ('cometfox', 'Cometfox', 'fox', None), ('starhoot', 'Starhoot', 'owl', None)]
+MOCHI = [('trophybun', 'Trophybun', 'a', 0), ('medalotter', 'Medalotter', 'a', 1), ('champcub', 'Champcub', 'a', 2), ('crownwhale', 'Crownwhale', 'a', 3), ('cometfox', 'Cometfox', 'fox', None), ('starhoot', 'Starhoot', 'owl', None),
+  ('starseal', 'Sandyseal', 'b', 0), ('leimonkey', 'Leimonkey', 'b', 1), ('pearlturtle', 'Pearlturtle', 'b', 2), ('leaftoucan', 'Junglebeak', 'b', 3), ('spabara', 'Spabara', 'c', 0), ('leafraccoon', 'Mosscoon', 'c', 1), ('scarfpenguin', 'Scarfguin', 'c', 2), ('candysheep', 'Flossheep', 'c', 3), ('clouddragon', 'Nimbusdrake', 'd', 0), ('crownocto', 'Crownopus', 'd', 1)]
 DECOR = ['trophy', 'gold_bunny', 'star_lamp', 'star_fountain', 'podium']
 rgba = lambda p: np.array(Image.open(p).convert('RGBA'))
 def frame(clip, q, n):

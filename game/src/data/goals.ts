@@ -23,7 +23,7 @@ export const GOALS = {
   min: { daily: { jobs: 10, earned: 100 }, weekly: { jobs: 300, earned: 5000 } },
 } as const;
 
-export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor' | 'cards' | 'stories';
+export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor' | 'cards' | 'stories' | `story_${string}`;
 /** What an award can give besides Crystals. pack: a pack of Mochi Cards (its kind, data/cards.ts). egg: an egg of this rarity or better. fruit: Mochi fruit, kind and number. card: a card that comes only from this award (PRIZE_CARDS in data/cards.ts). star: a star egg with this star Mochi inside (its place in STAR_SPECIES). decor: a decoration that comes only from this award (AWARD_DECOR). */
 export type Prize = { pack?: number; egg?: number; fruit?: ['common' | 'gold' | 'glitched', number]; card?: string; star?: number; decor?: string };
 export type Award = { id: string; name: string; text: string; metric: AwardMetric; goal: number; crystals: number } & Prize;
@@ -32,6 +32,9 @@ const a = (id: string, name: string, text: string, metric: AwardMetric, goal: nu
 export const STAR_EGG_CARD = 'star.egg';
 /** The card of a star Mochi: it comes with its star egg. */
 export const starCard = (art: string) => `star.${art}`;
+/** One star Mochi for every adventure area (owner, 2026-12-22): area, its name, the Mochi, in the order of STAR_SPECIES from place 6 on. Finishing the area's story is an award that gives its star egg. */
+export const AREA_STARS = [['beach', 'Beach', 'starseal'], ['village', 'Palm Village', 'leimonkey'], ['lagoon', 'Lagoon', 'pearlturtle'], ['jungle', 'Jungle', 'leaftoucan'], ['volcano', 'Volcano Hot Spring', 'spabara'],
+  ['forest', 'Mystical Forest', 'leafraccoon'], ['frost', 'Snowglobe Valley', 'scarfpenguin'], ['candy', 'Sugarplum Fair', 'candysheep'], ['sky', 'Cloudsong Heights', 'clouddragon'], ['deep', 'Coral Deep', 'crownocto']] as const;
 /** Ids are saved: never rename or reuse one. */
 export const AWARDS: Award[] = [
   a('hatch_1', 'Hello, Mochi', 'Hatch your first egg', 'hatch', 1, 1),
@@ -70,6 +73,7 @@ export const AWARDS: Award[] = [
   // and the awards pay packs of cards, eggs and Mochi fruit instead. The last hatching award gives a card found nowhere else.
   // Every one of them gives an egg (owner, 2026-12-22): Legendary on the first steps, rarer and rarer after, and the 15 furthest give a Glitched Encrypted egg.
   // PROVISIONAL: the steps and every prize.
+  ...AREA_STARS.map(([id, name, art], k) => a(`story_${id}`, `${name} Star`, `Finish the ${name} story`, `story_${id}`, 1, 0, { star: 6 + k, card: starCard(art) })),
   a('adventure_all', 'Hero of Every Land', 'Finish the story of all 10 adventure areas', 'stories', 10, 0, { star: 5, card: starCard('starhoot') }),
   a('hatch_500', 'Nest Keeper', 'Hatch 500 eggs', 'hatch', 500, 10, { pack: 4, egg: 4 }),
   a('hatch_1000', 'Thousand Shells', 'Hatch 1,000 eggs', 'hatch', 1000, 5, { decor: 'award_podium', pack: 8, fruit: ['gold', 3], egg: 11 }),
