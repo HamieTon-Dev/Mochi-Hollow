@@ -192,7 +192,7 @@ test('star eggs and award decorations come only from claimed awards', async () =
   const { landPedia, packDecor, placeDecor, starHome, decorSlots } = await import('../src/game/goals.ts'), { cardOf } = await import('../src/data/cards.ts');
   const stars = AWARDS.filter(a => a.star !== undefined), gifts = AWARDS.filter(a => a.decor);
   assert.deepEqual(stars.map(a => a.star!).sort((x, y) => x - y), STAR_SPECIES.map((_, k) => k)); assert.deepEqual(gifts.map(a => a.decor).sort(), AWARD_DECOR.map(d => d.id).sort());
-  for (const a of stars) { const x = STAR_SPECIES[a.star!]; assert.equal(a.card, starCard(x.id)); assert.equal(cardOf(a.card!)?.art, x.id); assert.ok(existsSync(`public/assets/mochi_hollow/pets/lands/star/${x.id}/idle_4x2_128px.png`), x.id); }
+  for (const a of stars) { const x = STAR_SPECIES[a.star!]; assert.equal(a.card, undefined); assert.equal(cardOf(starCard(x.id))?.art, x.id); assert.ok(existsSync(`public/assets/mochi_hollow/pets/lands/star/${x.id}/idle_4x2_128px.png`), x.id); }
   for (const d of AWARD_DECOR) assert.ok(existsSync(`public/assets/mochi_hollow/world/awards/${d.prop.replace('mh_award_', '')}.png`), d.id);
   assert.ok(existsSync('public/assets/mochi_hollow/world/lands/egg_star.png'));
   // no normal egg can hold a star Mochi
@@ -201,8 +201,10 @@ test('star eggs and award decorations come only from claimed awards', async () =
   const s = fresh(); assert.equal(packDecor(s).length, 0); const spot = decorSlots(BIOMES[0].id, false)[0].id;
   assert.equal(placeDecor(s, BIOMES[0].id, spot, 'award_trophy').ok, false);
   s.stats.jobs = 1e6; const eggs = s.eggs.length; assert.ok(claimAward(s, 'jobs_1000000'));
-  const egg = s.eggs.find(e => e.prize && isStar(e.prize.index))!; assert.equal(s.eggs.length, eggs + 2); assert.equal(egg.biome, starHome(1)); assert.equal(speciesFor(egg.biome, egg.prize!.tier, egg.prize!.index).art, 'medalotter'); assert.equal(s.cards.own[starCard('medalotter')], 1);
+  const egg = s.eggs.find(e => e.prize && isStar(e.prize.index))!; assert.equal(s.eggs.length, eggs + 2); assert.equal(egg.biome, starHome(1)); assert.equal(speciesFor(egg.biome, egg.prize!.tier, egg.prize!.index).art, 'medalotter'); assert.equal(s.cards.own[starCard('medalotter')], undefined);   // the card comes when it hatches
   assert.equal(landPedia(s).filter(e => STAR_SPECIES.some(x => x.id === e.art)).length, STAR_SPECIES.length);
+  // who is inside stays a surprise: the card comes with the hatch
+  { const h = fresh(), b = BIOMES[0].id; h.biomes[b].hatchery.slots[0] = null; h.eggs.push({ id: 'star_test', biome: b, source: 'gift', at: 0, prize: starIndex(0) }); assert.ok(eco.incubate(h, b, 0, 'star_test').ok); h.biomes[b].hatchery.slots[0]!.readyAt = 0; const m = claim(h, b, 0)!; assert.equal(m.name, STAR_SPECIES[0].name); assert.equal(h.cards.own[starCard(STAR_SPECIES[0].id)], 1); }
   // every adventure area: finishing its story is an award with its own star egg
   const { AREA_STARS } = await import('../src/data/goals.ts'), { AREAS } = await import('../src/data/lands.ts'), { COCO } = await import('../src/data/isle.ts');
   assert.deepEqual(AREA_STARS.map(x => x[0]), ['beach', ...AREAS.map(a => a.id)]); AREA_STARS.forEach(([, , art], k) => assert.equal(STAR_SPECIES[6 + k].id, art));

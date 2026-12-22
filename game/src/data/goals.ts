@@ -24,13 +24,13 @@ export const GOALS = {
 } as const;
 
 export type AwardMetric = Metric | 'species' | 'tier' | 'biomes' | 'complete' | 'topLevel' | 'gifts' | 'decor' | 'cards' | 'stories' | `story_${string}`;
-/** What an award can give besides Crystals. pack: a pack of Mochi Cards (its kind, data/cards.ts). egg: an egg of this rarity or better. fruit: Mochi fruit, kind and number. card: a card that comes only from this award (PRIZE_CARDS in data/cards.ts). star: a star egg with this star Mochi inside (its place in STAR_SPECIES). decor: a decoration that comes only from this award (AWARD_DECOR). */
+/** What an award can give besides Crystals. pack: a pack of Mochi Cards (its kind, data/cards.ts). egg: an egg of this rarity or better. fruit: Mochi fruit, kind and number. card: a card that comes only from this award (PRIZE_CARDS in data/cards.ts). star: a star egg with this star Mochi inside (its place in STAR_SPECIES); the player is not told who it is. decor: a decoration that comes only from this award (AWARD_DECOR). */
 export type Prize = { pack?: number; egg?: number; fruit?: ['common' | 'gold' | 'glitched', number]; card?: string; star?: number; decor?: string };
 export type Award = { id: string; name: string; text: string; metric: AwardMetric; goal: number; crystals: number } & Prize;
 const a = (id: string, name: string, text: string, metric: AwardMetric, goal: number, crystals: number, more: Prize = {}): Award => ({ id, name, text, metric, goal, crystals, ...more });
 /** The card of the last hatching award. */
 export const STAR_EGG_CARD = 'star.egg';
-/** The card of a star Mochi: it comes with its star egg. */
+/** The card of a star Mochi: it comes when the Mochi hatches from its star egg. */
 export const starCard = (art: string) => `star.${art}`;
 /** One star Mochi for every adventure area (owner, 2026-12-22): area, its name, the Mochi, in the order of STAR_SPECIES from place 6 on. Finishing the area's story is an award that gives its star egg. */
 export const AREA_STARS = [['beach', 'Beach', 'starseal'], ['village', 'Palm Village', 'leimonkey'], ['lagoon', 'Lagoon', 'pearlturtle'], ['jungle', 'Jungle', 'leaftoucan'], ['volcano', 'Volcano Hot Spring', 'spabara'],
@@ -73,26 +73,26 @@ export const AWARDS: Award[] = [
   // and the awards pay packs of cards, eggs and Mochi fruit instead. The last hatching award gives a card found nowhere else.
   // Every one of them gives an egg (owner, 2026-12-22): Legendary on the first steps, rarer and rarer after, and the 15 furthest give a Glitched Encrypted egg.
   // PROVISIONAL: the steps and every prize.
-  ...AREA_STARS.map(([id, name, art], k) => a(`story_${id}`, `${name} Star`, `Finish the ${name} story`, `story_${id}`, 1, 0, { star: 6 + k, card: starCard(art) })),
-  a('adventure_all', 'Hero of Every Land', 'Finish the story of all 10 adventure areas', 'stories', 10, 0, { star: 5, card: starCard('starhoot') }),
+  ...AREA_STARS.map(([id, name], k) => a(`story_${id}`, `${name} Star`, `Finish the ${name} story`, `story_${id}`, 1, 0, { star: 6 + k })),
+  a('adventure_all', 'Hero of Every Land', 'Finish the story of all 10 adventure areas', 'stories', 10, 0, { star: 5 }),
   a('hatch_500', 'Nest Keeper', 'Hatch 500 eggs', 'hatch', 500, 10, { pack: 4, egg: 4 }),
   a('hatch_1000', 'Thousand Shells', 'Hatch 1,000 eggs', 'hatch', 1000, 5, { decor: 'award_podium', pack: 8, fruit: ['gold', 3], egg: 11 }),
   a('hatch_2000', 'The Star Egg', 'Hatch 2,000 eggs', 'hatch', 2000, 0, { card: STAR_EGG_CARD, egg: 11 }),
   a('species_300', 'Roaming Scholar', 'Discover 300 Mochi', 'species', 300, 10, { pack: 3, egg: 4 }),
   a('species_600', 'Living Library', 'Discover 600 Mochi', 'species', 600, 5, { pack: 5, egg: 7 }),
   a('species_1000', 'Thousand Faces', 'Discover 1,000 Mochi', 'species', 1000, 0, { pack: 7, egg: 11 }),
-  a('species_1800', 'Keeper of the Hollow', 'Discover 1,800 Mochi', 'species', 1800, 0, { star: 0, card: starCard('trophybun'), pack: 10, fruit: ['glitched', 3], egg: 11 }),
+  a('species_1800', 'Keeper of the Hollow', 'Discover 1,800 Mochi', 'species', 1800, 0, { star: 0, pack: 10, fruit: ['glitched', 3], egg: 11 }),
   a('jobs_300000', 'Never Idle', 'Finish 300,000 jobs', 'jobs', 3e5, 10, { fruit: ['common', 5], egg: 4 }),
-  a('jobs_1000000', 'A Million Chores', 'Finish 1,000,000 jobs', 'jobs', 1e6, 0, { star: 1, card: starCard('medalotter'), pack: 6, fruit: ['gold', 3], egg: 11 }),
+  a('jobs_1000000', 'A Million Chores', 'Finish 1,000,000 jobs', 'jobs', 1e6, 0, { star: 1, pack: 6, fruit: ['gold', 3], egg: 11 }),
   a('upgrades_600', 'City Planner', 'Start 600 builds or upgrades', 'upgrades', 600, 10, { fruit: ['common', 5], egg: 4 }),
   a('upgrades_1500', 'Skyline Maker', 'Start 1,500 builds or upgrades', 'upgrades', 1500, 5, { pack: 5, egg: 11 }),
-  a('upgrades_3000', 'Builder of Worlds', 'Start 3,000 builds or upgrades', 'upgrades', 3000, 0, { star: 2, card: starCard('champcub'), pack: 8, egg: 11 }),
+  a('upgrades_3000', 'Builder of Worlds', 'Start 3,000 builds or upgrades', 'upgrades', 3000, 0, { star: 2, pack: 8, egg: 11 }),
   a('earned_1e15', 'Coin Range', 'Earn 1e15 coins from jobs', 'earned', 1e15, 10, { egg: 4 }),
   a('earned_1e18', 'Coin Continent', 'Earn 1e18 coins from jobs', 'earned', 1e18, 5, { pack: 4, egg: 6 }),
   a('earned_1e21', 'Coin Moon', 'Earn 1e21 coins from jobs', 'earned', 1e21, 0, { pack: 5, fruit: ['common', 5], egg: 7 }),
   a('earned_1e24', 'Coin Sun', 'Earn 1e24 coins from jobs', 'earned', 1e24, 0, { pack: 7, egg: 9 }),
   a('earned_1e27', 'Coin Galaxy', 'Earn 1e27 coins from jobs', 'earned', 1e27, 0, { pack: 8, fruit: ['gold', 3], egg: 11 }),
-  a('earned_1e30', 'Coin Universe', 'Earn 1e30 coins from jobs', 'earned', 1e30, 0, { star: 3, card: starCard('crownwhale'), pack: 9, egg: 11 }),
+  a('earned_1e30', 'Coin Universe', 'Earn 1e30 coins from jobs', 'earned', 1e30, 0, { star: 3, pack: 9, egg: 11 }),
   a('level_40', 'Thriving Home', 'Reach level 40 in any biome', 'topLevel', 40, 10, { decor: 'award_trophy', fruit: ['common', 5], egg: 4 }),
   a('level_50', 'Home at its Best', 'Reach level 50 in any biome', 'topLevel', 50, 5, { pack: 6, egg: 11 }),
   a('pets_100', 'Warm Hugs', 'Cuddle Mochi 100 times', 'pets', 100, 3, { egg: 4 }),
@@ -109,7 +109,7 @@ export const AWARDS: Award[] = [
   a('cards_200', 'Full Sleeves', 'Collect 200 different Mochi Cards', 'cards', 200, 0, { pack: 3, egg: 7 }),
   a('cards_500', 'Binder Boss', 'Collect 500 different Mochi Cards', 'cards', 500, 0, { pack: 5, egg: 9 }),
   a('cards_1000', 'Card Champion', 'Collect 1,000 different Mochi Cards', 'cards', 1000, 0, { pack: 7, egg: 11 }),
-  a('cards_2500', 'Master of Cards', 'Collect 2,500 different Mochi Cards', 'cards', 2500, 0, { star: 4, card: starCard('cometfox'), pack: 9, egg: 11 }),
+  a('cards_2500', 'Master of Cards', 'Collect 2,500 different Mochi Cards', 'cards', 2500, 0, { star: 4, pack: 9, egg: 11 }),
 ];
 
 /** Finished in order. `seen` steps finish when the player opens that panel or taps OK.

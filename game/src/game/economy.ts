@@ -8,7 +8,8 @@ import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
 import { biomeBuildSec, biomeHatchSec, biomeScale } from '../data/biome_scale.ts';
 import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
 import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, REPEAT_CHANCE, START } from '../data/economy.ts';
-import { familyOf, indicesFor, isWinter, speciesFor, winterIndices } from '../data/roster.ts';
+import { familyOf, indicesFor, isStar, isWinter, speciesFor, winterIndices } from '../data/roster.ts';
+import { starCard } from '../data/goals.ts';
 import { FAMILIES, FAMILY_EGG_WIN, eggOfFamily, familyOfEgg, type Family } from '../data/families.ts';
 import { WINTER, winterAt } from '../data/winter.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
@@ -594,6 +595,7 @@ export function claim(s: GameState, biome: string, slot: number): Mochi | null {
   s.mochi[m.uid] = m;
   const p = s.pedia[inc.index]; s.pedia[inc.index] = { first: p?.first ?? s.clock.simNow, count: (p?.count ?? 0) + 1 };
   s.stats.eggsHatched++;
+  if (isStar(inc.index)) { const c = starCard(sp.art); if (!s.cards.own[c]) { s.cards.own[c] = 1; s.cards.fresh.push(c); } }   // a star Mochi brings its own card: who is inside a star egg stays a surprise until it hatches (owner, 2026-12-22)
   assignHomes(s, biome);
   refreshProgress(s);
   return m;
