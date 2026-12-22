@@ -56,9 +56,8 @@ export interface Kit {
   /** pets: front picture plus idle, ready to play. */
   /** band: the band's pictures for the poster, in the outfits of the coming concert. */
   need(what: 'portraits' | 'pets' | 'props' | 'band', keys: readonly string[]): boolean;
-  /** Loads the pictures of the card packs, then redraws. True when they are ready. */ cardArt(): boolean; /** Opens the Mochi Cards book at the packs. */ packs(): void;
+  /** Loads the pictures of the card packs, then redraws. True when they are ready. */ cardArt(): boolean; /** Opens the Mochi Cards book at the packs. */ packs(): void; /** Shows what a goal or an award gave, over the open window. */ gift(r: Reward): void;
 }
-const GREEN = '#4d7a45';
 /** What an award gives besides Crystals, in words. */
 const prizes = (r: Prize): string[] => [r.star !== undefined ? 'a Star egg' : '', r.decor ? `the decoration ${decorDef(r.decor)?.name ?? ''}` : '', r.card ? `the card ${cardOf(r.card)?.name ?? ''}` : '', r.pack !== undefined ? `a ${packName(r.pack)}` : '', r.egg !== undefined ? `a ${eggName(r.egg)}` : '', r.fruit ? `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}` : ''].filter(Boolean);
 const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : '', ...prizes(r)].filter(Boolean).join(' + ');
@@ -127,7 +126,7 @@ function tabs(k: Kit, rows: Rows, at: 'goals' | 'awards'): void {
 
 export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[]): string {
   const s = game.state;
-  const won = (r: Reward | null) => { if (!r) return; k.chime('mh_sfx_discover'); k.toast(`+${price(r)}`, GREEN); game.commit(); };
+  const won = (r: Reward | null) => { if (!r) return; k.chime('mh_sfx_discover'); game.commit(); k.gift(r); };
   if (sel.kind === 'goals') {
     tabs(k, rows, 'goals');
     if (festGiftReady(s)) progressRow(k, rows, { title: `Visit during the ${WINTER.name}`, sub: `1 Winter egg, ${RARITIES[WINTER.gift.atLeast].name} or better`, frac: 1, label: 'Claim', enabled: true, fn: () => { if (k.act(claimFestGift(s, game.biome), 'Legendary Winter egg: it is in your bag!')) k.chime('mh_sfx_discover'); } });

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { cardOf } from '../data/cards.ts';
+import { cardOf, packName } from '../data/cards.ts';
+import { landKey } from '../data/lands.ts';
 import { DISPLAY } from '../data/venues.ts';
 import { queueDisplayArt } from '../ui/displayStand.ts';
 import { growTown, isWide, TOWN, townCost, townStage } from '../game/town.ts';
@@ -54,7 +55,7 @@ import { machineArt } from '../world/views.ts';
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
-import { landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
+import { decorDef, type Reward, landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import type { TipId } from '../data/tips.ts';
 import { markTip, stopTips, tipDue, tipNews } from '../game/tips.ts';
@@ -447,7 +448,7 @@ export class HudScene extends Phaser.Scene {
     put: o => { this.sheet!.root.add(o); },
     open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), moveStick: () => this.moveStick(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
-    cardArt: () => this.withCards(() => { if (this.sheet) this.renderSheet(true); }), packs: () => this.openCards({ biome: PACK_BOOK }),
+    cardArt: () => this.withCards(() => { if (this.sheet) this.renderSheet(true); }), packs: () => this.openCards({ biome: PACK_BOOK }), gift: r => this.goalGift(r),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
     need: (what, keys) => {
       const missing = () => keys.filter(k => what === 'pets' ? !petReady(this, k) : !this.textures.exists(what === 'props' || what === 'band' ? k : `px_${k}_south`)).length;
@@ -1369,6 +1370,27 @@ export class HudScene extends Phaser.Scene {
     if (this.sheet) this.renderSheet(true);
     if (out.result === 'granted') this.toast(kind === 'home' ? 'Your Mochi hurried home!' : 'Everyone is rested and ready!', '#4d7a45');
     else this.toast(out.result === 'closed' ? 'Ad closed early, so nothing changed.' : 'That ad did not play. Please try again.', CSS.short);
+  }
+  /** What a goal or an award gave, drawn over the open Goals window, which stays open (owner, 2026-12-22). Everything is already paid. A star egg does not say who is inside. */
+  private goalGift(r: Reward): void {
+    const list: { text: string; key?: string; sign?: string; hue?: number }[] = [
+      ...(r.coins ? [{ text: `+${fmt(r.coins)} coins`, sign: '¢', hue: C.honey }] : []), ...(r.crystals ? [{ text: `+${r.crystals} ${r.crystals === 1 ? 'Crystal' : 'Crystals'}`, sign: '◆', hue: 0x9fd8ff }] : []),
+      ...(r.star !== undefined ? [{ text: 'A Star egg', key: landKey('egg_star') }] : []), ...(r.card ? [{ text: `The card ${cardOf(r.card)?.name ?? ''}`, sign: '★', hue: 0xffd76a }] : []),
+      ...(r.decor ? [{ text: `Decoration: ${decorDef(r.decor)?.name ?? ''}`, key: decorDef(r.decor)?.prop }] : []), ...(r.pack !== undefined ? [{ text: `A ${packName(r.pack)}`, sign: '▮', hue: 0xf8c9d4 }] : []),
+      ...(r.egg !== undefined ? [{ text: `A ${eggName(r.egg)}`, key: eggKeyForTier(r.egg) }] : []), ...(r.fruit ? [{ text: `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}`, key: iconKey(`fruit_${r.fruit[0]}`) }] : [])];
+    if (!list.length) return;
+    const H = 270 + list.length * 92, p = this.openModal(H), m = this.modal, calm = loadSettings().reduceMotion;
+    p.add(fitText(this.txt(0, -H / 2 + 70, list.length > 1 ? 'Gifts for you!' : 'A gift for you!', 46, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 64 }));
+    list.forEach((l, i) => {
+      const y = -H / 2 + 172 + i * 92, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 40, 500, 80, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 40, 500, 80, 24); p.add(b);
+      let pic: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
+      if (l.key && this.textures.exists(l.key)) { const im = this.add.image(-196, y, l.key); im.setData('z', 68 / Math.max(im.width, im.height)); pic = im; }
+      else pic = this.add.container(-196, y, [this.add.graphics().fillStyle(l.hue ?? C.honey, 1).fillCircle(0, 0, 28).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 28), this.txt(0, 0, l.sign ?? '★', 32, CSS.plum).setOrigin(0.5)]).setData('z', 1);
+      const z = pic.getData('z') as number; pic.setScale(calm ? z : 0); p.add([pic, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 66, wrap: true })]);
+      if (!calm) this.tweens.add({ targets: pic, scale: z, delay: 140 + i * 130, duration: 300, ease: 'Back.Out' });
+    });
+    p.add(makeButton(this, 0, H / 2 - 70, 300, 84, 'Lovely!', () => { this.tap(); this.closeModal(); }, true, 34));
+    this.time.delayedCall(900, () => { if (this.modal === m) this.devAudit('goal gift'); });
   }
   private modalClosed?: () => void;
   private closeModal(): void {
