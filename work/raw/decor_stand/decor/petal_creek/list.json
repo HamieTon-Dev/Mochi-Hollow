@@ -1,0 +1,290 @@
+[
+ {
+  "file": "s1_00",
+  "name": "Blossom Lamp",
+  "n": 1,
+  "spare": false
+ },
+ {
+  "file": "s1_01",
+  "name": "Petal Footbridge",
+  "n": 2,
+  "spare": false
+ },
+ {
+  "file": "s1_02",
+  "name": "Water Wheel",
+  "n": 3,
+  "spare": false
+ },
+ {
+  "file": "s1_03",
+  "name": "Pink Stone Lantern",
+  "n": 4,
+  "spare": false
+ },
+ {
+  "file": "s1_04",
+  "name": "Heart Bench",
+  "n": 5,
+  "spare": false
+ },
+ {
+  "file": "s1_05",
+  "name": "Koi Pond",
+  "n": 6,
+  "spare": false
+ },
+ {
+  "file": "s1_06",
+  "name": "Blossom Tree Planter",
+  "n": 7,
+  "spare": false
+ },
+ {
+  "file": "s1_07",
+  "name": "Bamboo Water Spout",
+  "n": 8,
+  "spare": false
+ },
+ {
+  "file": "s1_08",
+  "name": "Tulip Mailbox",
+  "n": 9,
+  "spare": false
+ },
+ {
+  "file": "s1_09",
+  "name": "Parasol Tea Table",
+  "n": 10,
+  "spare": false
+ },
+ {
+  "file": "s1_10",
+  "name": "Creek Stepping Stones",
+  "n": 11,
+  "spare": true
+ },
+ {
+  "file": "s1_11",
+  "name": "Blossom Signpost",
+  "n": 12,
+  "spare": false
+ },
+ {
+  "file": "s1_12",
+  "name": "Petal Basket",
+  "n": 13,
+  "spare": false
+ },
+ {
+  "file": "s1_13",
+  "name": "Flower Rowboat",
+  "n": 14,
+  "spare": false
+ },
+ {
+  "file": "s1_14",
+  "name": "Petal Wind Chime",
+  "n": 15,
+  "spare": false
+ },
+ {
+  "file": "s1_15",
+  "name": "Rose Heart Topiary",
+  "n": 16,
+  "spare": false
+ },
+ {
+  "file": "s2_00",
+  "name": "Lily Pad Fountain",
+  "n": 17,
+  "spare": false
+ },
+ {
+  "file": "s2_01",
+  "name": "Mushroom Lamp",
+  "n": 18,
+  "spare": false
+ },
+ {
+  "file": "s2_02",
+  "name": "Blossom Swing",
+  "n": 19,
+  "spare": false
+ },
+ {
+  "file": "s2_03",
+  "name": "Little Tea House",
+  "n": 20,
+  "spare": false
+ },
+ {
+  "file": "s2_04",
+  "name": "Petal Wishing Well",
+  "n": 21,
+  "spare": false
+ },
+ {
+  "file": "s2_05",
+  "name": "Fishing Dock",
+  "n": 22,
+  "spare": false
+ },
+ {
+  "file": "s2_06",
+  "name": "Bouquet Cart",
+  "n": 23,
+  "spare": false
+ },
+ {
+  "file": "s2_07",
+  "name": "Tea Picnic",
+  "n": 24,
+  "spare": true
+ },
+ {
+  "file": "s2_08",
+  "name": "Lily Frog Statue",
+  "n": 25,
+  "spare": false
+ },
+ {
+  "file": "s2_09",
+  "name": "Rose Garden Gate",
+  "n": 26,
+  "spare": false
+ },
+ {
+  "file": "s2_10",
+  "name": "Flower Bud Birdhouse",
+  "n": 27,
+  "spare": false
+ },
+ {
+  "file": "s2_11",
+  "name": "Blossom Rain Barrel",
+  "n": 28,
+  "spare": false
+ },
+ {
+  "file": "s2_12",
+  "name": "Paper Lantern String",
+  "n": 29,
+  "spare": false
+ },
+ {
+  "file": "s2_13",
+  "name": "Flower Crown Bunny",
+  "n": 30,
+  "spare": false
+ },
+ {
+  "file": "s2_14",
+  "name": "Wisteria Arch",
+  "n": 31,
+  "spare": false
+ },
+ {
+  "file": "s2_15",
+  "name": "Tulip Flower Bed",
+  "n": 32,
+  "spare": true
+ },
+ {
+  "file": "s3_00",
+  "name": "Golden Koi Statue",
+  "n": 33,
+  "spare": false
+ },
+ {
+  "file": "s3_01",
+  "name": "Petal Pinwheel",
+  "n": 34,
+  "spare": false
+ },
+ {
+  "file": "s3_02",
+  "name": "Blossom Terrarium",
+  "n": 35,
+  "spare": false
+ },
+ {
+  "file": "s3_03",
+  "name": "Lotus Lamp",
+  "n": 36,
+  "spare": false
+ },
+ {
+  "file": "s3_04",
+  "name": "Morning Glory Fence",
+  "n": 37,
+  "spare": false
+ },
+ {
+  "file": "s3_05",
+  "name": "Petal Waterfall",
+  "n": 38,
+  "spare": false
+ },
+ {
+  "file": "s3_06",
+  "name": "Water Pump",
+  "n": 39,
+  "spare": false
+ },
+ {
+  "file": "s3_07",
+  "name": "Butterfly Bush",
+  "n": 40,
+  "spare": false
+ },
+ {
+  "file": "s3_08",
+  "name": "Blossom Wreath",
+  "n": 41,
+  "spare": false
+ },
+ {
+  "file": "s3_09",
+  "name": "Rose Gazebo",
+  "n": 42,
+  "spare": false
+ },
+ {
+  "file": "s3_10",
+  "name": "Swan Pond",
+  "n": 43,
+  "spare": false
+ },
+ {
+  "file": "s3_11",
+  "name": "Ribbon Maypole",
+  "n": 44,
+  "spare": false
+ },
+ {
+  "file": "s3_12",
+  "name": "Candle Paper Boat",
+  "n": 45,
+  "spare": false
+ },
+ {
+  "file": "s3_13",
+  "name": "Blossom Bonsai",
+  "n": 46,
+  "spare": false
+ },
+ {
+  "file": "s3_14",
+  "name": "Dragonfly Reeds",
+  "n": 47,
+  "spare": false
+ },
+ {
+  "file": "s3_15",
+  "name": "Crystal Heart",
+  "n": 48,
+  "spare": false
+ }
+]

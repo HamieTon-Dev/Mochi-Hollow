@@ -1,0 +1,290 @@
+[
+ {
+  "file": "s1_00",
+  "name": "Crystal Star Lamp",
+  "n": 1,
+  "spare": false
+ },
+ {
+  "file": "s1_01",
+  "name": "Crystal Cluster",
+  "n": 2,
+  "spare": false
+ },
+ {
+  "file": "s1_02",
+  "name": "Glow Mushroom Trio",
+  "n": 3,
+  "spare": false
+ },
+ {
+  "file": "s1_03",
+  "name": "Star Stone Bench",
+  "n": 4,
+  "spare": false
+ },
+ {
+  "file": "s1_04",
+  "name": "Moon Mailbox",
+  "n": 5,
+  "spare": false
+ },
+ {
+  "file": "s1_05",
+  "name": "Star Signpost",
+  "n": 6,
+  "spare": false
+ },
+ {
+  "file": "s1_06",
+  "name": "Brass Telescope",
+  "n": 7,
+  "spare": false
+ },
+ {
+  "file": "s1_07",
+  "name": "Crystal Ball",
+  "n": 8,
+  "spare": false
+ },
+ {
+  "file": "s1_08",
+  "name": "Moon Pond",
+  "n": 9,
+  "spare": false
+ },
+ {
+  "file": "s1_09",
+  "name": "Caged Star Lantern",
+  "n": 10,
+  "spare": false
+ },
+ {
+  "file": "s1_10",
+  "name": "Glow Mushroom Table",
+  "n": 11,
+  "spare": false
+ },
+ {
+  "file": "s1_11",
+  "name": "Blue Geode",
+  "n": 12,
+  "spare": false
+ },
+ {
+  "file": "s1_12",
+  "name": "Stalagmite Fountain",
+  "n": 13,
+  "spare": false
+ },
+ {
+  "file": "s1_13",
+  "name": "Star Topiary",
+  "n": 14,
+  "spare": false
+ },
+ {
+  "file": "s1_14",
+  "name": "Crystal Wishing Well",
+  "n": 15,
+  "spare": false
+ },
+ {
+  "file": "s1_15",
+  "name": "Gem Mine Cart",
+  "n": 16,
+  "spare": false
+ },
+ {
+  "file": "s2_00",
+  "name": "Constellation Arch",
+  "n": 17,
+  "spare": false
+ },
+ {
+  "file": "s2_01",
+  "name": "Golden Moon Statue",
+  "n": 18,
+  "spare": false
+ },
+ {
+  "file": "s2_02",
+  "name": "Firefly Jar Trio",
+  "n": 19,
+  "spare": false
+ },
+ {
+  "file": "s2_03",
+  "name": "Crystal Leaf Tree",
+  "n": 20,
+  "spare": false
+ },
+ {
+  "file": "s2_04",
+  "name": "Moonflower Box",
+  "n": 21,
+  "spare": false
+ },
+ {
+  "file": "s2_05",
+  "name": "Little Observatory",
+  "n": 22,
+  "spare": false
+ },
+ {
+  "file": "s2_06",
+  "name": "Star Mobile",
+  "n": 23,
+  "spare": false
+ },
+ {
+  "file": "s2_07",
+  "name": "Blue Flame Candles",
+  "n": 24,
+  "spare": false
+ },
+ {
+  "file": "s2_08",
+  "name": "Glow Light String",
+  "n": 25,
+  "spare": false
+ },
+ {
+  "file": "s2_09",
+  "name": "Glowing Meteorite",
+  "n": 26,
+  "spare": true
+ },
+ {
+  "file": "s2_10",
+  "name": "Stargazer Tent",
+  "n": 27,
+  "spare": false
+ },
+ {
+  "file": "s2_11",
+  "name": "Crystal Fence",
+  "n": 28,
+  "spare": true
+ },
+ {
+  "file": "s2_12",
+  "name": "Glow Mushroom House",
+  "n": 29,
+  "spare": false
+ },
+ {
+  "file": "s2_13",
+  "name": "Stone Owl Statue",
+  "n": 30,
+  "spare": false
+ },
+ {
+  "file": "s2_14",
+  "name": "Hot Spring Pool",
+  "n": 31,
+  "spare": false
+ },
+ {
+  "file": "s2_15",
+  "name": "Bottled Star Cart",
+  "n": 32,
+  "spare": false
+ },
+ {
+  "file": "s3_00",
+  "name": "Golden Star Statue",
+  "n": 33,
+  "spare": false
+ },
+ {
+  "file": "s3_01",
+  "name": "Prism Crystal",
+  "n": 34,
+  "spare": false
+ },
+ {
+  "file": "s3_02",
+  "name": "Moon Swing",
+  "n": 35,
+  "spare": false
+ },
+ {
+  "file": "s3_03",
+  "name": "Pearl Moss Nest",
+  "n": 36,
+  "spare": false
+ },
+ {
+  "file": "s3_04",
+  "name": "Crystal Lantern",
+  "n": 37,
+  "spare": false
+ },
+ {
+  "file": "s3_05",
+  "name": "Crystal Wind Chime",
+  "n": 38,
+  "spare": false
+ },
+ {
+  "file": "s3_06",
+  "name": "Nebula Pond",
+  "n": 39,
+  "spare": false
+ },
+ {
+  "file": "s3_07",
+  "name": "Stargazing Blanket",
+  "n": 40,
+  "spare": false
+ },
+ {
+  "file": "s3_08",
+  "name": "Planet Model",
+  "n": 41,
+  "spare": false
+ },
+ {
+  "file": "s3_09",
+  "name": "Dream Catcher",
+  "n": 42,
+  "spare": false
+ },
+ {
+  "file": "s3_10",
+  "name": "Spiral Standing Stones",
+  "n": 43,
+  "spare": true
+ },
+ {
+  "file": "s3_11",
+  "name": "Crystal Waterfall",
+  "n": 44,
+  "spare": false
+ },
+ {
+  "file": "s3_12",
+  "name": "Comet Weather Vane",
+  "n": 45,
+  "spare": false
+ },
+ {
+  "file": "s3_13",
+  "name": "Paper Star Lantern",
+  "n": 46,
+  "spare": false
+ },
+ {
+  "file": "s3_14",
+  "name": "Crystal Chandelier",
+  "n": 47,
+  "spare": false
+ },
+ {
+  "file": "s3_15",
+  "name": "Moon Cradle",
+  "n": 48,
+  "spare": false
+ }
+]

@@ -84,16 +84,16 @@
   "n": 13,
   "name": "Leaf Birdbath",
   "kind": "move",
-  "play": "pp",
-  "does": "bird dips, ripples"
+  "play": "once",
+  "does": "bird flies in, bathes, flies back; plays now and then"
  },
  {
   "file": "s2_03",
   "n": 20,
   "name": "Picket Gate",
   "kind": "move",
-  "play": "pp",
-  "does": "butterflies"
+  "play": "all",
+  "does": "3 butterflies, each on its own circle; see s2_03/circles.json"
  },
  {
   "file": "s2_09",
