@@ -71,7 +71,7 @@ export function fillTown(scene: Phaser.Scene, p: Phaser.GameObjects.Container, b
     if (sure) { setFitted(say, `Spend ${TOWN.crystals.toLocaleString('en-US')} Crystals to expand ${name}?`, { w: TOWN_W - 80, h: 30 }); put(-156, `Yes, spend ${TOWN.crystals.toLocaleString('en-US')} ◆`, host.can('crystals'), () => host.buy('crystals')); put(156, 'Cancel', true, () => { sure = false; draw(); }, false); return; }
     setFitted(say, host.ready ? 'Choose how to pay. Everything you built comes along.' : `Opens at biome level ${TOWN.level}. ${name} is level ${host.level}.`, { w: TOWN_W - 80, h: 30 });
     put(-156, label, host.ready && host.can('coins'), () => host.buy('coins')); put(156, `${TOWN.crystals.toLocaleString('en-US')} ◆`, host.ready && host.can('crystals'), () => { sure = true; draw(); });
-    setFitted(foot, 'The coin price is what your Mochi earn in a day and a half.', { w: TOWN_W - 80, h: 54, wrap: true });
+    setFitted(foot, 'The coin price is what your Mochi earn in 12 hours.', { w: TOWN_W - 80, h: 54, wrap: true });
   };
   draw(); const clock = scene.time.addEvent({ delay: 1000, loop: true, callback: draw }); p.once(Phaser.GameObjects.Events.DESTROY, () => clock.remove());
 }

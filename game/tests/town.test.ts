@@ -1,4 +1,4 @@
-// The larger town: from biome level 25, for a day and a half of coins or 1,000 Crystals, once per biome.
+// The larger town: from biome level 25, for 12 hours of coins or 1,000 Crystals, once per biome.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { biomeLevel, incomePerHour, newGame, refreshProgress } from '../src/game/economy.ts';
@@ -14,9 +14,9 @@ test('town: starts small, can grow from level 25', () => {
   assert.equal(growTown(s, B, 'crystals').ok, false); assert.equal(growTown(s, B, 'coins').ok, false); assert.equal(s.ledger.wallet.crystals, 5000);
   grow(s, TOWN.level); assert.equal(townStage(s, B), 'ready'); assert.equal(townStage(s, 'petal_creek'), 'locked');
 });
-test('town: the coin price is a day and a half of earnings; either price pays once', () => {
+test('town: the coin price is 12 hours of earnings; either price pays once', () => {
   for (const pay of ['coins', 'crystals'] as const) {
-    const s = newGame(5e6, 3); grow(s, TOWN.level); const cost = townCost(s); assert.equal(cost, Math.max(1, Math.ceil(incomePerHour(s) * 36)));
+    const s = newGame(5e6, 3); grow(s, TOWN.level); const cost = townCost(s); assert.equal(cost, Math.max(1, Math.ceil(incomePerHour(s) * 12))); assert.equal(TOWN.hours, 12);
     s.ledger.wallet.coins = cost - 1; s.ledger.wallet.crystals = TOWN.crystals - 1; assert.equal(growTown(s, B, pay).ok, false); assert.equal(isWide(s, B), false); assert.equal(s.ledger.wallet.coins, cost - 1);
     s.ledger.wallet.coins = cost + 5; s.ledger.wallet.crystals = TOWN.crystals + 5; assert.ok(growTown(s, B, pay).ok); assert.deepEqual([s.ledger.wallet.coins, s.ledger.wallet.crystals], pay === 'coins' ? [5, 1005] : [cost + 5, 5]);
     assert.equal(townStage(s, B), 'large'); s.ledger.wallet.crystals = 9999; assert.equal(growTown(s, B, 'crystals').ok, false); assert.equal(s.ledger.wallet.crystals, 9999);
