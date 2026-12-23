@@ -5,7 +5,7 @@ import { ASKS, BEACH, COCO, FISH, ISLE, ISLE_ART, shoreY } from '../src/data/isl
 import { existsSync } from 'node:fs';
 import { newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { DAY, dayOf } from '../src/game/goals.ts';
-import { askReady, askToday, askWaiting, canFish, castLine, did, finds, finishAsk, fishKinds, friendHearts, isleLines, isleOpen, landFish, loseFish, luckyFloat, mendPier, pickUp, shellSpots, shyCast, stepOf, storyDone, takeAsk, talked } from '../src/game/isle.ts';
+import { askReady, askToday, askWaiting, canFish, castLine, did, finds, finishAsk, fishKinds, friendHearts, isleLines, isleOpen, landFish, loseFish, luckyFloat, mendPier, pickUp, shellSpots, stepOf, storyDone, takeAsk, talked } from '../src/game/isle.ts';
 import { reach, reached } from '../src/game/advMap.ts';
 import { beachNav } from '../src/game/beach.ts';
 import { migrate, validate } from '../src/game/save.ts';
@@ -17,13 +17,13 @@ function step(s: GameState): void {
   const t = stepOf(s)!, at = s.isle.step;
   if (t.do === 'talk') { talked(s); }
   else if (t.do === 'mend') assert.ok(mendPier(s));
-  else if (t.do === 'fish') { for (let i = 0; i < t.n!; i++) { assert.ok(castLine(s, false)); assert.ok(landFish(s)); } }
+  else if (t.do === 'fish') { for (let i = 0; i < t.n!; i++) { assert.ok(castLine(s)); assert.ok(landFish(s)); } }
   else { const n = finds(s)!.at.length; assert.equal(n, t.n); assert.ok(!pickUp(s, 99)); for (let i = 0; i < n; i++) { assert.equal(s.isle.step, at); assert.ok(pickUp(s, i)); if (i < n - 1) assert.ok(!pickUp(s, i)); } }
   assert.equal(s.isle.step, at + 1);
 }
 test('island: the story can be played to the end, saved after every step, and pays each chapter once', () => {
   let s = fresh(); assert.equal(isleOpen(s), false); s.adv.done = 1; assert.ok(isleOpen(s)); let coins = s.ledger.wallet.coins, paid = 0;
-  assert.equal(mendPier(s), false); assert.equal(castLine(s, true), null); assert.equal(pickUp(s, 0), false); assert.equal(askWaiting(s), null);
+  assert.equal(mendPier(s), false); assert.equal(castLine(s), null); assert.equal(pickUp(s, 0), false); assert.equal(askWaiting(s), null);
   while (!storyDone(s)) { assert.ok(isleLines(s).length >= 2 && isleLines(s).length <= 4); step(s); s = again(s); if (s.ledger.wallet.coins > coins) { paid++; coins = s.ledger.wallet.coins; } }
   assert.equal(paid, 3); assert.equal(friendHearts(s), 3); assert.equal(s.isle.hearts, 10 + fishKinds(s)); assert.equal(s.fruit.common, fresh().fruit.common + 1); assert.equal(talked(s), null);
   for (const w of ['planks', 'mend', 'logs', 'cargo'] as const) assert.ok(did(s, w));
@@ -35,18 +35,18 @@ test('island: a different favor every day, paid once, and five friendship hearts
   let s = fresh(3); while (!storyDone(s)) step(s); const kinds = new Set<string>(); assert.equal(luckyFloat(s), false);
   for (let d = 0; d < 6; d++) {
     const h = s.isle.hearts, c = s.ledger.wallet.coins; kinds.add(askWaiting(s)!); assert.ok(takeAsk(s)); assert.equal(takeAsk(s), false); assert.equal(finishAsk(s), null); const a = askToday(s)!; let news = 0;
-    if (a.kind === 'shells') for (let i = 0; i < 5; i++) assert.ok(pickUp(s, i)); else for (let i = 0; i < 3; i++) { castLine(s, true); if (landFish(s)!.first) news++; }
+    if (a.kind === 'shells') for (let i = 0; i < 5; i++) assert.ok(pickUp(s, i)); else for (let i = 0; i < 3; i++) { castLine(s); if (landFish(s)!.first) news++; }
     s = again(s); assert.ok(askReady(s)); assert.ok(finishAsk(s)); assert.equal(finishAsk(s), null); assert.equal(s.isle.hearts, h + ISLE.askHearts + news); assert.ok(s.ledger.wallet.coins > c); assert.equal(askWaiting(s), null); assert.equal(finds(s), null);
     s.clock.simNow = (dayOf(s) + 1) * DAY + 60;
   }
   assert.equal(kinds.size, 2); assert.ok(luckyFloat(s)); assert.equal(friendHearts(s), 5);
   assert.ok(takeAsk(s)); s.clock.simNow += DAY; assert.equal(askToday(s), null); assert.ok(askWaiting(s), 'a favor that was not finished makes room for a new one');
 });
-// Since 2026-12-22 (owner: players could not catch the last two fish) a kind of the night that was never met takes every third cast at any hour: tests/fishing.test.ts.
-test('island: fish come by their odds, by day a night kind bites only as a first meeting, and reloading never changes a bite', () => {
+// Since 2026-12-22 every kind bites at any hour (owner: "Make all the fish to be able to be caught in the mini game so they can finish it"): tests/fishing.test.ts.
+test('island: fish come by their odds at any hour, and reloading never changes a bite', () => {
   const s = fresh(4); while (!canFish(s)) step(s); const seen: Record<string, number> = {};
-  const f = castLine(s, false)!; assert.equal(castLine(again(s), true)!.id, f.id); loseFish(s); assert.equal(landFish(s), null);
-  for (let i = 0; i < 4000; i++) { const met = { ...s.isle.fish }, shy = shyCast(s); castLine(s, i % 2 === 1); const id = s.isle.line!; if (i % 2 === 0 && FISH.find(x => x.id === id)!.night) assert.ok(shy && !met[id], 'by day a night kind bites only on a shy cast, and only while it was never met'); seen[id] = (seen[id] ?? 0) + 1; landFish(s); }
+  const f = castLine(s)!; assert.equal(castLine(again(s))!.id, f.id); loseFish(s); assert.equal(landFish(s), null);
+  for (let i = 0; i < 4000; i++) { castLine(s); const id = s.isle.line!; seen[id] = (seen[id] ?? 0) + 1; landFish(s); }
   assert.equal(fishKinds(s), FISH.length); assert.ok(seen.sardine > seen.golden * 4); assert.ok(seen.golden > 40);
 });
 test('island: everything on the beach can be walked to, and only the mended pier leads over the water', () => {

@@ -77,7 +77,7 @@ test('helping Captain Coco again: his three errands round and round, the fish co
     const want = isle.againSteps(s); lists.push(want.map(x => x.list).join()); assert.ok(isle.startAgain(s)); assert.equal(isle.startAgain(s), false); assert.equal(isle.finishAgain(s), null);
     for (const x of want) {
       assert.equal(isle.againStep(s), x); assert.match(isle.isleLines(s).map(l => l.text).join('|'), new RegExp(x.list));
-      if (x.do === 'fish') for (let i = 0; i < x.n!; i++) { assert.ok(isle.castLine(s, false)); assert.ok(isle.landFish(s)); } else { const f = isle.finds(s)!; assert.equal(f.what, x.do); assert.equal(f.at.length, x.n); f.at.forEach((_, i) => assert.ok(isle.pickUp(s, i))); }
+      if (x.do === 'fish') for (let i = 0; i < x.n!; i++) { assert.ok(isle.castLine(s)); assert.ok(isle.landFish(s)); } else { const f = isle.finds(s)!; assert.equal(f.what, x.do); assert.equal(f.at.length, x.n); f.at.forEach((_, i) => assert.ok(isle.pickUp(s, i))); }
     }
     assert.ok(isle.againReady(s)); s = kept(s); const hearts = s.isle.hearts, g = isle.finishAgain(s)!; assert.ok(g.coins > 0); assert.equal(g.hearts, 0); assert.equal(s.isle.hearts, hearts); assert.equal(s.isle.agains, k + 1); assert.ok(isle.againOpen(s));
   }

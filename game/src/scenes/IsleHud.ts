@@ -124,7 +124,7 @@ export class IsleHud extends WalkHud {
     const p = this.window(FISHING_W, FISHING_H, 'Fishing'), m = game.state.mochi[this.isle.leadId];
     this.play = fishing(this, p, {
       txt: (x, y, s, size, color, font) => this.txt(x, y, s, size, color, font), tap: this.tap, calm: loadSettings().reduceMotion, night: isNight(hourAt(game.state.clock.simNow)), lucky: luckyFloat(game.state), swimmer: m?.biome === 'tide_lagoon' || m?.biome === 'petal_creek',
-      cast: () => { const f = castLine(game.state, isNight(hourAt(game.state.clock.simNow))); game.save(); return f; }, lose: () => { loseFish(game.state); game.save(); }, land: () => { const r = landFish(game.state); game.commit(); game.save(); this.isle.changed(); return r; }, kinds: () => fishKinds(game.state), close: () => this.close(),
+      cast: () => { const f = castLine(game.state); game.save(); return f; }, lose: () => { loseFish(game.state); game.save(); }, land: () => { const r = landFish(game.state); game.commit(); game.save(); this.isle.changed(); return r; }, kinds: () => fishKinds(game.state), close: () => this.close(),
     });
   }
   /** The signpost to the other places. */

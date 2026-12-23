@@ -89,16 +89,12 @@ export function finishAgain(s: GameState): IsleGift | null {
 }
 
 // ---- fishing. What bites is settled by the cast's own number, so closing the game never changes it.
-/** Does the next cast belong to the kinds of the night (FISHING.shyEvery)? Never during Captain Coco's lesson. */
-export const shyCast = (s: GameState): boolean => did(s, 'fish') && s.isle.casts % FISHING.shyEvery === FISHING.shyEvery - 1;
-/** `night`: is it night on the player's clock? The kinds of the night bite by their weight only then.
- * Owner, 2026-12-22: "Players are unable to catch the last two fish". They are the two kinds of the night, and by day nothing could ever bring them.
- * Now a kind of the night that was never met takes every third cast (shyCast) at any hour. Every other cast, and every cast once both are met, is settled exactly as before. */
-export function castLine(s: GameState, night: boolean): Fish | null {
+/** Every kind bites at any hour, by its weight (owner, 2026-12-22: "Make all the fish to be able to be caught in the mini game so they can finish it").
+ * Until then the last two kinds, Moonfish and Starry Drifter, bit only while the game's clock said night. */
+export function castLine(s: GameState): Fish | null {
   if (!canFish(s)) return null;
   if (s.isle.line) return FISH.find(f => f.id === s.isle.line)!;
-  const shy = shyCast(s) ? FISH.filter(f => f.night && !s.isle.fish[f.id]) : [];
-  const r = rng(mix(mix(s.createdAt) ^ mix(s.isle.casts++ * 13 + 7))), pool = shy.length ? shy : FISH.filter(f => night || !f.night);
+  const r = rng(mix(mix(s.createdAt) ^ mix(s.isle.casts++ * 13 + 7))), pool = FISH;
   let roll = r() * pool.reduce((a, f) => a + f.weight, 0), i = 0; while (i < pool.length - 1 && roll >= pool[i].weight) roll -= pool[i++].weight;
   s.isle.line = pool[i].id; return pool[i];
 }

@@ -1,80 +1,50 @@
-// Fishing from the pier. Owner, 2026-12-22: "Players are unable to catch the last two fish". They are the two kinds of the night, and they bit only
-// while the phone's clock said night. Here: both come at any hour to whoever never met them, every other cast is settled exactly as before,
+// Fishing from the pier. Owner, 2026-12-22: "Players dont know they only come at night. Make all the fish to be able to be caught in the mini game so they can finish it".
+// Moonfish and Starry Drifter bit only while the game's clock said night. Here: every kind bites at any hour by its weight, those two come to everyone before long,
 // a bite survives closing the game, and a player with ordinary hands lands every kind at 30 and at 60 pictures a second.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COCO, FISH, FISHING, type Fish } from '../src/data/isle.ts';
 import { mix, rng } from '../src/game/advMap.ts';
 import { newGame, type GameState } from '../src/game/economy.ts';
-import { castLine, did, fishKinds, inGreen, landFish, landSeconds, loseFish, newReel, reelStep, shyCast } from '../src/game/isle.ts';
+import { castLine, did, fishKinds, inGreen, landFish, landSeconds, loseFish, newReel, reelStep } from '../src/game/isle.ts';
 import { migrate, validate } from '../src/game/save.ts';
 
-const LESSON = COCO.findIndex(x => x.do === 'fish'), NIGHT = FISH.filter(f => f.night), FEW = 2 * FISHING.shyEvery, day = false, dark = true;
+const LESSON = COCO.findIndex(x => x.do === 'fish'), LAST = FISH.slice(-2), SUM = FISH.reduce((a, f) => a + f.weight, 0);
 /** Someone at the pier with so many casts made before: the story told, or still at another step of it. */
 const angler = (n: number, casts = 0, step = COCO.length): GameState => { const s = newGame(1766400000 + n * 7919.37, n); s.adv.done = 1; s.isle.step = step; s.isle.casts = casts; return s; };
 const kept = (s: GameState): GameState => { const b = migrate(JSON.parse(JSON.stringify(s))); assert.deepEqual(validate(b), []); return b; };
-const missing = (s: GameState): Fish[] => NIGHT.filter(f => !s.isle.fish[f.id]);
-/** What bit before the change: settled by the cast's own number, the kinds of the night only at night. */
-const before = (s: GameState, night: boolean): string => {
-  const r = rng(mix(mix(s.createdAt) ^ mix(s.isle.casts * 13 + 7))), pool = FISH.filter(f => night || !f.night);
-  let roll = r() * pool.reduce((a, f) => a + f.weight, 0), i = 0; while (i < pool.length - 1 && roll >= pool[i].weight) roll -= pool[i++].weight; return pool[i].id;
-};
+const missing = (s: GameState): Fish[] => LAST.filter(f => !s.isle.fish[f.id]);
 
-test('fishing: the kinds, their order, how often they bite and how strong they are stay as they were', () => {
-  assert.deepEqual(FISH.map(f => `${f.id} ${f.weight} ${f.pull}${f.night ? ' night' : ''}`), ['sardine 26 1', 'guppy 22 1', 'mackerel 18 2', 'puff 14 2', 'angel 9 2', 'golden 3 3', 'moonfish 16 2 night', 'starry 12 3 night']);
-  assert.deepEqual(FISH.slice(-2), NIGHT, 'the last two kinds are the two of the night');
+test('fishing: the kinds, their order, how often they bite and how strong they are stay as they were, and none waits for the night', () => {
+  assert.deepEqual(FISH.map(f => `${f.id} ${f.weight} ${f.pull}`), ['sardine 26 1', 'guppy 22 1', 'mackerel 18 2', 'puff 14 2', 'angel 9 2', 'golden 3 3', 'moonfish 16 2', 'starry 12 3']);
+  for (const f of FISH) assert.ok(!('night' in f), `${f.name} bites at any hour`);
+  assert.equal('shyEvery' in FISHING, false, 'no cast belongs to a kind by a rule of its own');
 });
 
-test('fishing: by day the last two kinds come to whoever never met them, each within a few casts', () => {
-  assert.ok(FEW <= 6, 'a few casts');
+test('fishing: every kind bites, by its weight', () => {
+  const s = angler(999), seen: Record<string, number> = {}, N = 24000;
+  for (let i = 0; i < N; i++) { const f = castLine(s)!; seen[f.id] = (seen[f.id] ?? 0) + 1; if (i % 10 === 9) loseFish(s); else landFish(s); }
+  for (const f of FISH) assert.ok(Math.abs((seen[f.id] ?? 0) / N - f.weight / SUM) < 0.012, `${f.id}: ${seen[f.id] ?? 0} of ${N}`);
+  assert.equal(fishKinds(s), FISH.length);
+});
+
+test("fishing: Moonfish and Starry Drifter come to everyone before long, in Captain Coco's lesson or after it", () => {
+  const took: number[] = []; assert.equal(did(angler(1, 0, LESSON), 'fish'), false);
   for (let n = 1; n <= 400; n++) {
-    const s = angler(n, n % 53); let casts = 0;
-    while (missing(s).length) { assert.ok(casts < FEW, `save ${n}: ${casts} casts by day, and ${missing(s).map(f => f.name).join(' and ')} never came`); assert.ok(castLine(s, day)); casts++; assert.ok(landFish(s)); }
-    assert.ok(casts >= NIGHT.length); assert.ok(fishKinds(s) >= NIGHT.length);
+    const s = angler(n, n % 53, n % 4 === 0 ? LESSON : COCO.length); let casts = 0;
+    while (missing(s).length) { assert.ok(casts < 100, `save ${n}: ${casts} casts, and ${missing(s).map(f => f.name).join(' and ')} never came`); assert.ok(castLine(s)); casts++; if (casts % 9 === 0) loseFish(s); else assert.ok(landFish(s)); }
+    took.push(casts);
   }
-  // one that got away comes back with the next cast that belongs to the night, and so does the other kind after it
-  const s = angler(7, 20); while (!shyCast(s)) { castLine(s, day); landFish(s); }
-  const lost = castLine(s, day)!; assert.ok(lost.night); loseFish(s); assert.equal(missing(s).length, 2); const met: string[] = [];
-  for (let i = 0; i < FEW; i++) { const turn = shyCast(s), f = castLine(s, day)!; assert.equal(!!f.night, turn); if (landFish(s)!.first && f.night) met.push(f.id); }
-  assert.deepEqual(met.sort(), NIGHT.map(f => f.id).sort());
+  took.sort((a, b) => a - b); assert.ok(took[200] <= 16, `half of the players have met both after ${took[200]} casts`);
 });
 
-test('fishing: every other cast brings the same fish as before, and kinds of the night that were met keep to the night', () => {
-  let shy = 0, plain = 0;
-  for (let n = 1; n <= 200; n++) {
-    const s = angler(n, n % 7), hour = rng(n);
-    for (let i = 0; i < 80; i++) {
-      const night = hour() < 0.4, old = before(s, night), want = missing(s), theirs = shyCast(s) && want.length > 0, f = castLine(s, night)!;
-      if (theirs) { shy++; assert.ok(want.includes(f), 'that cast belongs to a kind of the night never met before'); } else { plain++; assert.equal(f.id, old, `save ${n}, cast ${s.isle.casts}`); }
-      if (hour() < 0.9) landFish(s); else loseFish(s);
-    }
-    assert.equal(missing(s).length, 0);
-  }
-  assert.ok(shy >= 200 && plain > shy * 20, `${shy} casts for the night, ${plain} as before`);
-  // long after: by day none of the night and the others by their weights, at night all eight by their weights
-  const s = angler(999); for (const f of NIGHT) s.isle.fish[f.id] = 1;
-  for (const night of [day, dark]) {
-    const seen: Record<string, number> = {}, pool = FISH.filter(f => night || !f.night), sum = pool.reduce((a, f) => a + f.weight, 0), N = 20000;
-    for (let i = 0; i < N; i++) { const old = before(s, night), f = castLine(s, night)!; assert.equal(f.id, old); seen[f.id] = (seen[f.id] ?? 0) + 1; landFish(s); }
-    for (const f of FISH) assert.ok(Math.abs((seen[f.id] ?? 0) / N - (pool.includes(f) ? f.weight / sum : 0)) < 0.012, `${f.id} ${night ? 'at night' : 'by day'}: ${seen[f.id] ?? 0} of ${N}`);
-  }
-});
-
-test("fishing: Captain Coco's lesson is as it was, and the first fish of the night comes soon after it", () => {
-  for (let n = 1; n <= 120; n++) {
-    const s = angler(n, 0, LESSON); let casts = 0; assert.equal(did(s, 'fish'), false);
-    while (!did(s, 'fish')) { assert.equal(shyCast(s), false); const old = before(s, day), f = castLine(s, day)!; assert.equal(f.id, old); assert.ok(!f.night); if (n % 5 === 0 && s.isle.casts === 2) loseFish(s); else landFish(s); }
-    while (missing(s).length) { assert.ok(casts++ < FEW, `save ${n}`); castLine(s, day); landFish(s); }
-  }
-});
-
-test('fishing: a bite stays the same after closing the game, whatever the hour, and the save keeps its shape', () => {
-  const s = angler(3, FISHING.shyEvery - 1); assert.ok(shyCast(s)); const f = castLine(s, day)!; assert.ok(f.night); assert.equal(shyCast(s), false);
-  for (const night of [day, dark]) { const b = kept(s); assert.equal(castLine(b, night)!.id, f.id); assert.equal(b.isle.casts, s.isle.casts); }
+test('fishing: a bite stays the same after closing the game, and the save keeps its shape', () => {
+  const s = angler(3, 2), f = castLine(s)!, back = kept(s); assert.equal(castLine(back)!.id, f.id); assert.equal(back.isle.casts, s.isle.casts);
   const b = kept(s), got = landFish(b)!; assert.equal(got.fish.id, f.id); assert.ok(got.first); assert.equal(b.isle.fish[f.id], 1); assert.equal(b.isle.line, null);
+  // one that got away makes room: the next cast is settled by its own number alone
+  loseFish(s); assert.equal(s.isle.line, null); assert.equal(castLine(s)!.id, castLine(angler(3, 3))!.id);
   assert.deepEqual(Object.keys(kept(b).isle).sort(), Object.keys(kept(angler(4)).isle).sort(), 'nothing new is saved');
 });
-
 // ---- a player with ordinary hands, at the rules the screen plays by (reelStep)
 /** react: seconds from seeing the marker pass the middle of the green to the finger moving, give or take a fifth. eye: how exactly the marker is read, in parts of the bar.
  * rest: seconds between two moves of the finger, at least. tap: seconds to tap after the splash. */
@@ -105,7 +75,7 @@ test('fishing: a player with ordinary hands lands every kind, at 30 and at 60 pi
   }
   assert.ok(worst.careful < worst.ordinary && worst.ordinary < worst.slow);
   // a Mochi of the water makes it easier, never harder
-  for (const f of NIGHT) { let a = 0, b = 0; for (let i = 0; i < TRIES; i++) { a += pullIn(f, ORDINARY, 30, false, i + 1).secs; b += pullIn(f, ORDINARY, 30, true, i + 1).secs; } assert.ok(b < a, f.name); }
+  for (const f of LAST) { let a = 0, b = 0; for (let i = 0; i < TRIES; i++) { a += pullIn(f, ORDINARY, 30, false, i + 1).secs; b += pullIn(f, ORDINARY, 30, true, i + 1).secs; } assert.ok(b < a, f.name); }
 });
 
 test('fishing: nobody has to be quick or exact, and a hooked fish can not be lost', () => {

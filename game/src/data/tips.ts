@@ -98,7 +98,7 @@ export const TIPS = {
     'The signpost leads to the other places of the island and shows the eggs of this land. Pause has the way home.'] },
   fishing: { title: 'Fishing', pages: [
     'Cast and wait for the splash, then tap. Hold to pull and let go to rest: keep the marker in the green.',
-    'If a fish swims off, just cast again. Some kinds only bite at night. Every fish swims home again afterwards.'] },
+    'If a fish swims off, just cast again. Every kind can bite at any hour. Every fish swims home again afterwards.'] },
   place: { title: 'A new place', pages: [
     'Every place has people with a story. Talk to them, help them and play the little game of the place. What you do changes the place for good.',
     'Chapters, new game levels and daily wishes pay Hearts and coins. Hearts open more places and lands.',

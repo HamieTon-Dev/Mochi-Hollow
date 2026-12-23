@@ -17,7 +17,7 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Decorate has its own menu, with a "New" mark on decorations you just bought
 - Six new songs: one more for every town, and a calm one that plays anywhere
 - Selection sound: choose the sound of a tap in Settings, nine to pick from
-- Fishing on Paradise Island: Moonfish and Starry Drifter no longer wait for the night. Until you have met them, every third cast is theirs
+- Fishing on Paradise Island: Moonfish and Starry Drifter no longer wait for the night. Every kind of fish can bite at any hour
 - The Supporter Pack now holds 800 Crystals, three eggs that are Abyssal or better, and both domes. Crystals are never discounted
 - Plants stay in view when you zoom out, and the concert crowd no longer shows rings drawn over the Mochi in front
 - Mochi take strolls: about a quarter of the time each one walks to a decoration it likes and shows hearts, watches the eggs, visits a friend or rests at its favourite spot, and stays a while. Its panel says what it is doing
