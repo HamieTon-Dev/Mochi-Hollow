@@ -2,7 +2,7 @@
 
 `.github/workflows/ios-release.yml` builds the app on one of GitHub's Mac machines, lets Apple sign it, and uploads it to App Store Connect. No Mac is needed. It never submits the app for review: the owner does that on the website.
 
-**Status (2026-12-23): never run on a Mac yet.** The four secrets exist. The first tag (`ios-v1.9.7`) waited 15 minutes and was cancelled by GitHub, because none of its Apple-chip Macs was free. The build now asks for one of GitHub's Intel Macs (`macos-26-intel`). The first real run may need fixes.
+**Status (2026-12-23): it works.** The first build, 1.9.7 (build `202612230325`), was signed by Apple and uploaded from one of GitHub's Intel Macs (`macos-26-intel`) in 13 minutes. With `macos-latest` (Apple-chip Macs) the job was twice cancelled after 15 minutes without ever getting a Mac. To build the same version again after a change of the secrets, press "Re-run all jobs" on the run (GitHub > Actions > iOS release).
 
 ## Once: what the owner sets up
 
