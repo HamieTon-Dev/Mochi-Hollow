@@ -21,8 +21,8 @@ Only reward ads: a player taps Watch for a gift. Three places (Shop, Mochi Push,
 
 ## Before a build with real ads reaches players
 1. ~~The owner approves what an ad pays.~~ Approved 2026-12-23 ("Approve the rewards"): then doubled ("Ads give double the amount of coins"): Shop 10 minutes of all towns' income, at least 100 coins, and 1 Crystal; Mochi Push one play, 250 machine coins (left alone); journeys end the journey or the rest.
-2. ~~The privacy policy names ads.~~ Published 2026-12-23 on the owner's yes, with cloud saves. Its App Store purchases part (`store-listing/privacy-page-iphone-text.txt`) is not online yet.
-3. AdMob › Privacy & messaging: European and US state messages published for both apps. Without the European one, players there get no ads.
+2. ~~The privacy policy names ads.~~ Published 2026-12-23 on the owner's yes, with cloud saves and the App Store part.
+3. ~~AdMob › Privacy & messaging.~~ The European and the US states message were published for both apps on 2026-12-23 on the owner's yes.
 4. App Store Connect › App Privacy, and the Play Console's Data safety, "Contains ads" and Advertising ID answers (`docs/store_guides/admob.html`, Part H). App Store Connect must not say "Data Not Collected" for a version with ads.
 5. `app-ads.txt` at the top of the website; the apps linked to their store pages in AdMob once public. Until Google has reviewed the apps, few or no paying ads arrive.
 6. One test on a real iPhone and a real Android phone with sample ads.
