@@ -38,6 +38,11 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Reward ads. Nothing of it starts before a player first taps Watch (src/core/deviceAds.ts). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
+
         <!-- Cloud saves. MochiApp starts Google Play Games itself, only when the project number is filled in. -->
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"

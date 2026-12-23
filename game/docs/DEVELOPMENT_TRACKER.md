@@ -1063,3 +1063,11 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Remove Ads was not made again:** the game has no real ads and hides the product, so there is nothing to sell or for a reviewer to find.
 - **Second 1.9.9 build:** the first one still asks for the old ids. The tag `ios-v1.9.9` was moved to the commit with the new ids; the build with the higher number is the one to submit.
 - **Before the review (owner):** press Publish under App Privacy, choose the newer build, attach the six Crystal packs and the two "(one time)" packs.
+
+## 105. Google Play cloud saves and Google AdMob (2026-12-23, after 1.9.9, not released)
+
+- **Owner's order:** "please complete eerything for google ad mob, iphone release, and save carrying over from testing for both".
+- **Saves from testing:** 4 days of play simulated in 13 released versions (0.1.0 to 1.9.9), each opened in 1.9.9: nothing lost. The app id is the same in testing and in the stores, so the save stays as long as testers install over the test version. The GitHub tester app has another id and does not carry over. Not tried on a real phone.
+- **Android cloud saves:** the Play Games Services project is set up and its number is in the game (`docs/ANDROID.md`). It works for testers from the next Android version; publishing the project is still open.
+- **Ads:** real reward ads are built in for both phones (`docs/ADS.md`). The switch `REAL_ADS` is off, so store apps show no Watch button yet; testers get Google's sample ads. The plugin `@capacitor-community/admob` 9.1.2 is now a normal dependency.
+- **Checks:** 431 tests, compiler and release build clean, 13 new lines in 25 languages. The Android and iPhone projects with the ad software have not been compiled yet: only GitHub's machines can do that.

@@ -12,7 +12,8 @@ class AppleStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "offers", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "buy", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "owned", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sandbox", returnType: CAPPluginReturnPromise)
     ]
     private var updates: Task<Void, Never>?
 
@@ -74,6 +75,14 @@ class AppleStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 if case .verified(let t) = result, t.revocationDate == nil { found[Self.token(t)] = Self.item(t) }
             }
             call.resolve(["items": Array(found.values)])
+        }
+    }
+
+    /// True for a copy from TestFlight or Xcode: testers get Google's sample ads, never paying ones.
+    @objc func sandbox(_ call: CAPPluginCall) {
+        Task {
+            guard let answer = try? await AppTransaction.shared, case .verified(let app) = answer else { call.resolve(["on": false]); return }
+            call.resolve(["on": app.environment != .production])
         }
     }
 

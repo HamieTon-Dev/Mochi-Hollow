@@ -32,6 +32,9 @@ class GameService extends Phaser.Events.EventEmitter {
   biome: string = BIOMES[0].id;
 
   private ads = new AdRunner();
+  /** The ad network of this device; null where there are no ads, and then no screen shows a Watch button. The development game draws its own stand-in. */
+  adNet: (AdProvider & { readonly canChange: boolean; changeChoice(): Promise<boolean> }) | null = null;
+  get hasAds(): boolean { return import.meta.env?.DEV || !!this.adNet; }
   get adPlaying(): boolean { return this.ads.busy; }
   /** Play one ad and pay it if it finished. The screen only shows the outcome. */
   watchAd(provider: AdProvider): Promise<AdOutcome<AdOffer>> {

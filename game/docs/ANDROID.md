@@ -54,6 +54,7 @@ Frame rate at 25/50/100/200 Mochi, memory, start time, pinch zoom, sound after s
 
 ## Turning on cloud saves (owner, in Play Console)
 Cloud saves (`src/game/cloudSync.ts`, `CloudSavePlugin.java`) stay off and hidden until the project number is filled in.
+**Done on 2026-12-23, in the owner's browser:** project "Mochi Hollow" (number 70154431739), Saved Games on, consent screen, Android credential, both test tracks as testers, and the number in `games.xml` (from the version after 1.9.9). **Still open:** publishing the Play Games Services project and the consent screen (owner's yes; Saved Games cannot be switched off afterwards), step 6, and a try on a real phone.
 1. Play Console > Mochi Hollow > Grow users > Play Games Services > Setup and management > Configuration. Choose that the game does not use Google APIs yet, and make a new project.
 2. Properties: turn **Saved Games** on and save.
 3. Add credentials: type Android, package `dev.hamieton.mochihollow`. Make the OAuth client with the **App signing key certificate** SHA-1 (Test and release > App integrity > App signing), not the upload key.

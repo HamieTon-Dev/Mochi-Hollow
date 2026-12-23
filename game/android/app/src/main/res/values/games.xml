@@ -2,5 +2,5 @@
 <resources>
     <!-- Play Console > Play Games Services > Configuration > Project ID. Digits only, not a secret.
          Empty = cloud saves are off and the game shows nothing about them. -->
-    <string name="game_services_project_id" translatable="false"></string>
+    <string name="game_services_project_id" translatable="false">70154431739</string>
 </resources>

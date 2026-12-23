@@ -27,8 +27,8 @@ const PICS = ['cabinet', 'garden', 'rim', 'sign', 'signcoin', 'coin0', 'coin0m',
 /** The machine's own sounds and music box tunes (sources in work/raw/machines/pusher). Quieter than the other machines on purpose (owner, 2026-12-20). */
 const SOUNDS = ['button', 'land_a', 'land_b', 'tray', 'cascade', 'shuffle', 'prize', 'hum', 'tune1', 'tune2', 'tune3', 'tune4'] as const;
 // It fills the whole screen (owner, 2026-12-21): the machine as large as it fits, one card with the buttons under it, or beside it on a wide screen.
-// Machine units are the 512 px drawing at double size; the cabinet covers x 88 to 900 and y 14 to 1244 of them. The ad button needs a row of its own; no ads in release builds yet (see core/ads.ts).
-const BODY = { x: 494, y: 14, w: 816, h: 1230 }, CARD = { w: 624, h: 258 + (import.meta.env.DEV ? 74 : 0) }, HEAD = 22, SLIM = 132, FEET = 44;   // the name and the ✕ stand beside the sleeping Mochi on the roof
+// Machine units are the 512 px drawing at double size; the cabinet covers x 88 to 900 and y 14 to 1244 of them. The ad button needs a row of its own; it is there only where the device has ads (core/deviceAds.ts).
+const BODY = { x: 494, y: 14, w: 816, h: 1230 }, CARD = { w: 624, get h() { return 258 + (game.hasAds ? 74 : 0); } }, HEAD = 22, SLIM = 132, FEET = 44;   // the name and the ✕ stand beside the sleeping Mochi on the roof
 const MIDX = 495, CLIP = { x: 226, y: 330, w: 540 }, S0 = 502;
 const sx = (x: number) => Math.round(MIDX + x), sy = (z: number, y: number) => Math.round(S0 + z * 0.5 - y * 0.87);
 const LAMP_Y = [388, 456, 524, 574, 632, 700, 750, 807, 879], STICK = { x: 335, y: 794 + M.tall }, SIGN = { x: 516, y: 263 }, PINK = { x: 670, y: 766 + M.tall }, TRAY_MAX = 26, STEP = 1 / 60;

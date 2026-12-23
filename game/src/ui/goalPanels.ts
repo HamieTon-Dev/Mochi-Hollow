@@ -266,6 +266,8 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     if (cloud.state === 'out') k.buttons(rows, [{ label: tr('Sign in to Google Play'), fn: () => { void cloud.signIn().then(redraw); } }]);
     else k.buttons(rows, [cloud.state === 'ask' ? { label: tr('Choose a save'), fn: () => k.askCloud() } : { label: tr('Save to the cloud now'), fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
   }
+  // Google asks for this button wherever the law lets players change their answer about ads
+  if (game.adNet?.canChange) k.buttons(rows, [{ label: tr('Ad privacy choices'), fn: () => { void game.adNet?.changeChoice().then(ok => { if (!ok && k.scene.sys.isActive()) k.toast(tr('This cannot be opened right now. Please try again later.')); }); }, primary: false }]);
   k.line(rows, tr('Less motion applies fully the next time you enter a town.'), 20, CSS.shadow);
   k.buttons(rows, [{ label: tr('Show all tips again'), fn: () => { resetTips(game.state); game.commit(); game.save(); k.toast(tr('Every tip will come once more.'), '#4d7a45'); }, primary: false }, { label: tr('Back to menu'), fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return tr('Settings');

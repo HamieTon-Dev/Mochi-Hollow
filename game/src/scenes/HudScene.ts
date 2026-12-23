@@ -51,7 +51,7 @@ import { leaders, startTrip, visitHere } from '../game/adventures.ts';
 import { advKey } from '../world/visitors.ts';
 import { buildsSig, drawBuilds } from '../ui/buildPanel.ts';
 import { ADS, HATCHERY, PITY } from '../data/economy.ts';
-import { TestAdProvider, countdown, type AdResult } from '../core/ads.ts';
+import { TestAdProvider, countdown, type AdProvider, type AdResult } from '../core/ads.ts';
 import { loadSettings, view } from '../core/settings.ts';
 import { queueBand } from '../world/concertShow.ts';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
@@ -944,7 +944,7 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'shop') {
       drawShop(this.kit, rows, sel);
       // mhNoAds: set by the store picture tools, whose pictures must look like the released game (which has no ad row)
-      if (!import.meta.env.DEV || (sel.tab ?? 'crystals') !== 'crystals' || (globalThis as { mhNoAds?: boolean }).mhNoAds) return shopTitle;
+      if (!game.hasAds || (sel.tab ?? 'crystals') !== 'crystals' || (globalThis as { mhNoAds?: boolean }).mhNoAds) return shopTitle;
       const r = adReward(s), left = adStatus(s).left;
       this.line(rows, tr('Watch an ad'), 28);
       this.line(rows, r.crystals === 1 ? tr`You get ${fmt(r.coins)} coins and 1 Crystal.` : tr`You get ${fmt(r.coins)} coins and ${fmt(r.crystals)} Crystals.`, 24, CSS.mochi);
@@ -1432,7 +1432,7 @@ export class HudScene extends Phaser.Scene {
     if (this.modal) return;
     const p = this.openModal(600, () => { this.pushWin = undefined; }, true), m = this.modal; this.lightRoom();
     this.pushWin = new PusherWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => { if (this.arcadeWin) this.closeModal(); this.world.select({ kind: 'hatchery' }); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, this.wholeScreen(), import.meta.env.DEV ? () => void this.watchPushAd() : undefined);
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => { if (this.arcadeWin) this.closeModal(); this.world.select({ kind: 'hatchery' }); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, this.wholeScreen(), game.hasAds ? () => void this.watchPushAd() : undefined);
     this.fitModal(); if (!loadSettings().reduceMotion) this.tweens.add({ targets: p, alpha: { from: 0, to: 1 }, duration: 260 });
   }
   vendWin?: VendingWindow;
@@ -1519,12 +1519,12 @@ export class HudScene extends Phaser.Scene {
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('journey gift'); });
   }
   private async watchShortcut(kind: 'home' | 'rest'): Promise<void> {
-    if (!import.meta.env.DEV) return;
-    const out = await game.watchShortcutAd(new TestAdProvider((sec, done) => this.openTestAd(sec, done)), game.biome, kind);
+    const ad = this.adSource(); if (!ad) return;
+    const out = await game.watchShortcutAd(ad, game.biome, kind);
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (this.sheet) this.renderSheet(true);
-    if (out.result === 'granted') this.toast(kind === 'home' ? 'Your Mochi hurried home!' : 'Everyone is rested and ready!', '#4d7a45');
-    else this.toast(out.result === 'closed' ? 'Ad closed early, so nothing changed.' : 'That ad did not play. Please try again.', CSS.short);
+    if (out.result === 'granted') this.toast(kind === 'home' ? tr('Your Mochi hurried home!') : tr('Everyone is rested and ready!'), '#4d7a45');
+    else this.toast(out.result === 'closed' ? tr('Ad closed early, so nothing changed.') : tr('That ad did not play. Please try again.'), CSS.short);
   }
   /** What a goal or an award gave, drawn over the open Goals window, which stays open (owner, 2026-12-22). Everything is already paid. A star egg does not say who is inside. */
   private goalGift(r: Reward): void {
@@ -1725,25 +1725,29 @@ export class HudScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- reward ads
   /** The service decides and pays the reward; this only plays the ad and shows what happened. */
+  /** This device's ads, or the drawn stand-in of the development game. `before` makes room for the stand-in. */
+  private adSource(before?: () => void): AdProvider | null {
+    return game.adNet ?? (import.meta.env.DEV ? new TestAdProvider((sec, done) => { before?.(); this.openTestAd(sec, done); }) : null);
+  }
   private async watchAd(): Promise<void> {
-    if (!import.meta.env.DEV) return;
-    const out = await game.watchAd(new TestAdProvider((sec, done) => this.openTestAd(sec, done)));
+    const ad = this.adSource(); if (!ad) return;
+    const out = await game.watchAd(ad);
     if (out.result === 'busy' || !this.scene.isActive()) return;
     if (this.sheet) this.renderSheet(true);
-    if (out.result === 'granted') this.toast(`Thank you! +${fmt(out.offer.coins)} coins, +${fmt(out.offer.crystals)} ◆`, '#4d7a45');
-    else if (out.result === 'closed') this.toast('Ad closed early, so no reward this time.', CSS.short);
-    else if (out.result === 'failed') this.toast('That ad did not play. Please try again.', CSS.short);
-    else this.toast('No ads left right now.', CSS.short);
+    if (out.result === 'granted') this.toast(tr`Thank you! +${fmt(out.offer.coins)} coins, +${fmt(out.offer.crystals)} ◆`, '#4d7a45');
+    else if (out.result === 'closed') this.toast(tr('Ad closed early, so no reward this time.'), CSS.short);
+    else if (out.result === 'failed') this.toast(tr('That ad did not play. Please try again.'), CSS.short);
+    else this.toast(tr('No ads left right now.'), CSS.short);
   }
 
   /** One more play of Mochi Push. The ad takes the machine's place on screen; the machine opens again after it, just as it was. */
   private async watchPushAd(): Promise<void> {
-    if (!import.meta.env.DEV) return;
-    const out = await game.watchPushAd(new TestAdProvider((sec, done) => { this.closeModal(); this.openTestAd(sec, done); }));
+    const ad = this.adSource(() => this.closeModal()); if (!ad) return;
+    const out = await game.watchPushAd(ad);
     if (out.result === 'busy' || !this.scene.isActive()) return;
-    if (out.result !== 'unavailable') this.openPusher();
-    if (out.result === 'granted') this.toast(`Thank you! +${PUSHER.coinsPerPlay} coins to drop`, '#4d7a45');
-    else this.toast(out.result === 'closed' ? 'Ad closed early, so no coins this time.' : out.result === 'failed' ? 'That ad did not play. Please try again.' : 'No ads left right now.', CSS.short);
+    if (out.result !== 'unavailable' && !this.modal) this.openPusher();
+    if (out.result === 'granted') this.toast(tr`Thank you! +${PUSHER.coinsPerPlay} coins to drop`, '#4d7a45');
+    else this.toast(out.result === 'closed' ? tr('Ad closed early, so no coins this time.') : out.result === 'failed' ? tr('That ad did not play. Please try again.') : tr('No ads left right now.'), CSS.short);
   }
 
   /** Stand-in ad: a plain modal with a short count. Being destroyed for any reason counts as closed. */

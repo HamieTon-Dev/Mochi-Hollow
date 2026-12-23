@@ -133,7 +133,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   if (stage === 'away' && trip) {
     k.line(rows, () => tr`Home again in ${duration(Math.max(0, trip.endsAt - now()))}`, 26, CSS.mochi, live);
     faces(trip.uids);
-    if (import.meta.env.DEV) k.buttons(rows, [{ label: 'Watch an ad: finish the journey now', fn: () => k.ad('home'), enabled: !game.adPlaying, primary: false }]);
+    if (game.hasAds) k.buttons(rows, [{ label: tr('Watch an ad: finish the journey now'), fn: () => k.ad('home'), enabled: !game.adPlaying, primary: false }]);
     return tr('Journey');
   }
   const all = residents(s, biome).filter(m => !isAway(s, m.uid));
@@ -154,7 +154,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   const turn = (p: number) => { sel.page = p; k.redraw(); };
   k.buttons(rows, [{ label: '‹', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: tr`Pick ${most || 10}`, fn: () => pick(ready.slice(0, most).map(m => m.uid)), enabled: most > 0 && n < most, primary: false },
     { label: tr('Clear'), fn: () => pick([]), enabled: n > 0, primary: false }, { label: '›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
-  if (tired.length && import.meta.env.DEV) k.buttons(rows, [{ label: `Watch an ad: ${tired.length} resting Mochi ready now`, fn: () => k.ad('rest'), enabled: !game.adPlaying, primary: false }]);
+  if (tired.length && game.hasAds) k.buttons(rows, [{ label: tr`Watch an ad: ${tired.length} resting Mochi ready now`, fn: () => k.ad('rest'), enabled: !game.adPlaying, primary: false }]);
   if (!most) { k.line(rows, () => tr`Everyone is resting. The first one is ready in ${timer(restLeft(game.state, tired[0]))}.`, 22, CSS.mochi, live); return tr('Journey'); }
   if (!n) { k.line(rows, tr('Pick at least one Mochi to see what they could bring home.'), 22, CSS.shadow); return tr('Journey'); }
   const c = journeyCrystals(n);

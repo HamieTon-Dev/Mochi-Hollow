@@ -1,3 +1,4 @@
+import { deviceAds } from './core/deviceAds.ts';
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { SplashScene } from './scenes/SplashScene';
@@ -52,6 +53,7 @@ setupNative(game); setupKeys(game, () => goBack(game));
 game.events.once(Phaser.Core.Events.READY, () => {
   if (import.meta.env.DEV) void import('./core/testStore.ts').then(t => mochi.openShop(new t.TestStore()));
   else mochi.openShop(deviceStore());
+  if (!import.meta.env.DEV) void deviceAds().then(a => { mochi.adNet = a; });
   if (import.meta.env.DEV && location.search.includes('cloud')) void import('./core/testDrive.ts').then(t => mochi.openCloud(new t.TestDrive(location.search.includes('cloud=apple') ? 'apple' : 'google')));
   else mochi.openCloud(deviceDrive());
 });
