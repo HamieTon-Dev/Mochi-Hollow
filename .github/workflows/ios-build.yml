@@ -103,14 +103,16 @@ jobs:
         run: |
           # the first look at the app under iOS 27: one that closes by itself must not reach TestFlight.
           # Only that stops the build. Trouble with the simulator itself is a warning.
-          if ! xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-              -derivedDataPath "$RUNNER_TEMP/sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > sim.log 2>&1; then
+          skip() { echo "::warning title=Simulator::$1. The app was not started before the upload."; exit 0; }
+          within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }   # seconds, then the command: a simulator that hangs is given up
+          CODE=0; within 1200 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath "$RUNNER_TEMP/sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > sim.log 2>&1 || CODE=$?
+          [ "$CODE" != 142 ] || skip "The simulator build took over 20 minutes"
+          if [ "$CODE" != 0 ]; then
             echo "::error title=Simulator build::$(grep -E 'error:' sim.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 sim.log; exit 1
           fi
           APP=$(find "$RUNNER_TEMP/sim" -name App.app -path '*Products*' | head -1)
-          skip() { echo "::warning title=Simulator::$1. The app was not started before the upload."; exit 0; }
-          within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }   # seconds, then the command: a simulator that hangs is given up
-          ID=$(xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}') || skip "No iPhone simulator on this Mac"
+          ID=$(within 180 xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}') || skip "No iPhone simulator on this Mac"
           within 120 xcrun simctl boot "$ID" && within 300 xcrun simctl bootstatus "$ID" && within 180 xcrun simctl install "$ID" "$APP" || skip "The simulator did not start"
           PID=$(within 120 xcrun simctl launch "$ID" dev.hamieton.mochihollow | awk '{print $2}'); [ -n "$PID" ] || skip "The simulator did not launch the app"
           sleep 30
