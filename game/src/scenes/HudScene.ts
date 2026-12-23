@@ -65,6 +65,7 @@ import { closePick } from '../ui/pickList.ts';
 import { BAR_MIN, BOTTOM, NavBar, navIcon, TAB, type BarCell, type NavCell } from '../ui/nav.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { machineArt } from '../world/views.ts';
+import { ArcadeWindow, arcadeWide, layRoom, queueRoom } from '../ui/arcadeWindow.ts';
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
@@ -76,13 +77,13 @@ import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
 import { hourAt, isNight, seenActivityAt } from '../game/daytime.ts';
 import { music } from '../core/music.ts';
 import { CONCERT_PLAN } from '../data/concert.ts';
-import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
+import { ARCADE, MACHINES, type MachineKind } from '../data/machines.ts';
 import { anEgg } from '../game/eggShop.ts';
 import { EGG_KINDS, FAMILIES } from '../data/families.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { decorShopSig, drawDecorShop } from '../ui/decorShopPanel.ts';
 import { shopStage } from '../game/decorShop.ts';
-import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
+import { machinesCalling, machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
 import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
 import { PUSHER } from '../data/pusher.ts';
@@ -353,12 +354,12 @@ export class HudScene extends Phaser.Scene {
   private buildSide(): void {
     if (!this.textures.exists(iconKey('backpack'))) { queueKitchenArt(this); this.load.once(Phaser.Loader.Events.COMPLETE, () => crispKitchenArt(this)); if (!this.load.isLoading()) this.load.start(); }
     this.side?.destroy();
-    this.side = new SideButtons(this, kind => {
+    this.side = new SideButtons(this, (kind, at) => {
       if (this.travelling) return;
       if (kind === 'fest' || kind === 'shop' || kind === 'builds') { this.tap(); this.openSheet({ kind }); }
       else if (kind === 'bag') { this.tap(); this.openSheet({ kind: 'items' }); }
       else if (kind === 'adventure') { if (game.state.adv.trip) { this.tap(); this.closeSheet(); this.openTrip(); } else this.world.select({ kind: 'visitor' }); }
-      else this.world.select({ kind });
+      else this.world.select(kind === 'arcade' ? { kind, at } : { kind });
     }, () => this.tap());
   }
   /** Buttons in the menu bar right now. */
@@ -648,8 +649,7 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'visitor') { this.closeSheet(); this.openVisitor(); return; }
     if (sel.kind === 'town') { this.closeSheet(); this.openTown(); return; }
     if (sel.kind === 'display') { this.closeSheet(); this.openDisplay(sel.no); return; }
-    const box = MACHINE_KINDS.find(k => k === sel.kind);
-    if (box && machinesOpen(game.state)) { this.closeSheet(); this.openMachine(box); return; }
+    if (sel.kind === 'arcade' && machinesOpen(game.state)) { this.closeSheet(); this.openArcade(sel.at); return; }
     if (sel.kind === 'cart' && cartStage(game.state, game.biome) === 'ready') { this.closeSheet(); this.openCart(); return; }
     const was = this.sheet?.sel.kind; this.sheet?.root.destroy();
     this.confirmSkip = null;
@@ -755,7 +755,7 @@ export class HudScene extends Phaser.Scene {
       case 'eggs': return eggShopSig();
       case 'decorShop': return decorShopSig();
       case 'fest': return festSig(sel.page);
-      case 'capsule': case 'mart': case 'claw': case 'pusher': return `${mochiCount(s)}`;
+      case 'arcade': return `${mochiCount(s)}`;
       case 'land': return `${b.territories.join()}:${coinsBucket}`;
       case 'mochi': { const m = s.mochi[sel.uid]; return m ? `${m.home}:${m.pinned}:${seenActivityAt(m.seed, now).act}` : 'gone'; }
       default: return 'static';
@@ -1037,10 +1037,10 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'fest') return drawFest(this.kit, rows, live, sel.page);
     if (sel.kind === 'eggs') return drawEggShop(this.kit, rows, live);
     if (sel.kind === 'decorShop') return drawDecorShop(this.kit, rows, live);
-    if (sel.kind === 'capsule' || sel.kind === 'mart' || sel.kind === 'claw' || sel.kind === 'pusher') {
-      for (const t of MACHINES.tips[sel.kind]) this.line(rows, t);
-      this.line(rows, tr`The machines open when you have ${MACHINES.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
-      return MACHINES.names[sel.kind];
+    if (sel.kind === 'arcade') {
+      this.line(rows, tr`Four machines in one place: ${MACHINES.names.capsule}, ${MACHINES.names.mart}, ${MACHINES.names.claw} and ${MACHINES.names.pusher}.`);
+      this.line(rows, tr`The arcade opens when you have ${MACHINES.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);
+      return ARCADE.name;
     }
     if (sel.kind === 'land') {
       const t = biomeDef(game.biome).territories.find(x => x.id === sel.id)!;
@@ -1164,7 +1164,7 @@ export class HudScene extends Phaser.Scene {
   // ---------------------------------------------------------------- modals
   /** `onClose` runs once, however the window is closed (button or Android Back). */
   private openModal(h: number, onClose?: () => void, bare = false, w = 600): Phaser.GameObjects.Container {
-    this.modal?.destroy();
+    this.modal?.destroy(); this.modalFree = false;
     this.modalClosed = onClose;
     const { width: W, height: H } = this.scale;
     const m = this.add.container(0, 0).setDepth(100);
@@ -1261,14 +1261,15 @@ export class HudScene extends Phaser.Scene {
       close: () => { if (this.modal === m) { this.closeModal(); this.openCards({ biome: PACK_BOOK }); } }, audit: () => { if (this.modal === m) this.devAudit('card pack'); },
       grant: id => { const got = openPack(game.state, id); if (got) game.commit(); return got; }, next: like => { const all = packPiles(game.state, game.biome); return all.find(q => q.kind === like.kind && q.biome === like.biome) ?? all[0] ?? null; } }, wide, state);
   }
-  private modalSize = { w: 600, h: 600 }; private displayOpen: number | null = null;
+  private modalSize = { w: 600, h: 600 }; /** A machine without a window: as large as the screen lets it be. */ private modalFree = false; private displayOpen: number | null = null;
   /** Windows shrink to fit a short screen and follow the button size where there is room. */
-  private modalScale(): number { if (this.pushWin) return 1; const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
+  private modalScale(): number { if (this.pushWin || this.arcadeWin) return 1; const { width: W, height: H } = this.scale, e = this.edge, z = this.modalSize; return Math.min(this.modalFree ? 1.3 : view.ui, (W - e.left - e.right - 16) / z.w, (H - e.top - e.bottom - 16) / z.h); }
   /** The whole screen with its safe edges, for a window that fills it. */
   private wholeScreen() { return { w: this.scale.width, h: this.scale.height, ...this.edge }; }
   private fitModal(): void {
     if (!this.modal) return;
-    this.pushWin?.resize(this.wholeScreen());
+    this.pushWin?.resize(this.wholeScreen()); if (this.arcadeBack) this.showRoom();
+    if (this.arcadeWin) { const wide = arcadeWide(this.wholeScreen()); if (this.arcadeWin.wide !== wide && !queueRoom(this, wide)) { const at = this.arcadeWin.kind; this.closeModal(); this.openArcade(at); return; } this.arcadeWin.resize(this.wholeScreen()); }
     if (this.displayOpen !== null) { const no = this.displayOpen; this.closeModal(); this.openDisplay(no); return; }
     if (this.packWin && this.packWin.wide !== this.packWide()) { const at = this.packWin.state; this.closeModal(); this.openPackWindow(at); }
     if (this.book && this.bookAgain && this.book.spread !== this.bookSpread()) { const at = this.book.place, again = this.bookAgain; this.closeModal(); again(at); }
@@ -1277,9 +1278,34 @@ export class HudScene extends Phaser.Scene {
     const [dim, panel] = this.modal.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Container], { width: W, height: H } = this.scale;
     this.tweens.killTweensOf(panel); dim.setSize(W, H); dim.input?.hitArea.setTo(0, 0, W, H); panel.setPosition(W / 2, H / 2).setScale(this.modalScale()).setAlpha(1);
   }
+  // ---------------------------------------------------------------- the Mochi Arcade
+  arcadeWin?: ArcadeWindow;
+  /** The machine being played: closing its window leads back into the arcade. */ private arcadeBack?: MachineKind;
+  /** The room behind a machine's own window. */ private arcadeRoom?: Phaser.GameObjects.Container;
+  /** Into the arcade, in front of one of its machines; without one, a machine with something waiting. */
+  openArcade(at?: MachineKind): void {
+    if (this.modal || this.travelling) return;
+    if (!queueRoom(this, arcadeWide(this.wholeScreen()))) { this.load.once(Phaser.Loader.Events.COMPLETE, () => this.openArcade(at)); if (!this.load.isLoading()) this.load.start(); return; }
+    const p = this.openModal(600, () => { this.arcadeWin = undefined; }, true), m = this.modal, mine = () => this.modal === m;
+    this.arcadeWin = new ArcadeWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
+      close: () => { if (mine()) this.closeModal(); }, toHatchery: () => undefined, reduce: loadSettings().reduceMotion, audit: w => { if (mine()) this.devAudit(w); } }, this.wholeScreen(), at ?? machinesCalling(game.state)[0] ?? 'capsule', kind => { if (mine()) { this.closeModal(); this.openMachine(kind); } });
+    this.fitModal();
+  }
+  /** The arcade stays in sight around a machine's window. */
+  private showRoom(): void {
+    if (!queueRoom(this, arcadeWide(this.wholeScreen()))) { this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.arcadeBack) this.showRoom(); }); if (!this.load.isLoading()) this.load.start(); return; }
+    this.arcadeRoom?.destroy(); const r = this.wholeScreen(), im = this.add.image(0, 0, '__DEFAULT'); layRoom(im, r); this.arcadeRoom = this.add.container(r.w / 2, r.h / 2, [im]).setDepth(99);
+  }
+  /** Around a machine the room is only a little darker, so it stays in sight while playing. */
+  private lightRoom(): void { (this.modal?.list[0] as Phaser.GameObjects.Rectangle | undefined)?.setFillStyle(C.plumDeep, 0.28); }
+  /** A machine without a window around it (owner, 2026-12-23): it stands free in the arcade room. */
+  private openFree(h: number, w: number): Phaser.GameObjects.Container { const p = this.openModal(h, undefined, true, w); this.modalSize = { w, h }; this.modalFree = true; this.fitModal(); this.lightRoom(); return p; }
+  /** Leaves a machine's window for its game, not for the arcade. */
+  private stay(kind: MachineKind): void { this.arcadeBack = undefined; this.closeModal(); this.arcadeBack = kind; this.showRoom(); }
   /** A machine's own mini game. Until it was used once, a card first shows how it works. */
   openMachine(kind: MachineKind): void {
     if (this.modal) return;
+    this.arcadeBack = kind; this.showRoom();
     const go = () => kind === 'capsule' ? this.openCapsules() : kind === 'mart' ? this.openVending() : kind === 'claw' ? this.openClaw() : this.openPusher();
     if (machineUses(game.state, kind) > 0) { go(); return; }
     const h = 700, p = this.openModal(h), m = this.modal, tips = MACHINES.tips[kind], top = -h / 2;
@@ -1289,7 +1315,7 @@ export class HudScene extends Phaser.Scene {
       const y = top + 344 + i * 74, dot = this.add.graphics().fillStyle(C.honey, 1).fillCircle(-246, y, 22).lineStyle(4, C.plum, 1).strokeCircle(-246, y, 22);
       p.add([dot, this.txt(-246, y, String(i + 1), 24).setOrigin(0.5), fitText(this.txt(-208, y, t, 21).setOrigin(0, 0.5), { w: 470, h: 68, wrap: true })]);
     });
-    p.add(makeButton(this, 0, h / 2 - 76, 300, 84, tr("Let's go!"), () => { this.tap(); if (this.modal === m) { this.closeModal(); go(); } }, true, 34));
+    p.add(makeButton(this, 0, h / 2 - 76, 300, 84, tr("Let's go!"), () => { this.tap(); if (this.modal === m) { this.stay(kind); go(); } }, true, 34));
     p.add(makeButton(this, 252, top + 48, 60, 56, '✕', () => { this.tap(); if (this.modal === m) this.closeModal(); }, false, 26));
     this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit(`how to: ${kind}`); });
   }
@@ -1396,34 +1422,34 @@ export class HudScene extends Phaser.Scene {
   /** The Bunny Claw mini game. */
   openClaw(): void {
     if (this.modal) return;
-    const p = this.openModal(CLAW_WINDOW_H, undefined, false, CLAW_WINDOW_W), m = this.modal;
+    const p = this.openFree(CLAW_WINDOW_H, CLAW_WINDOW_W), m = this.modal;
     this.clawWin = new ClawWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => { if (this.arcadeWin) this.closeModal(); this.world.select({ kind: 'hatchery' }); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   pushWin?: PusherWindow;
   /** The Mochi Push mini game. */
   openPusher(): void {
     if (this.modal) return;
-    const p = this.openModal(600, () => { this.pushWin = undefined; }, true), m = this.modal;
+    const p = this.openModal(600, () => { this.pushWin = undefined; }, true), m = this.modal; this.lightRoom();
     this.pushWin = new PusherWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, this.wholeScreen(), import.meta.env.DEV ? () => void this.watchPushAd() : undefined);
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => { if (this.arcadeWin) this.closeModal(); this.world.select({ kind: 'hatchery' }); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } }, this.wholeScreen(), import.meta.env.DEV ? () => void this.watchPushAd() : undefined);
     this.fitModal(); if (!loadSettings().reduceMotion) this.tweens.add({ targets: p, alpha: { from: 0, to: 1 }, duration: 260 });
   }
   vendWin?: VendingWindow;
   /** Mochi Vending, zoomed in. */
   openVending(): void {
     if (this.modal) return;
-    const p = this.openModal(VENDING_WINDOW_H, undefined, false, VENDING_WINDOW_W), m = this.modal;
+    const p = this.openFree(VENDING_WINDOW_H, VENDING_WINDOW_W), m = this.modal;
     this.vendWin = new VendingWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => { if (this.arcadeWin) this.closeModal(); this.world.select({ kind: 'hatchery' }); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   capsWin?: CapsuleWindow;
   /** Mochi Capsules, zoomed in. */
   openCapsules(): void {
     if (this.modal) return;
-    const p = this.openModal(CAPSULE_WINDOW_H, undefined, false, CAPSULE_WINDOW_W), m = this.modal;
+    const p = this.openFree(CAPSULE_WINDOW_H, CAPSULE_WINDOW_W), m = this.modal;
     this.capsWin = new CapsuleWindow(this, p, { txt: (x, y, str, size, color, font) => this.txt(x, y, str, size, color, font), tap: () => this.tap(), chime: key => this.kit.chime(key),
-      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => this.world.select({ kind: 'hatchery' }), reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
+      close: () => { if (this.modal === m) this.closeModal(); }, toHatchery: () => { if (this.arcadeWin) this.closeModal(); this.world.select({ kind: 'hatchery' }); }, reduce: loadSettings().reduceMotion, audit: w => { if (this.modal === m) this.devAudit(w); } });
   }
   private openCart(): void {
     if (this.modal) return;
@@ -1677,6 +1703,9 @@ export class HudScene extends Phaser.Scene {
     if (!m) return;
     this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => m.destroy() });
     done?.();
+    // out of a machine's game: back into the arcade
+    const back = this.arcadeBack, seen = this.arcadeRoom; this.arcadeBack = this.arcadeRoom = undefined; if (seen) this.tweens.add({ targets: seen, alpha: 0, delay: back ? 200 : 0, duration: 150, onComplete: () => seen.destroy() });
+    if (back) this.openArcade(back);
     if (game.state.pendingOffline) this.time.delayedCall(200, () => { if (!this.modal && !this.travelling) this.checkOffline(); });
   }
 

@@ -1,5 +1,6 @@
 // When the machines are switched on, and what is free in each of them right now.
-import { MACHINES, type MachineKind } from '../data/machines.ts';
+import { tr } from '../core/i18n.ts';
+import { MACHINE_KINDS, MACHINES, type MachineKind } from '../data/machines.ts';
 import { capsuleFree, capsuleWait } from './capsules.ts';
 import { clawFree, clawPlaysLeft } from './claw.ts';
 import { pushPlays, pushPrice, pushWait } from './pusher.ts';
@@ -18,3 +19,11 @@ export const machineFree = (s: GameState, kind: MachineKind): { n: number; wait:
 export const clawWaiting = (s: GameState) => !!s.claw.play || clawPlaysLeft(s) > clawFree(s);
 /** Mochi Push: coins that wait to be dropped, or a play the player can pay for. */
 export const pushWaiting = (s: GameState) => s.push.coins > 0 || (pushPlays(s) > 0 && s.ledger.wallet.coins >= pushPrice(s));
+/** What a machine offers right now, in words; empty while it only counts down. */
+export function machineNote(s: GameState, kind: MachineKind): string {
+  if (!machinesOpen(s)) return ''; const n = machineFree(s, kind).n;
+  return kind === 'capsule' ? n ? n > 1 ? tr`${n} free turns!` : tr('1 free turn!') : '' : kind === 'mart' ? n ? tr('Free treat!') : ''
+    : kind === 'pusher' ? s.push.coins ? tr`${s.push.coins} coins left` : pushWaiting(s) ? tr('Ready to play') : '' : n ? tr('Free play!') : clawWaiting(s) ? tr('Play waiting') : '';
+}
+/** The machines that have something waiting, in their order. */
+export const machinesCalling = (s: GameState): MachineKind[] => MACHINE_KINDS.filter(k => machineNote(s, k));

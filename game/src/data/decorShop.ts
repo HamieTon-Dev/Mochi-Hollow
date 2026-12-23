@@ -16,7 +16,7 @@ export const SHOP_DECOR: Record<string, { hut: { base: number; h: number; w: num
     {"id": "ds_sprout_03", "n": 3, "name": "Radish Mailbox", "cell": 2, "anim": {"kind": "move", "seq": [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1], "fps": 8, "rest": 0, "n": 9, "cols": 8}, "base": 0.9625, "h": 76, "w": 44},
     {"id": "ds_sprout_04", "n": 4, "name": "Daisy Wheelbarrow", "cell": 3, "anim": {"kind": "move", "seq": [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1], "fps": 8, "rest": 0, "n": 9, "cols": 8}, "base": 0.9, "h": 57, "w": 65},
     {"id": "ds_sprout_05", "n": 5, "name": "Friendly Scarecrow", "cell": 4, "anim": {"kind": "move", "seq": [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1], "fps": 8, "rest": 0, "n": 9, "cols": 8}, "base": 0.9875, "h": 77, "w": 63},
-    {"id": "ds_sprout_06", "n": 6, "name": "Watering Can Fountain", "cell": 5, "base": 0.9625, "h": 74, "w": 55},
+    {"id": "ds_sprout_06", "n": 6, "name": "Watering Can Fountain", "cell": 5, "anim": {"kind": "move", "seq": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 8, "rest": 0, "n": 9, "cols": 8}, "base": 0.9625, "h": 74, "w": 55},
     {"id": "ds_sprout_07", "n": 7, "name": "Hay Bale Stack", "cell": 6, "base": 0.9375, "h": 63, "w": 71},
     {"id": "ds_sprout_08", "n": 8, "name": "Sunflower Windmill", "cell": 7, "anim": {"kind": "move", "seq": [1, 2, 3, 4, 5, 6, 7, 8], "fps": 8, "rest": 0, "n": 9, "cols": 8}, "base": 0.9875, "h": 78, "w": 60},
     {"id": "ds_sprout_09", "n": 9, "name": "Pumpkin Lantern House", "cell": 8, "anim": {"kind": "glow", "seq": [1, 2, 3, 4, 5, 6, 5, 4, 3, 2], "fps": 4, "rest": 0, "n": 7, "cols": 7}, "base": 0.9875, "h": 71, "w": 72},

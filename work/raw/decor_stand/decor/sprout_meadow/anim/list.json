@@ -134,5 +134,13 @@
   "kind": "move",
   "play": "loop",
   "does": "water pours"
+ },
+ {
+  "file": "s1_05",
+  "n": 6,
+  "name": "Watering Can Fountain",
+  "kind": "move",
+  "play": "loop",
+  "does": "water pours, the bowl ripples, drops splash (made by tools/make_watering_can.py, no PixelLab)"
  }
 ]

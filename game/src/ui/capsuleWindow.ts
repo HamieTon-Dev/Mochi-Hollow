@@ -13,7 +13,7 @@ import { eggKeyForTier, eggPic } from '../world/views.ts';
 import { FAMILY_EGG } from '../data/families.ts';
 import { eggName, eggRank } from '../game/eggShop.ts';
 import { sfx } from '../core/sfx.ts';
-import type { MachineHost } from './machineHost.ts';
+import { plate, type MachineHost } from './machineHost.ts';
 
 // Mochi Capsules, zoomed in. game/capsules.ts draws and gives the prize when the handle is turned; the balls, the roll and the pop are for show.
 const DIR = 'assets/mochi_hollow/world/capsule/', VEND = 'assets/mochi_hollow/world/vending/';
@@ -54,7 +54,8 @@ export class CapsuleWindow {
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost) {
     this.scene = scene; this.p = panel; this.host = host;
     const p = panel;
-    p.add(fitText(host.txt(-292, -452, tr('Mochi Capsules'), 40, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 480, h: 60 }));
+    const title = fitText(host.txt(-286, -452, tr('Mochi Capsules'), 34, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 460, h: 46 });
+    p.add([plate(scene, -286 + title.width / 2, -452, title.width + 44, 58), title, plate(scene, 0, 312, 584, 46), plate(scene, 0, 456, 500, 64)]);
     p.add(makeButton(scene, 276, -452, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
     this.status = host.txt(0, 312, '', 28, CSS.plum, FONT.display).setOrigin(0.5);
     this.main = makeButton(scene, -150, 378, 284, 80, '', () => { host.tap(); this.turn('free'); }, true, 28);

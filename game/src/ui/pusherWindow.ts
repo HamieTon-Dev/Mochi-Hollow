@@ -68,7 +68,7 @@ export class PusherWindow {
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost, room: Room, ad?: () => void) {
     this.scene = scene; this.p = panel; this.host = host; this.room = room; const p = panel;
-    // behind the machine: a soft evening arcade, lights that come and go, and a warm glow
+    // behind the machine: the arcade room, lights that come and go, and a warm glow
     this.sky = scene.add.graphics(); this.halo = scene.add.image(0, 0, 'mh_soft_glow').setTint(0xffc9ec).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55); p.add([this.sky, this.halo]);
     const tones = [0xffd98a, 0xffb4dc, 0xbfe6ff, 0xd9c2ff]; for (let i = 0; i < 26; i++) { const im = scene.add.image(0, 0, 'mh_soft_glow').setTint(tones[i % 4]).setBlendMode(Phaser.BlendModes.ADD); this.stars.push({ im, u: (i * 0.618) % 1, v: (i * 0.7549 + 0.3) % 1, o: i * 1.7, s: 34 + (i * 37) % 80 }); p.add(im); }
     this.ad = ad; this.card = scene.add.container(0, 0); p.add(this.card); this.layCard(false);
@@ -113,7 +113,7 @@ export class PusherWindow {
   /** Everything in its place: the machine takes all the room the card leaves. The middle of the screen is 0, 0. */
   private place(): void {
     const r = this.room, x0 = -r.w / 2 + r.left, x1 = r.w / 2 - r.right, y0 = -r.h / 2 + r.top, y1 = r.h / 2 - r.bottom, W = x1 - x0, H = y1 - y0, wide = W > H, g = this.sky.clear(), dw = r.w / 2 + 2, dh = r.h / 2 + 2; let mx: number, my: number, z: number;
-    g.fillGradientStyle(0x5b3f86, 0x5b3f86, 0xc98bc4, 0xc98bc4, 1).fillRect(-dw, -dh, dw * 2, dh * 1.25).fillGradientStyle(0xc98bc4, 0xc98bc4, 0xffc7b8, 0xffc7b8, 1).fillRect(-dw, dh * 0.25 - 1, dw * 2, dh * 0.75 + 1);
+    g.fillStyle(0x3a2450, 0.18).fillRect(-dw, -dh, dw * 2, dh * 2);   // the arcade room shows through (owner, 2026-12-23)
     // the slim card: on an upright screen where the full card would leave the machine narrower than the screen (owner, 2026-12-21); tablets keep the full one
     const full = Math.min(1.25, (W - 12) / CARD.w, H * 0.27 / CARD.h), slim = !wide && W / H <= 0.7 && (H - CARD.h * full - 14 - HEAD - 6) / BODY.h < (W - 4) / BODY.w * 0.985; if (slim !== this.slim) this.layCard(slim);
     if (slim) {   // the machine's feet stand behind the card

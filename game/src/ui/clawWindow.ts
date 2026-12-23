@@ -13,7 +13,7 @@ import { eggKeyForTier, stir } from '../world/views.ts';
 import { FAMILY_NAMES, familyOfEgg } from '../data/families.ts';
 import { eggName } from '../game/eggShop.ts';
 import { sfx } from '../core/sfx.ts';
-import type { MachineHost } from './machineHost.ts';
+import { plate, type MachineHost } from './machineHost.ts';
 
 // The Bunny Claw mini game. game/claw.ts decides every grab from where the claw is dropped; this window only shows it.
 // The pile, its bounces and the swinging are for show: nothing here changes a prize.
@@ -80,7 +80,8 @@ export class ClawWindow {
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost) {
     this.scene = scene; this.p = panel; this.host = host;
     const p = panel;
-    p.add(fitText(host.txt(-292, -606, tr('Bunny Claw'), 44, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 180, h: 60 }));
+    const title = fitText(host.txt(-286, -606, tr('Bunny Claw'), 34, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 170, h: 46 });
+    p.add([plate(scene, -286 + title.width / 2, -606, title.width + 40, 56), title, plate(scene, 0, 481, 584, 46), plate(scene, 0, 615, 540, 58)]);
     p.add(makeButton(scene, 272, -606, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
     this.status = host.txt(0, 482, '', 28, CSS.plum, FONT.display).setOrigin(0.5).setAlign('center'); p.add(this.status);
     this.main = makeButton(scene, -150, 546, 284, 80, tr('Free play'), () => this.tapMain(), true, 30);

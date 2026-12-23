@@ -20,7 +20,7 @@ export const TIPS = {
   buttons: { title: tr('Your buttons'), pages: [
     tr('The bar at the top: the Mochi face opens the Mochipedia, the signpost leads to Adventure Mode, and the three lines are the Menu with the Shop, Settings and "Mochi on map", the list of everyone who lives here.'),
     tr('The bar at the bottom: "Mochi Cards" is your card book. "Goals" holds the daily gift, goals and awards. "Mochi Towns" leads to your other towns. "Decorate" is for your decorations. "Button Labels" in Settings hides the words and keeps the symbols.'),
-    tr('The round buttons are shortcuts: the Crystal Shop, the hammer with everything you can build, your bag, the food cart, and more as they open. They glow or wiggle when something waits for you. "Eggs" and "Machines" hold more than one place: tap one and a bar opens, tap again to fold it.'),
+    tr('The round buttons are shortcuts: the Crystal Shop, the hammer with everything you can build, your bag, the food cart, and more as they open. They glow or wiggle when something waits for you. "Eggs" holds more than one place: tap it and a bar opens, tap again to fold it.'),
     tr('In Settings you can change the size of the buttons and of the writing, and "Rearrange buttons on screen" lets you put the buttons where you like them. The line on top of the bottom bar tells your coins a minute, your Mochi and the eggs in your bag.')] },
   // ---- home
   hatchery: { title: tr('The Hatchery'), pages: [
@@ -76,9 +76,9 @@ export const TIPS = {
     tr('The symbol at the bottom left of a card shows its rarity, and the gem at the top left shows the town it belongs to. In the book, each town has its own pages, sorted by rarity.'),
     tr('Cards from Rare up shine. Packs come from the Mochi Mart, from Mochi Push, from adventures and from visitors.')] },
   // ---- machines
-  machines: { title: tr('The machines are open!'), pages: [
-    tr`You have ${MACHINES.needMochi} Mochi, and four machines switched on: ${MACHINES.names.capsule}, ${MACHINES.names.mart}, ${MACHINES.names.claw} and ${MACHINES.names.pusher}.`,
-    tr('Tap the round "Machines" button and a bar opens with all four. Each shows its free goes, or the time until the next one.')] },
+  machines: { title: tr('The Mochi Arcade is open!'), pages: [
+    tr`You have ${MACHINES.needMochi} Mochi, so the arcade opens its doors. Four machines wait inside: ${MACHINES.names.capsule}, ${MACHINES.names.mart}, ${MACHINES.names.claw} and ${MACHINES.names.pusher}.`,
+    tr('Tap the building in town or the round "Arcade" button to go in. The arrows at the top lead from one machine to the next. The button shows what is free.')] },
   display: { title: tr('Card displays'), pages: [
     tr('Show off your favorite cards! Every larger town has two card displays: giant storybooks with eight frames each.'),
     tr('Tap a frame, then tap a card in your card book. It appears on the map for everybody to admire. Your cards always stay in your book.'),

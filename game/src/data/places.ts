@@ -3,10 +3,10 @@
 import { type BiomeDef, biomeDef } from './biomes.ts';
 import { EGG_SHOP } from './eggShop.ts';
 import { CART } from './kitchen.ts';
-import { MACHINE_KINDS, type MachineKind, MACHINES } from './machines.ts';
+import { ARCADE, MACHINE_KINDS, type MachineKind, MACHINES } from './machines.ts';
 import { CONCERT, DISPLAY, FIELD, LARGE, SIGN, SMALL, SMALL_FIELD, type Spot, spread } from './venues.ts';
 
-export type Places = { wide: boolean; size: { w: number; h: number }; field: { w: number; h: number }; def: BiomeDef; machine: Record<MachineKind, Spot>; cart: Spot | undefined; shop: Spot;
+export type Places = { wide: boolean; size: { w: number; h: number }; field: { w: number; h: number }; def: BiomeDef; /** Where the machines stood before the arcade: only for the decoration spots and the Winter tree. */ machine: Record<MachineKind, Spot>; arcade: Spot; cart: Spot | undefined; shop: Spot;
   /** Large town only. */ displays: Spot[]; concert: Spot | null; /** Small town only: the sign that tells about the larger one. */ sign: Spot | null };
 const memory = new Map<string, Places>();
 export function placesOf(biome: string, wide: boolean): Places {
@@ -16,6 +16,7 @@ export function placesOf(biome: string, wide: boolean): Places {
     wide, size: wide ? LARGE : SMALL, field: wide ? FIELD : SMALL_FIELD,
     def: { ...d, hatchery: to(d.hatchery), territories: d.territories.map(t => ({ ...t, plots: t.plots.map(to), spots: t.spots.map(to) })) },
     machine: Object.fromEntries(MACHINE_KINDS.map(k => [k, to(MACHINES.own[biome]?.[k] ?? MACHINES.at[k])])) as Record<MachineKind, Spot>,
+    arcade: ARCADE.own[biome]?.[wide ? 'wide' : 'small'] ?? to(ARCADE.at),
     cart: CART.at[biome] && to(CART.at[biome]), shop: to(EGG_SHOP.at[biome]), displays: wide ? DISPLAY.at[biome] : [], concert: wide ? CONCERT.at(biome) : null, sign: wide ? null : SIGN[biome] ?? null,
   };
   memory.set(key, out); return out;
@@ -27,7 +28,7 @@ export function reaches(l: Places): Reach[] {
   const d = l.def, at = (p: Spot, a: number, t: number, r: number, b: number): Reach => ({ at: p, l: a, t, r, b });
   return [at(d.hatchery, 120, 180, 120, 190), ...(l.concert ? [at(l.concert, CONCERT.w / 2, CONCERT.h / 2, CONCERT.w / 2, CONCERT.h / 2)] : []), ...l.displays.map(p => at(p, 158, 290, 158, 92)), ...(l.sign ? [at(l.sign, 95, 150, 95, 88)] : []),
     ...d.territories.flatMap(t => [...t.plots.map(p => at(p, 118, 125, 118, 92)), ...t.spots.map(p => { const w = p.prop.includes('hot_spring') ? 135 : 85; return at(p, w, 70, w, 45); })]),
-    ...Object.values(l.machine).map(p => at(p, 105, 120, 105, 98)), ...[...(l.cart ? [l.cart] : []), l.shop].map(p => at(p, 118, 120, 118, 92))];
+    at(l.arcade, 125, 130, 125, 98), ...[...(l.cart ? [l.cart] : []), l.shop].map(p => at(p, 118, 120, 118, 92))];
 }
 /** Points all over the concert area, for everything that looks for an empty place. */
 export const concertPoints = (l: Places): Spot[] => l.concert ? [-0.5, -0.25, 0, 0.25, 0.5].flatMap(x => [-0.5, 0, 0.5].map(y => ({ u: l.concert!.u + x * CONCERT.w / l.field.w, v: l.concert!.v + y * CONCERT.h / l.field.h }))) : [];

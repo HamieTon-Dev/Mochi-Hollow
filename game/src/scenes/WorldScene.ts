@@ -23,8 +23,8 @@ import { SkyView, type Lamp } from '../world/sky.ts';
 import { lightsOf } from '../world/life.ts';
 import { addWater, queueWater } from '../world/water.ts';
 import type { PixelMochi } from '../core/pixelMochi.ts';
-import { MACHINE_KINDS, MACHINES, type MachineKind } from '../data/machines.ts';
-import { clawWaiting, machineFree, machinesOpen, mochiCount, pushWaiting } from '../game/machines.ts';
+import { MACHINES, type MachineKind } from '../data/machines.ts';
+import { machineNote, machinesCalling, machinesOpen, mochiCount } from '../game/machines.ts';
 import { sfx } from '../core/sfx.ts';
 import { CART } from '../data/kitchen.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
@@ -48,7 +48,7 @@ import { crispAdvArt, evenly, onRoad, paintRoads, queueAdvArt, VisitorView, pace
 import { MochiAgent, type AgentWorld, type Seat, type Sight } from '../world/agent.ts';
 import { ADDON_KEYS, biomeKeys, FX, WORLD_SFX } from '../data/shipped.ts';
 import { CLOUD_REACH, LAND_CLOUD_DEPTH, LandClouds, type Rect } from '../world/landClouds.ts';
-import { crispLandEggs, queueLandEggs, CartView, EggCartView, HatcheryView, MachineView, queueMachineArt, stationObstacles, StationView, tierColor } from '../world/views.ts';
+import { crispLandEggs, queueLandEggs, CartView, EggCartView, HatcheryView, ArcadeView, queueArcadeArt, stationObstacles, StationView, tierColor } from '../world/views.ts';
 import { boxesTouch, EGG_NO_WALK, EGG_ZONE, festSpot, HATCHERY_SEATS, WORLD_SCALE, worldPoint, spotDrop } from '../world/layout.ts';
 import { crispWinterArt, drifts, FestCorner, isSnowy, queueWinterArt, setSnowy, snowed, startLights } from '../world/winter.ts';
 import { num, withCoin } from '../ui/format.ts';
@@ -65,7 +65,7 @@ const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'decorShop' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'poster' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'arcade'; at?: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'decorShop' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'poster' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -106,7 +106,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private stationGround = new Map<string, Obstacle[]>();
-  private machines: MachineView[] = [];
+  private arcade!: ArcadeView;
   private places!: Places; private sign?: TownSign;
   private shows: DisplayView[] = []; private cardArt = false;
   private cart?: CartView;
@@ -141,7 +141,7 @@ export class WorldScene extends Phaser.Scene {
     this.artAsked = new Set([...this.artNeeded(), EGG_SHOP.seller]);
     dropOtherPets(this, [...this.artAsked]);
     queuePixelPets(this, [...this.artAsked]);
-    queuePixelEggs(this); queueMachineArt(this); if (this.places.wide) { queueDisplayArt(this); queueStage(this, this.biome.id); } queueKitchenArt(this);
+    queuePixelEggs(this); queueArcadeArt(this); if (this.places.wide) { queueDisplayArt(this); queueStage(this, this.biome.id); } queueKitchenArt(this);
     if (!this.textures.exists('px_incubator')) this.load.image('px_incubator', 'assets/mochi_hollow/world/sprout_meadow/props/egg_incubator.png');
   }
 
@@ -177,7 +177,7 @@ export class WorldScene extends Phaser.Scene {
     startLights(this, this.reduce);
     const tree = isSnowy() ? festSpot(this.biome.id, this.places.wide) : null;
     // ground, paths, scenery
-    const L = this.places, stage = L.concert ? this.toWorld(L.concert.u, L.concert.v) : null, more = [...Object.values(L.machine), ...(L.cart ? [L.cart] : []), L.shop, ...L.displays, ...(L.sign ? [L.sign] : [])], roadPts = roadsOf(this.biome.id, this.size).flatMap(r => evenly(r.way, 40));
+    const L = this.places, stage = L.concert ? this.toWorld(L.concert.u, L.concert.v) : null, more = [L.arcade, ...(L.cart ? [L.cart] : []), L.shop, ...L.displays, ...(L.sign ? [L.sign] : [])], roadPts = roadsOf(this.biome.id, this.size).flatMap(r => evenly(r.way, 40));
     const built = buildWorld(this, this.biome, this.size, [...anchors, ...more.map(p => this.toWorld(p.u, p.v))], hub, roadPts, stage ? { x0: stage.x - CONCERT.w / 2, x1: stage.x + CONCERT.w / 2, y0: stage.y - CONCERT.h / 2, y1: stage.y + CONCERT.h / 2 } : undefined);
     this.culler = new Culler();
     // keep decoration spots free of random scenery
@@ -233,13 +233,9 @@ export class WorldScene extends Phaser.Scene {
     this.nav.mark(footprint(hub.x, hub.y, 80));
     this.nav.blockRect(hub.x + EGG_NO_WALK.x0, hub.y + EGG_NO_WALK.y0, hub.x + EGG_NO_WALK.x1, hub.y + EGG_NO_WALK.y1);
     this.hatchery.on('pointerup', () => this.wasTap() && this.select({ kind: 'hatchery' }));
-    this.machines = MACHINE_KINDS.map(kind => {
-      const spot = L.machine[kind], at = this.toWorld(spot.u, spot.v), v = new MachineView(this, at.x, at.y, kind, this.reduce);
-      this.nav.mark(footprint(at.x, at.y, kind === 'mart' ? 95 : kind === 'pusher' ? 90 : 80));
-      v.on('pointerup', () => this.wasTap() && this.select({ kind }));
-      v.setVisible(this.landOpen(at.x, at.y));   // under the clouds of a locked land it waits unseen
-      return v;
-    });
+    const home = this.toWorld(L.arcade.u, L.arcade.v); this.arcade = new ArcadeView(this, home.x, home.y, this.reduce);
+    this.nav.mark(footprint(home.x, home.y, 125)); this.arcade.on('pointerup', () => this.wasTap() && this.select({ kind: 'arcade' }));
+    this.arcade.setVisible(this.landOpen(home.x, home.y));   // under the clouds of a locked land it waits unseen
 
     this.shows = L.displays.map((spot, no) => {
       const at = this.toWorld(spot.u, spot.v), v = new DisplayView(this, at.x, at.y, no, this.reduce); this.nav.mark(footprint(at.x, at.y, 125));
@@ -523,7 +519,7 @@ export class WorldScene extends Phaser.Scene {
     const s = game.state, b = s.biomes[this.biome.id], out: Lamp[] = [{ x: this.hatchery.x, y: this.hatchery.y - 90, r: 300 }];
     for (const [plot, v] of this.stations) if ((b.stations[plot]?.level ?? 0) > 0) out.push({ x: v.x, y: v.y - 60, r: v.def.id === 'mushroom_grove' ? 170 : 250, night: v.def.id === 'mushroom_grove' ? 0.45 : 1 }, ...v.lights());
     for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...lightsOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE));
-    for (const m of this.machines) out.push(...m.lamps());
+    out.push(...this.arcade.lamps());
     for (const v of this.shows) out.push(...v.lamps());
     if (this.hut) out.push(...this.hut.lamps());
     for (const d of this.decor.values()) if (d.piece) out.push(...d.piece.lamps()); else if (LAMP_PROP.test(d.im.texture.key)) out.push(...orPlain(lightsOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX), { x: d.im.x, y: d.im.y - 70, r: 200 }));
@@ -542,11 +538,8 @@ export class WorldScene extends Phaser.Scene {
       v.refresh(st, now, lv >= need ? 'ready' : 'locked', need, this.reduce);
     }
     this.hatchery.refresh(b.hatchery, now, this.reduce);
-    const on = machinesOpen(s);
-    for (const m of this.machines) {
-      const n = machineFree(s, m.kind).n;
-      m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? n > 1 ? tr`${n} free turns!` : tr('1 free turn!') : '' : m.kind === 'mart' ? n ? tr('Free treat!') : '' : m.kind === 'pusher' ? s.push.coins ? tr`${s.push.coins} coins left` : pushWaiting(s) ? tr('Ready to play') : '' : n ? tr('Free play!') : clawWaiting(s) ? tr('Play waiting') : '', this.reduce);
-    }
+    const calls = machinesCalling(s), now4 = Math.floor(this.time.now / 4000);   // one after the other, four seconds each
+    this.arcade.refresh(!machinesOpen(s) ? tr`${Math.min(MACHINES.needMochi, mochiCount(s))}/${MACHINES.needMochi} Mochi` : calls.length ? machineNote(s, calls[now4 % calls.length]) : '', calls.length > 0, this.reduce);
     this.sign?.refresh(townStage(s, this.biome.id) === 'ready', TOWN.level, this.reduce);
     this.refreshShows();
     const stall = cartStage(s, this.biome.id);
@@ -811,7 +804,7 @@ export class WorldScene extends Phaser.Scene {
     sfx(this, 'mh_sfx_ui_tap', 0.5);
     if (sel.kind === 'station') { const v = this.stations.get(sel.plot)!; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'hatchery') this.focusOn(this.hatchery.x, this.hatchery.y - 60);
-    const box = this.machines.find(m => m.kind === sel.kind); if (box) this.focusOn(box.x, box.y - 60);
+    if (sel.kind === 'arcade') this.focusOn(this.arcade.x, this.arcade.y - 90);
     if (sel.kind === 'town' && this.sign) this.focusOn(this.sign.x, this.sign.y - 60);
     if (sel.kind === 'display') { const v = this.shows[sel.no]; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
@@ -847,7 +840,7 @@ export class WorldScene extends Phaser.Scene {
     }
     this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
     this.decorator?.tick(delta); for (const d of this.decor.values()) d.piece?.tick(time, this.sky.dark);
-    this.sky.update(time, cam.worldView); for (const m of this.machines) m.shine(this.sky.dark, time, this.reduce); for (const v of this.shows) v.shine(this.sky.dark, time, this.reduce);
+    this.sky.update(time, cam.worldView); this.arcade.shine(this.sky.dark, time, this.reduce); for (const v of this.shows) v.shine(this.sky.dark, time, this.reduce);
     const c = this.culler.update(cam, false);   // plants and flowers stay at every zoom: the owner did not like them vanishing when zoomed out (2026-12-22)
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }

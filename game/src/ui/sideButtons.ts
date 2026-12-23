@@ -24,12 +24,12 @@ import { eggPackState } from '../game/packs.ts';
 import { chip, CSS, FONT, makeButton, panel, tint } from './theme.ts';
 import { loadSettings, view } from '../core/settings.ts';
 
-export type GroupKind = 'machines' | 'nest';
+export type GroupKind = 'machines' | 'nest';   // 'machines' is the Mochi Arcade button: it shows its machines in turn like a group, but a tap goes straight in (owner, 2026-12-23)
 /** A button that opens a place. */
 export type SideKind = 'shop' | 'builds' | 'bag' | 'fest' | 'adventure' | 'cart' | 'eggs' | 'hatchery' | MachineKind;
 type AnyKind = SideKind | GroupKind;
-const GROUPS: Record<GroupKind, { name: string; art: SideKind; of: readonly SideKind[] }> = { nest: { name: tr('Eggs'), art: 'hatchery', of: ['hatchery', 'eggs'] }, machines: { name: tr('Machines'), art: 'mart', of: MACHINE_KINDS } };
-const GROUP_KINDS = Object.keys(GROUPS) as GroupKind[], isGroup = (k: AnyKind): k is GroupKind => k in GROUPS;
+const GROUPS: Record<GroupKind, { name: string; art: SideKind | 'arcade'; of: readonly SideKind[] }> = { nest: { name: tr('Eggs'), art: 'hatchery', of: ['hatchery', 'eggs'] }, machines: { name: tr('Arcade'), art: 'arcade', of: MACHINE_KINDS } };
+const GROUP_KINDS = Object.keys(GROUPS) as GroupKind[], isGroup = (k: AnyKind): k is GroupKind => k in GROUPS, isMachine = (k: AnyKind): k is MachineKind => (MACHINE_KINDS as AnyKind[]).includes(k);
 const ORDER: AnyKind[] = ['shop', 'adventure', 'builds', 'fest', 'cart', 'nest', 'machines', 'bag'];
 export const SIDE_W = 84, SIDE_H = 82;
 /** One picture of the Shop button stays this long; a button that calls glows this long. */
@@ -37,22 +37,19 @@ const SHOW_MS = 2000, GLOW_MS = 2400;
 /** A closed group shows each of its members this long: long enough to read the wait. */
 const FACE_MS = 2800;
 /** How often buttons call for attention (owner's numbers), in ms. Shop: a bright glow and a small wiggle now and then. Hatchery: while an egg is ready. Building list: softly, while something can be upgraded.
- * The machines call while something is free, each with its own colour and its own way to shake: the capsules bounce like a ball, the vending machine rattles, the claw swings, the coin pusher slides out and in. */
+ * The machines call while something is free, each with its own way to shake: the capsules bounce like a ball, the vending machine rattles, the claw swings, the coin pusher slides out and in. */
 const CALL = { nest: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, machines: { glow: [6000, 9000], glowMs: 2600, strength: 1, wiggle: [6000, 11000] }, adventure: { glow: [4000, 6000], glowMs: 2600, strength: 1, wiggle: [5000, 9000] }, shop: { glow: [20000, 45000], glowMs: 3000, strength: 1, wiggle: [45000, 90000] }, hatchery: { glow: [5000, 5000], glowMs: 3000, strength: 1, wiggle: [8000, 15000] }, builds: { glow: [7400, 17400], glowMs: 2400, strength: 0.6, wiggle: [8000, 15000] },
-  capsule: { glow: [6000, 9000], glowMs: 2600, strength: 1, wiggle: [6000, 11000] }, mart: { glow: [7000, 10000], glowMs: 2600, strength: 1, wiggle: [7000, 12000] }, claw: { glow: [8000, 11000], glowMs: 2600, strength: 1, wiggle: [8000, 13000] }, pusher: { glow: [9000, 12000], glowMs: 2600, strength: 1, wiggle: [9000, 14000] } } as const;
+} as const;
 type Caller = keyof typeof CALL;
 type Shake = { angle?: number; scaleX?: number; scaleY?: number; duration: number; ease: string };
 const WIGGLE: Shake[] = [6, -6, 5, -4, 2, 0].map(angle => ({ angle, duration: 95, ease: 'Sine.InOut' }));
 /** Squash and bounce; a fast rattle; a slow swing. Only turn and size: `refresh` owns the place. */
-const SHAKE: Partial<Record<Caller, Shake[]>> = {
+const SHAKE: Record<MachineKind, Shake[]> = {
   capsule: ([[1.1, 0.86], [0.93, 1.09], [1.07, 0.92], [0.97, 1.04], [1, 1]] as const).map(([scaleX, scaleY]) => ({ scaleX, scaleY, duration: 120, ease: 'Sine.InOut' })),
   mart: [3, -3, 3, -3, 3, -3, 2, -2, 1, 0].map(angle => ({ angle, duration: 45, ease: 'Linear' })),
   claw: [11, -10, 8, -6, 3, 0].map(angle => ({ angle, duration: 230, ease: 'Sine.InOut' })),
   pusher: [1.14, 0.97, 1.1, 1].map(scaleX => ({ scaleX, duration: 260, ease: 'Sine.InOut' })),
 };
-/** Glow colours (wide, warm, middle, line); every other button glows gold. */
-const GLOW: Partial<Record<AnyKind, [number, number, number, number]>> = { capsule: [0xff9ec4, 0xffb3d1, 0xffe6f0, 0xff6fa8], mart: [0x7fe0bd, 0xa0ecd0, 0xe6fff5, 0x35bd8e], claw: [0xc6a4ff, 0xd6bdff, 0xf3eaff, 0x9b6cf0], pusher: [0x8fd0ff, 0xb0defe, 0xecf8ff, 0x3f9fe0] };
-
 /** What each button says now; null hides it (not unlocked yet, or out of season). */
 export function sideSays(kind: SideKind): Says {
   const s = game.state, biome = game.biome, now = s.clock.simNow, b = s.biomes[biome];
@@ -81,7 +78,7 @@ export function sideSays(kind: SideKind): Says {
   if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} ${PUSH_COIN}`, ready: true } : n ? { text: n > 1 ? tr`${n} plays` : tr('1 play'), ready: pushWaiting(s) } : { text: shortTime(wait) };
   return n ? { text: kind === 'capsule' ? tr`${n} free` : kind === 'mart' ? tr('Free gift') : tr('Free play'), ready: true } : kind === 'claw' && clawWaiting(s) ? { text: tr('Play'), ready: true } : { text: shortTime(wait) };
 }
-const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : kind === 'adventure' ? advKey('bang') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);
+const picture = (kind: SideKind | 'arcade') => kind === 'fest' ? festKey('side_fest') : kind === 'adventure' ? advKey('bang') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);
 
 /** What a closed group shows in turn, or null while it holds nothing. */
 function groupFaces(kind: GroupKind): Face<SideKind>[] | null {
@@ -98,21 +95,23 @@ export class SideButtons extends Phaser.GameObjects.Container {
   /** The opened group and its bar. */
   private open: GroupKind | null = null; private bar: Phaser.GameObjects.Container; private board: Phaser.GameObjects.Graphics; private barN = 0; private hit = new Phaser.Geom.Rectangle(); private free = { x0: 0, y0: 0, x1: 0, y1: 0 };
   private face = 0; private nextFace = 0; private callers: Record<GroupKind, SideKind[]> = { nest: [], machines: [] };
+  /** The machine the arcade button shows at the moment: a tap goes to that one. */
+  private showing?: MachineKind;
   /** Buttons showing now, and the height they take. */
   shown = 0;
   private row = false; private step = SIDE_H + 8; private show = 0; private nextShow = 0; 
   private calls = Object.fromEntries(Object.keys(CALL).map(k => [k, { glow: 0, wiggle: 0 }])) as Record<Caller, { glow: number; wiggle: number }>;
   /** The Shop's small sparkle waits while its bright glow runs. */
   private bright = 0;
-  constructor(scene: Phaser.Scene, open: (kind: SideKind) => void, click: () => void) {
+  constructor(scene: Phaser.Scene, open: (kind: Exclude<SideKind, MachineKind> | 'arcade', at?: MachineKind) => void, click: () => void) {
     super(scene, 0, 0); scene.add.existing(this); this.setDepth(10);
     this.board = scene.add.graphics().setInteractive(this.hit, Phaser.Geom.Rectangle.Contains);   // the bar itself takes taps, never more than its own size
     this.bar = scene.add.container(0, 0, [this.board]).setVisible(false);
-    const tap = (kind: AnyKind) => { if (isGroup(kind)) { click(); this.unfold(this.open === kind ? null : kind); } else { this.unfold(null); open(kind); } };
+    const tap = (kind: AnyKind) => { if (kind === 'machines') { this.unfold(null); open('arcade', this.showing); } else if (isGroup(kind)) { click(); this.unfold(this.open === kind ? null : kind); } else if (!isMachine(kind)) { this.unfold(null); open(kind); } };
     // a tap anywhere else folds the bar in again
     const away = (_: unknown, over: Phaser.GameObjects.GameObject[]) => { if (this.open && !over.some(o => { for (let c = o.parentContainer; c; c = c.parentContainer) if (c === this) return true; return false; })) this.unfold(null); };
     scene.input.on('pointerdown', away); this.once(Phaser.GameObjects.Events.DESTROY, () => scene.input?.off('pointerdown', away));
-    for (const kind of [...ORDER, ...GROUP_KINDS.flatMap(g => GROUPS[g].of)]) {
+    for (const kind of [...ORDER, ...GROUPS.nest.of]) {
       const box = makeButton(scene, 0, 0, SIDE_W, SIDE_H, '', () => tap(kind), false, 16), icon = scene.add.image(0, -13, '__DEFAULT').setVisible(false).setScale(0.88), glow = scene.add.graphics().setAlpha(0), plate = scene.add.graphics();
       const text = scene.add.text(0, 28, '', { fontFamily: FONT.body, fontSize: `${16 * view.text}px`, fontStyle: 'bold', color: CSS.plum }).setOrigin(0.5);
       box.add(glow); box.add([icon, plate, text]); (ORDER.includes(kind) ? this : this.bar).add(box); this.tiles.set(kind, { box, icon, plate, text, glow });
@@ -122,8 +121,8 @@ export class SideButtons extends Phaser.GameObjects.Container {
   /** Gold light on the button itself and a halo that ends halfway to the next button, so it never lies on a neighbour. */
   private drawGlows(): void {
     const reach = Phaser.Math.Clamp((this.step - (this.row ? SIDE_W : SIDE_H)) / 2, 1, 14), box = (o: number): [number, number, number, number, number] => [-SIDE_W / 2 - o, -SIDE_H / 2 - o, SIDE_W + o * 2, SIDE_H + o * 2, Math.min(SIDE_W, SIDE_H) / 2 + o];
-    for (const [kind, { glow: g }] of this.tiles) {
-      const [soft, warm, mid, line] = GLOW[kind] ?? [0xffd257, 0xffe071, 0xfff6c8, 0xffc21f]; g.clear();
+    for (const { glow: g } of this.tiles.values()) {
+      const [soft, warm, mid, line] = [0xffd257, 0xffe071, 0xfff6c8, 0xffc21f]; g.clear();
       for (let i = 4; i >= 1; i--) g.fillStyle(soft, 0.3).fillRoundedRect(...box(reach * i / 4));
       g.fillStyle(warm, 0.75).fillRoundedRect(...box(-2)).fillStyle(mid, 0.8).fillRoundedRect(...box(-15));
       g.lineStyle(6, line, 1).strokeRoundedRect(...box(-2)).lineStyle(2, 0xfffbe0, 1).strokeRoundedRect(...box(-3));
@@ -161,7 +160,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
     }
     this.call('shop', true, time, calm); for (const kind of ['adventure', 'builds'] as const) this.call(kind, !!this.tiles.get(kind)!.green, time, calm);
     for (const g of GROUP_KINDS) this.call(g, this.callers[g].length > 0 && this.open !== g, time, calm);
-    for (const kind of ['hatchery', ...MACHINE_KINDS] as const) this.call(kind, !!this.open && GROUPS[this.open].of.includes(kind) && !!this.tiles.get(kind)!.green, time, calm);
+    this.call('hatchery', this.open === 'nest' && !!this.tiles.get('hatchery')!.green, time, calm);
   }
   /** Bright glows and wiggles at their own times; `on` false starts the waiting afresh. */
   private call(kind: Caller, on: boolean, time: number, calm: boolean): void {
@@ -171,7 +170,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
     if (time >= at.glow) { at.glow = time + R(c.glow); if (kind === 'shop') this.bright = time + c.glowMs; this.glow(kind, c.strength, c.glowMs); }
     if (time >= at.wiggle) {
       at.wiggle = time + R(c.wiggle);
-      if (!calm) this.scene.tweens.chain({ targets: this.tiles.get(kind)!.box, tweens: SHAKE[kind] ?? (kind === 'machines' ? SHAKE[Phaser.Utils.Array.GetRandom(this.callers.machines) as Caller] : undefined) ?? WIGGLE });
+      if (!calm) this.scene.tweens.chain({ targets: this.tiles.get(kind)!.box, tweens: kind === 'machines' ? SHAKE[Phaser.Utils.Array.GetRandom(this.callers.machines) as MachineKind] : WIGGLE });
     }
   }
   private glow(kind: AnyKind, strength: number, ms = GLOW_MS): void {
@@ -182,7 +181,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
   private drawGroup(kind: GroupKind): boolean {
     const list = groupFaces(kind), t = this.tiles.get(kind)!; this.callers[kind] = list ? calling(list) : []; t.box.setVisible(!!list); if (!list) return false;
     // opened, the button keeps its name: the bar tells the rest
-    const f = this.open === kind ? list[0] : list[this.face % list.length]; this.paint(t, picture(f.of ?? GROUPS[kind].art), f.says); return true;
+    const f = this.open === kind ? list[0] : list[this.face % list.length]; if (kind === 'machines') this.showing = f.of && isMachine(f.of) ? f.of : undefined; this.paint(t, picture(f.of ?? GROUPS[kind].art), f.says); return true;
   }
   private paint(t: Tile, key: string | null, says: NonNullable<Says>): void {
     if (key && t.icon.texture.key !== key && this.scene.textures.exists(key)) t.icon.setTexture(key).setVisible(true);
@@ -198,7 +197,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
     const on = ORDER.filter(kind => isGroup(kind) ? this.drawGroup(kind) : this.put(kind)), was = this.shown;
     on.forEach((kind, i) => { const off = (i - (on.length - 1) / 2) * this.step; this.tiles.get(kind)!.box.setPosition(this.row ? off : 0, this.row ? 0 : off); });
     if (this.open) { if (on.includes(this.open)) for (const k of GROUPS[this.open].of) this.put(k); else this.open = null; }
-    for (const g of GROUP_KINDS) if (g !== this.open) for (const k of GROUPS[g].of) this.tiles.get(k)!.box.setVisible(false);
+    if (this.open !== 'nest') for (const k of GROUPS.nest.of) this.tiles.get(k)!.box.setVisible(false);
     this.placeBar(); this.shown = on.length; return was !== this.shown;
   }
 }
