@@ -24,5 +24,8 @@ Only reward ads: a player taps Watch for a gift. Three places (Shop, Mochi Push,
 2. ~~The privacy policy names ads.~~ Published 2026-12-23 on the owner's yes, with cloud saves and the App Store part.
 3. ~~AdMob › Privacy & messaging.~~ The European and the US states message were published for both apps on 2026-12-23 on the owner's yes.
 4. App Store Connect › App Privacy, and the Play Console's Data safety, "Contains ads" and Advertising ID answers (`docs/store_guides/admob.html`, Part H). App Store Connect must not say "Data Not Collected" for a version with ads.
+   - 2026-12-23: Play Data safety is filled in as a DRAFT (not saved for review): location, crash logs, diagnostics, app interactions, device IDs collected and shared (analytics, advertising, fraud prevention); user IDs and other actions collected only (cloud saves). Ads and Advertising ID answers not changed yet.
+   - Play's target ages are 6-8, 9-12, 13-15, 16-17, 18+. With children in it, Google wants an age question and no advertising ID for children; the game has neither. Waiting for the owner: 13 and up, or build the age question.
+   - App Store Connect has no draft: each data type ends with "Publish". Coarse location, device ID, product interaction, advertising data, crash and performance data; none published yet.
 5. `app-ads.txt` at the top of the website; the apps linked to their store pages in AdMob once public. Until Google has reviewed the apps, few or no paying ads arrive.
 6. One test on a real iPhone and a real Android phone with sample ads.
