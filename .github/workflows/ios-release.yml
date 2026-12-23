@@ -22,18 +22,20 @@ permissions:
 concurrency: { group: ios-release, cancel-in-progress: false }
 jobs:
   upload:
-    # One of GitHub's Intel Macs (macOS 26, Xcode 26): the Mac that built 1.9.7 and 1.9.8. GitHub hands these out within seconds.
-    # No Apple-chip Mac has been handed to this project so far: "macos-latest" on 2026-12-21 and 2026-12-23 and "xcode-27" on 2026-12-23
-    # (15:00 UTC) were each given up after 15 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts".
-    # STILL OPEN: Apple's warning 90725 on the 1.9.7 upload: from April 2027 an upload must be built with the iOS 27 SDK (Xcode 27).
-    # GitHub's list of images (read 2026-12-23) has Xcode 27 only on "xcode-27" and "xcode-27-xlarge", both Apple-chip Macs; the Intel image
-    # stops at Xcode 26.6. Before April: try "xcode-27" again, or build on another Mac service, and tell the owner what was done.
-    # The app is the same either way: what goes to Apple is built for phones (arm64), whichever Mac builds it.
-    runs-on: macos-26-intel
+    # The owner's rule (2026-12-23): from 1.9.9 on, every upload is built with Xcode 27 or later (the iOS 27 SDK; Apple's warning 90725).
+    # GitHub has Xcode 27 only on "xcode-27", an Apple-chip Mac that it does not always hand out: a job nobody takes is given up after
+    # about 15 minutes. Then start it again later. Never go back to "macos-26-intel" for an upload: its newest Xcode is 26.6.
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults: { run: { working-directory: game } }
     steps:
       - uses: actions/checkout@v4
+      - name: Xcode 27 or later
+        working-directory: ${{ github.workspace }}
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version); xcodebuild -version
+          echo "Built with the iOS $SDK SDK" >> "$GITHUB_STEP_SUMMARY"
+          [ "${SDK%%.*}" -ge 27 ] || { echo "::error title=Xcode is too old::This Mac has the iOS $SDK SDK. The owner wants 27 or later."; exit 1; }
       - name: The four secrets are there and look right
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
