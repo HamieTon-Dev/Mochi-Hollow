@@ -1,4 +1,5 @@
 // Hatchery journeys and hatching fruit. Rewards are fixed when the Mochi leave, so reloading never changes them.
+import { tr } from '../core/i18n.ts';
 import { FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, type FruitId } from '../data/kitchen.ts';
 import { biomeScale } from '../data/biome_scale.ts';
 import { PITY } from '../data/economy.ts';
@@ -36,11 +37,11 @@ function rollChest(s: GameState, biome: string, n: number, coins: number): Chest
 
 export function sendJourney(s: GameState, biome: string, uids: string[]): Result {
   const b = s.biomes[biome], team = [...new Set(uids)].map(u => s.mochi[u]);
-  if (!b?.unlocked) return fail('Town locked');
-  if (journeyStage(s, biome) !== 'home') return fail('A team is already out');
-  if (!journeysOpen(s)) return fail(`Journeys open at ${JOURNEY.needMochi} Mochi`);
-  if (!team.length || team.length > JOURNEY.maxMochi || team.some(m => !m || m.biome !== biome || isAway(s, m.uid))) return fail('Choose 1 to 10 Mochi');
-  if (team.some(m => restLeft(s, m) > 0)) return fail('Some of them are still resting');
+  if (!b?.unlocked) return fail(tr('Town locked'));
+  if (journeyStage(s, biome) !== 'home') return fail(tr('A team is already out'));
+  if (!journeysOpen(s)) return fail(tr`Journeys open at ${JOURNEY.needMochi} Mochi`);
+  if (!team.length || team.length > JOURNEY.maxMochi || team.some(m => !m || m.biome !== biome || isAway(s, m.uid))) return fail(tr('Choose 1 to 10 Mochi'));
+  if (team.some(m => restLeft(s, m) > 0)) return fail(tr('Some of them are still resting'));
   const n = team.length, fruit: Record<FruitId, number> = { common: 0, gold: 0, glitched: 0 };
   let found = 0;
   for (let i = 0; i < n; i++) if (rand(s) < JOURNEY.fruitChance) found++;
@@ -87,7 +88,7 @@ export function beginShortcut(s: GameState, biome: string, kind: ShortcutKind): 
 }
 export function grantShortcut(s: GameState, o: Shortcut): Result {
   const now = beginShortcut(s, o.biome, o.kind), book = s.journeys[o.biome];
-  if (!now || now.startedAt !== o.startedAt) return fail(o.kind === 'home' ? 'The team is already back' : 'Everyone is rested');
+  if (!now || now.startedAt !== o.startedAt) return fail(o.kind === 'home' ? tr('The team is already back') : tr('Everyone is rested'));
   if (o.kind === 'home') book.trip!.endsAt = s.clock.simNow; else book.rest = {};
   return OK;
 }
@@ -104,9 +105,9 @@ export const feedOdds = (s: GameState, biome: string, inc: { index: number }): n
 /** Once per egg: less waiting, and extra rarity draws that can only improve it. A prize egg keeps its Mochi and only warms faster. */
 export function feedEgg(s: GameState, biome: string, slot: number, k: FruitId): Result {
   const b = s.biomes[biome], inc = b?.hatchery.slots[slot], now = s.clock.simNow;
-  if (!inc || inc.readyAt <= now) return fail('No egg is warming there');
-  if (inc.fed) return fail('This egg has already eaten');
-  if (!(s.fruit[k] > 0)) return fail('You have none of that fruit');
+  if (!inc || inc.readyAt <= now) return fail(tr('No egg is warming there'));
+  if (inc.fed) return fail(tr('This egg has already eaten'));
+  if (!(s.fruit[k] > 0)) return fail(tr('You have none of that fruit'));
   s.fruit[k]--; inc.fed = k;
   inc.readyAt = now + Math.max(1, Math.round((inc.readyAt - now) * (1 - FRUIT[k].cut)));
   if (inc.prize) return OK;

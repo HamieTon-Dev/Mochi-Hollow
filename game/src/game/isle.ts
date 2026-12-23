@@ -1,5 +1,6 @@
 // Rules of Paradise Island, without the engine: Captain Coco's story, the favor of the day, fish, Island Hearts and friendship.
 // Everything done here is noted in the save at once and stays for good.
+import { tr } from '../core/i18n.ts';
 import { packHome, winPack } from './cards.ts';
 import { ASKS, BEACH, COCO, FISH, FISHING, ISLE, PLACES, type AskKind, type Fish, type IslandPlace, type Spot, type Step } from '../data/isle.ts';
 import { AREAS, LAND, landDef, type LandId } from '../data/lands.ts';
@@ -135,12 +136,12 @@ export function reelStep(r: Reel, fish: Fish, held: boolean, dt: number, now: nu
 export function isleLines(s: GameState): { text: string; done: boolean }[] {
   const now = stepOf(s), step = s.isle.step;
   if (now) return COCO.map((x, i) => ({ x, i })).filter(({ x }) => x.ch === now.ch).map(({ x, i }) => ({ done: i < step, text: x.n && i <= step ? `${x.list} ${i < step ? x.n : x.do === 'fish' ? s.isle.got : count(s.isle.got)}/${x.n}` : x.list }));
-  const a = askToday(s), fish = { text: `Kinds of fish ${fishKinds(s)}/${FISH.length}`, done: fishKinds(s) >= FISH.length }, r = againNow(s), rs = againStep(s);
+  const a = askToday(s), fish = { text: tr`Kinds of fish ${fishKinds(s)}/${FISH.length}`, done: fishKinds(s) >= FISH.length }, r = againNow(s), rs = againStep(s);
   // an errand that is done again: one line, what to do for it now
-  const re = !r ? [] : [{ done: false, text: !rs ? 'Captain Coco is waiting' : rs.n ? `${rs.list} ${rs.do === 'fish' ? r.got : count(r.got)}/${rs.n}` : rs.list }];
-  if (!a) return [...(askWaiting(s) ? [{ text: 'See Captain Coco', done: false }] : []), ...re, fish];
+  const re = !r ? [] : [{ done: false, text: !rs ? tr('Captain Coco is waiting') : rs.n ? `${rs.list} ${rs.do === 'fish' ? r.got : count(r.got)}/${rs.n}` : rs.list }];
+  if (!a) return [...(askWaiting(s) ? [{ text: tr`See ${'Captain Coco'}`, done: false }] : []), ...re, fish];
   const d = ASKS[a.kind], have = Math.min(d.n, askHave(s));
-  return [{ text: `${d.list} ${have}/${d.n}`, done: a.done || have >= d.n }, { text: a.done ? 'Favor of today done' : 'Tell Captain Coco', done: a.done }, ...re, fish];
+  return [{ text: `${d.list} ${have}/${d.n}`, done: a.done || have >= d.n }, { text: a.done ? tr('Favor of today done') : tr`Tell ${'Captain Coco'}`, done: a.done }, ...re, fish];
 }
 /** Checked when a save is read. */
 export const isleOk = (s: GameState): boolean => {

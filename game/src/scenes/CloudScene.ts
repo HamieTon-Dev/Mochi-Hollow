@@ -7,6 +7,7 @@
 //
 // There are no tweens: everything is a pure function of two numbers (k = covered,
 // r = revealed) advanced in update(), so nothing can leak or be left half-finished.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { CLOUD_H, CLOUD_SHAPES, CLOUD_W, paintCloud, type Tone } from '../core/cloudArt.ts';
 import { loadSettings } from '../core/settings.ts';
@@ -39,7 +40,7 @@ export class CloudScene extends Phaser.Scene {
   private signCloud!: Phaser.GameObjects.Image;
   private small!: Phaser.GameObjects.Text;
   private name!: Phaser.GameObjects.Text;
-  private title = ''; private lead = 'Drifting to';
+  private title = ''; private lead = tr('Drifting to');
   private unit = 1;
   private reduce = false;
   private k = 0;
@@ -61,7 +62,7 @@ export class CloudScene extends Phaser.Scene {
   get busy(): boolean { return this.mode !== 'idle'; }
 
   /** Clouds rise from below until the whole screen is hidden. Always resolves. */
-  cover(title: string, lead = 'Drifting to'): Promise<void> {
+  cover(title: string, lead = tr('Drifting to')): Promise<void> {
     this.title = title; this.lead = lead;
     if (this.mode === 'cover' || this.mode === 'covered') { this.layout(); return this.covering ?? Promise.resolve(); }
     // interrupted mid-reveal: the same clouds close again (update() runs r back to 0)
@@ -94,7 +95,7 @@ export class CloudScene extends Phaser.Scene {
     this.puffs = [];
     this.backing = this.add.rectangle(0, 0, 10, 10, 0xf7dfe2).setOrigin(0).setDepth(-1);
     this.signCloud = this.add.image(0, 0, texKey(2, 0));
-    this.small = this.add.text(0, 0, 'Drifting to', { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
+    this.small = this.add.text(0, 0, tr('Drifting to'), { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
     this.name = this.add.text(0, 0, '', { fontFamily: FONT.display, fontSize: '52px', color: CSS.plum, fontStyle: 'bold', align: 'center' }).setOrigin(0.5);
     this.sign = this.add.container(0, 0, [this.signCloud, this.small, this.name]).setDepth(1000);
     this.blocker = this.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive();

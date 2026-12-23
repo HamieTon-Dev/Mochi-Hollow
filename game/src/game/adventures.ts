@@ -1,5 +1,6 @@
 // Rules of the adventures, without the engine: who visits when, the open adventure, and what it pays.
 // All chance comes from the visit's own number, never from the stream that decides eggs.
+import { tr } from '../core/i18n.ts';
 import { ADV, VILLAGES, VISITORS } from '../data/adventures.ts';
 import { CAPSULES } from '../data/capsules.ts';
 import { makeVillage, mix, rng, type AdvMap } from './advMap.ts';
@@ -37,9 +38,9 @@ export function leaders(s: GameState, biome: string): Mochi[] {
 
 export function startTrip(s: GameState, biome: string, uid: string): Result {
   const v = visitHere(s, biome), m = s.mochi[uid];
-  if (s.adv.trip) return no('Finish your open adventure first');
-  if (!v) return no('The visitor has left');
-  if (!m || m.biome !== biome) return no('That Mochi does not live here');
+  if (s.adv.trip) return no(tr('Finish your open adventure first'));
+  if (!v) return no(tr('The visitor has left'));
+  if (!m || m.biome !== biome) return no(tr('That Mochi does not live here'));
   delete s.adv.here[biome]; s.adv.next[biome] = s.clock.simNow + gap(s, biome);
   s.adv.trip = { biome, npc: v.npc, village: v.village, seed: v.seed, lead: uid, at: s.clock.simNow, pos: null, got: Array(ADV.tasks).fill(0), made: Array(ADV.tasks).fill(false) };
   return { ok: true };

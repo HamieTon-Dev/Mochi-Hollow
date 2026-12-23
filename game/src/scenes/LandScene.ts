@@ -1,5 +1,6 @@
 // Any place of Adventure Mode after the Beach, drawn from its description in data/lands.ts: ground, water, houses, people, things to find and what stays for good.
 // It shows and asks; what counts is noted in the save by game/lands.ts.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { queueKeys } from '../core/assets.ts';
 import { petFitScale, PixelMochi, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
@@ -238,7 +239,7 @@ export class LandScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true; if (game.saveNo === this.saveNo) this.keep(); else to = 'home';
     const beach = typeof to === 'object' && to.area === 'beach';
-    await CloudScene.of(this).cover(to === 'map' ? 'Adventure map' : to === 'home' ? biomeDef(game.biome).name : beach ? 'Beach' : areaDef(to.area).name);
+    await CloudScene.of(this).cover(to === 'map' ? tr('Adventure map') : to === 'home' ? biomeDef(game.biome).name : beach ? tr('Beach') : areaDef(to.area).name);
     const s = this.scene; s.stop('LandHud'); if (to === 'home') { goHome(this); return; }
     if (to === 'map') { s.launch('AdvMap'); s.stop(); return; }
     if (beach) { s.launch('Isle'); s.stop(); return; }

@@ -1,7 +1,10 @@
 // Phase 6 panels: goals, awards, Mochipedia, decorations and settings.
 // They only show state and call the rules in goals.ts; the HUD owns the sheet they draw into.
-import { cardOf, packName } from '../data/cards.ts';
-import { eggName } from '../game/eggShop.ts';
+import { language, tr } from '../core/i18n.ts';
+import { pickList } from './pickList.ts';
+import { pickLanguage } from './language.ts';
+import { aPack, cardOf } from '../data/cards.ts';
+import { anEgg } from '../game/eggShop.ts';
 import { FRUIT } from '../data/kitchen.ts';
 import type { Prize } from '../data/goals.ts';
 import { biomeDef } from '../data/biomes.ts';
@@ -64,8 +67,8 @@ export interface Kit {
   /** Loads the pictures of the card packs, then redraws. True when they are ready. */ cardArt(): boolean; /** Opens the Mochi Cards book at the packs. */ packs(): void; /** Shows what a goal or an award gave, over the open window. */ gift(r: Reward): void;
 }
 /** What an award gives besides Crystals, in words. */
-const prizes = (r: Prize): string[] => [r.star !== undefined ? 'a Star egg' : '', r.decor ? `the decoration ${decorDef(r.decor)?.name ?? ''}` : '', r.card ? `the card ${cardOf(r.card)?.name ?? ''}` : '', r.pack !== undefined ? `a ${packName(r.pack)}` : '', r.egg !== undefined ? `a ${eggName(r.egg)}` : '', r.fruit ? `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}` : ''].filter(Boolean);
-const price = (r: Reward) => [r.coins ? `${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : '', ...prizes(r)].filter(Boolean).join(' + ');
+const prizes = (r: Prize): string[] => [r.star !== undefined ? tr('a Star egg') : '', r.decor ? tr`the decoration ${decorDef(r.decor)?.name ?? ''}` : '', r.card ? tr`the card ${cardOf(r.card)?.name ?? ''}` : '', r.pack !== undefined ? aPack(r.pack, false) : '', r.egg !== undefined ? anEgg(r.egg) : '', r.fruit ? `${r.fruit[1]} ${FRUIT[r.fruit[0]].name}` : ''].filter(Boolean);
+const price = (r: Reward) => [r.coins ? tr`${fmt(r.coins)} coins` : '', r.crystals ? `${r.crystals} ◆` : '', ...prizes(r)].filter(Boolean).join(' + ');
 
 /** Changes when a panel must be rebuilt. */
 export function panelSig(sel: PanelSel): string {
@@ -75,6 +78,13 @@ export function panelSig(sel: PanelSel): string {
   if (sel.kind === 'decorSpot') return `${Math.floor(Math.log10(1 + s.ledger.wallet.coins) * 20)}:${JSON.stringify(decorIn(s, game.biome))}`;
   if (sel.kind === 'poster') { const st = loadSettings(); return `${st.concerts}${st.concertEvery}${s.concert?.played ?? 0}`; }
   return 'static';
+}
+
+/** The concert choices (owner, 2026-12-21: off, or every 2 hours, every 4 hours, or every 2 hours at night only) as a list on top of the page that asked for it (owner, 2026-12-23). */
+function pickConcerts(k: Kit): void {
+  const st = loadSettings(), set = (on: boolean, every = st.concertEvery) => { const n = loadSettings(); n.concerts = on; n.concertEvery = every; saveSettings(n); retime(game.state, { on, every }); game.commit(); k.redraw(); };
+  pickList(k.scene, { title: tr('Concerts'), items: [tr('Off'), ...CONCERT_EVERY.map(c => c.label)], cols: 1, chosen: st.concerts ? 1 + CONCERT_EVERY.findIndex(c => c.id === st.concertEvery) : 0, tap: () => k.tap(),
+    note: tr('The band plays in towns you have made larger.'), pick: i => { if (i) set(true, CONCERT_EVERY[i - 1].id); else set(false); return true; } });
 }
 
 /** Title, detail and progress on the left, one button on the right. */
@@ -122,12 +132,12 @@ export function drawEggs<T extends { art: string; name: string; sub: string; tie
 }
 
 function goalText(g: Goal): string {
-  const n = fmt(g.target), s = g.target === 1 ? '' : 's';
-  return { jobs: `Finish ${n} job${s}`, earned: `Earn ${n} coins from jobs`, hatch: `Hatch ${n} egg${s}`, upgrades: `Start ${n} build${s} or upgrade${s}`, pets: `Tap Mochi to cuddle them ${n}×` }[g.metric];
+  const n = fmt(g.target), one = g.target === 1;
+  return { jobs: one ? tr('Finish 1 job') : tr`Finish ${n} jobs`, earned: tr`Earn ${n} coins from jobs`, hatch: one ? tr('Hatch 1 egg') : tr`Hatch ${n} eggs`, upgrades: one ? tr('Start 1 build or upgrade') : tr`Start ${n} builds or upgrades`, pets: tr`Tap Mochi to cuddle them ${n}×` }[g.metric];
 }
 function tabs(k: Kit, rows: Rows, at: 'goals' | 'awards'): void {
-  const ready = claimable(game.state), name = (t: string, n: number) => n ? `${t} · ${n} ready` : t;
-  k.buttons(rows, [{ label: name('Goals', ready.goals), call: ready.goals > 0, fn: () => k.open({ kind: 'goals' }), primary: at === 'goals' }, { label: name('Awards', ready.awards), call: ready.awards > 0, fn: () => k.open({ kind: 'awards', page: 0 }), primary: at === 'awards' }]);
+  const ready = claimable(game.state), name = (t: string, n: number) => n ? tr`${t} · ${n} ready` : t;
+  k.buttons(rows, [{ label: name(tr('Goals'), ready.goals), call: ready.goals > 0, fn: () => k.open({ kind: 'goals' }), primary: at === 'goals' }, { label: name(tr('Awards'), ready.awards), call: ready.awards > 0, fn: () => k.open({ kind: 'awards', page: 0 }), primary: at === 'awards' }]);
 }
 
 export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[]): string {
@@ -135,51 +145,51 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   const won = (r: Reward | null) => { if (!r) return; k.chime('mh_sfx_discover'); game.commit(); k.gift(r); };
   if (sel.kind === 'goals') {
     tabs(k, rows, 'goals');
-    if (festGiftReady(s)) progressRow(k, rows, { title: `Visit during the ${WINTER.name}`, sub: `1 Winter egg, ${RARITIES[WINTER.gift.atLeast].name} or better`, frac: 1, label: 'Claim', enabled: true, fn: () => { if (k.act(claimFestGift(s, game.biome), 'Legendary Winter egg: it is in your bag!')) k.chime('mh_sfx_discover'); } });
+    if (festGiftReady(s)) progressRow(k, rows, { title: tr`Visit during the ${WINTER.name}`, sub: tr`1 Winter egg, ${RARITIES[WINTER.gift.atLeast].name} or better`, frac: 1, label: tr('Claim'), enabled: true, fn: () => { if (k.act(claimFestGift(s, game.biome), tr('Legendary Winter egg: it is in your bag!'))) k.chime('mh_sfx_discover'); } });
     const ready = giftReady(s), step = giftStep(s);
-    progressRow(k, rows, { title: ready ? `Daily gift · day ${step + 1} of ${GIFTS.length}` : 'Daily gift opened', sub: ready ? price(giftReward(s)) : `Next: ${price(giftReward(s))}`,
-      frac: step / GIFTS.length, label: ready ? 'Open' : 'Tomorrow', enabled: ready, fn: () => won(claimGift(s)) });
+    progressRow(k, rows, { title: ready ? tr`Daily gift · day ${step + 1} of ${GIFTS.length}` : tr('Daily gift opened'), sub: ready ? price(giftReward(s)) : tr`Next: ${price(giftReward(s))}`,
+      frac: step / GIFTS.length, label: ready ? tr('Open') : tr('Tomorrow'), enabled: ready, fn: () => won(claimGift(s)) });
     const span = (name: Span, title: string, left: () => number) => {
-      k.line(rows, () => `${title} · ${price(goalReward(game.state, name))} each · new in ${duration(left())}`, 20, CSS.mochi, live);
+      k.line(rows, () => tr`${title} · ${price(goalReward(game.state, name))} each · new in ${duration(left())}`, 20, CSS.mochi, live);
       s.goals[name].list.forEach((g, i) => {
         const at = goalProgress(s, g);
-        progressRow(k, rows, { title: goalText(g), sub: `${fmt(at)} of ${fmt(g.target)}`, frac: at / g.target, label: g.claimed ? 'Done ✓' : 'Claim', enabled: goalReady(s, g), fn: () => won(claimGoal(s, name, i)) });
+        progressRow(k, rows, { title: goalText(g), sub: tr`${fmt(at)} of ${fmt(g.target)}`, frac: at / g.target, label: g.claimed ? tr('Done ✓') : tr('Claim'), enabled: goalReady(s, g), fn: () => won(claimGoal(s, name, i)) });
       });
     };
-    span('daily', 'Today', () => secondsToNextDay(game.state));
-    span('weekly', 'This week', () => secondsToNextWeek(game.state));
-    return 'Goals';
+    span('daily', tr('Today'), () => secondsToNextDay(game.state));
+    span('weekly', tr('This week'), () => secondsToNextWeek(game.state));
+    return tr('Goals');
   }
   if (sel.kind === 'awards') {
     tabs(k, rows, 'awards');
     const all = awards(s), per = 7, pages = Math.ceil(all.length / per), page = Math.min(sel.page, pages - 1);
-    k.line(rows, `${all.filter(a => a.claimed).length} of ${all.length} collected`, 20, CSS.mochi);
+    k.line(rows, tr`${all.filter(a => a.claimed).length} of ${all.length} collected`, 20, CSS.mochi);
     for (const a of all.slice(page * per, (page + 1) * per)) {
       const frac = a.metric === 'tier' ? (a.done ? 1 : 0) : a.goal >= 1000 ? Math.log10(1 + a.value) / Math.log10(1 + a.goal) : a.value / a.goal;
-      progressRow(k, rows, { title: a.name, sub: `${a.text}${a.done || a.metric === 'tier' ? '' : ` · ${fmt(a.value)} so far`}${a.claimed || !prizes(a).length ? '' : ` · ${prizes(a).join(', ')}`}`, frac, label: a.claimed ? 'Done ✓' : a.crystals ? `${a.crystals} ◆${prizes(a).length ? ' + gift' : ''}` : 'Gift', enabled: a.done && !a.claimed, fn: () => won(claimAward(s, a.id, game.biome)) });
+      progressRow(k, rows, { title: a.name, sub: `${a.text}${a.done || a.metric === 'tier' ? '' : tr` · ${fmt(a.value)} so far`}${a.claimed || !prizes(a).length ? '' : ` · ${prizes(a).join(', ')}`}`, frac, label: a.claimed ? tr('Done ✓') : a.crystals ? `${a.crystals} ◆${prizes(a).length ? tr(' + gift') : ''}` : tr('Gift'), enabled: a.done && !a.claimed, fn: () => won(claimAward(s, a.id, game.biome)) });
     }
-    k.buttons(rows, [{ label: '‹ Prev', fn: () => k.open({ kind: 'awards', page: page - 1 }), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
-      { label: 'Next ›', fn: () => k.open({ kind: 'awards', page: page + 1 }), enabled: page < pages - 1, primary: false }]);
-    return 'Awards';
+    k.buttons(rows, [{ label: tr('‹ Prev'), fn: () => k.open({ kind: 'awards', page: page - 1 }), enabled: page > 0, primary: false }, { label: tr`Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
+      { label: tr('Next ›'), fn: () => k.open({ kind: 'awards', page: page + 1 }), enabled: page < pages - 1, primary: false }]);
+    return tr('Awards');
   }
   if (sel.kind === 'decor') {
     const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = freeSlots(s, game.biome).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
-    if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return 'Decorate'; }
-    k.line(rows, 'Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this town.', 20, CSS.shadow);
+    if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, tr('Opening the shed…'), 24, CSS.shadow); return tr('Decorate'); }
+    k.line(rows, tr('Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this town.'), 20, CSS.shadow);
     if (lands.length > 1) for (let i = 0; i < lands.length; i += 2) k.buttons(rows, lands.slice(i, i + 2).map(t => ({ label: t.name, fn: () => k.open({ kind: 'decor', land: t.id }), primary: t === land })));
-    k.line(rows, `${land.name}: ${full} of ${spots.length} spots decorated`, 22, CSS.plum);
+    k.line(rows, tr`${land.name}: ${full} of ${spots.length} spots decorated`, 22, CSS.plum);
     cards(k, rows, spots, 6, 104, (x, cx, y, w) => {
       const at = decorDef(d.placed[x.id] ?? ''), sold = shopDecor(d.placed[x.id] ?? ''), fromShop = sold && k.scene.textures.exists(shopSheet(sold.biome)) ? sold : undefined;
       if (fromShop) k.put(k.scene.add.image(cx, y + 44, shopSheet(fromShop.biome), fromShop.cell).setScale(74 / SHOP_CELL)); else if (at) k.put(k.scene.add.image(cx, y + 44, at.prop).setScale(74 / 256)); else k.put(k.txt(cx, y + 42, '+', 40, CSS.shadow).setOrigin(0.5));
-      k.put(fitText(k.txt(cx, y + 89, at?.name ?? sold?.name ?? `Spot ${spots.indexOf(x) + 1}`, 14, CSS.shadow).setOrigin(0.5), { w: w - 10, h: 19 }));
+      k.put(fitText(k.txt(cx, y + 89, at?.name ?? sold?.name ?? tr`Spot ${spots.indexOf(x) + 1}`, 14, CSS.shadow).setOrigin(0.5), { w: w - 10, h: 19 }));
     }, x => k.open({ kind: 'decorSpot', slot: x.id }), x => ({ color: d.placed[x.id] ? C.honey : C.plum, on: true }));
-    const shop = shopStage(s, game.biome); if (shop !== 'none') k.buttons(rows, [{ label: shop === 'built' ? 'Decoration shop' : 'Build the Decoration shop', fn: () => k.go({ kind: 'decorShop' }), primary: false }]);
-    if (lands.length < biomeDef(game.biome).territories.length) k.line(rows, 'New lands bring more spots.', 20, CSS.shadow);
-    return 'Decorate';
+    const shop = shopStage(s, game.biome); if (shop !== 'none') k.buttons(rows, [{ label: shop === 'built' ? tr('Decoration shop') : tr('Build the Decoration shop'), fn: () => k.go({ kind: 'decorShop' }), primary: false }]);
+    if (lands.length < biomeDef(game.biome).territories.length) k.line(rows, tr('New lands bring more spots.'), 20, CSS.shadow);
+    return tr('Decorate');
   }
   if (sel.kind === 'decorSpot') {
     const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome, isWide(s, game.biome)).find(x => x.id === sel.slot)!;
-    if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
+    if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, tr('Opening the shed…'), 24, CSS.shadow); return slot.name; }
     const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= sale(s, decorCost(game.biome, id));
     // what was bought at the Decoration shop of this biome comes first
     const sold = k.scene.textures.exists(shopSheet(game.biome)) ? shopList(game.biome).filter(x => d.owned.includes(x.id)) : [];
@@ -188,11 +198,11 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     cards<{ id: string; name: string; prop?: string; cell?: number }>(k, rows, [...sold, ...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
       if (x.cell !== undefined) k.put(k.scene.add.image(cx, y + 54, shopSheet(game.biome), x.cell).setScale(92 / SHOP_CELL)); else k.put(k.scene.add.image(cx, y + 52, x.prop!).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
-      if (news.has(x.id)) { const tag = k.scene.add.graphics(); chip(tag, cx + w / 2 - 52, y + 6, 46, 22, 0xd55f73, { rim: 2, edge: 0xfff6e4 }); k.put(tag); k.put(fitText(k.txt(cx + w / 2 - 29, y + 17, 'New', 14, '#ffffff').setOrigin(0.5), { w: 40, h: 18 })); }
-      k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, afford(x.id) ? CSS.mochi : CSS.short).setOrigin(0.5), { w: w - 10, h: 20 }));
-    }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
+      if (news.has(x.id)) { const tag = k.scene.add.graphics(); chip(tag, cx + w / 2 - 52, y + 6, 46, 22, 0xd55f73, { rim: 2, edge: 0xfff6e4 }); k.put(tag); k.put(fitText(k.txt(cx + w / 2 - 29, y + 17, tr('New'), 14, '#ffffff').setOrigin(0.5), { w: 40, h: 18 })); }
+      k.put(fitText(k.txt(cx, y + 131, here === x.id ? tr('Here') : free(x.id) ? tr('Owned') : withCoin(sale(s, decorCost(game.biome, x.id))), 16, afford(x.id) ? CSS.mochi : CSS.short).setOrigin(0.5), { w: w - 10, h: 20 }));
+    }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), tr`${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
-    k.buttons(rows, [{ label: 'All spots', fn: () => k.open({ kind: 'decor', land: slot.land }) }, { label: 'Clear this spot', fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
+    k.buttons(rows, [{ label: tr('All spots'), fn: () => k.open({ kind: 'decor', land: slot.land }) }, { label: tr('Clear this spot'), fn: () => { k.act(placeDecor(s, game.biome, sel.slot, null)); }, enabled: !!here, primary: false }]);
     return slot.name;
   }
   if (sel.kind === 'poster') {
@@ -203,9 +213,9 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     rows.push({ h: 104, draw: y => {
       const g = k.scene.add.graphics(); jelly(g, x0, y, w, 96, 18, C.plumDeep, { body: 0.94, rim: 0, shine: 0.5, drop: 0 }); g.lineStyle(4, C.honey, 1).strokeRoundedRect(x0 + 5, y + 5, w - 10, 86, 14); k.put(g);
       k.put(fitText(k.scene.add.text(0, y + 38, BAND_NAME, { fontFamily: FONT.display, fontSize: '30px', fontStyle: 'bold', color: CSS.gold }).setOrigin(0.5), { w: w - 36, h: 40 }));
-      k.put(fitText(k.txt(0, y + 72, 'Live on the Concert Stage', 19, CSS.cream).setOrigin(0.5), { w: w - 36, h: 22 }));
+      k.put(fitText(k.txt(0, y + 72, tr('Live on the Concert Stage'), 19, CSS.cream).setOrigin(0.5), { w: w - 36, h: 22 }));
     } });
-    if (!ready) k.line(rows, 'Hanging up the poster…', 24, CSS.shadow);
+    if (!ready) k.line(rows, tr('Hanging up the poster…'), 24, CSS.shadow);
     else {
       const face = (r: Role, cx: number, feet: number, size: number) => { const key = bandKey(r, outfitOf(r, played)); k.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); k.put(k.scene.add.image(cx, feet, key, 0).setOrigin(0.5, BAND[r].feet / 128).setScale(size)); };
       const member = (r: Role, cx: number, y: number, cw: number, pic: number, h: number) => {
@@ -216,52 +226,47 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
       cards(k, rows, ['singer'] as Role[], 1, 206, (r, cx, y, cw) => member(r, cx, y, cw, 1.15, 206), () => {}, () => ({ color: C.honey, on: true }));
       cards(k, rows, ROLES.filter(r => r !== 'singer'), 4, 150, (r, cx, y, cw) => member(r, cx, y, cw, Math.min(0.7, (cw - 6) / 110), 150), () => {}, () => ({ color: C.plum, on: true }));
     }
-    k.line(rows, () => { const wait = concertWait(game.state, wish); return wait === null ? 'Concerts are switched off.' : wait < 1 ? 'The next concert: any moment now!' : `Next concert in ${duration(wait)}`; }, 24, CSS.mochi, live);
-    k.buttons(rows, [{ label: 'Concert settings', fn: () => k.open({ kind: 'settings' }) }]);
-    return 'Concert poster';
+    k.line(rows, () => { const wait = concertWait(game.state, wish); return wait === null ? tr('Concerts are switched off.') : wait < 1 ? tr('The next concert: any moment now!') : tr`Next concert in ${duration(wait)}`; }, 24, CSS.mochi, live);
+    k.buttons(rows, [{ label: tr('Concert settings'), fn: () => pickConcerts(k) }]);   // the list lies on top of the poster
+    return tr('Concert poster');
   }
   const st = loadSettings();
   const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
-  k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
+  k.buttons(rows, [{ label: st.reduceMotion ? tr('Less motion: on') : tr('Less motion: off'), fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: st.saver ? tr('Battery saver: on') : tr('Battery saver: off'), fn: () => flip('saver'), primary: st.saver }]);
   // The sound of a tap (owner, 2026-12-22): the sounds the owner chose, and the tap of before. The chosen one is played at once.
   const tapNow = tapOf(st.tap), setTap = (i: number) => { const n = loadSettings(); n.tap = i; saveSettings(n); tapSfx(k.scene); k.redraw(); };
-  k.line(rows, 'Selection sound', 22, CSS.plum);
-  for (let at = 0; at < TAPS.length; at += 3) k.buttons(rows, TAPS.slice(at, at + 3).map((t, i) => ({ label: t.name, fn: () => setTap(at + i), primary: tapNow === t, mute: true })));
-  // Concerts (owner, 2026-12-21): off, or every 2 hours, every 4 hours, or every 2 hours at night only
-  const concerts = (on: boolean, every = st.concertEvery) => { const n = loadSettings(); n.concerts = on; n.concertEvery = every; saveSettings(n); retime(game.state, { on, every }); game.commit(); k.redraw(); };
-  k.buttons(rows, [{ label: `Concerts: ${st.concerts ? 'on' : 'off'}`, fn: () => concerts(!st.concerts), primary: st.concerts }]);
-  if (st.concerts) {
-    k.buttons(rows, CONCERT_EVERY.slice(0, 2).map(c => ({ label: c.label, fn: () => concerts(true, c.id), primary: st.concertEvery === c.id })));
-    k.buttons(rows, CONCERT_EVERY.slice(2).map(c => ({ label: c.label, fn: () => concerts(true, c.id), primary: st.concertEvery === c.id })));
-  }
-  k.line(rows, st.concerts ? 'The band plays in towns you have made larger.' : 'No band will come. Your Mochi keep to their day.', 20, CSS.shadow);
-  rows.push({ h: 178, draw: y => k.put(k.scene.add.container(0, 0, sizeSliders(k.scene, 0, y + 42, k.width - 90, () => k.refit()))) });
+  // Both lists are drawn on top of Settings, which stays open under them (owner, 2026-12-23). A sound is played as it is picked and the list stays, so several can be tried.
+  k.buttons(rows, [{ label: tr`Selection sound: ${tapNow.name}`, fn: () => pickList(k.scene, { title: tr('Selection sound'), items: TAPS.map(t => t.name), cols: 3, chosen: TAPS.indexOf(tapNow), pick: i => { setTap(i); return false; } }), primary: false },
+    { label: tr`Language: ${language().own}`, fn: () => pickLanguage(k.scene, () => k.tap(), () => { game.commit(); game.save(); }), primary: false }]);
+  // The concert choices are a list of their own, and the switch for the words of the bars stands beside it (owner, 2026-12-23: "settings menu getting too long").
+  // Its name is the owner's (2026-12-23): "Button Labels". They looked for "button text" and did not find "Words on the bars".
+  k.buttons(rows, [{ label: st.concerts ? tr('Concerts: on') : tr('Concerts: off'), fn: () => pickConcerts(k), primary: false },
+    { label: st.words ? tr('Button Labels: on') : tr('Button Labels: off'), fn: () => { const n = loadSettings(); n.words = !n.words; saveSettings(n); k.refit(); k.redraw(); }, primary: st.words }]);
+  rows.push({ h: 262, draw: y => k.put(k.scene.add.container(0, 0, sizeSliders(k.scene, 0, y + 42, k.width - 90, () => k.refit(), true))) });
   rows.push({ h: 92, draw: y => k.put(swatches(k.scene, 0, y + 40, k.width - 90, () => k.refit())) });
-  k.buttons(rows, [{ label: 'Rearrange buttons on screen', fn: () => k.rearrange(), primary: false }]);
-  k.buttons(rows, [{ label: 'Move the joystick', fn: () => k.moveStick(), primary: false }]);
+  k.buttons(rows, [{ label: tr('Rearrange buttons on screen'), fn: () => k.rearrange(), primary: false }, { label: tr('Move the joystick'), fn: () => k.moveStick(), primary: false }]);
   if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
-  if (onPC()) k.line(rows, 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 7 open Mochi, Mochi Cards, Goals, Mochi Towns, Decorate, Adventure and the Menu, Esc closes a window.', 20, CSS.shadow);
+  if (onPC()) k.line(rows, tr('Keys: arrows or W A S D move the map, + and - zoom, 1 to 7 open Mochi, Mochi Cards, Goals, Mochi Towns, Decorate, Adventure and the Menu, Esc closes a window.'), 20, CSS.shadow);
   const cloud = game.cloud, redraw = () => { if (k.scene.sys.isActive()) k.redraw(); };
   if (cloud?.kind === 'apple') {
     // iCloud has no sign-in inside the game, and it cannot tell the game whether the device is signed in
     const ago = cloud.savedAt === null ? '' : duration(Math.max(0, Date.now() / 1000 - cloud.savedAt));
-    k.line(rows, cloud.state === 'ok' ? `iCloud save: on${ago ? `, saved ${ago} ago` : ''}. Your game follows your Apple Account to a new iPhone or iPad, as long as iCloud is switched on for this device.`
-      : cloud.state === 'off' || cloud.state === 'out' ? 'iCloud save: off. Switch on iCloud for this device in the Settings app to keep your game safe.'
-      : cloud.state === 'newer' ? 'iCloud save: waiting. Your other device has a newer game, so please update this one.'
-      : cloud.state === 'ask' ? 'iCloud save: waiting for you to choose between two saves.' : 'iCloud save: waiting. It will be tried again.', 20, CSS.shadow);
-    k.buttons(rows, [cloud.state === 'ask' ? { label: 'Choose a save', fn: () => k.askCloud() } : { label: 'Save to iCloud now', fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
+    k.line(rows, cloud.state === 'ok' ? (ago ? tr`iCloud save: on, saved ${ago} ago. Your game follows your Apple Account to a new iPhone or iPad, as long as iCloud is switched on for this device.` : tr('iCloud save: on. Your game follows your Apple Account to a new iPhone or iPad, as long as iCloud is switched on for this device.'))
+      : cloud.state === 'off' || cloud.state === 'out' ? tr('iCloud save: off. Switch on iCloud for this device in the Settings app to keep your game safe.')
+      : cloud.state === 'newer' ? tr('iCloud save: waiting. Your other device has a newer game, so please update this one.')
+      : cloud.state === 'ask' ? tr('iCloud save: waiting for you to choose between two saves.') : tr('iCloud save: waiting. It will be tried again.'), 20, CSS.shadow);
+    k.buttons(rows, [cloud.state === 'ask' ? { label: tr('Choose a save'), fn: () => k.askCloud() } : { label: tr('Save to iCloud now'), fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
   } else if (cloud && cloud.state !== 'off') {
     const ago = cloud.savedAt === null ? '' : duration(Math.max(0, Date.now() / 1000 - cloud.savedAt));
-    k.line(rows, cloud.state === 'ok' ? `Cloud save: on${ago ? `, saved ${ago} ago` : ''}. Play on your phone and PC with the same Google Play profile.`
-      : cloud.state === 'out' ? 'Cloud save: off. Sign in to play on your phone and PC with one save.'
-      : cloud.state === 'newer' ? 'Cloud save: waiting. Your other device has a newer game, so please update this one.'
-      : cloud.state === 'ask' ? 'Cloud save: waiting for you to choose between two saves.' : 'Cloud save: waiting for the internet.', 20, CSS.shadow);
-    if (cloud.state === 'out') k.buttons(rows, [{ label: 'Sign in to Google Play', fn: () => { void cloud.signIn().then(redraw); } }]);
-    else k.buttons(rows, [cloud.state === 'ask' ? { label: 'Choose a save', fn: () => k.askCloud() } : { label: 'Save to the cloud now', fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
+    k.line(rows, cloud.state === 'ok' ? (ago ? tr`Cloud save: on, saved ${ago} ago. Play on your phone and PC with the same Google Play profile.` : tr('Cloud save: on. Play on your phone and PC with the same Google Play profile.'))
+      : cloud.state === 'out' ? tr('Cloud save: off. Sign in to play on your phone and PC with one save.')
+      : cloud.state === 'newer' ? tr('Cloud save: waiting. Your other device has a newer game, so please update this one.')
+      : cloud.state === 'ask' ? tr('Cloud save: waiting for you to choose between two saves.') : tr('Cloud save: waiting for the internet.'), 20, CSS.shadow);
+    if (cloud.state === 'out') k.buttons(rows, [{ label: tr('Sign in to Google Play'), fn: () => { void cloud.signIn().then(redraw); } }]);
+    else k.buttons(rows, [cloud.state === 'ask' ? { label: tr('Choose a save'), fn: () => k.askCloud() } : { label: tr('Save to the cloud now'), fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
   }
-  k.buttons(rows, [{ label: 'Show all tips again', fn: () => { resetTips(game.state); game.commit(); game.save(); k.toast('Every tip will come once more.', '#4d7a45'); }, primary: false }]);
-  k.line(rows, 'Less motion applies fully the next time you enter a town.', 20, CSS.shadow);
-  k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
-  return 'Settings';
+  k.line(rows, tr('Less motion applies fully the next time you enter a town.'), 20, CSS.shadow);
+  k.buttons(rows, [{ label: tr('Show all tips again'), fn: () => { resetTips(game.state); game.commit(); game.save(); k.toast(tr('Every tip will come once more.'), '#4d7a45'); }, primary: false }, { label: tr('Back to menu'), fn: () => k.open({ kind: 'menu' }), primary: false }]);
+  return tr('Settings');
 }

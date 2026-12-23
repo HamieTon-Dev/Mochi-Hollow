@@ -1,4 +1,5 @@
 // The Winter Mochi Fest window: what is cheaper, the Winter egg, the visit gift and every Winter Mochi of this biome. Rules: game/winter.ts.
+import { dateLocale, tr } from '../core/i18n.ts';
 import { game } from '../game/service.ts';
 import { fest } from '../game/economy.ts';
 import { buyWinterEgg, claimFestGift, festGiftReady, festLeft, winterEggPrice, winterEggWait, winterFound } from '../game/winter.ts';
@@ -12,7 +13,7 @@ import { fitText, markFrame, setFitted } from './fit.ts';
 import { cards, portrait, rarityHex, type Kit, type Rows } from './goalPanels.ts';
 import { C, card, CSS, makeButton } from './theme.ts';
 
-const PER = 18, lastDay = (year: number) => new Date((winterEnds(year) - 3600) * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+const PER = 18, lastDay = (year: number) => new Date((winterEnds(year) - 3600) * 1000).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' });
 export function festSig(page = 0): string {
   const s = game.state, b = game.biome;
   return `${fest(s)}:${page}:${festGiftReady(s)}:${winterEggWait(s, b) > 0}:${s.ledger.wallet.coins >= winterEggPrice(s, b)}:${winterEggPrice(s, b)}:${winterFound(s, b).have}`;
@@ -31,27 +32,27 @@ function eggRow(k: Kit, rows: Rows, o: { art: 'egg' | 'egg_gold'; title: string;
 }
 export function drawFest(k: Kit, rows: Rows, live: (() => void)[], page = 0): string {
   const s = game.state, biome = game.biome, year = fest(s), place = biomeDef(biome).name;
-  if (year === null) { k.line(rows, 'The fest is over. See you next winter!'); return WINTER.name; }
-  k.line(rows, () => `Until ${lastDay(year)}: ${duration(festLeft(game.state))} left`, 24, CSS.mochi, live);
-  const deals = [{ big: `${WINTER.coinsOff * 100}% off`, small: 'Eggs, buildings, upgrades and decorations', go: () => k.go({ kind: 'eggs' }) }];
+  if (year === null) { k.line(rows, tr('The fest is over. See you next winter!')); return WINTER.name; }
+  k.line(rows, () => tr`Until ${lastDay(year)}: ${duration(festLeft(game.state))} left`, 24, CSS.mochi, live);
+  const deals = [{ big: tr`${WINTER.coinsOff * 100}% off`, small: tr('Eggs, buildings, upgrades and decorations'), go: () => k.go({ kind: 'eggs' }) }];
   cards(k, rows, deals, deals.length, 92, (d, x, y, w) => {
     k.put(fitText(k.txt(x, y + 32, d.big, 32, '#a8434f').setOrigin(0.5), { w: w - 20, h: 42 }));
     k.put(fitText(k.txt(x, y + 67, d.small, 18).setOrigin(0.5), { w: w - 20, h: 26 }));
   }, d => d.go(), () => ({ color: 0xd9606c, on: true }));
-  if (festGiftReady(s)) eggRow(k, rows, { art: 'egg_gold', title: 'A gift for your visit', sub: `1 egg, always ${RARITIES[WINTER.gift.atLeast].name} or better`, label: 'Open gift', enabled: true,
-    fn: () => { if (k.act(claimFestGift(s, biome), 'Legendary Winter egg: it is in your bag!')) k.chime('mh_sfx_discover'); } }, live);
+  if (festGiftReady(s)) eggRow(k, rows, { art: 'egg_gold', title: tr('A gift for your visit'), sub: tr`1 egg, always ${RARITIES[WINTER.gift.atLeast].name} or better`, label: tr('Open gift'), enabled: true,
+    fn: () => { if (k.act(claimFestGift(s, biome), tr('Legendary Winter egg: it is in your bag!'))) k.chime('mh_sfx_discover'); } }, live);
   const wait = winterEggWait(s, biome) > 0, price = winterEggPrice(s, biome);
-  eggRow(k, rows, { art: 'egg', title: 'Winter egg', sub: 'Always a Winter Mochi', label: withCoin(price), enabled: !wait && s.ledger.wallet.coins >= price, short: !wait,
-    fn: () => { if (k.act(buyWinterEgg(s, biome), 'A Winter egg is in your bag!')) k.chime('mh_k_coin'); }, ...(wait ? { left: () => timer(winterEggWait(game.state, biome)) } : {}) }, live);
+  eggRow(k, rows, { art: 'egg', title: tr('Winter egg'), sub: tr('Always a Winter Mochi'), label: withCoin(price), enabled: !wait && s.ledger.wallet.coins >= price, short: !wait,
+    fn: () => { if (k.act(buyWinterEgg(s, biome), tr('A Winter egg is in your bag!'))) k.chime('mh_k_coin'); }, ...(wait ? { left: () => timer(winterEggWait(game.state, biome)) } : {}) }, live);
   const all = winterPedia(s, biome), found = all.filter(e => e.hatched).length, list = all.slice(page * PER, (page + 1) * PER), pages = Math.ceil(all.length / PER);
-  k.line(rows, `Winter Mochi of ${place}: ${found} of ${all.length} found. They hatch only during the fest.`, 20, CSS.mochi);
+  k.line(rows, tr`Winter Mochi of ${place}: ${found} of ${all.length} found. They hatch only during the fest.`, 20, CSS.mochi);
   if (k.need('pets', list.map(e => e.art))) cards(k, rows, list, 6, 118, (e, x, y, w) => {
     portrait(k, e, x, y + 72, 62, true, true);
     k.put(fitText(k.txt(x, y + 84, e.name, 16).setOrigin(0.5), { w: w - 10, h: 22 }));
-    k.put(fitText(k.txt(x, y + 104, e.hatched ? 'Found ✓' : RARITIES[e.tier].name, 14, e.hatched ? '#4d7a45' : CSS.shadow).setOrigin(0.5), { w: w - 10, h: 18 }));
+    k.put(fitText(k.txt(x, y + 104, e.hatched ? tr('Found ✓') : RARITIES[e.tier].name, 14, e.hatched ? '#4d7a45' : CSS.shadow).setOrigin(0.5), { w: w - 10, h: 18 }));
   }, e => k.open({ kind: 'friend', biome, art: e.art }), e => ({ color: rarityHex(e.tier), on: true }));
-  else k.line(rows, 'Brushing off the snow…', 24, CSS.shadow);
+  else k.line(rows, tr('Brushing off the snow…'), 24, CSS.shadow);
   const to = (n: number) => k.go({ kind: 'fest', page: n });
-  k.buttons(rows, [{ label: '‹ Prev', fn: () => to(page - 1), enabled: page > 0, primary: false }, { label: 'Hatchery', fn: () => k.go({ kind: 'hatchery' }) }, { label: 'Next ›', fn: () => to(page + 1), enabled: page < pages - 1, primary: false }]);
+  k.buttons(rows, [{ label: tr('‹ Prev'), fn: () => to(page - 1), enabled: page > 0, primary: false }, { label: tr('Hatchery'), fn: () => k.go({ kind: 'hatchery' }) }, { label: tr('Next ›'), fn: () => to(page + 1), enabled: page < pages - 1, primary: false }]);
   return WINTER.name;
 }

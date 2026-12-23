@@ -1,4 +1,5 @@
 // Winter Mochi Fest rules: the Winter egg for sale and the yearly visit gift. Dates and numbers: data/winter.ts. Engine-free.
+import { tr } from '../core/i18n.ts';
 import { WINTER, winterEnds } from '../data/winter.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { eggPrice, fest, newId, ownedSpecies, winterKinds, type EggItem, type GameState, type Result } from './economy.ts';
@@ -12,10 +13,10 @@ export const winterEggWait = (s: GameState, biome: string): number => Math.max(0
 const egg = (s: GameState, biome: string, better?: number): EggItem => ({ id: newId(s, 'egg'), biome, source: 'winter', winter: true, at: s.clock.simNow, ...(better ? { atLeast: better } : {}) });
 
 export function buyWinterEgg(s: GameState, biome: string): Result {
-  if (fest(s) === null) return fail('The fest is over for this year');
-  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
-  if (winterEggWait(s, biome) > 0) return fail('A fresh Winter egg is on its way');
-  if (!debit(s.ledger, 'coins', winterEggPrice(s, biome))) return fail('Not enough coins');
+  if (fest(s) === null) return fail(tr('The fest is over for this year'));
+  if (!s.biomes[biome]?.unlocked) return fail(tr('Town locked'));
+  if (winterEggWait(s, biome) > 0) return fail(tr('A fresh Winter egg is on its way'));
+  if (!debit(s.ledger, 'coins', winterEggPrice(s, biome))) return fail(tr('Not enough coins'));
   s.eggs.push(egg(s, biome));
   s.winter.shop[biome] = s.clock.simNow + WINTER.egg.restockSec;
   return { ok: true };
@@ -24,9 +25,9 @@ export function buyWinterEgg(s: GameState, biome: string): Result {
 export const festGiftReady = (s: GameState): boolean => { const y = fest(s); return y !== null && s.winter.gift < y; };
 export function claimFestGift(s: GameState, biome: string): Result {
   const y = fest(s);
-  if (y === null) return fail('The fest is over for this year');
-  if (s.winter.gift >= y) return fail('You already opened this gift');
-  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
+  if (y === null) return fail(tr('The fest is over for this year'));
+  if (s.winter.gift >= y) return fail(tr('You already opened this gift'));
+  if (!s.biomes[biome]?.unlocked) return fail(tr('Town locked'));
   s.winter.gift = y; s.eggs.push(egg(s, biome, WINTER.gift.atLeast));
   return { ok: true };
 }

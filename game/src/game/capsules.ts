@@ -1,4 +1,5 @@
 // Mochi Capsules rules. The prize is drawn, given and saved the moment the handle is turned; the rolling capsule only shows it.
+import { tr } from '../core/i18n.ts';
 import { CAPSULES, type CapsuleKind } from '../data/capsules.ts';
 import { INGREDIENTS } from '../data/kitchen.ts';
 import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
@@ -16,9 +17,9 @@ export const capsuleFree = (s: GameState) => refilled(s) ? CAPSULES.freeTurns : 
 export const capsuleWait = (s: GameState) => refilled(s) ? 0 : Math.ceil(s.caps.freeAt - s.clock.simNow);
 
 export function turnCapsule(s: GameState, biome: string, pay: 'free' | 'crystals'): { ok: true; got: Capsule } | { ok: false; why: string } {
-  if (!s.biomes[biome]?.unlocked) return { ok: false, why: 'Not open yet' };
-  if (pay === 'free') { if (!capsuleFree(s)) return { ok: false, why: 'No free turns left right now' }; if (refilled(s)) { s.caps.used = 0; s.caps.freeAt = s.clock.simNow + CAPSULES.freeEverySec; } s.caps.used++; }
-  else if (!debitEarned(s.ledger, CAPSULES.turnCrystals)) return { ok: false, why: 'Not enough earned Crystals' };
+  if (!s.biomes[biome]?.unlocked) return { ok: false, why: tr('Not open yet') };
+  if (pay === 'free') { if (!capsuleFree(s)) return { ok: false, why: tr('No free turns left right now') }; if (refilled(s)) { s.caps.used = 0; s.caps.freeAt = s.clock.simNow + CAPSULES.freeEverySec; } s.caps.used++; }
+  else if (!debitEarned(s.ledger, CAPSULES.turnCrystals)) return { ok: false, why: tr('Not enough earned Crystals') };
   s.caps.turns++;
   const pick = (odds: readonly number[]) => { let roll = rand(s) * odds.reduce((a, p) => a + p, 0), i = 0; while (i < odds.length - 1 && roll >= odds[i]) roll -= odds[i++]; return i; };
   const between = (lo: number, hi: number, skew = 1) => Math.min(hi, lo + Math.floor(Math.pow(rand(s), skew) * (hi - lo + 1)));

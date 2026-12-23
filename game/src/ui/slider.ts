@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { loadSettings, saveSettings, SIZE_MAX, SIZE_MIN, view } from '../core/settings.ts';
 import { music } from '../core/music.ts';
@@ -6,7 +7,7 @@ import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT } from './theme.ts';
 
 /** Label, level and a draggable bar, centred on (x, y). 74 high. `moved` runs while dragging, `done` on release. */
-export function makeSlider(scene: Phaser.Scene, x: number, y: number, w: number, label: string, value: number, moved: (v: number) => void, done?: (v: number) => void, steps = 20, show = (v: number) => v ? `${Math.round(v * 100)}%` : 'Off'): Phaser.GameObjects.Container {
+export function makeSlider(scene: Phaser.Scene, x: number, y: number, w: number, label: string, value: number, moved: (v: number) => void, done?: (v: number) => void, steps = 20, show = (v: number) => v ? `${Math.round(v * 100)}%` : tr('Off')): Phaser.GameObjects.Container {
   const c = scene.add.container(x, y), g = scene.add.graphics(), X = -w / 2 + 18, W = w - 36, BAR = 17;
   const txt = (tx: number, s: string, ox: number) => scene.add.text(tx, -20, s, { fontFamily: FONT.body, fontSize: `${24 * view.text}px`, fontStyle: 'bold', color: CSS.plum }).setOrigin(ox, 0.5);
   const name = fitText(txt(-w / 2, label, 0), { w: w - 110, h: 32 }), level = txt(w / 2, '', 1);
@@ -29,7 +30,7 @@ export function makeSlider(scene: Phaser.Scene, x: number, y: number, w: number,
   return c;
 }
 
-const LEVELS = [['music', 'Music'], ['sound', 'Sounds'], ['gather', 'Gathering and coin sounds']] as const;
+const LEVELS = [['music', tr('Music')], ['sound', tr('Sounds')], ['gather', tr('Gathering and coin sounds')]] as const;
 /** The three sound sliders, one per 84 units from y down. Each saves at once and plays a sample when let go. */
 export function soundSliders(scene: Phaser.Scene, x: number, y: number, w: number): Phaser.GameObjects.Container[] {
   return LEVELS.map(([key, label], i) => makeSlider(scene, x, y + i * 84, w, label, loadSettings()[key],
@@ -37,10 +38,10 @@ export function soundSliders(scene: Phaser.Scene, x: number, y: number, w: numbe
     () => { if (key === 'sound') tapSfx(scene); else if (key === 'gather') sfx(scene, 'mh_k_coin', 0.16, 'gather'); }));
 }
 
-const SIZES = [['ui', 'Button size'], ['text', 'Text size']] as const, SPAN = SIZE_MAX - SIZE_MIN;
-/** Button and text size, one per 84 units from y down. `changed` runs when a slider is let go, so nothing jumps under the finger. */
-export function sizeSliders(scene: Phaser.Scene, x: number, y: number, w: number, changed: () => void): Phaser.GameObjects.Container[] {
-  return SIZES.map(([key, label], i) => {
+const SIZES = [['ui', tr('Button size')], ['text', tr('Text size')], ['bar', tr('Bottom bar size')]] as const, SPAN = SIZE_MAX - SIZE_MIN;
+/** Button and text size, one per 84 units from y down; with `bar` a third one for the bar at the bottom of the town screen. `changed` runs when a slider is let go, so nothing jumps under the finger. */
+export function sizeSliders(scene: Phaser.Scene, x: number, y: number, w: number, changed: () => void, bar = false): Phaser.GameObjects.Container[] {
+  return SIZES.slice(0, bar ? 3 : 2).map(([key, label], i) => {
     let now = loadSettings()[key];
     return makeSlider(scene, x, y + i * 84, w, label, (now - SIZE_MIN) / SPAN, v => { now = SIZE_MIN + v * SPAN; },
       () => { const s = loadSettings(); s[key] = Math.round(now * 100) / 100; saveSettings(s); tapSfx(scene); changed(); }, 12, v => `${Math.round((SIZE_MIN + v * SPAN) * 100)}%`);

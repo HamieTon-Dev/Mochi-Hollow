@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { advance, assignHomes, claim, eggOdds, gatherRate, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
-import { buildCart, cartStage, dishPrice, finishCook, sellFood, startCook, stock } from '../src/game/kitchen.ts';
+import { advance, assignHomes, claim, eggOdds, gatherRate, incomePerHour, incubate, isAway, newGame, pinMochi, residents, rhythmOf, SAVE_VERSION, scoreForLevel, type GameState } from '../src/game/economy.ts';
+import { buildCart, cartStage, dishPrice, dishWorth, finishCook, sellFood, startCook, stock } from '../src/game/kitchen.ts';
 import { beginShortcut, chestChance, feedEgg, grantShortcut, journeySec, journeysOpen, journeyStage, rareChance, resting, restLeft, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
 import { bakeScore, dishSkill, GOLD, stirScore } from '../src/data/cooking.ts';
-import { CART, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES, recipeDef } from '../src/data/kitchen.ts';
+import { CART, DISH_MINUTES, FRUIT, FRUIT_IDS, INGREDIENTS, JOURNEY, RECIPES, recipeDef, recipesOf } from '../src/data/kitchen.ts';
 import { BIOMES } from '../src/data/biomes.ts';
 import { PIXEL_STATION_ART, workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
 import { PITY } from '../src/data/economy.ts';
@@ -52,13 +52,27 @@ test('cooking: takes ingredients once, pays once, and survives closing the game 
   let s = withCart(); s.kitchen.pantry.berry = 45.5;
   assert.ok(startCook(s, 'berry_jam', 'm_x0').ok); assert.equal(startCook(s, 'berry_jam', 'm_x0').ok, false); assert.equal(stock(s, 'berry'), 5);
   const store = memoryStorage(); writeSave(store, s, T0); s = readSave(store, T0).state;
-  const price = finishCook(s, 0)!.price; assert.equal(finishCook(s, 1), null); assert.equal(price, dishPrice(recipeDef('berry_jam'), s.mochi.m_x0, 0)); assert.equal(stock(s, 'berry_jam'), 1);
+  const price = finishCook(s, 0)!.price; assert.equal(finishCook(s, 1), null); assert.equal(price, dishPrice(s, recipeDef('berry_jam'), s.mochi.m_x0, 0)); assert.equal(stock(s, 'berry_jam'), 1);
   const had = s.ledger.wallet.coins; assert.equal(sellFood(s, 'berry_jam', price), price); assert.equal(sellFood(s, 'berry_jam', price), 0); assert.equal(s.ledger.wallet.coins, had + price);
   assert.equal(startCook(s, 'berry_jam', 'm_x0').ok, false);
 });
+test('a dish follows its town: the listed price, or minutes of the town\'s income when that is more (owner, 2026-12-23)', () => {
+  for (const b of Object.keys(CART.at)) { const m = recipesOf(b).map(r => r.minutes); assert.deepEqual(m, [...DISH_MINUTES], `${b}: one number for each place on the menu`); for (let i = 1; i < m.length; i++) assert.ok(m[i] > m[i - 1]); }
+  const s = withCart(), jam = recipeDef('berry_jam'), cake = recipeDef('rainbow_cake'), far = recipeDef('lily_tea');
+  assert.equal(dishWorth(s, jam), 500, 'a small town: the listed price'); assert.equal(dishWorth(s, cake), 5e5);
+  for (const st of Object.values(s.biomes[B].stations)) if (st.level > 0) st.level = 60;      // the town grows rich
+  const perMin = incomePerHour(s, B) / 60; assert.ok(perMin * jam.minutes > jam.price, 'the test town earns enough');
+  assert.equal(dishWorth(s, cake), cake.minutes * perMin); assert.equal(dishPrice(s, cake, undefined, 0), Math.round(cake.minutes * perMin)); assert.equal(dishPrice(s, cake, undefined, 1), Math.round(cake.minutes * perMin * (1 + CART.skillBonus)));
+  for (let i = 1; i < 14; i++) assert.ok(dishWorth(s, recipesOf(B)[i]) > dishWorth(s, recipesOf(B)[i - 1]), 'a later dish still pays more');
+  assert.equal(dishWorth(s, far), far.price, 'only its own town counts: nobody lives in Petal Creek');
+  // the price is set when the dish is cooked and stays with it
+  s.kitchen.pantry.berry = 40; assert.ok(startCook(s, 'berry_jam', 'm_x0').ok); const got = finishCook(s, 0)!.price; assert.equal(got, dishPrice(s, jam, s.mochi.m_x0, 0));
+  for (const st of Object.values(s.biomes[B].stations)) if (st.level > 0) st.level = 1;
+  assert.deepEqual(s.kitchen.foods.berry_jam, [got]); assert.equal(sellFood(s, 'berry_jam', got), got);
+});
 test('cooking: skill adds at most half and bad timing never ruins a dish', () => {
-  const r = recipeDef('berry_jam'); assert.equal(dishPrice(r, undefined, 0), 500); assert.equal(dishPrice(r, undefined, 1), 750);
-  for (const bad of [9, -3, NaN]) { const p = dishPrice(r, undefined, bad); assert.ok(p >= 500 && p <= 750); }
+  const s = withCart(), r = recipeDef('berry_jam'); assert.equal(dishPrice(s, r, undefined, 0), 500); assert.equal(dishPrice(s, r, undefined, 1), 750);
+  for (const bad of [9, -3, NaN]) { const p = dishPrice(s, r, undefined, bad); assert.ok(p >= 500 && p <= 750); }
   assert.equal(bakeScore((GOLD[0] + GOLD[1]) / 2), 1); assert.equal(bakeScore(0), 0); assert.ok(bakeScore(1) >= 0);
   assert.equal(stirScore(1), 1); assert.equal(stirScore(1e9), 0.5); assert.ok(Math.abs(dishSkill(1, 1) - 1) < 1e-12);
 });

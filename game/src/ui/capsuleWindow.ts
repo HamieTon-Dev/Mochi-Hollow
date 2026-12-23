@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { earnedCrystals } from '../game/ledger.ts';
@@ -53,7 +54,7 @@ export class CapsuleWindow {
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost) {
     this.scene = scene; this.p = panel; this.host = host;
     const p = panel;
-    p.add(fitText(host.txt(-292, -452, 'Mochi Capsules', 40, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 480, h: 60 }));
+    p.add(fitText(host.txt(-292, -452, tr('Mochi Capsules'), 40, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 480, h: 60 }));
     p.add(makeButton(scene, 276, -452, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
     this.status = host.txt(0, 312, '', 28, CSS.plum, FONT.display).setOrigin(0.5);
     this.main = makeButton(scene, -150, 378, 284, 80, '', () => { host.tap(); this.turn('free'); }, true, 28);
@@ -102,7 +103,7 @@ export class CapsuleWindow {
     const up = () => {
       if (!this.grab) return; this.grab = null;
       if (moved < 0.15) { this.host.tap(); if (capsuleFree(game.state)) { this.turn('free'); return; } }
-      if (!capsuleFree(game.state)) { this.said = 'Use Crystals for another turn'; this.refresh(); }
+      if (!capsuleFree(game.state)) { this.said = tr('Use Crystals for another turn'); this.refresh(); }
       s.tweens.add({ targets: this.knob, rotation: 0, duration: 260, ease: 'Back.Out' });
     };
     s.input.on('pointermove', move); s.input.on('pointerup', up); s.input.on('pointerupoutside', up);
@@ -187,7 +188,7 @@ export class CapsuleWindow {
     const s = this.scene, root = this.open = s.add.container(0, 0), w = 540, h = 400, back = s.add.graphics();
     back.fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, MID.y - h / 2 + 10, w, h, 34); panel(back, -w / 2, MID.y - h / 2, w, h, 34, { edge: 0x9fd8b8, drop: 0 });   // jelly in the player's colour with the machine's mint rim; the shadow on the cabinet stays dark
     const veil = s.add.zone(0, 0, CAPSULE_WINDOW_W, CAPSULE_WINDOW_H).setInteractive({ useHandCursor: true }), rays = s.add.graphics({ x: 0, y: MID.y - 16 });
-    const top = s.add.image(0, MID.y - 16, tex('halves'), color).setScale(4), bottom = s.add.image(0, MID.y - 16, tex('halves'), color + CAPSULE_COLORS).setScale(4), hint = this.host.txt(0, MID.y + 146, 'Tap to open!', 30, CSS.hollow, FONT.display).setOrigin(0.5);
+    const top = s.add.image(0, MID.y - 16, tex('halves'), color).setScale(4), bottom = s.add.image(0, MID.y - 16, tex('halves'), color + CAPSULE_COLORS).setScale(4), hint = this.host.txt(0, MID.y + 146, tr('Tap to open!'), 30, CSS.hollow, FONT.display).setOrigin(0.5);
     root.add([veil, back, rays, bottom, top, hint]); this.p.add(root); ball.destroy();
     if (!this.calm) { root.setScale(0.3); root.y = DOOR.y * 0.7; s.tweens.add({ targets: root, scale: 1, y: 0, duration: 380, ease: 'Back.Out' }); }
     const wobble = this.calm ? undefined : s.tweens.add({ targets: [top, bottom], angle: { from: -5, to: 5 }, duration: 140, yoyo: true, repeat: -1, repeatDelay: 500 });
@@ -203,7 +204,7 @@ export class CapsuleWindow {
     veil.on('pointerup', () => this.tapCapsule?.());
   }
   private prize(root: Phaser.GameObjects.Container, got: Capsule): void {
-    const s = this.scene, y = MID.y - 30, eggs = got.eggs.length, title = eggs ? `${eggs} eggs!` : got.coins ? 'Coins!' : got.crystals ? 'Crystals!' : got.gold ? 'Golden Fruit!' : got.fruit ? 'Mochi fruit!' : 'Ingredients!';
+    const s = this.scene, y = MID.y - 30, eggs = got.eggs.length, title = eggs ? tr`${eggs} eggs!` : got.coins ? tr('Coins!') : got.crystals ? tr('Crystals!') : got.gold ? tr('Golden Fruit!') : got.fruit ? tr('Mochi fruit!') : tr('Ingredients!');
     root.add(fitText(this.host.txt(0, MID.y - 158, title, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 50 }));
     const pics: Phaser.GameObjects.Image[] = [];
     if (eggs) got.eggs.forEach((t, i) => pics.push(eggPic(s, (i - (eggs - 1) / 2) * Math.min(100, 470 / eggs), y, eggKeyForTier(t)).setOrigin(0.5).setScale(Math.min(0.85, 4.2 / eggs))));
@@ -211,9 +212,9 @@ export class CapsuleWindow {
     root.add(pics);
     if (!this.calm) pics.forEach((o, i) => { const k = o.scale; o.setScale(0); s.tweens.add({ targets: o, scale: k, duration: 340, delay: i * 90, ease: 'Back.Out' }); });
     const best = got.eggs.reduce((a, t) => eggRank(t) > eggRank(a) ? t : a, 0);
-    const line = eggs ? (best > 0 ? best >= FAMILY_EGG ? `Best one: ${eggName(best)}` : `Best one: ${RARITIES[best].name} or better` : 'Warm them at the hatchery') : got.coins ? `+${fmt(got.coins)} coins` : got.crystals ? `+${got.crystals} Crystals` : got.gold ? `+${got.gold} Golden Fruit` : got.fruit ? `+${got.fruit} Hatching Fruit` : `+${got.n} ${itemName(got.item)}`;
+    const line = eggs ? (best > 0 ? best >= FAMILY_EGG ? tr`Best one: ${eggName(best)}` : tr`Best one: ${RARITIES[best].name} or better` : tr('Warm them at the hatchery')) : got.coins ? tr`+${fmt(got.coins)} coins` : got.crystals ? tr`+${got.crystals} Crystals` : got.gold ? tr`+${got.gold} Golden Fruit` : got.fruit ? tr`+${got.fruit} Hatching Fruit` : `+${got.n} ${itemName(got.item)}`;
     root.add(fitText(this.host.txt(0, MID.y + 78, line, 27, CSS.plum).setOrigin(0.5), { w: 480, h: 36 }));
-    root.add(makeButton(s, 0, MID.y + 144, 200, 66, 'Yay!', () => { this.host.tap(); this.done(); }, true, 28));
+    root.add(makeButton(s, 0, MID.y + 144, 200, 66, tr('Yay!'), () => { this.host.tap(); this.done(); }, true, 28));
     s.time.delayedCall(700, () => { if (this.alive && this.open) this.host.audit('capsule open'); });
   }
   done(): void {
@@ -226,10 +227,10 @@ export class CapsuleWindow {
   private refresh(): void {
     if (!this.alive) return;
     const s = game.state, wait = capsuleWait(s), left = capsuleFree(s), free = left > 0, n = CAPSULES.turnCrystals, mine = earnedCrystals(s.ledger), idle = this.built && !this.busy && !this.open;
-    setFitted(this.status, this.said || (this.open ? 'What is inside?' : this.busy ? 'Here it comes!' : free ? `${left} free turn${left > 1 ? 's' : ''} ready!` : 'One more turn?'), { w: 600, h: 40 });
-    this.main.setLabel(free ? `Free turn · ${left}` : timer(wait)); this.main.setEnabled(idle && free);
-    this.buy.setLabel(this.confirming ? `Yes, spend ${n} ◆` : `Turn for ${n} ◆`); this.buy.setEnabled(idle && mine >= n);
-    setFitted(this.note, free ? 'Drag the handle all the way round, or just tap it.' : `${CAPSULES.freeTurns} free turns come back when the timer ends.`, { w: 600, h: 28 });
-    setFitted(this.wallet, `You have ${fmt(mine)} ◆${s.ledger.bought ? ' earned' : ''}`, { w: 600, h: 28 });
+    setFitted(this.status, this.said || (this.open ? tr('What is inside?') : this.busy ? tr('Here it comes!') : free ? (left > 1 ? tr`${left} free turns ready!` : tr('1 free turn ready!')) : tr('One more turn?')), { w: 600, h: 40 });
+    this.main.setLabel(free ? tr`Free turn · ${left}` : timer(wait)); this.main.setEnabled(idle && free);
+    this.buy.setLabel(this.confirming ? tr`Yes, spend ${n} ◆` : tr`Turn for ${n} ◆`); this.buy.setEnabled(idle && mine >= n);
+    setFitted(this.note, free ? tr('Drag the handle all the way round, or just tap it.') : tr`${CAPSULES.freeTurns} free turns come back when the timer ends.`, { w: 600, h: 28 });
+    setFitted(this.wallet, s.ledger.bought ? tr`You have ${fmt(mine)} ◆ earned` : tr`You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
   }
 }

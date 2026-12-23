@@ -71,11 +71,11 @@ test('sold out until the countdown ends; each biome has its own shelf; the save 
   const up = migrate(old); assert.equal(up.version, SAVE_VERSION); assert.deepEqual(up.vend, { day: -1, used: 0, buys: 0, lanes: {} }); assert.deepEqual(validate(up), []);
 });
 
-test('card packs (owner, 2026-12-21): 8 in a lane, one free every 12 hours, two for 6 hours of income, the others 75 Crystals, a new filling every half hour', () => {
+test('card packs (owner, 2026-12-21): 8 in a lane, one free every 12 hours, two for 36 minutes of income (a tenth of the first price, owner 2026-12-23), the others 75 Crystals, a new filling every half hour', () => {
   const s = rich(); s.clock.simNow = 1800 * 1000 + 60; const it = vendItem('card_pack')!, lane = (id = 'card_pack') => vendSlots(s, B).find(o => o.item.id === id)!;
-  assert.equal(VENDING.items.filter(i => i.give.kind === 'cards').length, 2); assert.equal(it.stock, 8); assert.equal(it.restockSec, 1800); assert.equal(it.crystals, 75); assert.equal(it.minutes, 360);
+  assert.equal(VENDING.items.filter(i => i.give.kind === 'cards').length, 2); assert.equal(it.stock, 8); assert.equal(it.restockSec, 1800); assert.equal(it.crystals, 75); assert.equal(it.minutes, 36);
   assert.ok(!VENDING.items.some(i => i.id === 'star_bag' || i.id === 'gold_candy_2')); assert.equal(VENDING.items.filter(i => i.name === 'Golden candy').length, 1);
-  let o = lane(); const kind = o.pack!; assert.equal(o.left, 8); assert.ok(o.free); assert.equal(o.coinLeft, 2); assert.equal(o.refill, 1740); assert.equal(o.coins, Math.max(MIN_COINS_PER_MINUTE * 360, Math.round(incomePerHour(s) * 6)));
+  let o = lane(); const kind = o.pack!; assert.equal(o.left, 8); assert.ok(o.free); assert.equal(o.coinLeft, 2); assert.equal(o.refill, 1740); assert.equal(o.coins, Math.max(MIN_COINS_PER_MINUTE * 36, Math.round(incomePerHour(s) * 36 / 60)));
   const coins = s.ledger.wallet.coins, gems = s.ledger.wallet.crystals, price = o.coins!;
   let r = vendBuy(s, B, 'card_pack', 'free'); assert.ok(r.ok && r.got.pack === kind); assert.deepEqual(s.cards.packs.map(p => [p.biome, p.kind]), [[B, kind]]); assert.equal(s.ledger.wallet.coins, coins);
   assert.equal(packFreeWait(s), 12 * 3600); assert.ok(!lane().free && !lane('card_pack_2').free, 'one free pack for both lanes'); assert.deepEqual(vendBuy(s, B, 'card_pack_2', 'free'), { ok: false, why: 'No free pack right now' });

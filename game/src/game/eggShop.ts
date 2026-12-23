@@ -1,4 +1,5 @@
 // Egg shop rules. What stands on a spot follows from the save alone, so closing the game never rerolls it.
+import { an, tr } from '../core/i18n.ts';
 import { EGG_SHOP } from '../data/eggShop.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { debit } from './ledger.ts';
@@ -12,7 +13,9 @@ export type Offer = { spot: number; /** Rarity shown: the egg holds this one or 
 const spotOf = (s: GameState, biome: string, i: number) => s.shop[biome]?.[i] ?? { sold: 0, readyAt: 0 };
 /** Seconds until unsold eggs are swapped. */
 export const rotateLeft = (s: GameState) => EGG_SHOP.rotateSec - s.clock.simNow % EGG_SHOP.rotateSec;
-export const eggName = (tier: number): string => { const f = familyOfEgg(tier); return `${f ? FAMILY_NAMES[f].name : RARITIES[tier].name} egg`; };
+export const eggName = (tier: number): string => { const f = familyOfEgg(tier); return tr`${f ? FAMILY_NAMES[f].name : RARITIES[tier].name} egg`; };
+/** "a Rare egg", "an Epic egg"; with `cap` "A Rare egg". */
+export const anEgg = (tier: number, cap = false): string => { const f = familyOfEgg(tier), n = f ? FAMILY_NAMES[f].name : RARITIES[tier].name; return cap ? (an(n) ? tr`An ${n} egg` : tr`A ${n} egg`) : an(n) ? tr`an ${n} egg` : tr`a ${n} egg`; };
 /** Something on the shelf that is worth buying. */
 export const forSale = (s: GameState, biome: string): boolean => eggsLeft(s, biome) || familiesOpen(s, biome).length > 0;
 /** Every Mochi of the biome is found: the merchant has nothing left to sell and goes home.
@@ -38,13 +41,13 @@ export const eggRank = (tier: number): number => tier >= FAMILY_EGG ? 3.5 : tier
 export const bestOffer = (s: GameState, biome: string): number | null => offers(s, biome).filter(o => !o.wait && !o.normal && o.tier >= 2).reduce<number | null>((b, o) => b === null || eggRank(o.tier) > eggRank(b) ? o.tier : b, null);
 /** Pay, put the egg in the bag, start the spot's countdown. `tier` is what the player saw, so a swap at the last moment never sells another egg. */
 export function buyEgg(s: GameState, biome: string, spot: number, tier?: number): Result {
-  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
+  if (!s.biomes[biome]?.unlocked) return fail(tr('Town locked'));
   if (!forSale(s, biome)) return fail(noEggsWhy(s, biome));
   const o = offers(s, biome)[spot];
-  if (!o) return fail('No such egg');
-  if (o.wait > 0) return fail('A fresh egg is on its way');
-  if (tier !== undefined && tier !== o.tier) return fail('The merchant just swapped that egg');
-  if (!debit(s.ledger, 'coins', o.price)) return fail('Not enough coins');
+  if (!o) return fail(tr('No such egg'));
+  if (o.wait > 0) return fail(tr('A fresh egg is on its way'));
+  if (tier !== undefined && tier !== o.tier) return fail(tr('The merchant just swapped that egg'));
+  if (!debit(s.ledger, 'coins', o.price)) return fail(tr('Not enough coins'));
   const K = o.normal ? EGG_SHOP.normal : familyOfEgg(o.tier) ? EGG_SHOP.family : EGG_SHOP.tiers[o.tier], egg: EggItem = { id: newId(s, 'egg'), biome, source: 'shop', at: s.clock.simNow, ...(o.normal ? {} : eggInside(o.tier)) };
   s.eggs.push(egg);
   (s.shop[biome] ??= {})[spot] = { sold: spotOf(s, biome, spot).sold + 1, readyAt: s.clock.simNow + K.restockSec };

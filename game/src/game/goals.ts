@@ -1,5 +1,6 @@
 // Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
 // Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import { tr } from '../core/i18n.ts';
 import type { Family } from '../data/families.ts';
 import { festGiftReady } from './winter.ts';
 import { PRODUCTS } from '../data/products.ts';
@@ -12,10 +13,10 @@ import { isWide } from './town.ts';
 import { AWARDS, AWARD_DECOR, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECOR_SMALL, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric, type Prize } from '../data/goals.ts';
 import { BIOMES } from '../data/biomes.ts';
 import { biomeScale } from '../data/biome_scale.ts';
-import { LAND_SPECIES, SPECIES, STAR_SPECIES } from '../data/species.ts';
+import { LAND_SPECIES, SPECIAL_SPECIES, SPECIES, STAR_SPECIES } from '../data/species.ts';
 import { AREAS, LANDS } from '../data/lands.ts';
 import { COCO } from '../data/isle.ts';
-import { indicesFor, isLand, landIndex, speciesFor, starIndex, winterIndices } from '../data/roster.ts';
+import { indicesFor, isLand, isReader, landIndex, readerLives, speciesFor, starIndex, winterIndices } from '../data/roster.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { workstationDef } from '../data/workstations.ts';
 import { newId, biomeLevel, capacity, crewCounts, incomePerHour, incubating, residents, rhythmOf, sale, workRate, type GameState, type Goal, type Result } from './economy.ts';
@@ -52,8 +53,15 @@ export function pediaFor(s: GameState, biome: string): PediaEntry[] {
   }
   const own = new Map<string, number>();
   for (const m of residents(s, biome)) { const art = speciesFor(biome, m.tier, m.index).art; own.set(art, (own.get(art) ?? 0) + 1); }
-  return (SPECIES[biome] ?? []).map(x => ({ art: x.id, name: x.name, biome, tier: x.tier,
+  const list: PediaEntry[] = (SPECIES[biome] ?? []).map(x => ({ art: x.id, name: x.name, biome, tier: x.tier,
     hatched: seen.get(x.id)?.hatched ?? 0, owned: own.get(x.id) ?? 0, first: seen.get(x.id)?.first ?? null, ...(x.family ? { family: x.family } : {}) }));
+  // ReaderGecko is the last of every town's Glitched Encrypted Mochi (owner, 2026-12-23): the last entry of the chapter, counted like the others.
+  // One who lives here counts as found here, whichever of his numbers he hatched under.
+  if (readerLives(biome)) {
+    const x = SPECIAL_SPECIES[0], e = seen.get(x.id), here = residents(s, biome).filter(m => isReader(m.index));
+    list.push({ art: x.id, name: x.name, biome, tier: x.tier, hatched: Math.max(e?.hatched ?? 0, here.length), owned: here.length, first: e?.first ?? (here.length ? Math.min(...here.map(m => m.bornAt)) : null) });
+  }
+  return list;
 }
 /** The biome's Winter Mochi, in list order, with what this player knows about them. */
 export function winterPedia(s: GameState, biome: string): PediaEntry[] {
@@ -326,18 +334,18 @@ export function seenDecor(s: GameState, biome: string): boolean { const d = s.go
 /** Put a decoration in a spot, buying it first if this biome does not own it. null clears the spot. */
 export function placeDecor(s: GameState, biome: string, slot: string, id: string | null): Result {
   const b = s.biomes[biome], at = b?.unlocked ? decorSlots(biome, isWide(s, biome)).find(x => x.id === slot) : undefined;
-  if (!at || !b.territories.includes(at.land)) return fail('Unlock this land first');
+  if (!at || !b.territories.includes(at.land)) return fail(tr('Unlock this land first'));
   if (id === null) { delete book(s, biome).placed[slot]; return OK; }
-  if (shopBuilt(s, biome) && shopSite(biome)?.id === slot) return fail('The Decoration shop stands here');
+  if (shopBuilt(s, biome) && shopSite(biome)?.id === slot) return fail(tr('The Decoration shop stands here'));
   const d = book(s, biome), fromShop = shopDecor(id);
   if (fromShop) {   // sold by the Decorator, in its own biome only; bought once, then free to place
-    if (fromShop.biome !== biome) return fail('This decoration belongs to another town');
-    if (!d.owned.includes(id)) return fail('Comes from the Decoration shop');
+    if (fromShop.biome !== biome) return fail(tr('This decoration belongs to another town'));
+    if (!d.owned.includes(id)) return fail(tr('Comes from the Decoration shop'));
     d.placed[slot] = id; return OK;
   }
-  if (!decorDef(id)) return fail('Unknown decoration');
-  if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail(AWARD_DECOR.some(x => x.id === id) ? 'Comes from an award' : 'Comes with a shop pack'); d.placed[slot] = id; return OK; }
-  if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', sale(s, decorCost(biome, id)))) return fail('Not enough coins'); d.owned.push(id); }
+  if (!decorDef(id)) return fail(tr('Unknown decoration'));
+  if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail(AWARD_DECOR.some(x => x.id === id) ? tr('Comes from an award') : tr('Comes with a shop pack')); d.placed[slot] = id; return OK; }
+  if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', sale(s, decorCost(biome, id)))) return fail(tr('Not enough coins')); d.owned.push(id); }
   d.placed[slot] = id;
   return OK;
 }

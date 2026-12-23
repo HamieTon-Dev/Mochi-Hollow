@@ -22,11 +22,12 @@ permissions:
 concurrency: { group: ios-release, cancel-in-progress: false }
 jobs:
   upload:
-    # One of GitHub's Intel Macs (macOS 26, the same Xcode 26 as "macos-latest"). On 2026-12-21 and on 2026-12-23 no Apple-chip Mac
-    # ("macos-latest") was handed to these jobs: GitHub cancelled them after 15 minutes with "The job was not acquired by Runner of type hosted"
-    # and "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times".
-    # The app is the same either way: what goes to Apple is built for phones (arm64), whichever Mac builds it.
-    runs-on: macos-26-intel
+    # GitHub's Mac image with Xcode 27 (an Apple-chip Mac). Apple's warning 90725 on the 1.9.7 upload: from April 2027 an upload must be built
+    # with the iOS 27 SDK, and GitHub's list of images (read 2026-12-23) has Xcode 27 only on "xcode-27".
+    # 1.9.7 was built on "macos-26-intel" (Xcode 26), because on 2026-12-21 and 2026-12-23 no Apple-chip Mac ("macos-latest") was handed to these jobs:
+    # GitHub cancelled them after 15 minutes with "The job was not acquired by Runner of type hosted". If that happens again, go back to
+    # "macos-26-intel" (still accepted until April) and tell the owner. "iOS check" runs on the same image first and shows whether it works.
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults: { run: { working-directory: game } }
     steps:

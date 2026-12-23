@@ -1,6 +1,6 @@
 import { FAMILIES, type Family } from '../data/families.ts';
 import Phaser from 'phaser';
-import { LAND_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
+import { LAND_SPECIES, SPECIAL_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
 import { PaintedFile, type Painted } from './paintedPets.ts';
 
 // Hybrid art rule: the WORLD is painted (illustrated backdrops, scenery, props,
@@ -14,7 +14,7 @@ const DIRS: Dir[] = ['south', 'north', 'east', 'west'];
 const ROOT = 'assets/mochi_hollow/pets/';
 
 export type Sheet = 'idle' | 'walk' | 'work' | 'nap' | 'bath';
-export type PixelPetDef = { id: string; folder: string; sheets?: Partial<Record<Dir, Sheet[]>>; napFrames?: number[]; /** Front view + idle only: turning is a mirror, other motion is engine-driven. */ front?: FrontArt; /** A special version painted here from another Mochi's drawing. */ painted?: Painted };
+export type PixelPetDef = { id: string; folder: string; sheets?: Partial<Record<Dir, Sheet[]>>; napFrames?: number[]; /** Front view + idle only: turning is a mirror, other motion is engine-driven. */ front?: FrontArt; /** A special version painted here from another Mochi's drawing. */ painted?: Painted; /** A further sheet of 128 px cells, loaded with the rest: `<name>_<file>` in the Mochi's folder, texture moreKey(id, name). ReaderGecko's reading. */ more?: { name: string; file: string }[] };
 
 export const PIXEL_PETS: Record<string, PixelPetDef> = {
   // nap frames: only the eyes-closed frames of each drawn clip
@@ -22,9 +22,13 @@ export const PIXEL_PETS: Record<string, PixelPetDef> = {
   bubblefin: { id: 'bubblefin', folder: 'pet_02_bubblefin', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [3, 4, 5, 6, 7] },
   honeybop: { id: 'honeybop', folder: 'pet_04_honeybop', sheets: { south: ['work', 'nap', 'bath'] }, napFrames: [0, 5, 6, 7] },
 };
-for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTER_SPECIES), ...Object.entries(LAND_SPECIES).map(([l, x]) => [`lands/${l}`, x] as const), ['lands/star', STAR_SPECIES] as const]) for (const s of list)
+for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTER_SPECIES), ...Object.entries(LAND_SPECIES).map(([l, x]) => [`lands/${l}`, x] as const), ['lands/star', STAR_SPECIES] as const, ['special', SPECIAL_SPECIES] as const]) for (const s of list)
   if (s.front) PIXEL_PETS[s.id] = { id: s.id, folder: `${biome}/${s.id}`, sheets: { south: ['idle'] }, front: s.front,
     ...(s.paint ? { painted: { url: `${ROOT}${biome}/${s.base}/idle_4x2_128px.png`, still: `px_${s.id}_south`, sheet: `px_${s.id}_south_idle`, look: s.paint.look, tier: s.tier, seed: s.paint.seed, blink: s.paint.blink } } : {}) };
+
+PIXEL_PETS.readergecko.more = [{ name: 'read', file: '8x5_128px' }];   // sitting down, the eyes on the page, a blink, the page turn (game/reading.ts)
+/** The texture of one of a Mochi's further sheets. */
+export const moreKey = (id: string, name: string) => `px_${id}_${name}`;
 
 /** Feet line as a 0..1 origin, and a still-image scale that fits the given height. */
 export const petOriginY = (id: string) => (PIXEL_PETS[id]?.front?.feet ?? 114) / 128;
@@ -36,7 +40,7 @@ const isPet = (id: string): boolean => { if (id in PIXEL_PETS) return true; if (
 export function dropOtherPets(scene: Phaser.Scene, keep: readonly string[]): void {
   for (const d of Object.values(PIXEL_PETS)) if (d.front && !keep.includes(d.id)) {
     scene.anims.remove(sheetKey(d.id, 'south', 'idle')); scene.anims.remove(napKey(d.id));
-    for (const k of [rotKey(d.id, 'south'), sheetKey(d.id, 'south', 'idle')]) if (scene.textures.exists(k)) scene.textures.remove(k);
+    for (const k of [rotKey(d.id, 'south'), sheetKey(d.id, 'south', 'idle'), ...(d.more ?? []).map(m => moreKey(d.id, m.name))]) if (scene.textures.exists(k)) scene.textures.remove(k);
   }
 }
 
@@ -69,7 +73,7 @@ export const idleKey = (id: string) => sheetKey(id, 'south', 'idle');
 export const petReady = (scene: Phaser.Scene, id: string): boolean => {
   if (!isPet(id)) return true;   // nothing to wait for
   const def = PIXEL_PETS[id];
-  return scene.textures.exists(rotKey(id, 'south')) && (def.front ? ['south'] as const : DIRS).every(d => (def.sheets?.[d] ?? []).every(s => scene.textures.exists(sheetKey(id, d, s))));
+  return scene.textures.exists(rotKey(id, 'south')) && (def.front ? ['south'] as const : DIRS).every(d => (def.sheets?.[d] ?? []).every(s => scene.textures.exists(sheetKey(id, d, s)))) && (def.more ?? []).every(m => scene.textures.exists(moreKey(id, m.name)));
 };
 
 export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): void {
@@ -77,6 +81,7 @@ export function queuePixelPets(scene: Phaser.Scene, ids: readonly string[]): voi
     if (!isPet(id)) continue;
     const def = PIXEL_PETS[id];
     if (def.painted) { if (!petReady(scene, id)) scene.load.addFile(new PaintedFile(scene.load, def.painted, false)); continue; }
+    for (const m of def.more ?? []) if (!scene.textures.exists(moreKey(id, m.name))) scene.load.spritesheet(moreKey(id, m.name), `${ROOT}${def.folder}/${m.name}_${m.file}.png`, { frameWidth: 128, frameHeight: 128 });
     for (const d of def.front ? (['south'] as const) : DIRS) {
       const k = rotKey(id, d);
       if (!scene.textures.exists(k)) scene.load.image(k, def.front ? `${ROOT}${def.folder}/front_128px.png` : `${ROOT}${def.folder}/${d}/rotation_128px.png`);
@@ -116,6 +121,7 @@ export function preparePixelArt(scene: Phaser.Scene, ids: readonly string[]): vo
   for (const id of ids) {
     if (!isPet(id)) continue;
     const def = PIXEL_PETS[id];
+    for (const m of def.more ?? []) crisp(moreKey(id, m.name));
     for (const d of DIRS) {
       crisp(rotKey(id, d));
       for (const s of def.sheets?.[d] ?? []) {

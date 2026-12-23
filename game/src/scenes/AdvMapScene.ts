@@ -1,4 +1,5 @@
 // The Adventure map: a wide sea under purple clouds. Drag it, pinch or scroll to zoom, tap an open place and choose the one Mochi that goes.
+import { tr } from '../core/i18n.ts';
 import { markTip, stopTips, tipDue } from '../game/tips.ts';
 import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
 import Phaser from 'phaser';
@@ -53,8 +54,8 @@ export class AdvMapScene extends Phaser.Scene {
     if (this.scene.isActive('Snow')) this.scene.sleep('Snow');   // it never snows on the islands
     this.land = this.add.layer(); this.ui = this.add.layer(); this.paint(calm);
     const cam = this.cameras.main; cam.setBounds(0, 0, W, H).setBackgroundColor('#58c4cf'); this.front = this.cameras.add(0, 0, this.scale.width, this.scale.height); this.front.ignore(this.land); cam.ignore(this.ui);
-    this.title = this.add.container(0, 0, [this.board(-190, -36, 380, 72, 36), fitText(this.txt(0, 0, 'Adventure map', 34, CSS.hollow, FONT.display), { w: 330, h: 52 })]);
-    this.back = makeButton(this, 0, 0, 132, 62, 'Home', () => { this.tap(); void this.leave(); }, false, 24);
+    this.title = this.add.container(0, 0, [this.board(-190, -36, 380, 72, 36), fitText(this.txt(0, 0, tr('Adventure map'), 34, CSS.hollow, FONT.display), { w: 330, h: 52 })]);
+    this.back = makeButton(this, 0, 0, 132, 62, tr('Home'), () => { this.tap(); void this.leave(); }, false, 24);
     this.zoomers = ([['+', 1.25], ['–', 0.8]] as const).map(([l, k]) => makeButton(this, 0, 0, 72, 66, l, () => { this.tap(); this.setZoom(this.zoom * k); }, false, 36));
     this.ui.add([this.title, this.back, ...this.zoomers]);
     this.input.addPointer(1); this.input.on('pointerdown', () => { this.moved = 0; this.pinch = 0; }); this.input.on('pointermove', this.drag, this); this.input.on('pointerup', this.up, this); this.input.on('wheel', (_p: unknown, _o: unknown, _x: number, dy: number) => this.setZoom(this.zoom * (dy > 0 ? 0.88 : 1.14)));
@@ -98,7 +99,7 @@ export class AdvMapScene extends Phaser.Scene {
     }
     const sign = (at: { x: number; y: number }, name: string, line: string, tone: string) => { const a = this.txt(at.x, at.y, name, 46 / view.text, tone, FONT.display).setStroke('#fff6e4', 12), b = this.txt(at.x, at.y + 46, line, 28 / view.text, CSS.plum).setStroke('#fff6e4', 9); L.add([a, b]); };
     for (const l of LANDS) {
-      const awake = landOpen(game.state, l.id); sign({ x: l.map.x, y: l.map.y + (l.id === 'isle' ? 366 : awake ? 340 : 10) }, l.name, awake ? 'Tap to visit' : `Opens at ${l.hearts} Hearts`, awake ? CSS.hollow : '#6b4aa8');
+      const awake = landOpen(game.state, l.id); sign({ x: l.map.x, y: l.map.y + (l.id === 'isle' ? 366 : awake ? 340 : 10) }, l.name, awake ? tr('Tap to visit') : tr`Opens at ${l.hearts} Hearts`, awake ? CSS.hollow : '#6b4aa8');
       if (awake && this.calls(l.id)) { const m = this.add.image(l.map.x, l.map.y - 330, advKey('bang')).setDisplaySize(64, 92); L.add(m); this.marks.push(m); if (!calm) this.tweens.add({ targets: m, y: m.y - 16, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); }
     }
   }
@@ -114,7 +115,7 @@ export class AdvMapScene extends Phaser.Scene {
   }
   private up(p: Phaser.Input.Pointer): void {
     if (this.card || this.leaving || !this.ready || this.moved > 14 || this.pinch) return; if (this.input.hitTestPointer(p).length) return;
-    const at = this.cameras.main.getWorldPoint(p.x, p.y); for (const l of LANDS) if (Math.hypot((at.x - l.map.x) / 510, (at.y - l.map.y) / 430) < 1) { this.tap(); if (landOpen(game.state, l.id)) this.open(l.id); else this.toast(`${l.name} opens at ${l.hearts} Hearts. You have ${game.state.isle.hearts}.`); return; }
+    const at = this.cameras.main.getWorldPoint(p.x, p.y); for (const l of LANDS) if (Math.hypot((at.x - l.map.x) / 510, (at.y - l.map.y) / 430) < 1) { this.tap(); if (landOpen(game.state, l.id)) this.open(l.id); else this.toast(tr`${l.name} opens at ${l.hearts} Hearts. You have ${game.state.isle.hearts}.`); return; }
   }
   private note?: Phaser.GameObjects.Container;
   private toast(s: string): void {
@@ -145,23 +146,23 @@ export class AdvMapScene extends Phaser.Scene {
   private calls(id: LandId): boolean { return this.placesOf(id).some(p => p.open && p.calls); }
   private go = 0;
   private open(id: LandId): void {
-    const s = game.state, crew = leaders(s, game.biome).filter(m => petReady(this, speciesFor(m.biome, m.tier, m.index).art)); if (!crew.length) { this.toast('Hatch a Mochi here first.'); return; }
+    const s = game.state, crew = leaders(s, game.biome).filter(m => petReady(this, speciesFor(m.biome, m.tier, m.index).art)); if (!crew.length) { this.toast(tr('Hatch a Mochi here first.')); return; }
     const land = landDef(id), places = this.placesOf(id), many = places.length > 1, rows = 3, h = 610 + rows * 36 + (many ? 78 : 0), top = -h / 2, dim = this.add.rectangle(0, 0, 10, 10, C.plumDeep, 0.5).setOrigin(0).setInteractive(), p = this.add.container(0, 0, [this.board(-CARD.w / 2, top, CARD.w, h, 40)]).setData('h', h), next = nextLand(s), nearer = places.find(x => !x.open);
     p.add([fitText(this.txt(0, top + 54, land.name, 42, CSS.hollow, FONT.display), { w: 440, h: 60 }), makeButton(this, 262, top + 50, 60, 56, '✕', () => { this.tap(); this.shut(); }, false, 26), this.add.image(-250, top + 122, heartKey(this)).setScale(4.4)]);
-    const coming = nearer ? `${nearer.name} at ${nearer.hearts}` : next ? `${next.name} at ${next.hearts}` : ''; p.add(fitText(this.txt(-222, top + 122, coming ? `${s.isle.hearts} Hearts  ·  ${coming}` : `${s.isle.hearts} Hearts`, 24).setOrigin(0, 0.5), { w: 480, h: 36 }));
+    const coming = nearer ? tr`${nearer.name} at ${nearer.hearts}` : next ? tr`${next.name} at ${next.hearts}` : ''; p.add(fitText(this.txt(-222, top + 122, coming ? tr`${s.isle.hearts} Hearts  ·  ${coming}` : tr`${s.isle.hearts} Hearts`, 24).setOrigin(0, 0.5), { w: 480, h: 36 }));
     // which place: ‹ Beach ›. A place that still sleeps can be looked at, not visited
     const y1 = top + 160, info = this.add.container(0, 0); let visit: Button; p.add(info); this.go = Math.max(0, places.findIndex(x => x.open && x.calls)); let place: Phaser.GameObjects.Text | undefined, count: Phaser.GameObjects.Text | undefined;
     const said = () => {
-      const a = places[this.go], y2 = y1 + (many ? 78 : 0), lines = !a.open ? [{ text: `Sleeps until you have ${a.hearts} Hearts`, done: false }, { text: 'Help in the open places to earn Hearts', done: false }] : a.area ? landLines(s, a.area) : isleLines(s), eggs = eggGoals(s, id), got = eggs.filter(g => g.have >= g.of).length; info.removeAll(true);
-      [...lines.slice(0, rows - 1), { text: `${land.egg}s found: ${got} of ${eggs.length}`, done: got >= eggs.length }].forEach((l, i) => { const y = y2 + 14 + i * 36, g = this.add.graphics().fillStyle(l.done ? C.leaf : C.honey, 1).fillCircle(-250, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-250, y, 9); info.add([g, fitText(this.txt(-222, y, l.text, 23, l.done ? '#4d7a45' : CSS.plum).setOrigin(0, 0.5), { w: 480, h: 32 })]); });
-      if (place) { setFitted(place, a.name, { w: 330, h: 40 }); setFitted(count!, `${this.go + 1} of ${places.length}${a.open && a.calls ? '  ·  something new' : ''}`, { w: 330, h: 26 }); } visit?.setEnabled(a.open);
+      const a = places[this.go], y2 = y1 + (many ? 78 : 0), lines = !a.open ? [{ text: tr`Sleeps until you have ${a.hearts} Hearts`, done: false }, { text: tr('Help in the open places to earn Hearts'), done: false }] : a.area ? landLines(s, a.area) : isleLines(s), eggs = eggGoals(s, id), got = eggs.filter(g => g.have >= g.of).length; info.removeAll(true);
+      [...lines.slice(0, rows - 1), { text: tr`${land.egg}s found: ${got} of ${eggs.length}`, done: got >= eggs.length }].forEach((l, i) => { const y = y2 + 14 + i * 36, g = this.add.graphics().fillStyle(l.done ? C.leaf : C.honey, 1).fillCircle(-250, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-250, y, 9); info.add([g, fitText(this.txt(-222, y, l.text, 23, l.done ? '#4d7a45' : CSS.plum).setOrigin(0, 0.5), { w: 480, h: 32 })]); });
+      if (place) { setFitted(place, a.name, { w: 330, h: 40 }); setFitted(count!, tr`${this.go + 1} of ${places.length}${a.open && a.calls ? tr('  ·  something new') : ''}`, { w: 330, h: 26 }); } visit?.setEnabled(a.open);
     };
     if (many) { place = this.txt(0, y1 + 22, '', 29, CSS.hollow, FONT.display); count = this.txt(0, y1 + 50, '', 18, CSS.shadow); const step = (d: number) => { this.tap(); this.go = (this.go + d + places.length) % places.length; said(); }; p.add([place, count, makeButton(this, -222, y1 + 30, 74, 62, '‹', () => step(-1), false, 36), makeButton(this, 222, y1 + 30, 74, 62, '›', () => step(1), false, 36)]); }
     const y0 = y1 + (many ? 78 : 0) + rows * 36, name = this.txt(0, y0 + 214, '', 27); let pic: Phaser.GameObjects.Sprite | undefined; this.pick = Math.max(0, crew.findIndex(m => m.uid === s.isle.lead));
     const show = () => { const c = crew[this.pick], art = speciesFor(c.biome, c.tier, c.index).art; pic?.destroy(); pic = this.add.sprite(0, y0 + 184, portraitKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, 126, 2.2)); p.add(pic); setFitted(name, c.name, { w: 340, h: 38 }); };
     const turn = (d: number) => { this.tap(); this.pick = (this.pick + d + crew.length) % crew.length; show(); };
-    p.add([fitText(this.txt(0, y0 + 26, 'Who goes along?', 26, CSS.shadow), { w: 420, h: 38 }), name]); if (crew.length > 1) p.add([makeButton(this, -222, y0 + 120, 74, 84, '‹', () => turn(-1), false, 40), makeButton(this, 222, y0 + 120, 74, 84, '›', () => turn(1), false, 40)]); show();
-    visit = makeButton(this, 0, h / 2 - 130, 340, 90, 'Visit', () => { this.tap(); void this.visit(crew[this.pick].uid, places[this.go].area); }, true, 36); p.add(visit); p.add(fitText(this.txt(0, h / 2 - 50, 'Everything you do here stays.', 20, CSS.shadow), { w: 520, h: 34 })); said();
+    p.add([fitText(this.txt(0, y0 + 26, tr('Who goes along?'), 26, CSS.shadow), { w: 420, h: 38 }), name]); if (crew.length > 1) p.add([makeButton(this, -222, y0 + 120, 74, 84, '‹', () => turn(-1), false, 40), makeButton(this, 222, y0 + 120, 74, 84, '›', () => turn(1), false, 40)]); show();
+    visit = makeButton(this, 0, h / 2 - 130, 340, 90, tr('Visit'), () => { this.tap(); void this.visit(crew[this.pick].uid, places[this.go].area); }, true, 36); p.add(visit); p.add(fitText(this.txt(0, h / 2 - 50, tr('Everything you do here stays.'), 20, CSS.shadow), { w: 520, h: 34 })); said();
     this.card = this.add.container(0, 0, [dim, p]); this.ui.add(this.card); this.layout(); this.audit();
   }
   private shut(): void { this.card?.destroy(); this.card = undefined; }

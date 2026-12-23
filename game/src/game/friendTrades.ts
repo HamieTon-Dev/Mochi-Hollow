@@ -2,6 +2,7 @@
 // the trade brings. The friends server (friendsCore.ts) keeps only the list of what each side offers; the things themselves
 // never leave a save except here. Nothing happens twice: a thing set aside is out of the town or the card book, and it either
 // comes back (the trade was declined, ended, or the server never had it) or is gone for good in the same step that brings the friend's things.
+import { tr } from '../core/i18n.ts';
 import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { cardOf, STAR_ZONE } from '../data/cards.ts';
 import { isStar, mochiExists, speciesFor } from '../data/roster.ts';
@@ -13,7 +14,7 @@ import { TRADE_ITEMS_MAX, type TradeItem, type TradeRow } from './friendsCore.ts
 export type TradePick = { k: 'm'; uid: string } | { k: 'c'; id: string };
 export type HeldTrade = NonNullable<NonNullable<GameState['social']>['trades']>[string];
 export const heldTrades = (s: GameState): Record<string, HeldTrade> => s.social?.trades ?? {};
-const UNKNOWN = 'Your game does not know one of these yet. An update will bring it.';
+const UNKNOWN = tr('Your game does not know one of these yet. An update will bring it.');
 
 /** Mochi that may be traded: every one whose kind I have more than once (one of every kind always stays), in my open biomes, not busy, never a Star Mochi. Biome by biome, plainest first. */
 export function spareMochi(s: GameState): Mochi[] {
@@ -32,20 +33,20 @@ export function spareCards(s: GameState): { id: string; spare: number }[] {
 }
 /** Why these cannot all be given, or null. */
 export function pickWhy(s: GameState, picks: readonly TradePick[]): string | null {
-  if (picks.length > TRADE_ITEMS_MAX) return `At most ${TRADE_ITEMS_MAX} things in one trade`;
+  if (picks.length > TRADE_ITEMS_MAX) return tr`At most ${TRADE_ITEMS_MAX} things in one trade`;
   const left = new Map<string, number>(), seen = new Set<string>();
   for (const p of picks) {
     if (p.k === 'm') {
-      const m = s.mochi[p.uid]; if (!m || seen.has(p.uid)) return 'That Mochi is not here'; seen.add(p.uid);
-      if (isStar(m.index)) return 'A Star Mochi stays with the one who earned it';
-      if (mochiBusy(s, p.uid)) return `This ${m.name} is busy right now`;
+      const m = s.mochi[p.uid]; if (!m || seen.has(p.uid)) return tr('That Mochi is not here'); seen.add(p.uid);
+      if (isStar(m.index)) return tr('A Star Mochi stays with the one who earned it');
+      if (mochiBusy(s, p.uid)) return tr`This ${m.name} is busy right now`;
       const n = (left.get(m.speciesId) ?? residents(s, m.biome).filter(x => x.speciesId === m.speciesId).length) - 1;
-      if (n < 1) return `One ${m.name} always stays with you`; left.set(m.speciesId, n);
+      if (n < 1) return tr`One ${m.name} always stays with you`; left.set(m.speciesId, n);
     } else {
-      const c = cardOf(p.id); if (!c) return 'That card is not here';
-      if (c.biome === STAR_ZONE) return 'A Star card stays with the one who earned it';
+      const c = cardOf(p.id); if (!c) return tr('That card is not here');
+      if (c.biome === STAR_ZONE) return tr('A Star card stays with the one who earned it');
       const n = (left.get(`card ${p.id}`) ?? s.cards.own[p.id] ?? 0) - 1;
-      if (n < 1) return `One ${c.name} card always stays with you`; left.set(`card ${p.id}`, n);
+      if (n < 1) return tr`One ${c.name} card always stays with you`; left.set(`card ${p.id}`, n);
     }
   }
   return null;
@@ -88,12 +89,12 @@ export function takeWhy(s: GameState, items: readonly TradeItem[], leaving: read
   for (const x of items) {
     if (x.k === 'c') { const c = cardOf(x.id); if (!c || c.biome === STAR_ZONE) return UNKNOWN; continue; }
     if (!mochiExists(x.b, x.t, x.i) || isStar(x.i)) return UNKNOWN;
-    if (!s.biomes[x.b]?.unlocked) return `${speciesFor(x.b, x.t, x.i).name} lives in ${biomeDef(x.b).name}. You have not reached it yet`;
+    if (!s.biomes[x.b]?.unlocked) return tr`${speciesFor(x.b, x.t, x.i).name} lives in ${biomeDef(x.b).name}. You have not reached it yet`;
     coming.set(x.b, (coming.get(x.b) ?? 0) + 1);
   }
   for (const [biome, n] of coming) {
     const b = s.biomes[biome], out = leaving.filter(p => p.k === 'm' && s.mochi[p.uid]?.biome === biome).length;
-    if (residents(s, biome).length - out + incubating(b) + n > capacity(b)) return `No free home in ${biomeDef(biome).name}. Build or upgrade there first`;
+    if (residents(s, biome).length - out + incubating(b) + n > capacity(b)) return tr`No free home in ${biomeDef(biome).name}. Build or upgrade there first`;
   }
   return null;
 }

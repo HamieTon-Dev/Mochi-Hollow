@@ -1,4 +1,5 @@
 // The card display, near by: the storybook with its eight frames. Tapping an empty frame opens the card book to choose what stands there; tapping a card offers to change it or take it down.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { cardOf } from '../data/cards.ts';
 import { RARITIES } from '../data/rarity.ts';
@@ -29,11 +30,11 @@ export function fillDisplay(scene: Phaser.Scene, p: Phaser.GameObjects.Container
   const sayY = wide ? mid - 70 : feet + 44, two = cw >= 580, ring = scene.add.graphics(), say = fitText(host.txt(cx, sayY, '', 24).setOrigin(0.5), { w: cw, h: 34 }), row = scene.add.container(cx, sayY + 70); let sel = -1;
   const draw = () => {
     row.removeAll(true); ring.clear(); const card = sel >= 0 ? cardOf(shelf[sel] ?? '') : undefined;
-    if (!card) { setFitted(say, shelf.some(Boolean) ? 'Tap a card to change it, or an empty frame to add one.' : 'Tap a frame to choose a card from your book.', { w: cw, h: 34 }); return; }
+    if (!card) { setFitted(say, shelf.some(Boolean) ? tr('Tap a card to change it, or an empty frame to add one.') : tr('Tap a frame to choose a card from your book.'), { w: cw, h: 34 }); return; }
     const at = slotAt(sel, K); ring.lineStyle(6, C.honey, 1).strokeRoundedRect(bx + at.x - at.w / 2 - 5, feet + at.y - at.h / 2 - 5, at.w + 10, at.h + 10, 10);
     setFitted(say, `${card.name} · ${RARITIES[card.tier].name}`, { w: cw, h: 34 });
     const i = sel, bwid = Math.min(270, two ? 270 : cw - 10);
-    row.add([makeButton(scene, two ? -150 : 0, 0, bwid, 62, 'Change card', () => { host.tap(); host.pick(i); }, true, 24), makeButton(scene, two ? 150 : 0, two ? 0 : 76, bwid, 62, 'Take down', () => { host.tap(); host.down(i); }, false, 24)]);
+    row.add([makeButton(scene, two ? -150 : 0, 0, bwid, 62, tr('Change card'), () => { host.tap(); host.pick(i); }, true, 24), makeButton(scene, two ? 150 : 0, two ? 0 : 76, bwid, 62, tr('Take down'), () => { host.tap(); host.down(i); }, false, 24)]);
   };
   shelf.forEach((id, i) => {
     const at = slotAt(i, K), card = id ? cardOf(id) : undefined, cwid = Math.min(at.w - 4, (at.h - 4) * CARD_W / CARD_H);
@@ -41,5 +42,5 @@ export function fillDisplay(scene: Phaser.Scene, p: Phaser.GameObjects.Container
     else p.add(host.txt(bx + at.x, feet + at.y - 3, '+', Math.round(15 * K), '#c9a46a', FONT.display).setOrigin(0.5));
     const z = scene.add.zone(bx + at.x, feet + at.y, at.w + 10, at.h + 10).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { host.tap(); if (card) { sel = sel === i ? -1 : i; draw(); } else host.pick(i); }); p.add(z);
   });
-  p.add([ring, say, row, fitText(host.txt(cx, wide ? sayY + 230 : h / 2 - 36, 'Your cards stay in your book. They only show here.', 19, CSS.shadow).setOrigin(0.5), { w: cw, h: 30 })]); draw();
+  p.add([ring, say, row, fitText(host.txt(cx, wide ? sayY + 230 : h / 2 - 36, tr('Your cards stay in your book. They only show here.'), 19, CSS.shadow).setOrigin(0.5), { w: cw, h: 30 })]); draw();
 }

@@ -71,7 +71,8 @@ test('egg index: every legacy index maps to exactly one biome slot', () => {
   const all = INDEX_BIOME_SLOTS.flatMap(b => RARITIES.flatMap((_, t) => indicesFor(b, t)));
   assert.equal(new Set(all).size, all.length);
   assert.equal(all.filter(i => i < 10000).length, 2222);
-  assert.equal(all.length, 2222 + Object.values(EXTRA_SPECIES).flat().length);
+  assert.equal(all.length, 2222 + Object.values(EXTRA_SPECIES).flat().length + BIOMES.length);   // and ReaderGecko's number in each town that is in the game
+  assert.equal(all.filter(i => i >= 150000).length, BIOMES.length);
 });
 test('odds: normalised, gated tiers are zero at low hatchery level', () => {
   const o = eggOdds(1);
@@ -243,6 +244,22 @@ test('clock rewind never produces extra income', () => {
   syncToWall(s, 10000);             // back to "now": still nothing new
   assert.equal(s.ledger.wallet.coins, coins);
   const c = newClock(100); assert.equal(observe(c, 50).target, 100);
+});
+test('a build finished with Crystals is done at once, also while the game clock waits for a device clock that was set back', () => {
+  for (const back of [0, 7 * 3600]) {
+    const s = fresh(); hatchOne(s); s.ledger.wallet.coins = 1e9; s.ledger.wallet.crystals = 500;
+    syncToWall(s, 100000);
+    assert.ok(upgradeHatchery(s, B).ok); assert.ok(upgradeStation(s, B, 'p_flower').ok);
+    const h = s.biomes[B].hatchery, st = s.biomes[B].stations.p_flower, level = h.level, coins = s.ledger.wallet.coins;
+    syncToWall(s, 100000 - back);   // the device clock is behind the game clock: the game waits
+    assert.equal(h.level, level); assert.ok(h.timer && st.timer, 'a build that is not due does not finish');
+    assert.ok(skipWithCrystals(s, h.timer, crystalSkipCost(h.timer.endsAt - s.clock.simNow)).ok);
+    const rep = syncToWall(s, 100000 - back + 0.25);
+    assert.equal(h.level, level + 1, `${back} s behind: the hatchery is done`); assert.equal(h.timer, null); assert.deepEqual(rep.finished, [h.id]);
+    assert.ok(st.timer, 'the other build goes on');
+    if (back) { assert.equal(s.clock.simNow, 100000, 'the game clock did not move'); assert.equal(s.ledger.wallet.coins, coins, 'and nothing was earned'); }
+    assert.ok(skipWithCrystals(s, st.timer, crystalSkipCost(st.timer!.endsAt - s.clock.simNow)).ok); syncToWall(s, 100000 - back + 0.5); assert.equal(st.timer, null); assert.equal(st.level, 1);
+  }
 });
 
 // ------------------------------------------------------------------ saves
@@ -467,7 +484,7 @@ for (const [biome, list] of Object.entries(CORE_SPECIES)) test(`roster: ${biome}
 });
 test('roster: normal eggs of Sprout Meadow hold 36 to 38 Mochi of every rarity, each with its own egg number and art on disk', () => {
   for (let t = 0; t < RARITIES.length; t++) {
-    const tier = SPECIES[B].filter(x => x.tier === t && !x.family), pool = indicesFor(B, t).filter(i => (i - 10000) % 500 < 100 || i < 10000);
+    const tier = SPECIES[B].filter(x => x.tier === t && !x.family), pool = indicesFor(B, t).filter(i => i < 150000 && ((i - 10000) % 500 < 100 || i < 10000));   // without ReaderGecko: he has rules of his own (readerGecko.test.ts)
     assert.equal(tier.length, t < 4 ? 36 : t === 5 ? 38 : 37, `tier ${t}`);
     assert.deepEqual(new Set(pool.map(i => speciesFor(B, t, i).art)), new Set(tier.map(x => x.id)));
     assert.equal(pool.filter(i => i >= 10000).length, EXTRA_SPECIES[B].filter(x => x.tier === t && !x.family).length);

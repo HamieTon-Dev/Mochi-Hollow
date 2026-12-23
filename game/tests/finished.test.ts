@@ -10,7 +10,7 @@ import { turnCapsule } from '../src/game/capsules.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
 import { workstationDef } from '../src/data/workstations.ts';
 import { biomeScale } from '../src/data/biome_scale.ts';
-import { indicesFor, speciesFor } from '../src/data/roster.ts';
+import { indicesFor, isReader, speciesFor } from '../src/data/roster.ts';
 import { EGG_SHOP } from '../src/data/eggShop.ts';
 import { SPECIES } from '../src/data/species.ts';
 import { FAMILIES } from '../src/data/families.ts';
@@ -44,7 +44,7 @@ const all = Array.from({ length: 12 }, (_, t) => t);
 test('normal eggs stay cheap, even with every Mochi at home; better eggs cost clearly more', () => {
   const s = kin(roomy()); let last = 0;
   for (let t = 11; t > 0; t--) { const p = eggPrice(s, B); assert.ok(p >= last); last = p; fill(s, B, [t]); }
-  fill(s, B, [0], 1); assert.equal(residents(s, B).length, SPECIES[B].length - 1); assert.ok(eggPrice(s, B) < 21200, `${eggPrice(s, B)}`);   // the price the owner called too high: never while a Common is missing
+  fill(s, B, [0], 1); assert.equal(residents(s, B).length, SPECIES[B].length + 1 - 1);   // ReaderGecko is home too; one Common is missing assert.ok(eggPrice(s, B) < 21200, `${eggPrice(s, B)}`);   // the price the owner called too high: never while a Common is missing
   const before = eggPrice(s, B); s.mochi = {}; fill(s, B, [0]); assert.equal(eggPrice(s, B), Math.round(EGGS.cost * EGGS.pricePerTier * (1 + kindsOf(B, 0).length / EGGS.priceStep) ** EGGS.pricePow), 'all Commons home: eggs start at Uncommon and cost more'); assert.ok(before > 0);
   const at = (k: number) => Math.round(EGGS.cost * (1 + k / EGGS.priceStep) ** EGGS.pricePow); assert.deepEqual([0, 5, 10, 20, 37, 100].map(at), [25, 56, 100, 225, 552, 3025]);
   assert.ok(EGG_SHOP.tiers[2].price >= 5 && EGG_SHOP.tiers[4].price > EGG_SHOP.tiers[2].price);
@@ -113,7 +113,9 @@ test('an update that adds Mochi opens a sold-out shop again, for every rarity an
     assert.ok(buyEgg(old, d.id, 0).ok); let found = false;
     for (let i = 0; i < 400 && !found; i++) {
       old.biomes[d.id].hatchery.slots = [null]; if (!old.eggs.length) old.eggs.push({ id: `e${i}`, biome: d.id, source: 'shop', at: T0 });
-      assert.ok(incubate(old, d.id, 0).ok); const got = old.biomes[d.id].hatchery.slots[0]!; assert.equal(got.tier, t); found = got.speciesId === fresh;
+      assert.ok(incubate(old, d.id, 0).ok); const got = old.biomes[d.id].hatchery.slots[0]!; assert.equal(got.tier, t);
+      if (isReader(got.index)) { got.readyAt = 0; assert.ok(claim(old, d.id, 0)); continue; }   // with one Glitched Encrypted Mochi left to find, ReaderGecko comes first (economy.ts readerInside): he moves in, and the new one follows
+      found = got.speciesId === fresh;
     }
     assert.ok(found, `${d.id} ${t}: the new Mochi hatches`);
   }

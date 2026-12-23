@@ -1,6 +1,7 @@
 // Trading cards (owner, 2026-12-21): one card for every Mochi of the biomes, 4,985 in all. A card is known by its biome and its Mochi, so new Mochi simply bring new cards.
 // Packs come in the same kinds as the eggs: 0-11 a rarity, 12-14 Angel, Fairy and Elemental (FAMILY_EGG). Cards of a family are only in the packs of that family, as their Mochi are only in its eggs.
 // PROVISIONAL numbers: what a pack holds.
+import { an, tr } from '../core/i18n.ts';
 import { BIOMES } from './biomes.ts';
 import { eggOfFamily, FAMILIES, FAMILY_EGG, FAMILY_NAMES, familyOfEgg, type Family } from './families.ts';
 import { RARITIES } from './rarity.ts';
@@ -45,6 +46,9 @@ const piles = new Map<string, Card[]>();
 export function cardsIn(biome: string, tier: number, family: Family | null): Card[] { const k = `${biome}:${tier}:${family}`; let l = piles.get(k); if (!l) piles.set(k, l = CARDS[biome].filter(c => c.tier === tier && (c.family ?? null) === family)); return l; }
 /** Chance of every rarity for a card that is `min` or better: the weights of the eggs. */
 export function cardOdds(min: number): number[] { const w = RARITIES.map((r, t) => t < min ? 0 : r.weight), sum = w.reduce((a, x) => a + x, 0); return w.map(x => x / sum); }
-export const packName = (kind: number): string => { const f = familyOfEgg(kind); return `${f ? FAMILY_NAMES[f].name : RARITIES[kind].name} pack`; };
+/** The name a pack carries: its family (Angel) or its rarity (Rare). Names stay as they are in every language. */
+export const packWord = (kind: number): string => { const f = familyOfEgg(kind); return f ? FAMILY_NAMES[f].name : RARITIES[kind].name; };
+export const packName = (kind: number): string => tr`${packWord(kind)} pack`;
+export const cardPackName = (kind: number): string => tr`${packWord(kind)} card pack`;
 /** "A Rare pack of cards", "An Epic pack of cards". */
-export const aPack = (kind: number): string => { const n = packName(kind); return `${/^[AEIOU]/.test(n) ? 'An' : 'A'} ${n} of cards`; };
+export const aPack = (kind: number, cap = true): string => { const f = familyOfEgg(kind), n = f ? FAMILY_NAMES[f].name : RARITIES[kind].name; return cap ? (an(n) ? tr`An ${n} pack of cards` : tr`A ${n} pack of cards`) : an(n) ? tr`an ${n} pack of cards` : tr`a ${n} pack of cards`; };

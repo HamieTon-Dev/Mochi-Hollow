@@ -1,5 +1,6 @@
 // The fishing mini game: cast, wait for the splash, then hold to pull and let go to rest. Nothing is ever lost: a fish that got away makes room for the next.
 // game/isle.ts decides what bites (castLine, through the host) and when a hooked fish is landed (reelStep); this only shows it.
+import { tr } from '../core/i18n.ts';
 import { aPack } from '../data/cards.ts';
 import Phaser from 'phaser';
 import type { Fish } from '../data/isle.ts';
@@ -35,22 +36,22 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
   let head = -Math.PI / 2, side = 1, turnIn = 0, run = 0;
   const float = { x: 40, y: Y + 150 }, waves = Array.from({ length: 16 }, () => ({ x: X + 40 + R() * (W - 100), y: Y + 30 + R() * (H - 60), l: 22 + R() * 34, o: R() * 6 }));
   const splash = (n: number, x = float.x, y = float.y) => { for (let i = 0; i < n; i++) drops.push({ x: x + (R() - 0.5) * 30, y, vx: (R() - 0.5) * 170, vy: -120 - R() * 170, t: 0.7 }); };
-  const kinds = () => setFitted(tally, `Kinds of fish found: ${host.kinds()} of ${FISH.length}`, { w: 540, h: 32 });
+  const kinds = () => setFitted(tally, tr`Kinds of fish found: ${host.kinds()} of ${FISH.length}`, { w: 540, h: 32 });
   const face = () => {
     const w = 420, h = 116, on = phase === 'pull' && held, hot = phase === 'bite', y = 272 + (on ? 6 : 0), r = h / 2;
     btn.clear().fillStyle(C.plum, 0.35).fillRoundedRect(-w / 2, 272 - h / 2 + 9, w, h, r); jelly(btn, -w / 2, y - h / 2, w, h, r, hot ? 0xffd65a : on ? C.leafDown : phase === 'wait' ? C.creamDim : C.leaf, { body: 1, rim: 5, drop: 0 });   // a big button of jelly; its shadow stays where it was while the button is pressed in
-    label.setY(y); setFitted(label, phase === 'idle' ? 'Cast' : phase === 'wait' ? 'Wait…' : phase === 'bite' ? 'Now!' : phase === 'pull' ? 'Hold and let go' : 'Cast again', { w: w - 60, h: h - 30 });
+    label.setY(y); setFitted(label, phase === 'idle' ? tr('Cast') : phase === 'wait' ? tr('Wait…') : phase === 'bite' ? tr('Now!') : phase === 'pull' ? tr('Hold and let go') : tr('Cast again'), { w: w - 60, h: h - 30 });
   };
   const go = (to: Phase) => { phase = to; t = 0; face(); };
   const cast = () => {
     fish = host.cast(); if (!fish) return;
     for (const o of [shown, name, line, heart, plus]) o.setVisible(false); float.x = -120 + R() * 240; float.y = Y + 90 + R() * 90; reel = newReel(); left = (1.6 + R() * 2.6) * (host.lucky ? 0.45 : 1); nib = left * 0.5;
-    sfx(scene, 'mh_k_plop', 0.4, 'sound', 300); say('Wait for the splash…'); go('wait');
+    sfx(scene, 'mh_k_plop', 0.4, 'sound', 300); say(tr('Wait for the splash…')); go('wait');
   };
   const press = () => {
     if (held) return; held = true;
-    if (phase === 'idle' || (phase === 'got' && t > 0.5)) { host.tap(); cast(); } else if (phase === 'wait') say('Not yet. Wait for the splash…');
-    else if (phase === 'bite') { sfx(scene, 'mh_k_plop', 0.8); say('Hold to pull, let go to rest. Stay in the green!'); go('pull'); }
+    if (phase === 'idle' || (phase === 'got' && t > 0.5)) { host.tap(); cast(); } else if (phase === 'wait') say(tr('Not yet. Wait for the splash…'));
+    else if (phase === 'bite') { sfx(scene, 'mh_k_plop', 0.8); say(tr('Hold to pull, let go to rest. Stay in the green!')); go('pull'); }
     face();
   };
   const free = () => { held = false; face(); };
@@ -59,8 +60,8 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
     splash(18); sfx(scene, r.first ? 'mh_sfx_discover' : 'mh_k_ding', 0.8); shown.setTexture(isleKey(`fish_${r.fish.id}`)).setVisible(true); const s = 5; shown.setScale(s);
     if (!host.calm) { scene.tweens.add({ targets: shown, scale: { from: 1.5, to: s }, duration: 380, ease: 'Back.Out' }); scene.tweens.add({ targets: shown, angle: { from: -7, to: 7 }, duration: 480, yoyo: true, repeat: 3, ease: 'Sine.InOut', onComplete: () => shown.active && shown.setAngle(0) }); }
     setFitted(name, r.fish.name, { w: 520, h: 50 }); setFitted(line, r.fish.line, { w: 520, h: 34 }); name.setVisible(true); line.setVisible(true);
-    if (r.first) { setFitted(plus, 'New kind! +1', { w: 260, h: 34 }); const half = (plus.displayWidth + 34) / 2; heart.setX(-half + 12).setVisible(true); plus.setX(-half + 34).setVisible(true); }
-    say(r.pack !== null ? `${aPack(r.pack)} came up with it!` : r.first ? 'One you never met before!' : 'Hello again! Off it swims.'); kinds(); go('got');
+    if (r.first) { setFitted(plus, tr('New kind! +1'), { w: 260, h: 34 }); const half = (plus.displayWidth + 34) / 2; heart.setX(-half + 12).setVisible(true); plus.setX(-half + 34).setVisible(true); }
+    say(r.pack !== null ? tr`${aPack(r.pack)} came up with it!` : r.first ? tr('One you never met before!') : tr('Hello again! Off it swims.')); kinds(); go('got');
   };
   const draw = (now: number) => {
     const deep = host.night ? 0x2f5f96 : 0x58c4cf;
@@ -103,14 +104,14 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
   const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter') { if (e.type === 'keydown') { if (!e.repeat) press(); } else free(); } };
   scene.input.on('pointerup', free).on('pointerupoutside', free); window.addEventListener('keydown', key); window.addEventListener('keyup', key); scene.game.events.on('blur', free);
   p.once(Phaser.GameObjects.Events.DESTROY, () => { scene.input.off('pointerup', free).off('pointerupoutside', free); window.removeEventListener('keydown', key); window.removeEventListener('keyup', key); scene.game.events.off('blur', free); });
-  p.add([water, over, bar, btn, label, hint, tally, shown, name, line, heart, plus, makeButton(scene, 0, 440, 240, 76, 'Done', () => { host.tap(); host.close(); }, false, 28)]); plus.setVisible(false);
-  fitText(label, { w: 360, h: 86 }); say('Tap Cast to throw the line.'); kinds(); face(); draw(0);
+  p.add([water, over, bar, btn, label, hint, tally, shown, name, line, heart, plus, makeButton(scene, 0, 440, 240, 76, tr('Done'), () => { host.tap(); host.close(); }, false, 28)]); plus.setVisible(false);
+  fitText(label, { w: 360, h: 86 }); say(tr('Tap Cast to throw the line.')); kinds(); face(); draw(0);
   let now = 0;
   return dt => {
     now += dt; t += dt; drops = drops.filter(d => { d.t -= dt; d.vy += 520 * dt; d.x += d.vx * dt; d.y += d.vy * dt; return d.t > 0; });
-    if (phase === 'wait' && (left -= dt) <= 0) { splash(12); sfx(scene, 'mh_k_plop', 0.9, 'sound', -250); say('Splash! Tap now!'); held = false; head = now * 1.1 + Math.PI; run = 0; side = R() < 0.5 ? 1 : -1; turnIn = 0; go('bite'); }
+    if (phase === 'wait' && (left -= dt) <= 0) { splash(12); sfx(scene, 'mh_k_plop', 0.9, 'sound', -250); say(tr('Splash! Tap now!')); held = false; head = now * 1.1 + Math.PI; run = 0; side = R() < 0.5 ? 1 : -1; turnIn = 0; go('bite'); }
     // plenty of time; without a tap the fish swims on
-    else if (phase === 'bite' && t > (host.calm ? FISHING.biteSecondsCalm : FISHING.biteSeconds)) { host.lose(); fish = null; say('It swam on. Cast again whenever you like.'); go('idle'); }
+    else if (phase === 'bite' && t > (host.calm ? FISHING.biteSecondsCalm : FISHING.biteSeconds)) { host.lose(); fish = null; say(tr('It swam on. Cast again whenever you like.')); go('idle'); }
     else if (phase === 'pull') {
       // it fights: pulled in, it faces the pier and shakes its head; given line, it turns away and runs to one side, then the other
       const toPier = Math.atan2(Y + H - 118 - float.y, 62 - float.x), pulling = held && !reel.slack, done = reel.done;
@@ -119,7 +120,7 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
       run += ((host.calm || pulling ? 0 : side * 82 * (1 - done * 0.5)) - run) * Math.min(1, dt * (pulling ? 5 : 2.6));
       // the catch itself: one frame of the rules
       const r = reelStep(reel, fish!, held, dt, now, host);
-      if (r.slacked) say('Easy! Let go for a moment.');
+      if (r.slacked) say(tr('Easy! Let go for a moment.'));
       if (r.landed) { draw(now); got(); }
     }
     draw(now);

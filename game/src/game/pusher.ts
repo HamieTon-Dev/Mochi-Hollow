@@ -1,4 +1,5 @@
 // Mochi Push rules. The pile itself decides what is won (pusherSim.ts); a prize is paid the moment it falls off the edge, and paid and saved before it shows in the tray.
+import { tr } from '../core/i18n.ts';
 import { CAPSULES } from '../data/capsules.ts';
 import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
 import { INGREDIENTS } from '../data/kitchen.ts';
@@ -29,10 +30,10 @@ export const pushWait = (s: GameState) => { const left = Math.max(0, s.push.full
 /** One play: more coins to drop. They stay until they are dropped, also when the game is closed. */
 export function buyPush(s: GameState, pay: 'coins' | 'crystals'): Result {
   if (pay === 'coins') {
-    if (pushPlays(s) < 1) return fail('No coin plays left right now');
-    if (!debit(s.ledger, 'coins', pushPrice(s))) return fail('Not enough coins');
+    if (pushPlays(s) < 1) return fail(tr('No coin plays left right now'));
+    if (!debit(s.ledger, 'coins', pushPrice(s))) return fail(tr('Not enough coins'));
     s.push.full = Math.max(s.push.full, s.clock.simNow) + PUSHER.playEverySec;
-  } else if (!debitEarned(s.ledger, PUSHER.playCrystals)) return fail('Not enough earned Crystals');
+  } else if (!debitEarned(s.ledger, PUSHER.playCrystals)) return fail(tr('Not enough earned Crystals'));
   s.push.coins += PUSHER.coinsPerPlay; s.push.plays++;
   return { ok: true };
 }

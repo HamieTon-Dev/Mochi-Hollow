@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 // Friend codes and friend requests: the rules of the friends server. Engine-free and storage-free, so the same code runs in the
 // Cloudflare Worker (server/worker.ts), in the tests and in the little server used while developing.
 // The server keeps no names and nothing personal: a player is a random id, a secret key (only its hash is kept),
@@ -59,9 +60,9 @@ export type FriendError = 'bad' | 'key' | 'self' | 'unknown' | 'full' | 'theirs_
 export const CHECK_MS = 180_000, ONLINE_MS = 2 * CHECK_MS + 60_000;
 /** What to say about a friend last seen `ago` ms before now. Offline: "Last active within N hours", rounded up, then days. */
 export function activeText(ago: number): { on: boolean; text: string } {
-  if (ago <= ONLINE_MS) return { on: true, text: 'Online' };
-  const h = Math.max(1, Math.ceil(ago / 3_600_000)); if (h <= 48) return { on: false, text: `Last active within ${h} ${h === 1 ? 'hour' : 'hours'}` };
-  return { on: false, text: `Last active ${Math.floor(h / 24)} days ago` };
+  if (ago <= ONLINE_MS) return { on: true, text: tr('Online') };
+  const h = Math.max(1, Math.ceil(ago / 3_600_000)); if (h <= 48) return { on: false, text: h === 1 ? tr('Last active within 1 hour') : tr`Last active within ${h} hours` };
+  return { on: false, text: tr`Last active ${Math.floor(h / 24)} days ago` };
 }
 export type FriendList = { /** The server's clock, to tell how long ago a friend was seen whatever the device's clock says. */ now: number; code: string; friends: FriendRow[]; /** Waiting for my answer. */ requests: FriendRow[]; /** Codes I asked, still unanswered. */ sent: string[]; /** Coin bags that wait for me (seen = when sent). */ bags: FriendRow[]; /** Friends I sent a bag to and cannot send to again yet (seen = when sent). */ bagged: FriendRow[]; /** Bags I may still open today. */ opens: number; /** My trades that are not put away yet (and the ones I asked about). */ trades: TradeRow[]; /** Trades I asked about that the server does not have. */ gone: string[]; /** Trades I may still finish today. */ tradesLeft: number };
 export type FriendReply = { status: number; body: { error: FriendError } | FriendList };

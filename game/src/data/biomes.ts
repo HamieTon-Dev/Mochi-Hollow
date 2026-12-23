@@ -2,6 +2,7 @@
 // Positions (u, v) are normalised 0..1 across the biome's world so the same
 // layout scales to whichever world size the owner picks in Phase 2.
 
+import { tr } from '../core/i18n.ts';
 import { biomeScale } from './biome_scale.ts';
 
 export type Plot = { id: string; station: string; u: number; v: number };
@@ -120,11 +121,11 @@ const expansion = (x: Expansion): BiomeDef => {
 
 /** One line about each place, for the Map. */
 export const BIOME_BLURB: Record<string, string> = {
-  sprout_meadow: 'Berry rows, flower beds and soft grass.',
-  petal_creek: 'Lily ponds, blossom trees and a rainbow fountain.',
-  honey_orchard: 'Sunflowers, beehives and warm jam.',
-  tide_lagoon: 'Palm shores, tide pools and buried treasure.',
-  starlight_grotto: 'Glowing mushrooms, crystals and stargazing.',
+  sprout_meadow: tr('Berry rows, flower beds and soft grass.'),
+  petal_creek: tr('Lily ponds, blossom trees and a rainbow fountain.'),
+  honey_orchard: tr('Sunflowers, beehives and warm jam.'),
+  tide_lagoon: tr('Palm shores, tide pools and buried treasure.'),
+  starlight_grotto: tr('Glowing mushrooms, crystals and stargazing.'),
 };
 
 export const BIOMES: BiomeDef[] = [

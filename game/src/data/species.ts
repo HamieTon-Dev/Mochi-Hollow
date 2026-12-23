@@ -16,6 +16,7 @@ import starMore from './species_starlight_grotto_more.json' with { type: 'json' 
 import lands from './species_lands.json' with { type: 'json' };
 import stars from './species_stars.json' with { type: 'json' };
 import sproutLate from './species_sprout_meadow_late.json' with { type: 'json' };   // one by one, after the big batches
+import special from './species_special.json' with { type: 'json' };   // tools/gecko/install.py
 import { familiesOf, type Family } from './families.ts';
 import winter from './species_winter.json' with { type: 'json' };
 
@@ -52,3 +53,5 @@ export const WINTER_SPECIES = winter as Record<string, Species[]>;
 export const LAND_SPECIES = lands as Record<string, Species[]>;
 /** Star Mochi (owner, 2026-12-22): they hatch only from star eggs, and star eggs come only from awards and special events. The n-th lives in the n-th biome. Order is saved: append only. */
 export const STAR_SPECIES = stars as Species[];
+/** Mochi with rules of their own. The first is ReaderGecko (owner, 2026-12-22): he can hatch in every town, reads, and earns no coins (data/roster.ts READER_GECKO). Order is saved: append only. */
+export const SPECIAL_SPECIES = special as Species[];

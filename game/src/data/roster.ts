@@ -1,7 +1,7 @@
 // Egg index -> biome -> species/variant mapping. STABLE: changing this file
 // changes which Mochi an existing egg index hatches, so it needs a migration.
 import type { Family } from './families.ts';
-import { CORE_SPECIES, EXTRA_SPECIES, LAND_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type Species } from './species.ts';
+import { CORE_SPECIES, EXTRA_SPECIES, LAND_SPECIES, SPECIAL_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type Species } from './species.ts';
 import eggIndex from './egg_index.json' with { type: 'json' };
 
 /**
@@ -40,6 +40,19 @@ for (const [n, b] of INDEX_BIOME_SLOTS.entries()) (WINTER_SPECIES[b] ?? []).forE
   const i = WINTER_FROM + n * WINTER_PER_BIOME + k, key = `${b}:${x.tier}`;
   extra.set(i, x); winterPools.set(key, [...(winterPools.get(key) ?? []), i]);
 });
+/** Mochi with rules of their own have numbers between the added Mochi and the Winter ones: a hundred for each of them, one per biome slot. */
+const SPECIAL_FROM = 150000, SPECIAL_PER = 100;
+/** ReaderGecko (owner, 2026-12-22 and 2026-12-23): he can hatch in every town, and he is the last of each town's Glitched Encrypted Mochi: he stands at the end of
+ *  that part of the Mochipedia and counts towards the town's totals like the others. So every town has an egg number of its own for him.
+ *  A Glitched Encrypted egg holds him now and then (game/economy.ts pickIndex); he is not drawn like the others. */
+export const READER_GECKO = { tier: SPECIAL_SPECIES[0].tier, art: SPECIAL_SPECIES[0].id } as const;
+for (let k = 0; k < SPECIAL_PER; k++) extra.set(SPECIAL_FROM + k, SPECIAL_SPECIES[0]);
+export const isReader = (index: number): boolean => index >= SPECIAL_FROM && index < SPECIAL_FROM + SPECIAL_PER;
+/** He lives in the towns that are in the game (their own Mochi are drawn). */
+export const readerLives = (biome: string): boolean => !!CORE_SPECIES[biome]?.length;
+/** His egg number in this town. */
+export const readerIndex = (biome: string): number => SPECIAL_FROM + Math.max(0, INDEX_BIOME_SLOTS.indexOf(biome as typeof INDEX_BIOME_SLOTS[number]));
+for (const b of INDEX_BIOME_SLOTS) if (readerLives(b)) pools.get(`${b}:${READER_GECKO.tier}`)!.push(readerIndex(b));
 /** Angel, Fairy or Elemental, or null. */
 export const familyOf = (index: number): Family | null => extra.get(index)?.family ?? null;
 export const isWinter = (index: number): boolean => index >= WINTER_FROM && index < LAND_FROM;
@@ -62,9 +75,9 @@ export const winterIndices = (biome: string, tier: number): number[] => winterPo
 /** Every egg number that can hatch from a normal egg in this biome at this rarity. */
 export const indicesFor = (biome: string, tier: number): number[] => pools.get(`${biome}:${tier}`) ?? [];
 
-/** Is there really a Mochi with this egg number, of this rarity, that can live in this biome? Normal, family and Winter Mochi belong to one biome; Mochi of the adventure lands and Star Mochi live in any launched biome. For what comes from outside the game (a friend's trade): speciesFor answers for any number. */
+/** Is there really a Mochi with this egg number, of this rarity, that can live in this biome? Normal, family and Winter Mochi belong to one biome; Mochi of the adventure lands and Star Mochi live in any launched biome, and so does ReaderGecko under any of his numbers. For what comes from outside the game (a friend's trade): speciesFor answers for any number. */
 export const mochiExists = (biome: string, tier: number, index: number): boolean =>
-  isLand(index) ? extra.get(index)?.tier === tier && !!CORE_SPECIES[biome]?.length : indicesFor(biome, tier).includes(index) || winterIndices(biome, tier).includes(index);
+  isLand(index) || isReader(index) ? extra.get(index)?.tier === tier && !!CORE_SPECIES[biome]?.length : indicesFor(biome, tier).includes(index) || winterIndices(biome, tier).includes(index);
 
 export type SpeciesDef = { id: string; name: string; biome: string; tier: number; art: string; placeholder: boolean };
 
@@ -88,7 +101,7 @@ export function speciesFor(biome: string, tier: number, index: number): SpeciesD
 }
 
 /** Every Mochi artwork a biome can show. The world loads only the ones that live or are warming there. */
-export const artFor = (biome: string): string[] => SPECIES[biome] ? [...SPECIES[biome], ...(WINTER_SPECIES[biome] ?? []), ...Object.values(LAND_SPECIES).flat()].map(x => x.id) : PILOTS;
+export const artFor = (biome: string): string[] => SPECIES[biome] ? [...SPECIES[biome], ...(WINTER_SPECIES[biome] ?? []), ...Object.values(LAND_SPECIES).flat(), ...SPECIAL_SPECIES].map(x => x.id) : PILOTS;
 
 /** Deterministic cosmetic variant (palette/markings/accessory) for an index. */
 export const variantFor = (index: number) => ({ palette: index % 8, markings: Math.floor(index / 8) % 6, accessory: Math.floor(index / 48) % 5 });

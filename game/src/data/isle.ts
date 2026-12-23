@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 // Paradise Island, the first place of Adventure Mode (owner's design, 2026-12-21). Island Hearts open one place after another, for good.
 // The Beach is written here, the other places in data/lands.ts. PROVISIONAL (the owner has not fixed them yet): Hearts per place, coins, fruit and friendship points.
 // Saved as numbers: the steps of a story and the order of the fish kinds' ids. Never reorder or remove a step; append only.
@@ -32,36 +33,36 @@ export type Step = { /** Chapter, from 1. */ ch: number; /** What the card says.
   /** Talks: what is said, the answer that goes on, and a second page of news. */ say?: string; yes?: string; more?: string;
   /** Ends a chapter: Island Hearts, and fruit. */ hearts?: number; fruit?: number };
 export const COCO: Step[] = [
-  { ch: 1, list: 'Talk to Captain Coco', do: 'talk', say: 'Ahoy, little friend! The storm took half of my pier, and no boat can land here. Bring me five planks and we will fix it together. Then I will teach you to fish!', yes: 'I will help!', more: 'This beach was full of boats once. Every evening we lit the lanterns and shared what the sea gave us. I would love to see that again. The planks washed up all over the sand: just follow the little arrow.' },
-  { ch: 1, list: 'Find planks', do: 'planks', n: 5 },
-  { ch: 1, list: 'Mend the pier', do: 'mend' },
-  { ch: 1, list: 'Show Captain Coco', do: 'talk', say: 'Shiver my whiskers, she stands again! You did that, and she will stay that way. Every Mochi on this island thanks you.', yes: 'Hooray!', hearts: 3 },
-  { ch: 2, list: 'Ask about fishing', do: 'talk', say: 'Now for the fishing! But the driftwood by the water scares the fish away. Would you clear it? After that, take my spare rod to the end of the pier.', yes: 'Leave it to me!', more: 'Fishing is easy. Cast, wait for the splash, then hold to pull and let go to rest. Keep the marker in the green. If a fish swims off, just cast again: the sea is patient.' },
-  { ch: 2, list: 'Clear the driftwood', do: 'logs', n: 4 },
-  { ch: 2, list: 'Catch fish from the pier', do: 'fish', n: 3 },
-  { ch: 2, list: 'Tell Captain Coco', do: 'talk', say: 'Three fish already? You have sea legs! We say hello to them and let them swim home again. Many kinds live in our bay, and one shines like gold.', yes: 'I will find them all!', hearts: 3 },
-  { ch: 3, list: 'Ask about the boats', do: 'talk', say: 'One thing still makes me sad. My ship lost her cargo in the storm: lanterns, ropes and sails. With those, boats could land here again. Will you look for the four crates?', yes: 'Of course!', more: 'The waves carried them far. Look at the edges of the beach, behind the palms. Big or small, any Mochi can carry one. It is all in the wiggle!' },
-  { ch: 3, list: 'Find the lost cargo', do: 'cargo', n: 4 },
-  { ch: 3, list: 'Bring Captain Coco the news', do: 'talk', say: 'Every crate, safe and sound! Look: the lanterns are up and the first boats are coming in. This is a harbor again, and it is yours as much as mine. Come by every day, there is always a little something to do.', yes: 'What a sight!', hearts: 4, fruit: 1 },
+  { ch: 1, list: tr('Talk to Captain Coco'), do: 'talk', say: tr('Ahoy, little friend! The storm took half of my pier, and no boat can land here. Bring me five planks and we will fix it together. Then I will teach you to fish!'), yes: tr('I will help!'), more: tr('This beach was full of boats once. Every evening we lit the lanterns and shared what the sea gave us. I would love to see that again. The planks washed up all over the sand: just follow the little arrow.') },
+  { ch: 1, list: tr('Find planks'), do: 'planks', n: 5 },
+  { ch: 1, list: tr('Mend the pier'), do: 'mend' },
+  { ch: 1, list: tr`Show ${'Captain Coco'}`, do: 'talk', say: tr('Shiver my whiskers, she stands again! You did that, and she will stay that way. Every Mochi on this island thanks you.'), yes: tr('Hooray!'), hearts: 3 },
+  { ch: 2, list: tr('Ask about fishing'), do: 'talk', say: tr('Now for the fishing! But the driftwood by the water scares the fish away. Would you clear it? After that, take my spare rod to the end of the pier.'), yes: tr('Leave it to me!'), more: tr('Fishing is easy. Cast, wait for the splash, then hold to pull and let go to rest. Keep the marker in the green. If a fish swims off, just cast again: the sea is patient.') },
+  { ch: 2, list: tr('Clear the driftwood'), do: 'logs', n: 4 },
+  { ch: 2, list: tr('Catch fish from the pier'), do: 'fish', n: 3 },
+  { ch: 2, list: tr`Tell ${'Captain Coco'}`, do: 'talk', say: tr('Three fish already? You have sea legs! We say hello to them and let them swim home again. Many kinds live in our bay, and one shines like gold.'), yes: tr('I will find them all!'), hearts: 3 },
+  { ch: 3, list: tr('Ask about the boats'), do: 'talk', say: tr('One thing still makes me sad. My ship lost her cargo in the storm: lanterns, ropes and sails. With those, boats could land here again. Will you look for the four crates?'), yes: tr('Of course!'), more: tr('The waves carried them far. Look at the edges of the beach, behind the palms. Big or small, any Mochi can carry one. It is all in the wiggle!') },
+  { ch: 3, list: tr('Find the lost cargo'), do: 'cargo', n: 4 },
+  { ch: 3, list: tr('Bring Captain Coco the news'), do: 'talk', say: tr('Every crate, safe and sound! Look: the lanterns are up and the first boats are coming in. This is a harbor again, and it is yours as much as mine. Come by every day, there is always a little something to do.'), yes: tr('What a sight!'), hearts: 4, fruit: 1 },
 ];
 export type AskKind = 'shells' | 'fish';
 export const ASKS: Record<AskKind, { n: number; list: string; say: string; thanks: string }> = {
-  shells: { n: 5, list: 'Find seashells', say: 'I am making a necklace for a very small Mochi. Could you find me five seashells on the beach?', thanks: 'What pretty shells! That little one will be so happy.' },
-  fish: { n: 3, list: 'Catch fish', say: 'I am counting the fish in our bay today. Catch three, tell me their names, and let them go again.', thanks: 'Wonderful, I wrote every one of them down!' },
+  shells: { n: 5, list: tr('Find seashells'), say: tr('I am making a necklace for a very small Mochi. Could you find me five seashells on the beach?'), thanks: tr('What pretty shells! That little one will be so happy.') },
+  fish: { n: 3, list: tr('Catch fish'), say: tr('I am counting the fish in our bay today. Catch three, tell me their names, and let them go again.'), thanks: tr('Wonderful, I wrote every one of them down!') },
 };
 /** Said when there is nothing to ask. */
-export const HELLOS = ['What a fine breeze today!', 'A fish waved at me this morning. I waved back.', 'The lanterns look best after sunset.', 'Listen: the waves are telling stories.', 'You and I make a good crew.'];
-export const FRIEND_GIFT = { name: 'Lucky Float', say: 'We are true friends now. Take my Lucky Float: with it, the fish come to you much sooner.' };
+export const HELLOS = [tr('What a fine breeze today!'), tr('A fish waved at me this morning. I waved back.'), tr('The lanterns look best after sunset.'), tr('Listen: the waves are telling stories.'), tr('You and I make a good crew.')];
+export const FRIEND_GIFT = { name: 'Lucky Float', say: tr('We are true friends now. Take my Lucky Float: with it, the fish come to you much sooner.') };
 
 /** Kinds of fish. weight: how often it bites; pull: how strong it is, 1 to 3. Ids are saved.
  * Every kind bites at any hour (owner, 2026-12-22: "Players dont know they only come at night. Make all the fish to be able to be caught in the mini game so they can finish it").
  * Until then Moonfish and Starry Drifter bit only while the game's clock said night, so whoever plays by day never met them. */
 export type Fish = { id: string; name: string; weight: number; pull: number; line: string };
 export const FISH: Fish[] = [
-  { id: 'sardine', name: 'Sunny Sardine', weight: 26, pull: 1, line: 'Always the first to say hello.' }, { id: 'guppy', name: 'Peach Guppy', weight: 22, pull: 1, line: 'Blushes when you look at it.' },
-  { id: 'mackerel', name: 'Minty Mackerel', weight: 18, pull: 2, line: 'Smells faintly of toothpaste.' }, { id: 'puff', name: 'Honey Puff', weight: 14, pull: 2, line: 'Rounder every time it giggles.' },
-  { id: 'angel', name: 'Lilac Angel', weight: 9, pull: 2, line: 'Glides as if it heard music.' }, { id: 'golden', name: 'Golden Wishfish', weight: 3, pull: 3, line: 'They say it grants tiny wishes.' },
-  { id: 'moonfish', name: 'Moonfish', weight: 16, pull: 2, line: 'Wears a piece of the moon.' }, { id: 'starry', name: 'Starry Drifter', weight: 12, pull: 3, line: 'Counts itself among the stars.' },
+  { id: 'sardine', name: 'Sunny Sardine', weight: 26, pull: 1, line: tr('Always the first to say hello.') }, { id: 'guppy', name: 'Peach Guppy', weight: 22, pull: 1, line: tr('Blushes when you look at it.') },
+  { id: 'mackerel', name: 'Minty Mackerel', weight: 18, pull: 2, line: tr('Smells faintly of toothpaste.') }, { id: 'puff', name: 'Honey Puff', weight: 14, pull: 2, line: tr('Rounder every time it giggles.') },
+  { id: 'angel', name: 'Lilac Angel', weight: 9, pull: 2, line: tr('Glides as if it heard music.') }, { id: 'golden', name: 'Golden Wishfish', weight: 3, pull: 3, line: tr('They say it grants tiny wishes.') },
+  { id: 'moonfish', name: 'Moonfish', weight: 16, pull: 2, line: tr('Wears a piece of the moon.') }, { id: 'starry', name: 'Starry Drifter', weight: 12, pull: 3, line: tr('Counts itself among the stars.') },
 ];
 /** Fishing from the pier, in numbers. game/isle.ts decides with them when a hooked fish is landed (reelStep); the screen only shows it.
  * They are what the screen always did, only written down here. What bites is settled by the weights of the kinds alone (castLine). */

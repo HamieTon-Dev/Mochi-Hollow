@@ -1,4 +1,5 @@
 // Everything that can be built or upgraded in a biome, for the building button. Engine-free.
+import { tr } from '../core/i18n.ts';
 import { HATCHERY } from '../data/economy.ts';
 import { visualStage, biomeLevel, buildPlan, hatcheryUpgradeCost, hatcheryUpgradeSec, sale, stationUpgradeCost, stationUpgradeSec, upgradeHatchery, upgradeStation, type GameState, type Result, type Timer } from './economy.ts';
 import { workstationDef } from '../data/workstations.ts';
@@ -7,7 +8,7 @@ export type Build = { /** null = the hatchery. */ plot: string | null; name: str
 /** Works in progress first, then the cheapest. Finished and still locked buildings are left out. */
 export function buildList(s: GameState, biome: string): Build[] {
   const b = s.biomes[biome], lv = biomeLevel(s, biome).level, h = b.hatchery, list: Build[] = [];
-  if (h.timer || h.level < HATCHERY.maxLevel) list.push({ plot: null, name: 'Hatchery', art: 'px_incubator', level: h.level, cost: sale(s, hatcheryUpgradeCost(h.level, biome)), sec: buildPlan(s, biome, hatcheryUpgradeSec(h.level, biome)).sec, timer: h.timer });
+  if (h.timer || h.level < HATCHERY.maxLevel) list.push({ plot: null, name: tr('Hatchery'), art: 'px_incubator', level: h.level, cost: sale(s, hatcheryUpgradeCost(h.level, biome)), sec: buildPlan(s, biome, hatcheryUpgradeSec(h.level, biome)).sec, timer: h.timer });
   for (const st of Object.values(b.stations)) {
     const d = workstationDef(st.type);
     if (!st.timer && (st.level >= d.maxLevel || lv < d.unlock.biomeLevel)) continue;

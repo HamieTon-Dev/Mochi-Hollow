@@ -1,4 +1,5 @@
 // The wooden sign, top left in every small town: it tells about the larger town, and glows when the town can grow (owner, 2026-12-21).
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { LAND_CLOUD_DEPTH } from './landClouds.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
@@ -17,11 +18,11 @@ export class TownSign extends Phaser.GameObjects.Container {
     super(scene, x, y); scene.add.existing(this);
     const g = scene.add.graphics(), words = (at: number, s: string, size: number) => scene.add.text(0, at, s, { fontFamily: FONT.body, fontSize: `${size}px`, fontStyle: 'bold', color: CSS.plum, stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5);
     drawTownSign(g, 0, 0, 1); this.halo = scene.add.image(0, -98, 'mh_soft_glow').setTint(0xffd257).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(330, 260).setAlpha(0); this.note = words(56, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -2, 90, 22, C.plumDeep, 0.2), this.halo, g, words(28, 'Larger Town', 24), this.note]);
+    this.add([scene.add.ellipse(0, -2, 90, 22, C.plumDeep, 0.2), this.halo, g, words(28, tr('Larger Town'), 24), this.note]);
     this.setScale(TOWN_SIGN_SCALE).setDepth(LAND_CLOUD_DEPTH + 40).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-90, -145, 180, 225), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(ready: boolean, level: number, still: boolean): void {
-    const key = `${ready}`; if (key === this.key) return; this.key = key; this.note.setText(ready ? 'Ready to expand!' : `Town Lv ${level}`); this.scene.tweens.killTweensOf([this.halo, this.note]); this.halo.setAlpha(ready ? 0.55 : 0); this.note.setScale(1);
+    const key = `${ready}`; if (key === this.key) return; this.key = key; this.note.setText(ready ? tr('Ready to expand!') : tr`Town Lv ${level}`); this.scene.tweens.killTweensOf([this.halo, this.note]); this.halo.setAlpha(ready ? 0.55 : 0); this.note.setScale(1);
     if (ready && !still) { this.scene.tweens.add({ targets: this.halo, alpha: 0.2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); this.scene.tweens.add({ targets: this.note, scale: 1.1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); }
   }
 }

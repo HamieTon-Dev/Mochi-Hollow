@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenArt.ts';
 import type { StationState, HatcheryState } from '../game/economy.ts';
@@ -169,12 +170,11 @@ export class StationView extends Phaser.GameObjects.Container {
     this.title.setText(this.def.name).setY(48 * WORLD_SCALE);
     if (st.timer) {
       const f = (now - st.timer.startedAt) / Math.max(1, st.timer.endsAt - st.timer.startedAt);
-      this.status.show(f, st.level === 0 ? 'Building…' : `Upgrading → ${st.level + 1}`); this.badge.setText('');
+      this.status.show(f, st.level === 0 ? tr('Building…') : tr`Upgrading → ${st.level + 1}`); this.badge.setText('');
     } else if (st.level === 0) {
-      this.badge.setText(buildable === 'ready' ? `Build · ${this.def.build.cost ? '' : 'free'}`.replace(' · ', this.def.build.cost ? '' : ' · ') : `Unlocks at Lv ${unlockLevel}`).setY(-70);
-      if (buildable === 'ready' && this.def.build.cost) this.badge.setText('Tap to build');
+      this.badge.setText(buildable !== 'ready' ? tr`Unlocks at Lv ${unlockLevel}` : this.def.build.cost ? tr('Tap to build') : tr('Build · free')).setY(-70);
     } else {
-      this.badge.setText(`Lv ${st.level} · ${stage.label}`).setY(-(this.main?.displayHeight ?? 200) * 0.72 - 8);
+      this.badge.setText(tr`Lv ${st.level} · ${stage.label}`).setY(-(this.main?.displayHeight ?? 200) * 0.72 - 8);
     }
   }
 }
@@ -192,7 +192,7 @@ export class HatcheryView extends Phaser.GameObjects.Container {
     const shadow = scene.add.ellipse(0, -4, 200, 50, C.plumDeep, 0.2);
     const inc = scene.add.image(0, 0, snowed(scene, 'px_incubator')).setOrigin(0.5, 114 / 128).setScale(1.7);
     this.status = new BuildStatus(scene, x, y + STATUS_Y.hatchery);
-    this.badge = label(scene, -230, 'Hatchery', 24);
+    this.badge = label(scene, -230, tr('Hatchery'), 24);
     this.ready = label(scene, -270, '', 26).setColor('#bc7b50');
     this.add([shadow, inc]); roofLights(scene, this, inc, 'px_incubator'); this.add([this.badge, this.ready]);
     this.setDepth(y);
@@ -216,9 +216,9 @@ export class HatcheryView extends Phaser.GameObjects.Container {
       }
     }
     const ready = h.slots.filter(s => s && s.readyAt <= now).length;
-    this.ready.setText(ready ? `${ready} ready to hatch!` : '');
-    if (h.timer) this.status.show((now - h.timer.startedAt) / Math.max(1, h.timer.endsAt - h.timer.startedAt), 'Hatchery · upgrading'); else this.status.hide();
-    this.badge.setText(h.timer ? '' : `Hatchery · Lv ${h.level}`);
+    this.ready.setText(ready ? tr`${ready} ready to hatch!` : '');
+    if (h.timer) this.status.show((now - h.timer.startedAt) / Math.max(1, h.timer.endsAt - h.timer.startedAt), tr('Hatchery · upgrading')); else this.status.hide();
+    this.badge.setText(h.timer ? '' : tr`Hatchery · Lv ${h.level}`);
   }
 }
 
@@ -275,7 +275,7 @@ export class MachineView extends Phaser.GameObjects.Container {
     const key = `${open}:${have}:${free}`;
     if (key === this.key) return;
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
-    this.note.setText(open ? free : `${have}/${need} Mochi`);
+    this.note.setText(open ? free : tr`${have}/${need} Mochi`);
     if (open && free && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
   /** Light at night: its own colour, and the floor in front of it. */
@@ -304,7 +304,7 @@ export class CartView extends Phaser.GameObjects.Container {
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.alive?.forEach(e => e.remove()));
     this.art = scene.add.image(0, 0, this.pic); this.status = new BuildStatus(scene, x, y + STATUS_Y.cart);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, label(scene, 34, 'Food Cart', 24), this.note]);
+    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, label(scene, 34, tr('Food Cart'), 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(stage: 'locked' | 'open' | 'building' | 'ready', level: number, frac: number, canCook: boolean, reduceMotion: boolean): void {
@@ -314,7 +314,7 @@ export class CartView extends Phaser.GameObjects.Container {
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1);
     if (stage === 'ready') this.art.setTexture(snowed(this.scene, this.pic)).setOrigin(0.49, 0.97).setScale(1);
     else this.art.setTexture(snowed(this.scene, stage === 'building' ? 'mh_b2_prop_supply_crate' : 'mh_prop_blank_signpost')).setOrigin(0.5, PROP_OY).setScale(0.5 * WORLD_SCALE);
-    this.note.setText(stage === 'locked' ? `Unlocks at Lv ${level}` : stage === 'open' ? 'Tap to build' : stage === 'building' ? 'Building…' : canCook ? 'Ready to cook!' : '');
+    this.note.setText(stage === 'locked' ? tr`Unlocks at Lv ${level}` : stage === 'open' ? tr('Tap to build') : stage === 'building' ? tr('Building…') : canCook ? tr('Ready to cook!') : '');
     if (stage === 'ready' && !this.lit) { this.lit = true; roofLights(this.scene, this, this.art, this.pic); }
     if (stage === 'ready' && !this.alive && !reduceMotion) this.wake();
     if ((stage === 'open' || canCook) && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
@@ -351,7 +351,7 @@ export class EggCartView extends Phaser.GameObjects.Container {
     }
     roofLights(scene, this, stall, pic);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([label(scene, 34, 'Egg Merchant', 24), this.note]);
+    this.add([label(scene, 34, tr('Egg Merchant'), 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   /** `best`: name of the best special egg on sale, or ''. `walkHome` takes the seller over when the last Mochi was found while the player is here. */
@@ -366,7 +366,7 @@ export class EggCartView extends Phaser.GameObjects.Container {
     }
     const key = `${gone}:${best}`;
     if (key === this.key) return;
-    this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1).setText(gone ? 'Every Mochi found!' : best ? `${best} for sale!` : '');
+    this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1).setText(gone ? tr('Every Mochi found!') : best ? tr`${best} for sale!` : '');
     if (best && !gone && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
   /** The wooden sign on two ropes (the same one hangs at the Decoration shop). */

@@ -21,8 +21,15 @@ export const INGREDIENTS: Item[] = [
 /** Seconds of work per ingredient at station level 1 for a Common Mochi; level and rarity bonuses add to the speed. */
 export const GATHER = { sec: 15, perLevel: 0.06, perTier: 0.12 } as const;
 
-export type Recipe = { id: string; name: string; biome: string; level: number; price: number; /** ingredient or food id -> amount */ needs: Record<string, number> };
-const sprout = (id: string, name: string, level: number, price: number, needs: Record<string, number>): Recipe => ({ id, name, biome: 'sprout_meadow', level, price: price * biomeScale('sprout_meadow'), needs });
+export type Recipe = { id: string; name: string; biome: string; level: number; /** The listed price: what the dish sells for at least. */ price: number;
+  /** The dish sells for this many minutes of what its town earns, when that is more than the listed price. */ minutes: number; /** ingredient or food id -> amount */ needs: Record<string, number> };
+/** Owner, 2026-12-23: "food prices need to scale by income": late in the game a Rainbow Birthday Cake (640K) was one second of income.
+ *  A dish now sells for its listed price or for so many minutes of its town's income, whichever is more; one number for each place on the menu, the same in every town.
+ *  PROVISIONAL: the rule is the owner's, these numbers are mine (tools/food_sim.ts, tools/food_pay.ts): the last dish is worth about what it was when it opened (3.4 minutes),
+ *  and a town that cooks everything it gathers earns roughly two thirds more. */
+export const DISH_MINUTES = [0.2, 0.25, 0.35, 0.6, 0.9, 1, 1.25, 1.75, 2, 2.5, 3, 3.5, 4, 5] as const;
+type Listed = Omit<Recipe, 'minutes'>;
+const sprout = (id: string, name: string, level: number, price: number, needs: Record<string, number>): Listed => ({ id, name, biome: 'sprout_meadow', level, price: price * biomeScale('sprout_meadow'), needs });
 /** Later biomes: 14 dishes each, in order. A dish's id is its name in lower case with underscores. */
 const MENUS: Record<string, string[]> = {
   petal_creek: ['Lily Tea', 'Reed Candy', 'Rice Dumplings', 'Lily Rice Cake', 'Peach Dango', 'Lotus Rice Bowl', 'Lotus Peach Jelly', 'Lily Rice Pudding', 'Candied Peaches', 'Lotus Peach Tart', 'Lily Peach Parfait', 'Peach Cream Roll', 'Lotus Moon Cake', 'Blossom Festival Cake'],
@@ -38,14 +45,13 @@ const LADDER: [number, number, Record<string, number>][] = [
   [13, 80000, { c: 160, q: 120 }], [15, 130000, { a: 160, p: 160, q: 160 }], [16, 215000, { b: 160, p: 160, q: 160, first: 2 }],
   [18, 360000, { c: 200, p: 180, q: 160 }], [20, 600000, { a: 200, b: 200, p: 200, q: 200 }],
 ];
-const menu = (biome: string): Recipe[] => {
+const menu = (biome: string): Listed[] => {
   const slug = (n: string) => n.toLowerCase().replace(/ /g, '_'), list = MENUS[biome], mine = INGREDIENTS.filter(i => i.biome === biome).map(i => i.id);
   const real: Record<string, string> = { a: mine[0], b: mine[1], c: mine[2], p: mine[3], q: mine[4], first: slug(list[0]), third: slug(list[2]) };
   return LADDER.map(([level, price, needs], i) => ({ id: slug(list[i]), name: list[i], biome, level, price: price * biomeScale(biome),
     needs: Object.fromEntries(Object.entries(needs).map(([x, n]) => [real[x], n])) }));
 };
-/** In order of price. Needs may name a food cooked earlier. */
-export const RECIPES: Recipe[] = [
+const LISTED: Listed[] = [
   sprout('berry_jam', 'Berry Jam', 3, 500, { berry: 40 }),
   sprout('petal_tea', 'Petal Tea', 4, 850, { petal: 40 }),
   sprout('sweet_bread', 'Sweet Bread', 5, 1400, { wheat: 60 }),
@@ -62,6 +68,8 @@ export const RECIPES: Recipe[] = [
   sprout('rainbow_cake', 'Rainbow Birthday Cake', 20, 500000, { petal: 200, berry: 200, sugar: 200, wheat: 200 }),
   ...Object.keys(MENUS).flatMap(menu),
 ];
+/** In order of price. Needs may name a food cooked earlier. */
+export const RECIPES: Recipe[] = (() => { const place: Record<string, number> = {}; return LISTED.map((r): Recipe => { const i = place[r.biome] ?? 0; place[r.biome] = i + 1; return { ...r, minutes: DISH_MINUTES[i] }; }); })();
 export const recipeDef = (id: string): Recipe => { const r = RECIPES.find(x => x.id === id); if (!r) throw new Error(`Unknown recipe ${id}`); return r; };
 export const recipesOf = (biome: string) => RECIPES.filter(r => r.biome === biome);
 export const itemName = (id: string) => INGREDIENTS.find(i => i.id === id)?.name ?? recipeDef(id).name;

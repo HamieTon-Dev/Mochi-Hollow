@@ -3,6 +3,7 @@
 // A bought one leaves a "Sold out" sign, and 12 hours later something new stands there.
 // A decoration is bought once and then placed as often as wanted, like every other decoration (goals.ts: placeDecor).
 // PROVISIONAL (mine, the owner has not decided it): the price of one decoration. Engine-free.
+import { tr } from '../core/i18n.ts';
 import { shopList } from '../data/decorShop.ts';
 import { biomeLevel, incomePerHour, rand, sale, type GameState, type Result } from './economy.ts';
 import { decorBook, shopSite } from './goals.ts';
@@ -30,8 +31,8 @@ export const shopFound = (s: GameState, biome: string): { have: number; of: numb
 /** Builds the hut. What stood on its place goes back into the shed (it stays owned). */
 export function buildShop(s: GameState, biome: string): Result {
   const at = shopStage(s, biome);
-  if (at !== 'ready') return fail(at === 'built' ? 'The Decoration shop stands already' : `Opens in the larger town, from town level ${DECOR_SHOP.level}`);
-  if (!debit(s.ledger, 'coins', shopCost(s))) return fail('Not enough coins');
+  if (at !== 'ready') return fail(at === 'built' ? tr('The Decoration shop stands already') : tr`Opens in the larger town, from town level ${DECOR_SHOP.level}`);
+  if (!debit(s.ledger, 'coins', shopCost(s))) return fail(tr('Not enough coins'));
   const d = decorBook(s, biome), site = shopSite(biome); if (site) delete d.placed[site.id];
   d.shop = { built: s.clock.simNow, slots: [] }; restock(s, biome);
   return OK;
@@ -51,9 +52,9 @@ export function restock(s: GameState, biome: string): ShopSlot[] {
 /** Buys what stands on place `i`. The place is sold out for 12 hours. */
 export function buyShopDecor(s: GameState, biome: string, i: number): Result {
   const d = s.goals.decor[biome], at = restock(s, biome)[i];
-  if (!d?.shop || !at) return fail('The Decoration shop is not built yet');
-  if (!('id' in at)) return fail(at.until ? 'Sold out' : 'You have every decoration of this shop');
-  if (!debit(s.ledger, 'coins', shopPrice(s))) return fail('Not enough coins');
+  if (!d?.shop || !at) return fail(tr('The Decoration shop is not built yet'));
+  if (!('id' in at)) return fail(at.until ? tr('Sold out') : tr('You have every decoration of this shop'));
+  if (!debit(s.ledger, 'coins', shopPrice(s))) return fail(tr('Not enough coins'));
   d.owned.push(at.id); (d.fresh ??= []).push(at.id); d.shop.slots[i] = { until: s.clock.simNow + DECOR_SHOP.restockSec };
   return OK;
 }

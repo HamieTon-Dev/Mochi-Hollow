@@ -1,4 +1,5 @@
 // The look of a first-time card (data/tips.ts): a title, one short page at a time, a count, "Next" or "Got it!", and a way to have no more of them.
+import { tr } from '../core/i18n.ts';
 import type Phaser from 'phaser';
 import { TIPS, type TipId } from '../data/tips.ts';
 import { fitText } from './fit.ts';
@@ -13,6 +14,6 @@ export function fillTip(scene: Phaser.Scene, panel: Phaser.GameObjects.Container
   inner.add([paper, fitText(host.txt(0, top + 68, d.title, 38, CSS.hollow, FONT.display).setOrigin(0.5), { w: 540, h: 70 }),
     fitText(host.txt(0, top + 286, d.pages[page], 28).setOrigin(0.5), { w: 480, h: 292, wrap: true })]);
   if (n > 1) { const dots = scene.add.graphics(); for (let i = 0; i < n; i++) dots.fillStyle(C.plum, i === page ? 1 : 0.22).fillCircle((i - (n - 1) / 2) * 32, top + 476, 8); inner.add(dots); }
-  inner.add(makeButton(scene, 0, top + 534, 320, 82, last ? 'Got it!' : 'Next', () => { host.tap(); if (last) host.done(); else fillTip(scene, panel, id, host, page + 1, inner); }, true, 32));
-  inner.add(makeButton(scene, 0, top + 614, 250, 44, 'No more tips', () => { host.tap(); host.skipAll(); }, false, 18));
+  inner.add(makeButton(scene, 0, top + 534, 320, 82, last ? tr('Got it!') : tr('Next'), () => { host.tap(); if (last) host.done(); else fillTip(scene, panel, id, host, page + 1, inner); }, true, 32));
+  inner.add(makeButton(scene, 0, top + 614, 250, 44, tr('No more tips'), () => { host.tap(); host.skipAll(); }, false, 18));
 }

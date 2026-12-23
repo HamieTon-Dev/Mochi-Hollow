@@ -1,6 +1,8 @@
 // Mochi Vending: the daily rewards machine, one in every biome. Twelve lanes on four shelves, several of the same pack in each; one pack is free each day.
 // Owner: a lane holds more than one, and the sold-out timer starts only when its last one is gone.
 // Packs, prices, stock and restock times: owner, 2026-12-20 (do not change without the owner). No coins are sold here; egg bundles and card packs fill two lanes each.
+// Owner, 2026-12-23: "Mochi mart prices are too high", every coin price is a tenth of what it was (a card pack 36 minutes of income, was 6 hours). The Crystal prices are as they were.
+import { tr } from '../core/i18n.ts';
 import type { FruitId } from './kitchen.ts';
 
 export type VendGive =
@@ -18,21 +20,21 @@ export const VENDING = {
   freePerDay: 1, freeFrom: 6,
   cols: 3,
   /** Card packs (owner, 2026-12-21): two lanes, in place of the Pantry bag and of one Golden candy. Each holds 8 packs and is filled anew every 30 minutes, with a pack of another rarity.
-   * In every filling the first `coinPacks` cost 6 hours of income each, the others 75 Crystals; one pack is free every 12 hours. PROVISIONAL (not the owner's): which rarity a lane holds (PACK_WINS in data/cards.ts), the second lane Rare or better. */
+   * In every filling the first `coinPacks` cost 36 minutes of income each (6 hours until 2026-12-23), the others 75 Crystals; one pack is free every 12 hours. PROVISIONAL (not the owner's): which rarity a lane holds (PACK_WINS in data/cards.ts), the second lane Rare or better. */
   cards: { coinPacks: 2, freeEverySec: 12 * H },
   items: [
-    { id: 'candy', name: 'Mochi candy', art: 'candy', give: { kind: 'fruit', fruit: 'common', n: 1 }, minutes: 10, crystals: 2, stock: 5, restockSec: 1 * H },
-    { id: 'snack_bag', name: 'Snack bag', art: 'bag', give: { kind: 'pantry', n: 20, sorts: 1 }, minutes: 15, crystals: 3, stock: 5, restockSec: 2 * H },
-    { id: 'egg_nest_2', name: 'Egg bundle', art: 'nest', give: { kind: 'eggs', n: 3, atLeast: 0 }, minutes: 45, crystals: 8, stock: 4, restockSec: 4 * H },
-    { id: 'fruit_basket', name: 'Fruit basket', art: 'fruit', give: { kind: 'fruit', fruit: 'common', n: 4 }, minutes: 30, crystals: 6, stock: 4, restockSec: 4 * H },
-    { id: 'egg_nest', name: 'Egg bundle', art: 'nest', give: { kind: 'eggs', n: 3, atLeast: 0 }, minutes: 45, crystals: 8, stock: 4, restockSec: 4 * H },
-    { id: 'card_pack', name: 'Card pack', art: 'cards', give: { kind: 'cards', atLeast: 0 }, minutes: 360, crystals: 75, stock: 8, restockSec: H / 2 },
-    { id: 'gold_candy', name: 'Golden candy', art: 'candy', tint: 0xffd76a, give: { kind: 'fruit', fruit: 'gold', n: 1 }, minutes: 90, crystals: 12, stock: 3, restockSec: 8 * H },
-    { id: 'gift_box', name: 'Gift box', art: 'gift', give: { kind: 'eggs', n: 1, atLeast: 2 }, minutes: 120, crystals: 15, stock: 3, restockSec: 8 * H },
-    { id: 'card_pack_2', name: 'Card pack', art: 'cards', give: { kind: 'cards', atLeast: 2 }, minutes: 360, crystals: 75, stock: 8, restockSec: H / 2 },
-    { id: 'crystal_jar', name: 'Crystal jar', art: 'jar', give: { kind: 'crystals', n: 10 }, minutes: 480, crystals: null, stock: 2, restockSec: 24 * H },
-    { id: 'epic_box', name: 'Epic gift box', art: 'gift', tint: 0xd9b3ff, give: { kind: 'eggs', n: 3, atLeast: 6 }, minutes: 600, crystals: 30, stock: 2, restockSec: 12 * H },
-    { id: 'glitch_candy', name: 'Glitched candy', art: 'candy', tint: 0x9dffe3, give: { kind: 'fruit', fruit: 'glitched', n: 1 }, minutes: 720, crystals: 40, stock: 2, restockSec: 24 * H },
+    { id: 'candy', name: tr('Mochi candy'), art: 'candy', give: { kind: 'fruit', fruit: 'common', n: 1 }, minutes: 1, crystals: 2, stock: 5, restockSec: 1 * H },
+    { id: 'snack_bag', name: tr('Snack bag'), art: 'bag', give: { kind: 'pantry', n: 20, sorts: 1 }, minutes: 1.5, crystals: 3, stock: 5, restockSec: 2 * H },
+    { id: 'egg_nest_2', name: tr('Egg bundle'), art: 'nest', give: { kind: 'eggs', n: 3, atLeast: 0 }, minutes: 4.5, crystals: 8, stock: 4, restockSec: 4 * H },
+    { id: 'fruit_basket', name: tr('Fruit basket'), art: 'fruit', give: { kind: 'fruit', fruit: 'common', n: 4 }, minutes: 3, crystals: 6, stock: 4, restockSec: 4 * H },
+    { id: 'egg_nest', name: tr('Egg bundle'), art: 'nest', give: { kind: 'eggs', n: 3, atLeast: 0 }, minutes: 4.5, crystals: 8, stock: 4, restockSec: 4 * H },
+    { id: 'card_pack', name: tr('Card pack'), art: 'cards', give: { kind: 'cards', atLeast: 0 }, minutes: 36, crystals: 75, stock: 8, restockSec: H / 2 },
+    { id: 'gold_candy', name: tr('Golden candy'), art: 'candy', tint: 0xffd76a, give: { kind: 'fruit', fruit: 'gold', n: 1 }, minutes: 9, crystals: 12, stock: 3, restockSec: 8 * H },
+    { id: 'gift_box', name: tr('Gift box'), art: 'gift', give: { kind: 'eggs', n: 1, atLeast: 2 }, minutes: 12, crystals: 15, stock: 3, restockSec: 8 * H },
+    { id: 'card_pack_2', name: tr('Card pack'), art: 'cards', give: { kind: 'cards', atLeast: 2 }, minutes: 36, crystals: 75, stock: 8, restockSec: H / 2 },
+    { id: 'crystal_jar', name: tr('Crystal jar'), art: 'jar', give: { kind: 'crystals', n: 10 }, minutes: 48, crystals: null, stock: 2, restockSec: 24 * H },
+    { id: 'epic_box', name: tr('Epic gift box'), art: 'gift', tint: 0xd9b3ff, give: { kind: 'eggs', n: 3, atLeast: 6 }, minutes: 60, crystals: 30, stock: 2, restockSec: 12 * H },
+    { id: 'glitch_candy', name: tr('Glitched candy'), art: 'candy', tint: 0x9dffe3, give: { kind: 'fruit', fruit: 'glitched', n: 1 }, minutes: 72, crystals: 40, stock: 2, restockSec: 24 * H },
   ] as VendItem[],
 } as const;
 export const vendItem = (id: string) => VENDING.items.find(i => i.id === id);

@@ -1,4 +1,5 @@
 // Bunny Claw rules. The pit, every grab and every prize won are decided here and saved before anything moves on screen.
+import { tr } from '../core/i18n.ts';
 import { CLAW } from '../data/claw.ts';
 import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
 import { credit, debitEarned } from './ledger.ts';
@@ -15,7 +16,7 @@ export const bagCoins = (s: GameState) => Math.max(MIN_COINS_PER_MINUTE * CLAW.b
 
 /** Buying adds one play. It waits, saved, until it is used. */
 export function buyClawPlay(s: GameState): Result {
-  if (!debitEarned(s.ledger, CLAW.playCrystals)) return fail('Not enough earned Crystals');
+  if (!debitEarned(s.ledger, CLAW.playCrystals)) return fail(tr('Not enough earned Crystals'));
   s.claw.bought++;
   return { ok: true };
 }

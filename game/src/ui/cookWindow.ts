@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { cookBonus, cooksFor, dishPrice, finishCook, hasNeeds, recipeOpen, sellFood, startCook, stock } from '../game/kitchen.ts';
@@ -64,7 +65,7 @@ export class CookWindow {
     this.scene = scene; this.p = panel; this.host = host;
     if (host.wide) { const stage = { x: -292, y: 205 }, area = { x: 292, y: -270 }; this.spot = { stage, area, pot: { x: POT.x + stage.x - area.x, y: POT.y + stage.y - area.y } }; }
     const tx = host.wide ? 270 : 0, ty = host.wide ? -300 : -527;
-    panel.add(fitText(host.txt(tx, ty, 'Mochi Food Cart', 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 420, h: 56 }));
+    panel.add(fitText(host.txt(tx, ty, tr('Mochi Food Cart'), 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 420, h: 56 }));
     panel.add(makeButton(scene, host.wide ? 552 : 252, ty, 60, 54, '✕', () => { host.tap(); host.close(); }, false, 26));
     this.drawStage();
     this.stage.setPosition(this.spot.stage.x, this.spot.stage.y); this.area = scene.add.container(this.spot.area.x, this.spot.area.y); panel.add(this.area);
@@ -78,7 +79,7 @@ export class CookWindow {
     panel.once(Phaser.GameObjects.Events.DESTROY, () => {
       scene.events.off(Phaser.Scenes.Events.UPDATE, beat); this.clean();
       const left = finishCook(game.state, 0);   // closed early: the dish is never lost
-      if (left) { game.commit(); if (scene.sys.isActive()) host.toast(`${left.recipe.name} is in your bag`); }
+      if (left) { game.commit(); if (scene.sys.isActive()) host.toast(tr`${left.recipe.name} is in your bag`); }
     });
   }
   private get alive(): boolean { return this.p.active; }
@@ -199,13 +200,13 @@ export class CookWindow {
     const turn = (d: number) => { this.host.tap(); this.setCook(cooks[(at + d + cooks.length) % cooks.length]); this.menu(); };
     const arrows = [makeButton(this.scene, -252, 166, 60, 54, '‹', () => turn(-1), false, 30), makeButton(this.scene, 252, 166, 60, 54, '›', () => turn(1), false, 30)];
     arrows.forEach(b => b.setEnabled(cooks.length > 1)); a.add(arrows);
-    this.text(0, 152, m ? `Cook: ${m.name}` : 'Hatch a Mochi first', 25, CSS.hollow, 420, 34, FONT.display);
-    if (m) this.text(0, 183, `${RARITIES[m.tier].name}${cookBonus(m) ? ` · food sells for ${Math.round(cookBonus(m) * 100)}% more` : ''}`, 18, CSS.shadow, 420, 24);
+    this.text(0, 152, m ? tr`Cook: ${m.name}` : tr('Hatch a Mochi first'), 25, CSS.hollow, 420, 34, FONT.display);
+    if (m) this.text(0, 183, `${RARITIES[m.tier].name}${cookBonus(m) ? tr` · food sells for ${Math.round(cookBonus(m) * 100)}% more` : ''}`, 18, CSS.shadow, 420, 24);
     const all = recipesOf(this.biome), pages = Math.ceil(all.length / 3); this.page = Phaser.Math.Clamp(this.page, 0, pages - 1);
     all.slice(this.page * 3, this.page * 3 + 3).forEach((r, i) => this.card(r, 250 + i * 88));
     const dishes = Object.values(s.kitchen.foods).reduce((n, f) => n + f.length, 0);
     this.pager(pages, () => this.menu());
-    a.add(makeButton(this.scene, 0, 519, 330, 60, `Sell food · ${fmt(dishes)} ready`, () => { this.host.tap(); this.page = 0; this.shelf(); }, false, 24));
+    a.add(makeButton(this.scene, 0, 519, 330, 60, tr`Sell food · ${fmt(dishes)} ready`, () => { this.host.tap(); this.page = 0; this.shelf(); }, false, 24));
     this.audit('kitchen menu');
   }
   private pager(pages: number, draw: () => void): void {
@@ -226,25 +227,25 @@ export class CookWindow {
     const pic = this.icon(r.id, -242, y, 66);
     if (!open) pic.setTint(0x6b5a70).setAlpha(0.55);
     this.text(-200, y - 19, open ? r.name : '???', 20, CSS.plum, open ? 198 : 320, 30, FONT.body, true);
-    if (!open) { this.text(-200, y + 17, `Opens at town level ${r.level}`, 19, CSS.shadow, 320, 26, FONT.body, true); return; }
+    if (!open) { this.text(-200, y + 17, tr`Opens at town level ${r.level}`, 19, CSS.shadow, 320, 26, FONT.body, true); return; }
     const ids = Object.entries(r.needs), w = Math.min(90, 330 / ids.length);
     ids.forEach(([id, n], i) => { const x = -200 + i * w; this.icon(id, x + 13, y + 18, 30); const have = stock(s, id); this.text(x + 31, y + 18, have >= n ? fmt(n) : `${fmt(have)}/${fmt(n)}`, 18, have >= n ? CSS.mochi : CSS.short, w - 34, 24, FONT.body, true); });
-    this.text(66, y - 19, `Sells for ${withCoin(dishPrice(r, this.cook, 0))}`, 18, '#8a5a14', 132, 28);
-    const b = makeButton(this.scene, 206, y, 136, 64, 'Cook', () => { this.host.tap(); this.start(r); }, true, 26);
+    this.text(66, y - 19, tr`Sells for ${withCoin(dishPrice(game.state, r, this.cook, 0))}`, 18, '#8a5a14', 132, 28);
+    const b = makeButton(this.scene, 206, y, 136, 64, tr('Cook'), () => { this.host.tap(); this.start(r); }, true, 26);
     b.setEnabled(can); this.area.add(b);
   }
   private shelf(): void {
     const s = game.state, a = this.clear(), have = recipesOf(this.biome).filter(r => stock(s, r.id) > 0), per = 4, pages = Math.max(1, Math.ceil(have.length / per));
     this.page = Phaser.Math.Clamp(this.page, 0, pages - 1);
-    this.text(0, 118, 'Sell food', 30, CSS.hollow, 500, 42, FONT.display);
-    this.text(0, 155, have.length ? 'Sell it, or keep it for a bigger recipe.' : 'Nothing here yet. Cook something tasty!', 20, CSS.shadow, 540, 28);
+    this.text(0, 118, tr('Sell food'), 30, CSS.hollow, 500, 42, FONT.display);
+    this.text(0, 155, have.length ? tr('Sell it, or keep it for a bigger recipe.') : tr('Nothing here yet. Cook something tasty!'), 20, CSS.shadow, 540, 28);
     have.slice(this.page * per, this.page * per + per).forEach((r, i) => {
       const y = 214 + i * 74, f = s.kitchen.foods[r.id];
       this.box(y, 66, true); this.icon(r.id, -244, y, 56); this.text(-206, y, `${r.name} ×${f.length}`, 22, CSS.plum, 250, 30, FONT.body, true);
-      a.add(makeButton(this.scene, 165, y, 216, 50, `Sell all · +${withCoin(f.reduce((n, x) => n + x, 0))}`, () => this.sell(r.id, undefined, () => this.shelf()), true, 20));
+      a.add(makeButton(this.scene, 165, y, 216, 50, tr`Sell all · +${withCoin(f.reduce((n, x) => n + x, 0))}`, () => this.sell(r.id, undefined, () => this.shelf()), true, 20));
     });
     this.pager(pages, () => this.shelf());
-    a.add(makeButton(this.scene, 0, 519, 330, 60, 'Back to recipes', () => { this.host.tap(); this.page = 0; this.menu(); }, false, 24));
+    a.add(makeButton(this.scene, 0, 519, 330, 60, tr('Back to recipes'), () => { this.host.tap(); this.page = 0; this.menu(); }, false, 24));
     this.audit('kitchen shelf');
   }
   private sell(id: string, price: number | undefined, then: () => void): void {
@@ -270,7 +271,7 @@ export class CookWindow {
   /** 1. Everything goes in the pot: drag it, or just tap it. */
   private add(r: Recipe): void {
     const a = this.clear(), s = this.scene, ids = Object.entries(r.needs), gap = Math.min(160, 560 / ids.length); let left = ids.length; const pot = this.spot.pot, zoom = () => a.getWorldTransformMatrix().scaleX || 1;
-    this.heading(r.name, 'Drag everything into the pot'); this.walk(BY_POT); this.heat.potTo = 0.35; this.heat.ovenTo = 0;
+    this.heading(r.name, tr('Drag everything into the pot')); this.walk(BY_POT); this.heat.potTo = 0.35; this.heat.ovenTo = 0;
     const ring = s.add.graphics(); ring.lineStyle(6, C.honey, 1).strokeCircle(pot.x, pot.y, 50); a.add(ring);
     if (!this.host.reduce) s.tweens.add({ targets: ring, alpha: 0.25, duration: 520, yoyo: true, repeat: -1 });
     ids.forEach(([id, n], i) => {
@@ -294,7 +295,7 @@ export class CookWindow {
   /** 2. Stir the pot by drawing circles. Taps count too. */
   private stir(r: Recipe): void {
     const a = this.clear(), s = this.scene, pot = { x: 0, y: 336 }, bar = s.add.graphics(), swirl = s.add.graphics();
-    this.heading('Stir it up!', 'Draw circles with your finger');
+    this.heading(tr('Stir it up!'), tr('Draw circles with your finger'));
     const bowl = s.add.image(0, 348, iconKey('bowl')).setScale(3.8), dip = s.add.ellipse(0, 0, 62, 20, 0xefd9ab);   // dip hides where the spoon goes into the batter
     const spoon = s.add.image(0, 0, iconKey('spoon')).setScale(3).setOrigin(0.26, 0.74).setCrop(0, 0, 64, 49), hit = s.add.zone(0, 328, 560, 270).setInteractive({ useHandCursor: true });
     a.add([bowl, swirl, spoon, dip, bar, hit]); this.heat.potTo = 1;
@@ -328,9 +329,9 @@ export class CookWindow {
   }
   /** 3. Into the oven; take it out while the light is gold. It never burns. */
   private bake(r: Recipe): void {
-    const a = this.clear(), s = this.scene, hint = this.heading('In the oven…', 'In it goes!'); this.heat.potTo = 0; this.heat.ovenTo = 0.6;
+    const a = this.clear(), s = this.scene, hint = this.heading(tr('In the oven…'), tr('In it goes!')); this.heat.potTo = 0; this.heat.ovenTo = 0.6;
     const g = s.add.graphics(), X = -240, W = 480, Y = 270; a.add(g);
-    const btn = makeButton(s, 0, 400, 340, 96, 'Take it out!', () => out(), true, 34); btn.setEnabled(false); a.add(btn);
+    const btn = makeButton(s, 0, 400, 340, 96, tr('Take it out!'), () => out(), true, 34); btn.setEnabled(false); a.add(btn);
     let t = 0, going = false, done = false;
     const draw = () => {
       const f = Math.min(1, t / BAKE_MS), gold = f >= GOLD[0] && f <= GOLD[1];
@@ -349,7 +350,7 @@ export class CookWindow {
     this.walk(BY_OVEN, () => {
       this.hop(); if (this.host.reduce) tray.destroy(); else this.scene.tweens.add({ targets: tray, x: OVEN.x, y: OVEN.y, scale: 0.55, duration: 420, ease: 'Quad.InOut', onComplete: () => tray.destroy() }); this.wait(this.host.reduce ? 100 : 500, () => {
         this.fire.setVisible(false); this.host.chime('mh_sfx_place_decor'); going = true; btn.setEnabled(true);
-        setFitted(hint, 'Take it out when the mark is in the gold', { w: 540, h: 34 });
+        setFitted(hint, tr('Take it out when the mark is in the gold'), { w: 540, h: 34 });
         this.tick = dt => { t += dt; draw(); if (t >= BAKE_MS) out(); };
       });
     });
@@ -359,7 +360,7 @@ export class CookWindow {
   private serve(r: Recipe, skill: number): void {
     const res = finishCook(game.state, skill); if (!res) { this.menu(); return; }
     game.commit(); this.clear(); this.host.chime('mh_k_ding'); this.fire.setVisible(true); this.still(); this.heat.gold = 0; this.heat.ovenTo = 0.5;
-    this.text(0, 290, 'Ding! It is ready!', 40, CSS.hollow, 520, 60, FONT.display);
+    this.text(0, 290, tr('Ding! It is ready!'), 40, CSS.hollow, 520, 60, FONT.display);
     const dish = this.icon(r.id, OVEN.x, OVEN.y, 40, this.stage), end = () => { dish.destroy(); this.result(r, res.price, skill); };
     if (this.host.reduce) { dish.setPosition(HOME, FEET - 30).setScale(1.2); this.walk(HOME); this.wait(700, end); return; }
     this.wait(250, () => {
@@ -382,7 +383,7 @@ export class CookWindow {
     markFrame(g, -250, -330, 500, 670, 8);
     rays.fillStyle(C.honey, 0.28); for (let i = 0; i < 12; i++) rays.slice(0, 0, 138, i * Math.PI / 6, i * Math.PI / 6 + 0.26).fillPath();
     a.add([g, rays]);
-    this.text(0, -284, `${this.cook?.name ?? 'Your Mochi'} made`, 24, CSS.shadow, 440, 34);
+    this.text(0, -284, tr`${this.cook?.name ?? tr('Your Mochi')} made`, 24, CSS.shadow, 440, 34);
     this.text(0, -242, `${r.name}!`, 40, CSS.hollow, 450, 56, FONT.display);
     const art = this.cook && speciesFor(this.biome, this.cook.tier, this.cook.index).art, beside = !!art && petReady(s, art), at = beside ? 62 : 0;
     if (art && beside) {
@@ -396,10 +397,10 @@ export class CookWindow {
     const pic = this.icon(r.id, at, -105, 176);
     if (!this.host.reduce) { pic.setScale(1); s.tweens.add({ targets: pic, scale: 2.75, duration: 420, ease: 'Back.Out' }); s.tweens.add({ targets: rays, angle: 360, duration: 15000, repeat: -1 }); }
     this.text(0, 56, '★'.repeat(stars) + '☆'.repeat(3 - stars), 44, '#d99a2b', 300, 60);
-    this.text(0, 102, ['Tasty!', 'Very tasty!', 'Perfect!'][stars - 1] + (extra ? ` Cooked so well it sells for ${extra}% more.` : ''), 20, CSS.shadow, 440, 30);
-    this.text(0, 144, `Sells for ${withCoin(price)}`, 30, '#8a5a14', 440, 42);
-    a.add([makeButton(s, 0, 212, 420, 76, `Sell it · earn ${withCoin(price)}`, () => this.sell(r.id, price, () => this.menu()), true, 30),
-      makeButton(s, 0, 290, 420, 60, 'Keep it for a recipe', () => { this.host.tap(); this.menu(); }, false, 24)]);
+    this.text(0, 102, [tr('Tasty!'), tr('Very tasty!'), tr('Perfect!')][stars - 1] + (extra ? tr` Cooked so well it sells for ${extra}% more.` : ''), 20, CSS.shadow, 440, 30);
+    this.text(0, 144, tr`Sells for ${withCoin(price)}`, 30, '#8a5a14', 440, 42);
+    a.add([makeButton(s, 0, 212, 420, 76, tr`Sell it · earn ${withCoin(price)}`, () => this.sell(r.id, price, () => this.menu()), true, 30),
+      makeButton(s, 0, 290, 420, 60, tr('Keep it for a recipe'), () => { this.host.tap(); this.menu(); }, false, 24)]);
     this.audit('kitchen result');
   }
 }

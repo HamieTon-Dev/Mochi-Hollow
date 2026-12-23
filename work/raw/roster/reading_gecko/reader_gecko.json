@@ -10,7 +10,7 @@
     "sit": "sit.png",
     "look": "read/look_<g+2>_<dy>.png, g -2 (line start) .. +2 (line end), dy 0 top half of page, 1 lower half",
     "blink": "blink/1..3.png",
-    "page_turn": "page_turn/1..8.png"
+    "page_turn": "page_turn/0..8.png. Two hands (owner, 2026-12-23): in 0..4 the hand that held the book at the bottom right has left it, because it is the hand that turns the page; it is back from 5 on. Frame 0 follows sit.png. The frames as PixelLab drew them (a third hand) are kept in page_turn_before_two_hands/; tools/gecko/twohands.py made the new ones."
   },
   "reading": {
     "fixation_ms": [
@@ -29,8 +29,8 @@
     "page_turn_frame_ms": 130,
     "after_page_turn": "g=-2, dy=0; dy becomes 1 for the second half of the page"
   },
-  "odds": "not set; needs the owner's approval",
-  "status": "waiting for the owner's approval of the animations; not in the game",
+  "odds": "proposed to the owner 2026-12-23: 1 of every 10 Glitched Encrypted hatches, in every town (stand-in until the owner decides)",
+  "status": "in the game since 2026-12-23 (tracker 99): tools/gecko/install.py packs these frames; his share of hatches (1 in 10 Glitched Encrypted) is a stand-in until the owner decides",
   "hatch_reveal": {
     "owner": "2026-12-22",
     "order": [

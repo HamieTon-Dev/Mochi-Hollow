@@ -1,5 +1,6 @@
 // Opening a card pack (owner, 2026-12-21): swipe along the dashed line, the foil tears where the finger goes and the strip flies off; three cards slide out and are turned over one by one.
 // How well it is torn never changes the cards. They belong to the player (and are saved) before the first one shows.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { biomeDef } from '../data/biomes.ts';
 import { cardPets, packName } from '../data/cards.ts';
@@ -83,8 +84,8 @@ export class PackWindow {
     this.pack = sc.add.container(0, cy + 3 * S - 2 * S).setScale(S); this.stage.add(this.pack);
     const part = (key: string) => sc.add.image(0, 0, key, 'f0').setOrigin(0.5);
     this.light = sc.add.graphics(); this.low = part(k.low); this.rim = part(k.rim); this.torn = part(k.top); this.rest = part(k.top); this.dash = sc.add.graphics(); this.pack.add([this.light, this.low, this.rim, this.torn, this.rest, this.dash]);
-    const tipY = wide ? 0 : foot - 92; this.tip = wide ? this.words(-w / 2 + 210, 0, 'Swipe along the dashed line to tear the pack open.', 26, '#fff0cf', 300, 150) : this.words(0, tipY, 'Swipe along the dashed line to tear the pack open.', 25, '#fff0cf', w - 90, 40); this.stage.add(this.tip);
-    this.help = makeButton(sc, 0, foot, 300, 74, 'Open it for me', () => { this.host.tap(); this.auto(); }, false, 27); this.stage.add(this.help);
+    const tipY = wide ? 0 : foot - 92; this.tip = wide ? this.words(-w / 2 + 210, 0, tr('Swipe along the dashed line to tear the pack open.'), 26, '#fff0cf', 300, 150) : this.words(0, tipY, tr('Swipe along the dashed line to tear the pack open.'), 25, '#fff0cf', w - 90, 40); this.stage.add(this.tip);
+    this.help = makeButton(sc, 0, foot, 300, 74, tr('Open it for me'), () => { this.host.tap(); this.auto(); }, false, 27); this.stage.add(this.help);
     this.pose();
     if (this.host.reduce) return;
     this.pack.setScale(S * 0.7).setAlpha(0); this.tween({ targets: this.pack, scale: S, alpha: 1, duration: 420, ease: 'Back.Out' });
@@ -141,7 +142,7 @@ export class PackWindow {
     const missing = queuePortraits(this.sc, cardPets(got.map(g => g.card.id))); if (missing && !this.sc.load.isLoading()) this.sc.load.start();
     const neat = this.byHand && this.wobble < 6; this.tip.destroy();
     if (this.host.reduce) { this.ready(() => this.start()); return; }
-    if (this.byHand) { const t = this.words(0, this.wide ? this.top + 120 : this.h / 2 - 160, neat ? 'Perfect tear!' : 'Nice tear!', 40, neat ? '#ffe08a' : '#fff0cf', 500, 60, FONT.display).setScale(0.6); this.stage.add(t); this.tween({ targets: t, scale: 1, duration: 260, ease: 'Back.Out' }); this.tween({ targets: t, alpha: 0, delay: 900, duration: 300 }); }
+    if (this.byHand) { const t = this.words(0, this.wide ? this.top + 120 : this.h / 2 - 160, neat ? tr('Perfect tear!') : tr('Nice tear!'), 40, neat ? '#ffe08a' : '#fff0cf', 500, 60, FONT.display).setScale(0.6); this.stage.add(t); this.tween({ targets: t, scale: 1, duration: 260, ease: 'Back.Out' }); this.tween({ targets: t, alpha: 0, delay: 900, duration: 300 }); }
     this.bits(16, -1, 1); this.rest.setVisible(false); this.tween({ targets: this.torn, x: this.torn.x + this.dir * 30, y: this.torn.y - 60, rotation: this.torn.rotation + this.dir * 1.6, alpha: 0, duration: 620, ease: 'Quad.Out' });
     this.tween({ targets: this.pack, y: this.pack.y + 14, duration: 90, yoyo: true });
     this.wait(330, () => this.ready(() => this.deal(true)));
@@ -179,7 +180,7 @@ export class PackWindow {
   }
   private face(i: number): void {
     const c = this.cards[i]; c.back.setVisible(false); c.box.addAt(drawCard(this.sc, c.got.card, c.slot.w, true), 0);
-    const n = c.got.isNew ? 'New card!' : 'You have it already'; this.stage.add(pill(this.sc, c.slot.x, c.slot.y + c.slot.w * CARD_H / CARD_W / 2 + 28, n, 21, c.got.isNew ? C.honey : C.creamDim, CSS.plum, c.slot.w - 30));
+    const n = c.got.isNew ? tr('New card!') : tr('You have it already'); this.stage.add(pill(this.sc, c.slot.x, c.slot.y + c.slot.w * CARD_H / CARD_W / 2 + 28, n, 21, c.got.isNew ? C.honey : C.creamDim, CSS.plum, c.slot.w - 30));
   }
   private shine(i: number, tier: number): void {
     const c = this.cards[i], hue = hexOf(tier), g = this.sc.add.graphics({ x: c.slot.x, y: c.slot.y }).setBlendMode(Phaser.BlendModes.ADD), n = 14, r = c.slot.w * (0.75 + Math.min(tier, 8) * 0.05); this.stage.addAt(g, 1);
@@ -191,9 +192,9 @@ export class PackWindow {
   /** The buttons under the cards. */
   private table(): void {
     if (this.gone) return; this.foot?.destroy(); const all = this.state.open.every(Boolean), y = this.h / 2 - 60, foot = this.foot = this.sc.add.container(0, y); this.stage.add(foot);
-    if (!all) { foot.add([this.words(this.wide ? -250 : -160, 0, 'Tap a card to turn it over', 24, '#fff0cf', 320, 40), makeButton(this.sc, this.wide ? 250 : 190, 0, 250, 74, 'Turn them all', () => { this.host.tap(); this.state.open.forEach((o, i) => { if (!o) this.wait(this.host.reduce ? 0 : i * 260, () => this.turn(i, true)); }); }, true, 26)]); return; }
+    if (!all) { foot.add([this.words(this.wide ? -250 : -160, 0, tr('Tap a card to turn it over'), 24, '#fff0cf', 320, 40), makeButton(this.sc, this.wide ? 250 : 190, 0, 250, 74, tr('Turn them all'), () => { this.host.tap(); this.state.open.forEach((o, i) => { if (!o) this.wait(this.host.reduce ? 0 : i * 260, () => this.turn(i, true)); }); }, true, 26)]); return; }
     const next = this.host.next(this.state.pack);
-    foot.add(makeButton(this.sc, next ? -165 : 0, 0, 300, 78, 'Done', () => { this.host.tap(); this.host.close(); }, !next, 30)); if (next) foot.add(makeButton(this.sc, 165, 0, 300, 78, next.kind === this.state.pack.kind && next.biome === this.state.pack.biome ? 'Open another' : `Open ${packName(next.kind)}`, () => { this.host.tap(); this.again(next); }, true, 28));
+    foot.add(makeButton(this.sc, next ? -165 : 0, 0, 300, 78, tr('Done'), () => { this.host.tap(); this.host.close(); }, !next, 30)); if (next) foot.add(makeButton(this.sc, 165, 0, 300, 78, next.kind === this.state.pack.kind && next.biome === this.state.pack.biome ? tr('Open another') : tr`Open ${packName(next.kind)}`, () => { this.host.tap(); this.again(next); }, true, 28));
     this.host.audit();
   }
   private again(next: PackPile): void { this.state.pack = next; this.state.pulled = null; this.state.open = []; this.start(); }

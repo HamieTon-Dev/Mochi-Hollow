@@ -1,10 +1,13 @@
+import { language, tr } from '../core/i18n.ts';
+import { closePick, pickOpen } from '../ui/pickList.ts';
+import { pickLanguage } from '../ui/language.ts';
 import Phaser from 'phaser';
 import { sfx, tapSfx } from '../core/sfx.ts';
 import { sizeSliders, soundSliders } from '../ui/slider.ts';
 import { music } from '../core/music.ts';
 import { Settings, loadSettings, saveSettings } from '../core/settings';
 import { Meadow } from '../ui/meadow.ts';
-import { view } from '../core/settings.ts';
+import { freshInstall, view } from '../core/settings.ts';
 import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import { C, CSS, DESIGN_H, DESIGN_W, FONT, makeButton, safeOrigin } from '../ui/theme';
 import { fitText, markFrame } from '../ui/fit';
@@ -47,16 +50,16 @@ export class TitleScene extends Phaser.Scene {
     const wash = this.textures.exists('mh_title_wash') ? 'mh_title_wash' : this.makeWash();
     this.logo = this.add.container(DESIGN_W / 2, 0);
     const name = this.add.image(0, 0, ensureWordmarkTexture(this));
-    const tagline = this.add.text(0, 196, 'hatch  ·  raise  ·  cozy up', {
+    const tagline = this.add.text(0, 196, tr('hatch  ·  raise  ·  cozy up'), {
       fontFamily: FONT.body, fontSize: '29px', color: CSS.plum, fontStyle: 'bold', stroke: CSS.cream, strokeThickness: 8,
     }).setOrigin(0.5);
     this.logo.add([this.add.image(0, 10, wash).setDisplaySize(900, 560), name, tagline]);
     if (this.motion) this.tweens.add({ targets: name, y: -8, duration: 2400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     this.menu = this.add.container(DESIGN_W / 2, 0);
-    const play = makeButton(this, 0, 1104, 420, 104, 'Play', () => this.startGame(), true, 44);
-    const settingsBtn = makeButton(this, -112, 1202, 208, 68, 'Settings', () => this.openSettings(), false);
-    const credits = makeButton(this, 112, 1202, 208, 68, 'Credits', () => this.openCredits(), false);
+    const play = makeButton(this, 0, 1104, 420, 104, tr('Play'), () => this.startGame(), true, 44);
+    const settingsBtn = makeButton(this, -112, 1202, 208, 68, tr('Settings'), () => this.openSettings(), false);
+    const credits = makeButton(this, 112, 1202, 208, 68, tr('Credits'), () => this.openCredits(), false);
     const footer = this.add.text(0, 1257, `${VERSION}  ·  © 2026 Melissa Hamilton`, {
       fontFamily: FONT.body, fontSize: '19px', color: CSS.cream, fontStyle: 'bold', stroke: CSS.plum, strokeThickness: 5,
     }).setOrigin(0.5);
@@ -67,6 +70,8 @@ export class TitleScene extends Phaser.Scene {
     if (this.motion) for (let i = 0; i < 14; i++) this.spawnPetal(true);
 
     if (this.opening) void this.playOpening(); else { this.meadow.settle(); this.meadow.live(); }
+    // a new install asks for the language once, with the language of the device marked (docs/TRANSLATION.md)
+    if (freshInstall()) this.time.delayedCall(350, () => { if (freshInstall() && !pickOpen()) pickLanguage(this, () => this.tap(), undefined, true); });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this));
   }
@@ -188,7 +193,7 @@ export class TitleScene extends Phaser.Scene {
       fontFamily: FONT.display, fontSize: '50px', color: CSS.hollow, fontStyle: 'bold', stroke: CSS.cream, strokeThickness: 6,
     }).setOrigin(0.5);
     fitText(head, { w: 500, h: 70 });
-    const close = makeButton(this, 0, height / 2 - 70, 240, 76, 'Close', () => this.closePanel(), true, 30);
+    const close = makeButton(this, 0, height / 2 - 70, 240, 76, tr('Close'), () => this.closePanel(), true, 30);
     panel.add([g, head, close]);
     m.add([dim, panel]);
     const z = this.panelScale(); panel.setScale(0.85 * z).setAlpha(0);
@@ -199,6 +204,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** Android Back closes an open panel first. */
   handleBack(): boolean {
+    if (closePick()) return true;
     if (this.opening) { this.skipOpening?.(); return true; }
     if (!this.modal) return false; this.closePanel(); return true;
   }
@@ -212,8 +218,9 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private openSettings(): void {
-    const panel = this.openPanel('Settings', canTurn() ? 880 : 790), label = () => `Reduce motion: ${this.settings.reduceMotion ? 'On' : 'Off'}`;
-    const top = canTurn() ? -285 : -240;
+    const panel = this.openPanel(tr('Settings'), canTurn() ? 970 : 880), label = () => this.settings.reduceMotion ? tr('Less motion: on') : tr('Less motion: off');
+    const top = canTurn() ? -330 : -285;
+    panel.add(makeButton(this, 0, top + (canTurn() ? 628 : 535), 440, 76, tr`Language: ${language().own}`, () => pickLanguage(this, () => this.tap()), false, 28));   // drawn on top of this window
     panel.add(soundSliders(this, 0, top, 480));
     panel.add(sizeSliders(this, 0, top + 252, 480, () => { this.modal?.destroy(); this.modal = undefined; this.openSettings(); }));
     if (canTurn()) { const turn = makeButton(this, 0, top + 535, 440, 76, turnLabel(), () => { nextTurn(); turn.setLabel(turnLabel()); }, false, 28); panel.add(turn); }
@@ -225,7 +232,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private openCredits(): void {
-    const panel = this.openPanel('Credits', 700);
+    const panel = this.openPanel(tr('Credits'), 700);
     const body = [
       'A game made by Melissa Hamilton',
       '',

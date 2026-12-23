@@ -1,5 +1,6 @@
 // Duplicate Mochis (owner, 2026-12-20): two duplicates become one egg of a rarity that is not complete in this biome yet.
 // One Mochi of every kind always stays, so combining never opens a hole in the collection.
+import { tr } from '../core/i18n.ts';
 import { assignHomes, crewCounts, isAway, newId, noEggsWhy, openOdds, refreshProgress, residents, workRate, type GameState, type Mochi } from './economy.ts';
 
 /** Away, cooking or leading an adventure: such a Mochi cannot be given away or combined right now. */
@@ -12,12 +13,12 @@ export function duplicates(s: GameState, biome: string): Mochi[] {
 }
 /** Why these (one or two) cannot be combined, or null. */
 export function combineWhy(s: GameState, biome: string, uids: readonly string[]): string | null {
-  if (new Set(uids).size !== uids.length || uids.length > 2) return 'Select two';
+  if (new Set(uids).size !== uids.length || uids.length > 2) return tr('Select two');
   const left = new Map<string, number>(); for (const m of residents(s, biome)) left.set(m.speciesId, (left.get(m.speciesId) ?? 0) + 1);
   for (const u of uids) {
-    const m = s.mochi[u]; if (!m || m.biome !== biome) return 'That Mochi is not here';
-    if (mochiBusy(s, u)) return `This ${m.name} is busy right now`;
-    const n = left.get(m.speciesId)! - 1; if (n < 1) return `One ${m.name} always stays with you`; left.set(m.speciesId, n);
+    const m = s.mochi[u]; if (!m || m.biome !== biome) return tr('That Mochi is not here');
+    if (mochiBusy(s, u)) return tr`This ${m.name} is busy right now`;
+    const n = left.get(m.speciesId)! - 1; if (n < 1) return tr`One ${m.name} always stays with you`; left.set(m.speciesId, n);
   }
   return null;
 }
@@ -28,7 +29,7 @@ export function combineTier(s: GameState, biome: string, uids: readonly string[]
 }
 /** Two duplicates become an egg in the bag. */
 export function combine(s: GameState, biome: string, uids: readonly string[]): { ok: true; tier: number } | { ok: false; why: string } {
-  if (uids.length !== 2) return { ok: false, why: 'Select two' };
+  if (uids.length !== 2) return { ok: false, why: tr('Select two') };
   const why = combineWhy(s, biome, uids); if (why) return { ok: false, why };
   const tier = combineTier(s, biome, uids); if (tier === null) return { ok: false, why: noEggsWhy(s, biome) };
   for (const u of uids) delete s.mochi[u];

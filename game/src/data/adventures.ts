@@ -1,6 +1,7 @@
 // Adventures: visitors walk in on the roads and ask for help with their village. Rules by the owner (2026-12-20): a new visitor 3 to 14 minutes after
 // the last one left, gone after 4 minutes (longer roads on the wide maps, owner 2026-12-21; it was 3), 200 visitors with names, thousands of village names, the player chooses one Mochi to go, joystick, awards screen.
 // Rewards are PROVISIONAL. Visitor order and the two word lists are saved as numbers: never reorder or remove, only append.
+import { tr } from '../core/i18n.ts';
 import list from './visitors.json' with { type: 'json' };
 
 export type Visitor = { name: string; /** Mochi art (data/species.ts) */ art: string };
@@ -31,13 +32,13 @@ type TaskDef = {
   /** The little game of the final job. */ game?: 'hammer' | 'stir'; /** Said by the visitor. */ ask: string;
 };
 export const TASKS: Record<TaskKind, TaskDef> = {
-  gems: { find: 'Find the lost gems', how: 'touch', count: [5, 8], ask: 'Our lucky gems rolled away in the storm!' },
-  bridge: { find: 'Find planks', make: 'Fix the bridge', how: 'touch', count: [4, 5], game: 'hammer', ask: 'Our bridge broke and half the village is cut off!' },
-  soup: { find: 'Gather soup food', make: 'Cook the soup', how: 'touch', count: [5, 5], game: 'stir', ask: 'Everyone is hungry and our soup pot is empty!' },
-  kids: { find: 'Find the little ones', make: 'Bring them home', how: 'follow', count: [3, 5], ask: 'Our little ones played hide and seek and got lost!' },
-  garden: { find: 'Water the flowers', how: 'near', count: [5, 7], ask: 'Our flowers are thirsty before the garden party!' },
-  lanterns: { find: 'Light the lanterns', how: 'near', count: [5, 7], ask: 'All our lanterns went out last night!' },
-  parcels: { find: 'Deliver the parcels', how: 'near', count: [4, 6], ask: 'The mail cart is stuck and the parcels are late!' },
-  roof: { find: 'Find timber', make: 'Mend the roof', how: 'touch', count: [4, 5], game: 'hammer', ask: 'The wind took a piece of our roof!' },
-  fireflies: { find: 'Catch the fireflies', how: 'moving', count: [4, 6], ask: 'The fireflies for our festival flew away!' },
+  gems: { find: tr('Find the lost gems'), how: 'touch', count: [5, 8], ask: tr('Our lucky gems rolled away in the storm!') },
+  bridge: { find: tr('Find planks'), make: tr('Fix the bridge'), how: 'touch', count: [4, 5], game: 'hammer', ask: tr('Our bridge broke and half the village is cut off!') },
+  soup: { find: tr('Gather soup food'), make: tr('Cook the soup'), how: 'touch', count: [5, 5], game: 'stir', ask: tr('Everyone is hungry and our soup pot is empty!') },
+  kids: { find: tr('Find the little ones'), make: tr('Bring them home'), how: 'follow', count: [3, 5], ask: tr('Our little ones played hide and seek and got lost!') },
+  garden: { find: tr('Water the flowers'), how: 'near', count: [5, 7], ask: tr('Our flowers are thirsty before the garden party!') },
+  lanterns: { find: tr('Light the lanterns'), how: 'near', count: [5, 7], ask: tr('All our lanterns went out last night!') },
+  parcels: { find: tr('Deliver the parcels'), how: 'near', count: [4, 6], ask: tr('The mail cart is stuck and the parcels are late!') },
+  roof: { find: tr('Find timber'), make: tr('Mend the roof'), how: 'touch', count: [4, 5], game: 'hammer', ask: tr('The wind took a piece of our roof!') },
+  fireflies: { find: tr('Catch the fireflies'), how: 'moving', count: [4, 6], ask: tr('The fireflies for our festival flew away!') },
 };

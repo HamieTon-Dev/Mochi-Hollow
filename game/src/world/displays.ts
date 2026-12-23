@@ -1,4 +1,5 @@
 // A card display on the map: the storybook on its easel, with the player's cards in its eight frames. Its lanterns glow at night.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { cardOf } from '../data/cards.ts';
 import { DISPLAY } from '../data/venues.ts';
@@ -16,7 +17,7 @@ export class DisplayView extends Phaser.GameObjects.Container {
     super(scene, x, y); this.no = no; scene.add.existing(this); this.cards = scene.add.container(0, 0); this.book = bookSprite(scene, K, still);
     const words = (at: number, s: string, size: number) => scene.add.text(0, at, s, { fontFamily: FONT.body, fontSize: `${size}px`, fontStyle: 'bold', color: CSS.plum, stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5);
     this.note = words(60, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -6, 250, 36, C.plumDeep, 0.2), this.book, this.cards, words(32, 'Card Display', 24), this.note]);
+    this.add([scene.add.ellipse(0, -6, 250, 36, C.plumDeep, 0.2), this.book, this.cards, words(32, tr('Card Display'), 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-BOOK.half * K, (BOOK.top - BOOK.feet) * K, BOOK.half * 2 * K, (BOOK.feet - BOOK.top) * K + 78), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
     // the candles themselves and their glow lie above the dark of the night
     this.lit = bookSprite(scene, K, true, BOOK_LIT).setPosition(x, y).setDepth(LIT_DEPTH).setVisible(false);
@@ -34,7 +35,7 @@ export class DisplayView extends Phaser.GameObjects.Container {
   /** `art`: are the Mochi pictures there yet? */
   refresh(stage: 'locked' | 'ready' | 'built', shelf: Shelf | null, art: boolean): void {
     const key = `${stage}:${art}:${shelf?.join()}`; if (key === this.key) return; this.key = key;
-    this.note.setText(stage === 'locked' ? `Town Lv ${DISPLAY.level}` : !shelf || shelf.every(x => !x) ? 'Tap to add cards' : '');
+    this.note.setText(stage === 'locked' ? tr`Town Lv ${DISPLAY.level}` : !shelf || shelf.every(x => !x) ? tr('Tap to add cards') : '');
     this.cards.removeAll(true); if (!art) return;
     shelf?.forEach((id, i) => { const card = id ? cardOf(id) : undefined, at = slotAt(i, K); if (card) this.cards.add(miniCard(this.scene, card, at.w, at.h).setPosition(at.x, at.y)); });
   }

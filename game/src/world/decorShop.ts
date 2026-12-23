@@ -1,5 +1,6 @@
 // The Decoration shop on the map (the owner's design, 2026-12-22): its hut, the Decorator who sells there, and the decorations bought from him.
 // Pure presentation: the rules are in game/decorShop.ts, the drawings and their frames in data/decorShop.ts (made by tools/make_decor_shop.py).
+import { tr } from '../core/i18n.ts';
 import { hourAt } from '../game/daytime.ts';
 import { HUT_COUNTER, HUT_STAND, shopSide } from '../game/goals.ts';
 import { game } from '../game/service.ts';
@@ -171,7 +172,7 @@ export class DecoratorView extends Phaser.GameObjects.Container {
 // ------------------------------------------------------------------ the hut
 /** A wooden "SOLD OUT" sign on two ropes: drops in, then sways in the wind. */
 export function soldOutSign(s: Phaser.Scene, x: number, y: number, drop: boolean, reduceMotion: boolean): Phaser.GameObjects.Container {
-  const g = s.add.graphics(), W = 124, H = 54, top = 16, words = s.add.text(0, top + H / 2 - 1, 'SOLD OUT', { fontFamily: FONT.display, fontSize: '23px', fontStyle: 'bold', color: '#fff5df', stroke: '#5a3a2c', strokeThickness: 4 }).setOrigin(0.5);
+  const g = s.add.graphics(), W = 124, H = 54, top = 16, words = s.add.text(0, top + H / 2 - 1, tr('SOLD OUT'), { fontFamily: FONT.display, fontSize: '23px', fontStyle: 'bold', color: '#fff5df', stroke: '#5a3a2c', strokeThickness: 4 }).setOrigin(0.5);
   g.lineStyle(4, 0x8a6a45, 1).lineBetween(-44, -6, -44, top + 4).lineBetween(44, -6, 44, top + 4);
   g.fillStyle(0x5a3a2c, 1).fillRoundedRect(-W / 2, top, W, H, 8).fillStyle(0xb07a4c, 1).fillRoundedRect(-W / 2 + 4, top + 4, W - 8, H - 8, 6);
   g.lineStyle(2, 0x93613a, 1).lineBetween(-W / 2 + 8, top + 19, W / 2 - 8, top + 19).lineBetween(-W / 2 + 8, top + 36, W / 2 - 8, top + 36);
@@ -193,7 +194,8 @@ export class DecorHutView extends Phaser.GameObjects.Container {
     super(scene, x, y); scene.add.existing(this); this.biome = biome;
     const art = SHOP_DECOR[biome].hut, k = HUT_SCALE, w = art.w * k, h = this.tall = art.h * k;
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -4, w * 0.8, 40, 0x3e3242, 0.2), scene.add.image(0, 0, hutKey(biome)).setOrigin(0.5, art.base).setScale(k), label(scene, 34, 'Decoration shop', 24), this.note]);
+    // No shadow is drawn on the ground under the hut (owner, 2026-12-23: "the shadow under decoration shop needs to go", it made the shop look fake). Every hut stands on a base of its own.
+    this.add([scene.add.image(0, 0, hutKey(biome)).setOrigin(0.5, art.base).setScale(k), label(scene, 34, tr('Decoration shop'), 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-w / 2, -h, w, h + 80), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   /** The ground the hut takes, to each side. */

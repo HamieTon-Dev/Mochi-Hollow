@@ -1,5 +1,6 @@
 // The concert as it is seen and heard: the band walks in, puts up its instruments, checks the sound, plays its songs with lights, lasers and fog,
 // and leaves; the Mochi of the town gather, dance and cheer. Only a show: nothing of the game waits for it (data/concert.ts has the order).
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { music } from '../core/music.ts';
 import { sfx } from '../core/sfx.ts';
@@ -152,7 +153,7 @@ export class ConcertShow {
   // ---------------------------------------------------------------- the order of the evening
   private next(): void {
     this.song?.stop(); this.song = null; this.playing = null;
-    const was = this.step; if (was?.kind === 'applause' && was.last && this.encore) { this.steps.splice(this.at + 1, 0, ...encoreSteps()); this.encore = false; this.host.toast('Encore! One more song!'); }
+    const was = this.step; if (was?.kind === 'applause' && was.last && this.encore) { this.steps.splice(this.at + 1, 0, ...encoreSteps()); this.encore = false; this.host.toast(tr('Encore! One more song!')); }
     this.at++; this.t = 0; this.fired = 0; const s = this.step; this.host.phase(s);
     if (!s) { this.finish(); return; }
     if (s.kind === 'announce') { music.show(0.3); this.wantNight = 1; this.callCrowd(); }

@@ -1,2 +1,5 @@
 node_modules
 dist
+
+# the translator's line numbers (tools/i18n/work.ts)
+i18n/.work/

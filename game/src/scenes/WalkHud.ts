@@ -1,5 +1,6 @@
 // What lies over any place the player walks through with the joystick: the card with what to do, Pause, the job button, speech lines and windows.
 // Used by the villages (AdventureHud) and by Paradise Island (IsleHud).
+import { tr } from '../core/i18n.ts';
 import type { TipId } from '../data/tips.ts';
 import { markTip, stopTips, tipDue } from '../game/tips.ts';
 import { fillTip, TIP_H, TIP_W } from '../ui/firstTip.ts';
@@ -58,23 +59,23 @@ export abstract class WalkHud extends Phaser.Scene {
   /** A row of a gift window for a card pack that was won. */
   /** What somebody of an adventure place gave. Already paid. */
   protected landGift(g: LandGift, title: string, line: string): void {
-    const list: { key: string; text: string; size: number; frame?: number }[] = [...(g.hearts ? [{ key: heartKey(this), text: `+${g.hearts} ${g.hearts === 1 ? 'Heart' : 'Hearts'}`, size: 58 }] : []), ...(g.coins ? [{ key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }] : []), ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? `${g.fruit} Mochi fruits` : 'A Mochi fruit', size: 62 }] : []),
-      ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(g.keepsake ? [{ key: iconKey('fruit_common'), text: `Keepsake: ${g.keepsake.name}`, size: 0 }] : []), ...(g.egg ? [{ key: landKey(`egg_${g.egg}`), text: game.state.biomes[landDef(g.egg).home]?.unlocked ? `${landDef(g.egg).egg}! Hatch it in ${biomeDef(landDef(g.egg).home).name}.` : `${landDef(g.egg).egg}! It waits in your bag for ${biomeDef(landDef(g.egg).home).name}.`, size: 80 }] : [])];
-    const say = g.keepsake?.say ?? (g.egg ? `A Mochi of ${landDef(g.egg).name} sleeps inside. It will come to live with you in ${biomeDef(landDef(g.egg).home).name}.` : line), H = 390 + list.length * 94, p = this.window(600, H, g.keepsake ? 'Best friends!' : title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
+    const list: { key: string; text: string; size: number; frame?: number }[] = [...(g.hearts ? [{ key: heartKey(this), text: g.hearts === 1 ? tr('+1 Heart') : tr`+${g.hearts} Hearts`, size: 58 }] : []), ...(g.coins ? [{ key: iconKey('shop_coins_c'), text: `+${withCoin(g.coins)}`, size: 72 }] : []), ...(g.fruit ? [{ key: iconKey('fruit_common'), text: g.fruit > 1 ? tr`${g.fruit} Mochi fruits` : tr('A Mochi fruit'), size: 62 }] : []),
+      ...(g.pack !== undefined ? [this.packRow(g.pack)] : []), ...(g.keepsake ? [{ key: iconKey('fruit_common'), text: tr`Keepsake: ${g.keepsake.name}`, size: 0 }] : []), ...(g.egg ? [{ key: landKey(`egg_${g.egg}`), text: game.state.biomes[landDef(g.egg).home]?.unlocked ? tr`${landDef(g.egg).egg}! Hatch it in ${biomeDef(landDef(g.egg).home).name}.` : tr`${landDef(g.egg).egg}! It waits in your bag for ${biomeDef(landDef(g.egg).home).name}.`, size: 80 }] : [])];
+    const say = g.keepsake?.say ?? (g.egg ? tr`A Mochi of ${landDef(g.egg).name} sleeps inside. It will come to live with you in ${biomeDef(landDef(g.egg).home).name}.` : line), H = 390 + list.length * 94, p = this.window(600, H, g.keepsake ? tr('Best friends!') : title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
     p.add(fitText(this.txt(0, -H / 2 + 134, say, 24, CSS.shadow).setOrigin(0.5), { w: 530, h: 100, wrap: true }));
     list.forEach((l, i) => {
       const y = -H / 2 + 244 + i * 94, b = this.prize(-250, y - 41, 500, 82);
       const im = this.add.image(-196, y, l.size ? l.key : heartKey(this), l.size ? l.frame : undefined), z = (l.size || 50) / Math.max(im.width, im.height); im.setScale(calm ? z : 0); p.add([b, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 66, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: z, delay: 160 + i * 150, duration: 320, ease: 'Back.Out' });
     });
-    p.add(makeButton(this, 0, H / 2 - 72, 300, 86, 'Lovely!', () => { this.tap(); this.close(); }, true, 34)); this.audit('gift');
+    p.add(makeButton(this, 0, H / 2 - 72, 300, 86, tr('Lovely!'), () => { this.tap(); this.close(); }, true, 34)); this.audit('gift');
   }
-  protected packRow(kind: number): { key: string; text: string; size: number; frame?: number } { const ok = this.textures.exists(packKey(kind)); return { key: ok ? packKey(kind) : advKey('gem'), frame: ok && packFrames(kind) > 1 ? 0 : undefined, text: `${aPack(kind)}. It waits in Mochi Cards.`, size: 78 }; }
+  protected packRow(kind: number): { key: string; text: string; size: number; frame?: number } { const ok = this.textures.exists(packKey(kind)); return { key: ok ? packKey(kind) : advKey('gem'), frame: ok && packFrames(kind) > 1 ? 0 : undefined, text: tr`${aPack(kind)}. It waits in Mochi Cards.`, size: 78 }; }
   protected setup(title: string, lines: Line[]): void {
     if (!queueCardArt(this) && !this.load.isLoading()) this.load.start();
     this.modal = undefined; this.mover = undefined; this.play = undefined; this.bubble = undefined; this.low = false; this.card = undefined as unknown as Phaser.GameObjects.Container;
     this.stick = new Joystick(this);
-    this.pause = makeButton(this, 0, 0, 132, 62, 'Pause', () => { this.tap(); this.openPause(); }, false, 24);
-    this.act = makeButton(this, 0, 0, 300, 84, 'Go', () => { this.tap(); this.onAct(); }, true, 32); this.act.setVisible(false);
+    this.pause = makeButton(this, 0, 0, 132, 62, tr('Pause'), () => { this.tap(); this.openPause(); }, false, 24);
+    this.act = makeButton(this, 0, 0, 300, 84, tr('Go'), () => { this.tap(); this.onAct(); }, true, 32); this.act.setVisible(false);
     this.buildCard(title, lines);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this));
   }
@@ -148,12 +149,12 @@ export abstract class WalkHud extends Phaser.Scene {
       const y = top + i * 72, at = pl.id === here, open = pl.id === 'beach' || areaOpen(s, areaDef(pl.id)), calls = pl.id === 'beach' ? !storyDone(s) || !!askWaiting(s) || askReady(s) : open && landCalls(s, areaDef(pl.id)), g = this.add.graphics();
       card(g, -275, y - 31, 550, 62, 20, at ? C.leaf : undefined, open ? {} : { rim: 1.5, shine: 0.2 });   // a place that still sleeps: a thin rim and hardly a shine
       p.add([g, fitText(this.txt(calls ? -212 : -252, y, pl.name, 25).setOrigin(0, 0.5), { w: calls ? 280 : 320, h: 40 })]); if (calls) p.add(this.add.image(-240, y, advKey('bang')).setDisplaySize(26, 38));
-      if (open && !at) p.add(makeButton(this, 196, y, 136, 52, 'Go', () => { this.tap(); go(pl.id); }, true, 24)); else p.add(fitText(this.txt(252, y, at ? 'You are here' : `${Math.min(have, pl.hearts)}/${pl.hearts} ♥`, 23, at ? '#4d7a45' : CSS.shadow).setOrigin(1, 0.5), { w: 170, h: 36 }));
+      if (open && !at) p.add(makeButton(this, 196, y, 136, 52, tr('Go'), () => { this.tap(); go(pl.id); }, true, 24)); else p.add(fitText(this.txt(252, y, at ? tr('You are here') : `${Math.min(have, pl.hearts)}/${pl.hearts} ♥`, 23, at ? '#4d7a45' : CSS.shadow).setOrigin(1, 0.5), { w: 170, h: 36 }));
     });
     const y0 = top + n * 72 + 34, got = s.landEggs[land] ?? 0, egg = this.add.image(-226, y0 + 100, landKey(`egg_${land}`)); egg.setScale(118 / egg.height);
-    p.add([fitText(this.txt(0, y0 - 24, `${L.egg}s found: ${got} of 4`, 27, CSS.hollow, FONT.display).setOrigin(0.5), { w: 540, h: 40 }), egg]);
+    p.add([fitText(this.txt(0, y0 - 24, tr`${L.egg}s found: ${got} of 4`, 27, CSS.hollow, FONT.display).setOrigin(0.5), { w: 540, h: 40 }), egg]);
     eggs.forEach((g, i) => { const y = y0 + 30 + i * 46, ok = g.have >= g.of, m = this.add.graphics(); jellyDisc(m, -138, y, 12, ok ? C.leaf : 0xffffff); p.add([m,fitText(this.txt(-114, y, g.text, 22, ok ? '#4d7a45' : CSS.plum).setOrigin(0, 0.5), { w: 290, h: 34 }), fitText(this.txt(272, y, `${Math.min(g.have, g.of)}/${g.of}`, 22, ok ? '#4d7a45' : CSS.shadow).setOrigin(1, 0.5), { w: 84, h: 34 })]); });
-    p.add(fitText(this.txt(0, y0 + 30 + eggs.length * 46, 'Each goal lays one egg with a Mochi that lives only here.', 20, CSS.shadow).setOrigin(0.5), { w: 540, h: 32 })); p.add(makeButton(this, 0, H / 2 - 58, 240, 76, 'Close', () => { this.tap(); this.close(); }, true, 29)); this.audit('sign');
+    p.add(fitText(this.txt(0, y0 + 30 + eggs.length * 46, tr('Each goal lays one egg with a Mochi that lives only here.'), 20, CSS.shadow).setOrigin(0.5), { w: 540, h: 32 })); p.add(makeButton(this, 0, H / 2 - 58, 240, 76, tr('Close'), () => { this.tap(); this.close(); }, true, 29)); this.audit('sign');
   }
 
   /** An arrow runs along a board: tap while it is over the nail. Three good hits; a miss costs nothing. */
@@ -169,10 +170,10 @@ export abstract class WalkHud extends Phaser.Scene {
     const light = () => { lamps.clear(); for (let i = 0; i < 3; i++) jellyDisc(lamps, -44 + i * 44, 68, 15, i < hits ? 0x7fcf74 : 0xffffff); };
     const hit = () => {
       if (hits >= 3) return;
-      if (Math.abs(at - nail) > wide + 0.015) { sfx(this, 'mh_sfx_ui_tap', 0.4); say('Almost! Try again.'); return; }
-      hits++; light(); shake = 0.25; sfx(this, 'mh_k_plop', 0.9, 'sound', -300 + hits * 150); if (hits === 3) { say('Good as new!'); won(); } else { say('Bonk! Well hit.'); nail = 0.18 + Math.random() * 0.64; }
+      if (Math.abs(at - nail) > wide + 0.015) { sfx(this, 'mh_sfx_ui_tap', 0.4); say(tr('Almost! Try again.')); return; }
+      hits++; light(); shake = 0.25; sfx(this, 'mh_k_plop', 0.9, 'sound', -300 + hits * 150); if (hits === 3) { say(tr('Good as new!')); won(); } else { say(tr('Bonk! Well hit.')); nail = 0.18 + Math.random() * 0.64; }
     };
-    p.add([g, lamps, hint, makeButton(this, 0, 172, 320, 100, 'Hit!', hit, true, 40)]); say('Tap Hit while the arrow is over the nail.'); draw(); light();
+    p.add([g, lamps, hint, makeButton(this, 0, 172, 320, 100, tr('Hit!'), hit, true, 40)]); say(tr('Tap Hit while the arrow is over the nail.')); draw(); light();
     this.play = dt => { if (hits < 3) { at += dir * dt * speed[hits]; if (at > 1) { at = 1; dir = -1; } if (at < 0) { at = 0; dir = 1; } } shake = Math.max(0, shake - dt); draw(); };
   }
 }

@@ -1,9 +1,10 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { countdown } from '../core/ads.ts';
 import { adStatus } from '../game/economy.ts';
 import { earnedCrystals } from '../game/ledger.ts';
-import { packName } from '../data/cards.ts';
+import { aPack } from '../data/cards.ts';
 import { packFrames, packKey, queueCardArt } from './cardArt.ts';
 import { buyPush, collectPush, dropCoin, dropStack, quickDrop, stackRest, openPusher, pushPlays, pushPrice, pushWait, testPacks, type PushWin } from '../game/pusher.ts';
 import { drawOrder, M, pegsOf, type Body, type Pusher } from '../game/pusherSim.ts';
@@ -17,7 +18,7 @@ import { markFrame, setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton, panel, paper, type Button } from './theme.ts';
 import { jelly, LOOK } from './jelly.ts';
 import { eggKeyForTier, stir } from '../world/views.ts';
-import { eggName } from '../game/eggShop.ts';
+import { anEgg } from '../game/eggShop.ts';
 import type { MachineHost } from './machineHost.ts';
 
 // The Mochi Push mini game. game/pusherSim.ts moves every coin, game/pusher.ts pays what falls and saves it before the tray shows it; this window draws and steers.
@@ -93,12 +94,12 @@ export class PusherWindow {
     if (slim) {
       const n = ad ? 3 : 2, bw = (w - 32 - (n - 1) * 10) / n, x = (k: number) => -w / 2 + 16 + bw / 2 + k * (bw + 10), y = 88;
       this.status = host.txt(-w / 2 + 26, 30, '', 27, CSS.plum, FONT.display).setOrigin(0, 0.5); this.list = host.txt(w / 2 - 26, 31, '', 19, CSS.shadow).setOrigin(1, 0.5);
-      this.buy = makeButton(scene, x(0), y, bw, 66, '', () => this.tapBuy(), false, 23); this.main = makeButton(scene, x(n - 1), y, bw, 66, 'Drop', () => { /* the finger itself drops */ }, true, 30);
+      this.buy = makeButton(scene, x(0), y, bw, 66, '', () => this.tapBuy(), false, 23); this.main = makeButton(scene, x(n - 1), y, bw, 66, tr('Drop'), () => { /* the finger itself drops */ }, true, 30);
       this.note = host.txt(0, 0, '', 20).setVisible(false); this.wallet = host.txt(0, 0, '', 20).setVisible(false); this.card.add([g, this.status, this.list, this.main, this.buy, this.note, this.wallet]);
       if (ad) { this.adBtn = makeButton(scene, x(1), y, bw, 66, '', () => { host.tap(); ad(); }, false, 21); this.card.add(this.adBtn); }
     } else {
       this.status = host.txt(0, 38, '', 32, CSS.plum, FONT.display).setOrigin(0.5); this.list = host.txt(0, 74, '', 20, CSS.shadow).setOrigin(0.5);
-      this.main = makeButton(scene, 148, 134, 284, 80, 'Drop', () => { /* the finger itself drops, see makeLive */ }, true, 32);
+      this.main = makeButton(scene, 148, 134, 284, 80, tr('Drop'), () => { /* the finger itself drops, see makeLive */ }, true, 32);
       this.buy = makeButton(scene, -148, 134, 284, 80, '', () => this.tapBuy(), false, 24);
       this.note = host.txt(0, h - 57, '', 20, CSS.shadow).setOrigin(0.5); this.wallet = host.txt(0, h - 29, '', 20, CSS.shadow).setOrigin(0.5);
       this.card.add([g, this.status, this.list, this.main, this.buy, this.note, this.wallet]);
@@ -223,10 +224,10 @@ export class PusherWindow {
     if (!this.sim) return;
     if (this.sim.out.length) this.pay();   // first pay what fell, so the saved pile and the wallet always fit together
     this.press = 0.16; this.play('button', 0, 1);
-    if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = `No ${PUSH_COIN} left. Get ${PUSHER.coinsPerPlay} more!`; this.refresh(); return; }
+    if (!dropCoin(game.state, this.sim, game.biome, this.aim)) { this.said = tr`No ${PUSH_COIN} left. Get ${PUSHER.coinsPerPlay} more!`; this.refresh(); return; }
     const quick = !held && quickDrop(game.state, this.quick, this.clock);
     game.commit();   // the coin is out of the bag and on the pile, and saved; so is a free stack that was just won
-    this.said = quick ? `Quick fingers! A free stack of ${PUSHER.stack} ${PUSH_COIN}!` : '';
+    this.said = quick ? tr`Quick fingers! A free stack of ${PUSHER.stack} ${PUSH_COIN}!` : '';
     if (quick) { this.cheer = 1.6; this.spin = this.clock; this.host.chime('mh_sfx_discover'); this.stackAt = Math.max(this.stackAt, this.clock + 0.35); }
     this.confirming = false; this.refresh();
   }
@@ -268,7 +269,7 @@ export class PusherWindow {
     const got = collectPush(game.state, this.sim!, game.biome); game.commit();
     for (const { win, x } of got) {
       this.won[win.kind] = (this.won[win.kind] ?? 0) + 1; this.falls.push(this.clock); this.toTray(win, x);
-      if (win.kind !== 'coin') { this.cheer = 1.6; this.spin = this.clock; this.said = `You won ${this.nameOf(win)}!`; this.play('prize', 0.1, 1); this.host.chime('mh_sfx_discover'); }
+      if (win.kind !== 'coin') { this.cheer = 1.6; this.spin = this.clock; this.said = tr`You won ${this.nameOf(win)}!`; this.play('prize', 0.1, 1); this.host.chime('mh_sfx_discover'); }
     }
     const coins = got.reduce((a, { win }) => a + (win.kind === 'coin' || win.kind === 'bag' ? win.n : 0), 0);
     if (coins) { if (this.gain <= 0) { this.totalShown = game.state.ledger.wallet.coins - coins; this.gainShown = 0; } this.gain += coins; this.gainAt = this.clock; }
@@ -277,9 +278,9 @@ export class PusherWindow {
     this.refresh();
   }
   private nameOf(w: PushWin): string {
-    if (w.kind === 'egg') { const n = eggName(w.tier); return `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`; }
-    if (w.kind === 'pack') { const n = packName(w.tier); return `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n} of cards`; }
-    return w.kind === 'bag' ? `a coin pack: ${fmt(w.n)} coins` : w.kind === 'basket' ? `a basket: ${w.n} ${itemName(w.item)}` : w.kind === 'gold' ? 'a gold Mochi fruit' : w.kind === 'fruit' ? 'a Mochi fruit' : `${fmt(w.n)} coins`;
+    if (w.kind === 'egg') return anEgg(w.tier);
+    if (w.kind === 'pack') return aPack(w.tier, false);
+    return w.kind === 'bag' ? tr`a coin pack: ${fmt(w.n)} coins` : w.kind === 'basket' ? tr`a basket: ${w.n} ${itemName(w.item)}` : w.kind === 'gold' ? tr('a gold Mochi fruit') : w.kind === 'fruit' ? tr('a Mochi fruit') : tr`${fmt(w.n)} coins`;
   }
   private toTray(w: PushWin, x: number): void {
     const img = this.scene.add.sprite(Phaser.Math.Clamp(sx(x * 0.8), 300, 690), 0, key('coin0')).setAlpha(0), rest = 903 + M.tall + Math.random() * 18;
@@ -316,17 +317,17 @@ export class PusherWindow {
   }
   private refresh(): void {
     if (!this.alive) return;
-    const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: string) => this.won[k] ? `${fmt(this.won[k])} ${this.won[k] === 1 ? a : b}` : '';
-    const slim = this.slim; setFitted(this.status, `${PUSH_COIN} left: ${fmt(n)}`, { w: slim ? 240 : 600, h: 42 });
-    const list = [one('coin', PUSH_COIN, PUSH_COIN), one('egg', 'egg', 'eggs'), one('fruit', 'fruit', 'fruit'), one('gold', 'gold fruit', 'gold fruit'), one('basket', 'basket', 'baskets'), one('bag', 'coin pack', 'coin packs'), one('pack', 'card pack', 'card packs')].filter(Boolean).join(', ');
-    const won = this.said || (list ? `Won: ${list}` : n ? 'Push the pile over the edge!' : `Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`);
+    const s = game.state, n = s.push.coins, plays = pushPlays(s), wait = pushWait(s), price = pushPrice(s), mine = earnedCrystals(s.ledger), one = (k: string, a: string, b: (n: string) => string) => this.won[k] ? this.won[k] === 1 ? a : b(fmt(this.won[k])) : '';
+    const slim = this.slim; setFitted(this.status, tr`${PUSH_COIN} left: ${fmt(n)}`, { w: slim ? 240 : 600, h: 42 });
+    const list = [one('coin', `1 ${PUSH_COIN}`, n => `${n} ${PUSH_COIN}`), one('egg', tr('1 egg'), n => tr`${n} eggs`), one('fruit', tr('1 fruit'), n => tr`${n} fruit`), one('gold', tr('1 gold fruit'), n => tr`${n} gold fruit`), one('basket', tr('1 basket'), n => tr`${n} baskets`), one('bag', tr('1 coin pack'), n => tr`${n} coin packs`), one('pack', tr('1 card pack'), n => tr`${n} card packs`)].filter(Boolean).join(', ');
+    const won = this.said || (list ? tr`Won: ${list}` : n ? tr('Push the pile over the edge!') : tr`Get ${PUSHER.coinsPerPlay} ${PUSH_COIN} to start.`);
     this.main.setEnabled(!!this.sim && n > 0);
-    this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${withCoin(price)}` : this.confirming ? `Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${PUSHER.playCrystals} ◆`);
+    this.buy.setLabel(plays ? `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${withCoin(price)}` : this.confirming ? tr`Yes, spend ${PUSHER.playCrystals} ◆` : `${PUSHER.coinsPerPlay} ${PUSH_COIN} : ${PUSHER.playCrystals} ◆`);
     this.buy.setEnabled(plays ? s.ledger.wallet.coins >= price : mine >= PUSHER.playCrystals);
     const ads = adStatus(s);
-    this.adBtn?.setLabel(ads.left ? slim ? `Ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN}` : `Watch an ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN} (${ads.left} left)` : `More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
-    const ready = `${plays} of ${PUSHER.plays} coin plays ready${wait ? ` · next in ${duration(wait)}` : ''}`;
-    const hint = n > 0 ? stackRest(s) > 0 ? `Next free stack in ${Math.ceil(stackRest(s))} s` : `${PUSHER.quickCoins} quick taps bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? `Hold Drop to keep the ${PUSH_COIN} coming.` : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`;
+    this.adBtn?.setLabel(ads.left ? slim ? tr`Ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN}` : tr`Watch an ad: ${PUSHER.coinsPerPlay} ${PUSH_COIN} (${ads.left} left)` : tr`More ads in ${countdown(ads.wait)}`); this.adBtn?.setEnabled(ads.left > 0 && !game.adPlaying);
+    const ready = tr`${plays} of ${PUSHER.plays} coin plays ready${wait ? tr` · next in ${duration(wait)}` : ''}`;
+    const hint = n > 0 ? stackRest(s) > 0 ? tr`Next free stack in ${Math.ceil(stackRest(s))} s` : tr`${PUSHER.quickCoins} quick taps bring a free stack of ${PUSHER.stack} ${PUSH_COIN}!` : plays ? tr`Hold Drop to keep the ${PUSH_COIN} coming.` : s.ledger.bought ? tr`You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : tr`You have ${fmt(mine)} ◆`;
     // the slim card has one line: news first, then the three texts take turns
     if (this.said !== this.news) { this.news = this.said; this.newsAt = this.clock; }
     if (slim) setFitted(this.list, (this.clock - this.newsAt < 6 ? this.said : '') || (this.confirming ? hint : [won, ready, hint][Math.floor(this.clock / 5) % 3]), { w: 320, h: 28 });

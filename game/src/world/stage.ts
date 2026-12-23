@@ -1,4 +1,5 @@
 // The concert stage of a larger town: one painted stage per biome (owner's picks, 2026-12-21; art: work/raw/concert_stage). It stands at the back of the concert area, so the ground in front stays free for the crowd.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { CONCERT } from '../data/venues.ts';
 import { CSS, FONT } from '../ui/theme.ts';
@@ -18,7 +19,7 @@ export class StageView extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, biome: string) {
     super(scene, x, y + STAGE.feet); scene.add.existing(this); scene.textures.get(stageKey(biome)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.pic = scene.add.image(0, 0, stageKey(biome)).setOrigin(0.5, 1).setScale(STAGE.scale);
-    this.add([scene.add.ellipse(0, -14, this.pic.displayWidth * 0.94, 60, 0x4a2e4a, 0.18), this.pic, scene.add.text(0, 30, 'Concert Stage', { fontFamily: FONT.body, fontSize: '24px', fontStyle: 'bold', color: CSS.plum, stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5)]);
+    this.add([scene.add.ellipse(0, -14, this.pic.displayWidth * 0.94, 60, 0x4a2e4a, 0.18), this.pic, scene.add.text(0, 30, tr('Concert Stage'), { fontFamily: FONT.body, fontSize: '24px', fontStyle: 'bold', color: CSS.plum, stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5)]);
     this.setDepth(this.y - 40);
   }
   /** During a concert the crowd comes right up to the stage and is drawn in front of it, never behind (owner, 2026-12-21); otherwise the

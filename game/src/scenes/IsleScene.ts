@@ -1,5 +1,6 @@
 // Paradise Island on screen: the Beach, the Mochi the player steers, Captain Coco and the neighbors.
 // It shows and asks; what counts is noted in the save by game/isle.ts, and the beach is drawn from that save, so every change stays.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { queueKeys } from '../core/assets.ts';
 import { petFitScale, PixelMochi, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
@@ -175,12 +176,12 @@ export class IsleScene extends Phaser.Scene {
     this.lay(); const h = this.harbor; this.dress(true); const w = stepOf(this.s)?.do;
     if (!h && this.harbor) { for (const f of this.folk) f.m.cheer(); this.pop('mh_fx_heart', this.coco.x, this.coco.y - 150); }
     const none = !this.things.some(t => !t.again && t.side === undefined);   // nothing of Captain Coco's lies about any more
-    if (none && (w === 'mend' || w === 'fish') && this.s.isle.got === 0) this.hud.say(w === 'mend' ? 'All the planks! Now to the pier.' : 'The water is clear. Time to fish from the pier!'); else if (w === 'talk' && none && this.s.isle.step > 1 && !this.reduce) this.pop('mh_fx_heart', this.coco.x, this.coco.y - 170);
+    if (none && (w === 'mend' || w === 'fish') && this.s.isle.got === 0) this.hud.say(w === 'mend' ? tr('All the planks! Now to the pier.') : tr('The water is clear. Time to fish from the pier!')); else if (w === 'talk' && none && this.s.isle.step > 1 && !this.reduce) this.pop('mh_fx_heart', this.coco.x, this.coco.y - 170);
   }
   /** The nails are in. */
   mended(): void {
     if (!mendPier(this.s)) return; game.save(); this.nav = beachNav(true); this.dress(true); for (const [x, y] of [[0, -60], [-60, -220], [50, -380], [0, -520]]) this.pop('mh_fx_sparkle', BEACH.pier.x + x, BEACH.pier.y + y);
-    sfx(this, 'mh_sfx_discover', 0.6); this.lead.cheer(); for (const f of this.folk) f.m.cheer(); if (!this.reduce) this.tweens.add({ targets: this.pier, scaleY: { from: BEACH.pier.scale * 0.96, to: BEACH.pier.scale }, duration: 380, ease: 'Back.Out' }); this.hud.say('The pier stands again! Tell Captain Coco.');
+    sfx(this, 'mh_sfx_discover', 0.6); this.lead.cheer(); for (const f of this.folk) f.m.cheer(); if (!this.reduce) this.tweens.add({ targets: this.pier, scaleY: { from: BEACH.pier.scale * 0.96, to: BEACH.pier.scale }, duration: 380, ease: 'Back.Out' }); this.hud.say(tr('The pier stands again! Tell Captain Coco.'));
   }
   /** A heart over one of the three others. */
   heart(n: number): void { const p = sidesOf(B)[n].person.at; this.pop('mh_fx_heart', p.x, p.y - 150); this.lead.cheer(); }
@@ -239,7 +240,7 @@ export class IsleScene extends Phaser.Scene {
   async leave(to: boolean | { area: string } = false): Promise<void> {
     if (this.leaving) return;
     let toMap = to; this.leaving = true; if (game.saveNo === this.saveNo) this.keep(); else toMap = false; const area = typeof toMap === 'object' ? toMap.area : null;
-    await CloudScene.of(this).cover(area ? areaDef(area).name : toMap ? 'Adventure map' : biomeDef(game.biome).name);
+    await CloudScene.of(this).cover(area ? areaDef(area).name : toMap ? tr('Adventure map') : biomeDef(game.biome).name);
     const s = this.scene; s.stop('IsleHud'); if (area) { s.launch('Land', { area }); s.stop(); return; } if (toMap) { s.launch('AdvMap'); s.stop(); return; }
     goHome(this);
   }

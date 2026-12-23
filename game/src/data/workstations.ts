@@ -2,6 +2,7 @@
 // (see biomes.ts). Anchors are in prop-local pixels relative to the ground
 // anchor (0,0), +y is toward the camera. All numbers are PROPOSED DEFAULTS.
 
+import { tr } from '../core/i18n.ts';
 import { biomeScale } from './biome_scale.ts';
 
 export type JobAction = 'harvest' | 'gather' | 'garden' | 'craft' | 'bake' | 'fish' | 'mine' | 'refine' | 'stargaze';
@@ -62,8 +63,8 @@ export type WorkstationDef = {
 
 /** Proposed visual milestones (owner-tunable): Basic, Improved, Advanced, Premium, Master, Legendary. */
 export const STAGE_MILESTONES = [
-  { minLevel: 1, label: 'Basic' }, { minLevel: 5, label: 'Improved' }, { minLevel: 10, label: 'Advanced' },
-  { minLevel: 20, label: 'Premium' }, { minLevel: 40, label: 'Master' }, { minLevel: 50, label: 'Legendary' },
+  { minLevel: 1, label: tr('Basic') }, { minLevel: 5, label: tr('Improved') }, { minLevel: 10, label: tr('Advanced') },
+  { minLevel: 20, label: tr('Premium') }, { minLevel: 40, label: tr('Master') }, { minLevel: 50, label: tr('Legendary') },
 ] as const;
 
 /** Until new art exists every stage reuses one prop (stand-in), growing slightly. */

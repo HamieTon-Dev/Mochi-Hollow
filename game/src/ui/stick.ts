@@ -1,4 +1,5 @@
 // The joystick of the adventures, and the screen where the player puts it where the thumb likes it (Settings, or Pause in an adventure).
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { loadSettings, saveSettings, view } from '../core/settings.ts';
 import { heldKeys } from '../core/keys.ts';
@@ -49,8 +50,8 @@ export class StickMover {
     this.back = scene.add.rectangle(0, 0, 10, 10, C.plumDeep, 0.55).setOrigin(0).setDepth(210).setInteractive();
     const g = scene.add.graphics(), words = (y: number, s: string, size: number, font: string, color: string) => scene.add.text(0, y, s, { fontFamily: font, fontSize: `${size * view.text}px`, fontStyle: 'bold', color, align: 'center' }).setOrigin(0.5);
     jellyPanel(g, -W / 2, -H / 2, W, H, 34, { body: 1 }); markFrame(g, -W / 2, -H / 2, W, H, 8);
-    this.panel = scene.add.container(0, 0, [g, fitText(words(-92, 'Move the joystick', 32, FONT.display, CSS.hollow), { w: W - 50, h: 46 }), fitText(words(-32, 'Drag it to the place your thumb likes.', 22, FONT.body, CSS.shadow), { w: W - 60, h: 60, wrap: true }),
-      makeButton(scene, -106, 72, 196, 72, 'Put back', () => { tap(); this.spot = USUAL_STICK; const s = loadSettings(); delete s.stick; saveSettings(s); this.layout(); }, false, 24), makeButton(scene, 106, 72, 196, 72, 'Done', () => { tap(); this.done(); }, true, 26)]).setDepth(212);
+    this.panel = scene.add.container(0, 0, [g, fitText(words(-92, tr('Move the joystick'), 32, FONT.display, CSS.hollow), { w: W - 50, h: 46 }), fitText(words(-32, tr('Drag it to the place your thumb likes.'), 22, FONT.body, CSS.shadow), { w: W - 60, h: 60, wrap: true }),
+      makeButton(scene, -106, 72, 196, 72, tr('Put back'), () => { tap(); this.spot = USUAL_STICK; const s = loadSettings(); delete s.stick; saveSettings(s); this.layout(); }, false, 24), makeButton(scene, 106, 72, 196, 72, tr('Done'), () => { tap(); this.done(); }, true, 26)]).setDepth(212);
     this.ring = scene.add.graphics().setDepth(213); this.stick = new Joystick(scene).setDepth(214); this.stick.live = false;
     scene.input.on('pointerdown', this.grab, this); scene.input.on('pointermove', this.move, this); scene.input.on('pointerup', this.drop, this); scene.input.on('pointerupoutside', this.drop, this); this.layout();
   }

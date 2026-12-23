@@ -129,6 +129,8 @@ class GameService extends Phaser.Events.EventEmitter {
     this.known.clear();
     if (!this.visit(loadSettings().biome)) this.biome = BIOMES[0].id;
     for (const b of Object.values(this.state.biomes)) if (b.unlocked) this.known.add(b.id);
+    // Dev only: time skipped with the Dev tools stays skipped after the page is loaded again. Without this the game clock, then ahead of the device's, stands still for as long as was skipped.
+    if (import.meta.env?.DEV) devOffset = Math.max(devOffset, this.state.clock.simNow - realWall());
     syncToWall(this.state, wallSeconds(), true);   // offline catch-up -> state.pendingOffline
     finishCook(this.state, 0);                     // closed while cooking: the dish is waiting on the shelf
     this.goals();

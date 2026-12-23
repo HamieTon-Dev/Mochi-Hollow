@@ -22,6 +22,7 @@ import { applyFrameRate, goBack, setupNative } from './core/native.ts';
 import { deviceStore } from './core/purchases.ts';
 import { loadSettings } from './core/settings.ts';
 import { deviceDrive } from './core/cloud.ts';
+import { setupScripts } from './ui/scripts.ts';
 
 // Portrait 720x1280 design frame. EXPAND grows the canvas to fill tall or wide
 // screens (phones, tablets, a future Steam window) while scenes keep their key
@@ -31,6 +32,7 @@ const UNIT = 0.54;   // screen points per design unit on an upright phone
 const frameHeight = () => window.innerWidth > window.innerHeight ? Math.round(Math.min(DESIGN_H, Math.max(DESIGN_W, window.innerHeight / UNIT))) : DESIGN_H;
 const reframe = () => { (game.config as { height: number }).height = frameHeight(); };
 window.addEventListener('resize', reframe, true); window.addEventListener('orientationchange', reframe, true);
+setupScripts();   // what Chinese, Japanese, Thai, Arabic and Hindi writing needs from the engine
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',

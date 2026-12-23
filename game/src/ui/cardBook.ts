@@ -1,5 +1,6 @@
 // Mochi Cards (owner, 2026-12-21): a pastel blue binder with 9-pocket pages, like the ones card collectors use: a punched strip in three metal rings, three rows of three clear pockets, a padded stitched cover.
 // The first chapter holds the packs, then every biome has its cards, rarity after rarity. Pages turn as in the Mochipedia (ui/pediaBook.ts).
+import { tr } from '../core/i18n.ts';
 import { raritySymbol } from './symbols.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
@@ -33,9 +34,9 @@ type Box = Phaser.GameObjects.Container;
 export class CardBook extends PediaBook {
   declare protected host: CardHost;
   constructor(scene: Phaser.Scene, spread: boolean, host: CardHost, start: BookAt) { super(scene, spread, host, start); }
-  protected override allName(): string { return 'All cards'; }
-  protected override chapters(): { id: string; name: string }[] { return [...(this.host.pick ? [] : [{ id: PACK_BOOK, name: 'Packs' }]), ...BIOMES.map(b => ({ id: b.id, name: b.name })), ...(this.deck(STAR_ZONE).length ? [{ id: STAR_ZONE, name: 'Star' }] : [])]; }
-  protected override total(): string { return `${num(cardsFound(game.state))} of ${num(CARD_COUNT)} cards`; }
+  protected override allName(): string { return tr('All cards'); }
+  protected override chapters(): { id: string; name: string }[] { return [...(this.host.pick ? [] : [{ id: PACK_BOOK, name: tr('Packs') }]), ...BIOMES.map(b => ({ id: b.id, name: b.name })), ...(this.deck(STAR_ZONE).length ? [{ id: STAR_ZONE, name: tr('Star') }] : [])]; }
+  protected override total(): string { return tr`${num(cardsFound(game.state))} of ${num(CARD_COUNT)} cards`; }
   private piles(): number { return this.spread ? 4 : 9; }
 
   // ------------------------------------------------------------ the binder
@@ -58,10 +59,10 @@ export class CardBook extends PediaBook {
   // ------------------------------------------------------------ "New cards": the book leafs through everything new by itself (owner, 2026-12-21)
   private newBtn?: ReturnType<typeof makeButton>; private tour: { to: number; seen: number; clock: Phaser.Time.TimerEvent } | null = null; private halted = -1e9;
   private makeNew(panel: Box): void {
-    if (this.host.pick) return; const s = this.spread, top = -this.h / 2, b = s ? makeButton(this.scene, -this.w / 2 + 42, this.h / 2 - 90, 78, 96, 'New\ncards', () => this.toggleTour(), true, 21) : makeButton(this.scene, -this.pw / 2 + 40, top + 49, 124, 60, 'New\ncards', () => this.toggleTour(), true, 20);
+    if (this.host.pick) return; const s = this.spread, top = -this.h / 2, b = s ? makeButton(this.scene, -this.w / 2 + 42, this.h / 2 - 90, 78, 96, tr('New\ncards'), () => this.toggleTour(), true, 21) : makeButton(this.scene, -this.pw / 2 + 40, top + 49, 124, 60, tr('New\ncards'), () => this.toggleTour(), true, 20);
     this.newBtn = b; panel.add(b); this.showNew();
   }
-  private showNew(): void { this.newBtn?.setVisible(!!this.tour || game.state.cards.fresh.length > 0); this.newBtn?.setLabel(this.tour ? 'Stop' : 'New\ncards'); }
+  private showNew(): void { this.newBtn?.setVisible(!!this.tour || game.state.cards.fresh.length > 0); this.newBtn?.setLabel(this.tour ? tr('Stop') : tr('New\ncards')); }
   /** The next page with a new card, from the open one on, and round again. */
   private nextNew(): number {
     const fresh = new Set(game.state.cards.fresh), n = this.pages.length, v = this.view, from = isFriend(v) ? 0 : v.at; if (!fresh.size) return -1;
@@ -151,23 +152,23 @@ export class CardBook extends PediaBook {
     add(this.text(mid, this.ph - 17, `${no + 1}`, 17, CSS.shadow, { w: 60, h: 24 }).setOrigin(0.5));
     if (p.biome === PACK_BOOK) { this.packs(box, p, a); return; }
     const def = p.biome === STAR_ZONE ? { name: STAR_NAME } : biomeDef(p.biome);
-    if (p.kind === 'end') { add(this.text(mid, this.ph / 2, `The end of ${def.name}`, 30, CSS.hollow, { w: a.w - 40, h: 60 }, FONT.display).setOrigin(0.5)); return; }
+    if (p.kind === 'end') { add(this.text(mid, this.ph / 2, tr`The end of ${def.name}`, 30, CSS.hollow, { w: a.w - 40, h: 60 }, FONT.display).setOrigin(0.5)); return; }
     const all = this.deck(p.biome), found = (l: Card[]) => l.filter(c => s.cards.own[c.id]).length;
     if (p.kind === 'contents' && p.biome === STAR_ZONE) {
-      add(this.text(mid, 52, STAR_NAME, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5)); add(this.text(mid, 98, this.host.pick ? 'Tap a card to put it on display' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5));
-      add(this.text(mid, 190, 'Not obtained in packs. Each one is the prize of a late game award or special event, and the star on it stands for the highest rarity in the game.', 22, INK, { w: a.w - 60, h: 200, wrap: true }).setOrigin(0.5, 0));
+      add(this.text(mid, 52, STAR_NAME, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5)); add(this.text(mid, 98, this.host.pick ? tr('Tap a card to put it on display') : tr`${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5));
+      add(this.text(mid, 190, tr('Not obtained in packs. Each one is the prize of a late game award or special event, and the star on it stands for the highest rarity in the game.'), 22, INK, { w: a.w - 60, h: 200, wrap: true }).setOrigin(0.5, 0));
       this.touch(box, a.x, 150, a.w, this.ph - 200, () => this.go(this.find({ biome: STAR_ZONE, tier: RARITIES.length - 1 })));
       return;
     }
     if (p.kind === 'contents') {
       add(this.text(mid, 52, def.name, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5));
-      add(this.text(mid, 98, this.host.pick ? all.length ? 'Tap a card to put it on display' : 'No cards from here yet' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5)); add(this.text(mid, 126, `The whole binder: ${this.total()}`, 17, CSS.shadow, { w: a.w - 40, h: 24 }).setOrigin(0.5));
+      add(this.text(mid, 98, this.host.pick ? all.length ? tr('Tap a card to put it on display') : tr('No cards from here yet') : tr`${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5)); add(this.text(mid, 126, tr`The whole binder: ${this.total()}`, 17, CSS.shadow, { w: a.w - 40, h: 24 }).setOrigin(0.5));
       const bw = a.w - 120, x0 = mid - bw / 2, y0 = 172, pitch = (this.ph - y0 - 46) / 6, rh = pitch - 10, cw = (a.w - 36) / 2, fresh = new Set(s.cards.fresh); jellyBar(add(sc.add.graphics()), x0, 146, bw, 12, found(all) / Math.max(1, all.length), DEEP);
       RARITIES.forEach((r, t) => {
         const x = a.x + 12 + (t < 6 ? 0 : cw + 12), y = y0 + (t % 6) * pitch, cy = y + rh / 2, of = all.filter(c => c.tier === t), row = add(sc.add.graphics()), isNew = of.some(c => fresh.has(c.id)), end = big ? 70 : 52;
         card(row, x, y, cw, rh, 14, 0xffffff, { edge: hexOf(t) }); markFrame(row, x, y, cw, rh, 2); const sym = raritySymbol(sc, t, 28); if (sym) add(sym.setPosition(x + 23, cy));
-        add(this.text(x + 42, cy - 14, r.name, 20, INK, { w: cw - 48, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 42, cy + 14, this.host.pick ? of.length === 1 ? '1 card' : `${of.length} cards` : `${found(of)} of ${of.length}`, 16, CSS.shadow, { w: cw - end - 54, h: 22 }).setOrigin(0, 0.5));
-        const at = this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.tier === t); add(this.text(x + cw - 10, cy + 14, isNew ? 'New!' : at < 0 ? '' : `${big ? 'page' : 'p.'} ${at + 1}`, 15, isNew ? '#c4122f' : CSS.hollow, { w: end, h: 22 }).setOrigin(1, 0.5));
+        add(this.text(x + 42, cy - 14, r.name, 20, INK, { w: cw - 48, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 42, cy + 14, this.host.pick ? of.length === 1 ? tr('1 card') : tr`${of.length} cards` : tr`${found(of)} of ${of.length}`, 16, CSS.shadow, { w: cw - end - 54, h: 22 }).setOrigin(0, 0.5));
+        const at = this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.tier === t); add(this.text(x + cw - 10, cy + 14, isNew ? tr('New!') : at < 0 ? '' : big ? tr`page ${at + 1}` : tr`p. ${at + 1}`, 15, isNew ? '#c4122f' : CSS.hollow, { w: end, h: 22 }).setOrigin(1, 0.5));
         if (at >= 0) this.touch(box, x, y, cw, rh, () => this.go(this.find({ biome: p.biome, tier: t })));
       });
       return;
@@ -175,14 +176,14 @@ export class CardBook extends PediaBook {
     // a 9-pocket page
     const here = this.onPage(p), tier = p.biome === STAR_ZONE ? all : all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()); card(head, a.x + 4, 10, a.w - 8, 42, 12, mix(0xffffff, hexOf(p.tier), 0.5)); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
     const sym = raritySymbol(sc, p.tier, 28); if (sym) add(sym.setPosition(a.x + 26, 31));
-    add(this.text(a.x + 46, 31, p.biome === STAR_ZONE ? STAR_NAME : RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
+    add(this.text(a.x + 46, 31, p.biome === STAR_ZONE ? STAR_NAME : RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, tr`${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
     const y0 = 60, ph = (this.ph - y0 - 32) / 3, pw = a.w / 3, w = Math.min(pw - 16, (ph - 18) * CARD_W / CARD_H), h = w * CARD_H / CARD_W, fresh = s.cards.fresh, shown = this.host.pick ? onShow(s) : [];
     for (let i = 0; i < POCKETS; i++) {
       const x = a.x + (i % 3) * pw, y = y0 + Math.floor(i / 3) * ph, e = here[i], [under, over] = this.pocket(x + 1, y + 1, pw - 2, ph - 3); add(under);
       if (e) {
         const c = add(drawCard(sc, e.card, w, e.hatched > 0)); c.setPosition(x + pw / 2, y + ph - 7 - h / 2); if (!e.hatched) c.setAlpha(0.8); add(over);
-        if (fresh.includes(e.card.id)) add(pill(sc, x + pw / 2, y + 19, 'New!', 17, C.honey)); else if (e.hatched > 1) add(pill(sc, x + pw - 28, y + 22, `×${fmt(e.hatched)}`, 16, 0xffffff));
-        if (shown.includes(e.card.id)) add(pill(sc, x + pw / 2, y + ph - 7 - h + plateTop(w) - 18, 'On display', 15, 0xbfe6b0));   // over the picture: on the name plate it covered the name
+        if (fresh.includes(e.card.id)) add(pill(sc, x + pw / 2, y + 19, tr('New!'), 17, C.honey)); else if (e.hatched > 1) add(pill(sc, x + pw - 28, y + 22, `×${fmt(e.hatched)}`, 16, 0xffffff));
+        if (shown.includes(e.card.id)) add(pill(sc, x + pw / 2, y + ph - 7 - h + plateTop(w) - 18, tr('On display'), 15, 0xbfe6b0));   // over the picture: on the name plate it covered the name
         this.touch(box, x, y, pw, ph, () => { if (this.host.pick) this.host.pick(e.card.id); else this.go({ biome: p.biome, winter: false, i: p.from + i }); });
       } else add(over);
     }
@@ -191,32 +192,32 @@ export class CardBook extends PediaBook {
   private packs(box: Box, p: Page, a: { x: number; w: number }): void {
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { box.add(o); return o; }, sc = this.scene, all = packPiles(game.state, game.biome), n = game.state.cards.packs.length, mid = a.x + a.w / 2, per = this.piles();
     if (p.kind === 'end') {
-      add(this.text(mid, 56, 'About packs', 36, CSS.hollow, { w: a.w - 40, h: 52 }, FONT.display).setOrigin(0.5));
-      [`Every pack holds ${PACK.cards} cards of its town.`, "In a rarity pack, one card is always of the pack's rarity or better.", 'Angel, Fairy and Elemental packs hold only cards of their family.', 'Swipe along the dashed line to tear a pack open.', 'Cards you have twice are kept and counted.'].forEach((t, i) => {
+      add(this.text(mid, 56, tr('About packs'), 36, CSS.hollow, { w: a.w - 40, h: 52 }, FONT.display).setOrigin(0.5));
+      [tr`Every pack holds ${PACK.cards} cards of its town.`, tr("In a rarity pack, one card is always of the pack's rarity or better."), tr('Angel, Fairy and Elemental packs hold only cards of their family.'), tr('Swipe along the dashed line to tear a pack open.'), tr('Cards you have twice are kept and counted.')].forEach((t, i) => {
         const y = 136 + i * 92, x = a.x + 38; jellyDisc(add(sc.add.graphics()), x, y, 22, RIBBON[i], LOOK.chip); add(this.text(x, y, `${i + 1}`, 20, INK, { w: 30, h: 28 }).setOrigin(0.5)); add(this.text(x + 38, y, t, 21, INK, { w: a.w - 94, h: 80, wrap: true }).setOrigin(0, 0.5));
       });
       return;
     }
     const part = p.kind === 'list' ? p.part : 0, head = add(sc.add.graphics()); card(head, a.x + 8, 20, a.w - 16, 48, 14, mix(0xffffff, BLUE, 0.6)); markFrame(head, a.x + 8, 20, a.w - 16, 48, 2);
-    add(this.text(a.x + 24, 44, 'My packs', 27, INK, { w: a.w * 0.5, h: 38 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 24, 44, n === 1 ? '1 pack' : `${fmt(n)} packs`, 19, INK, { w: a.w * 0.36, h: 28 }).setOrigin(1, 0.5));
-    if (!n) { add(sc.add.image(mid, this.ph * 0.42, 'mh_c_pack_00').setScale(2.4).setTint(DEEP).setTintMode(1).setAlpha(0.25)); add(this.text(mid, this.ph * 0.68, 'You have no packs right now.', 26, INK, { w: a.w - 40, h: 40 }).setOrigin(0.5)); return; }
+    add(this.text(a.x + 24, 44, tr('My packs'), 27, INK, { w: a.w * 0.5, h: 38 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 24, 44, n === 1 ? tr('1 pack') : tr`${fmt(n)} packs`, 19, INK, { w: a.w * 0.36, h: 28 }).setOrigin(1, 0.5));
+    if (!n) { add(sc.add.image(mid, this.ph * 0.42, 'mh_c_pack_00').setScale(2.4).setTint(DEEP).setTintMode(1).setAlpha(0.25)); add(this.text(mid, this.ph * 0.68, tr('You have no packs right now.'), 26, INK, { w: a.w - 40, h: 40 }).setOrigin(0.5)); return; }
     const cols = this.spread ? 2 : 3, gap = 10, w = (a.w - 16 - gap * (cols - 1)) / cols, pitch = (this.ph - 78 - 40) / (per / cols), h = pitch - 10;
     all.slice(part * per, (part + 1) * per).forEach((q, i) => {
       const x = a.x + 8 + (i % cols) * (w + gap), y = 78 + Math.floor(i / cols) * pitch, cx = x + w / 2, py = y + 70, g = add(sc.add.graphics()); card(g, x, y, w, h, 16, 0xffffff, { edge: hexOf(q.kind) }); markFrame(g, x, y, w, h, 2);
       if (q.n > 1) add(packPic(sc, q.kind, true).setPosition(cx + 9, py).setScale(this.spread ? 1.25 : 1.12).setAngle(7).setAlpha(0.75));
       add(packPic(sc, q.kind, loadSettings().reduceMotion).setPosition(cx, py).setScale(this.spread ? 1.25 : 1.12)); if (q.n > 1) add(pill(sc, x + w - 30, y + 24, `×${fmt(q.n)}`, 18, C.honey));
       add(this.text(cx, y + h - 100, packName(q.kind), 18, INK, { w: w - 12, h: 26 }).setOrigin(0.5)); add(this.text(cx, y + h - 77, biomeDef(q.biome).name, 15, CSS.shadow, { w: w - 16, h: 22 }).setOrigin(0.5));
-      add(makeButton(sc, cx, y + h - 36, w - 32, 48, 'Open', () => { if (this.free()) { this.host.tap(); this.host.open(q); } }, true, 23));
+      add(makeButton(sc, cx, y + h - 36, w - 32, 48, tr('Open'), () => { if (this.free()) { this.host.tap(); this.host.open(q); } }, true, 23));
     });
   }
   /** One card, large, in a pocket of its own. Two open pages: the card left, what is known about it right. */
   protected override friend(box: Box, v: Exclude<View, { at: number }>, k: number): void {
     const e = this.entry(this.deck(v.biome)[v.i]), r = RARITIES[e.tier], two = this.spread, on = e.hatched > 0, still = loadSettings().reduceMotion, a = this.area(!two || k === 1), mid = a.x + a.w / 2, fam = e.card.family;
-    const pack = fam ? `${FAMILY_NAMES[fam].name} packs` : 'rarity packs';
-    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Town', e.biome === STAR_ZONE ? '★ Star' : biomeDef(e.biome).name], ['Found in', e.biome === STAR_ZONE ? (on ? `From ${cardAward(e.card.id) ?? 'an award'} reward` : 'Unknown') : e.card.prize ? 'An award' : pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
+    const pack = fam ? tr`${FAMILY_NAMES[fam].name} packs` : tr('rarity packs');
+    const facts = (y: number, step: number) => ([[tr('Copies'), on ? fmt(e.hatched) : tr('none yet')], [tr('Rarity'), r.name], [tr('Town'), e.biome === STAR_ZONE ? tr('★ Star') : biomeDef(e.biome).name], [tr('Found in'), e.biome === STAR_ZONE ? (on ? tr`From ${cardAward(e.card.id) ?? tr('an award')} reward` : tr('Unknown')) : e.card.prize ? tr('An award') : pack], [tr('Card'), tr`${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
       const yy = y + i * step; box.add([this.scene.add.graphics().lineStyle(2, SEAM, 0.6).lineBetween(a.x + 16, yy + step / 2, a.x + a.w - 16, yy + step / 2), this.text(a.x + 20, yy, n, 21, CSS.shadow, { w: a.w * 0.36, h: 30 }).setOrigin(0, 0.5), this.text(a.x + a.w - 20, yy, b, 21, INK, { w: a.w * 0.54, h: 30 }).setOrigin(1, 0.5)]);
     });
-    if (two && k === 1) { this.insert(box, a); box.add(this.text(mid, 84, on ? e.name : 'Not found yet', 36, CSS.hollow, { w: a.w - 40, h: 54 }, FONT.display).setOrigin(0.5)); facts(170, 66); return; }
+    if (two && k === 1) { this.insert(box, a); box.add(this.text(mid, 84, on ? e.name : tr('Not found yet'), 36, CSS.hollow, { w: a.w - 40, h: 54 }, FONT.display).setOrigin(0.5)); facts(170, 66); return; }
     const w = two ? 400 : 432, h = w * CARD_H / CARD_W, y = two ? 24 : 20, pw = w + 24, ph = h + 28, [under, over] = this.pocket(mid - pw / 2, y, pw, ph);
     if (!two) box.add(this.scene.add.graphics().fillStyle(0xfffdf6, 0.96).fillRoundedRect(a.x - 2, y + ph + 8, a.w + 4, this.ph - y - ph - 18, 16));
     box.add([under, drawCard(this.scene, e.card, w, on, !still).setPosition(mid, y + ph - 10 - h / 2), over]); if (!two) facts(y + ph + 36, 42);

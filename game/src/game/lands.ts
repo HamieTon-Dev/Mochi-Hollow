@@ -1,5 +1,6 @@
 // Rules of the places of Adventure Mode (data/lands.ts), without the engine: stories, daily wishes, friendship, game levels, the nest of Palm Village and the eggs of the lands.
 // Everything done is noted in the save at once and stays for good. Hearts are one purse for the whole Adventure Mode (state.isle.hearts).
+import { tr } from '../core/i18n.ts';
 import { packHome, winPack, type PackWhy } from './cards.ts';
 import { ISLE } from '../data/isle.ts';
 import { AREAS, areaDef, areasOf, BEACH_AREA, everyone, LAND, landDef, LANDS, sidesOf, type Area, type LandId, type LandStep, type Person, type Side, type Wish } from '../data/lands.ts';
@@ -214,10 +215,10 @@ export type EggGoal = { text: string; have: number; of: number };
 export function eggGoals(s: GameState, land: LandId): EggGoal[] {
   const L = areasOf(land), people = L.flatMap(a => a.people), beach = land === 'isle';
   return [
-    { text: L.length > 1 ? 'Finish every story' : 'Finish the story', have: L.filter(a => landDone(s, a)).length + (beach && storyDone(s) ? 1 : 0), of: L.length + (beach ? 1 : 0) },
-    { text: 'Beat every game level', have: L.reduce((n, a) => n + look(s, a.id).best, 0), of: L.length * LAND.levels },
-    { text: 'Be best friends with everyone', have: people.filter(p => bestFriend(s, p.id)).length + (beach && s.isle.points >= ISLE.friendHearts * ISLE.perHeart ? 1 : 0), of: people.length + (beach ? 1 : 0) },
-    { text: 'Grant daily wishes', have: Math.min(LAND.wishes, L.reduce((n, a) => n + look(s, a.id).wishes, 0)), of: LAND.wishes },
+    { text: L.length > 1 ? tr('Finish every story') : tr('Finish the story'), have: L.filter(a => landDone(s, a)).length + (beach && storyDone(s) ? 1 : 0), of: L.length + (beach ? 1 : 0) },
+    { text: tr('Beat every game level'), have: L.reduce((n, a) => n + look(s, a.id).best, 0), of: L.length * LAND.levels },
+    { text: tr('Be best friends with everyone'), have: people.filter(p => bestFriend(s, p.id)).length + (beach && s.isle.points >= ISLE.friendHearts * ISLE.perHeart ? 1 : 0), of: people.length + (beach ? 1 : 0) },
+    { text: tr('Grant daily wishes'), have: Math.min(LAND.wishes, L.reduce((n, a) => n + look(s, a.id).wishes, 0)), of: LAND.wishes },
   ];
 }
 /** Lays an egg of a land for every goal reached since the last one. It is taken home to the biome of that land (LandDef.home) and waits in the bag until that biome is open. Its Mochi is settled: the four come in order, then never again. */
@@ -249,25 +250,25 @@ export function nestHatched(s: GameState, a: Area): boolean {
 
 /** One line for the errand that is done again, and one for each of the others whose story was begun and is not over: what to do for them now. */
 function sideLines(s: GameState, a: Area): { text: string; done: boolean }[] {
-  const r = againOf(s, a), x = againStep(s, a), re = !r ? [] : [{ done: false, text: !x ? `${everyone(a)[againWho(s, a)].name} is waiting` : x.st.n ? `${x.st.list} ${x.st.do === 'play' ? r.got : bits(r.got)}/${x.st.n}` : x.st.list }];
+  const r = againOf(s, a), x = againStep(s, a), re = !r ? [] : [{ done: false, text: !x ? tr`${everyone(a)[againWho(s, a)].name} is waiting` : x.st.n ? `${x.st.list} ${x.st.do === 'play' ? r.got : bits(r.got)}/${x.st.n}` : x.st.list }];
   return [...re, ...sidesOf(a).flatMap((sd, n) => { const S = sideState(s, a, n), st = sd.steps[S.step]; return !st || !S.step ? [] : [{ done: false, text: st.n ? `${st.list} ${st.do === 'play' ? S.got : bits(S.got)}/${st.n}` : st.list }]; })];
 }
 /** The card stays short, so that it never hides much of the place: at most CARD_ROWS lines; what does not fit is counted in the last one. */
 const CARD_ROWS = 7;
 export function withSides(main: { text: string; done: boolean }[], s: GameState, a: Area): { text: string; done: boolean }[] {
   const side = sideLines(s, a), room = Math.max(1, CARD_ROWS - main.length); if (side.length <= room) return [...main, ...side];
-  const rest = side.length - (room - 1); return [...main, ...side.slice(0, room - 1), { text: room > 1 ? `and ${rest} more little errands` : `${rest} little errands for friends`, done: false }];
+  const rest = side.length - (room - 1); return [...main, ...side.slice(0, room - 1), { text: room > 1 ? tr`and ${rest} more little errands` : tr`${rest} little errands for friends`, done: false }];
 }
 /** What the card says. */
 export function landLines(s: GameState, a: Area): { text: string; done: boolean }[] {
   const L = look(s, a.id), now = landStep(s, a);
   if (now) return withSides([...a.steps.map((x, i) => ({ x, i })).filter(({ x }) => x.ch === now.ch).map(({ x, i }) => { const have = i < L.step ? x.n! : i > L.step ? 0 : x.do === 'nest' ? Math.min(x.n!, L.pop) : x.do === 'play' ? L.got : bits(L.got); return { done: i < L.step, text: x.n && i <= L.step ? `${x.list} ${have}/${x.n}` : x.list }; })], s, a);
   const w = wishOf(s, a), wait = wishWaiting(s, a), out: { text: string; done: boolean }[] = [];
-  if (wait) out.push({ text: `See ${a.people[wait.who].name}`, done: false });
-  if (w) { const d = L.wish!.done; out.push({ text: `${w.list} ${Math.min(w.n, wishHave(s, a))}/${w.n}`, done: d || wishReady(s, a) }, { text: d ? 'Wish of today granted' : `Tell ${a.people[w.who].name}`, done: d }); }
+  if (wait) out.push({ text: tr`See ${a.people[wait.who].name}`, done: false });
+  if (w) { const d = L.wish!.done; out.push({ text: `${w.list} ${Math.min(w.n, wishHave(s, a))}/${w.n}`, done: d || wishReady(s, a) }, { text: d ? tr('Wish of today granted') : tr`Tell ${a.people[w.who].name}`, done: d }); }
   const open = sidesOf(a).map((_, n) => n).filter(n => sideGameOpen(s, a, n)), best = L.best + open.reduce((k, n) => k + sideState(s, a, n).best, 0), of = (1 + open.length) * LAND.levels;
-  out.push({ text: open.length ? `Game levels ${best}/${of}` : `Game level ${L.best}/${LAND.levels}`, done: best >= of });
-  if (a.nest) out.push({ text: `Neighbors ${L.pop}/${LAND.neighbors}`, done: L.pop >= LAND.neighbors });
+  out.push({ text: open.length ? tr`Game levels ${best}/${of}` : tr`Game level ${L.best}/${LAND.levels}`, done: best >= of });
+  if (a.nest) out.push({ text: tr`Neighbors ${L.pop}/${LAND.neighbors}`, done: L.pop >= LAND.neighbors });
   return withSides(out, s, a);
 }
 /** Is there something to do here today? For the little marks on the map. */

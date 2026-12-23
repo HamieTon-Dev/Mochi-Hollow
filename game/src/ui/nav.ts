@@ -19,6 +19,8 @@ const OPEN = { fill: 0xd9e9bf, edge: 0x809065, ink: 0x385739, css: '#385739' };
 const BADGE = 0xd55f73;
 /** Height of the bar and of a cell in it; width of a cell of a bar that stands as a column. */
 export const BAR_H = 104, BAR_COL_W = 132;
+/** The bar at the bottom is larger (owner, 2026-12-23: "bottom buttons scaled up"): its height, the largest size of a symbol and of a word in it, and its width as a column. */
+export const BOTTOM = { h: 136, sym: 66, word: 28, col: 156, /** Without words: its height, the largest symbol, the width of a cell in a row and in a column. */ slim: 92, big: 62, slimW: 150, slimCol: 112 };
 /** The words under the symbols show this long after the town screen opened, then they hide and the bar squishes down to its symbols
  *  (owner, 2026-12-22: "when game opens the text for the bar shows, and then 5 seconds it hides the text and squishes into a bar without text"). */
 export const WORDS_MS = 5000;
@@ -47,12 +49,12 @@ export type NavCell = Phaser.GameObjects.Container & {
   /** The word under the symbol. */ word: Phaser.GameObjects.Text;
 };
 export type CellLook = { /** A piece of jelly of its own (the cells at the top). Without it the cell lies in the bar. */ framed?: boolean; /** Largest size of the word. */ word?: number;
-  /** The symbol alone, without its word. */ bare?: boolean; /** Height of the part that takes a finger, when it is to be higher than the cell (a slim bar stays easy to hit). */ touch?: number; /** The top of that part, when it must not reach as far up as down (the tab with the numbers lies above the bar). */ top?: number; /** The largest size of a symbol that stands alone; left out: 50. */ big?: number };
+  /** The symbol alone, without its word. */ bare?: boolean; /** Largest size of a symbol that has a word under it; left out: 46. */ sym?: number; /** Height of the part that takes a finger, when it is to be higher than the cell (a slim bar stays easy to hit). */ touch?: number; /** The top of that part, when it must not reach as far up as down (the tab with the numbers lies above the bar). */ top?: number; /** The largest size of a symbol that stands alone; left out: 50. */ big?: number };
 
 /** One cell: a symbol over a word, around (x, y). */
 export function navCell(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, icon: NavIcon, onTap: () => void, look: CellLook = {}): NavCell {
   const c = scene.add.container(x, y) as NavCell, g = scene.add.graphics(), two = label.includes('\n'), line = LINE.has(icon);
-  const bare = !!look.bare, size = bare ? Math.min(look.big ?? 50, h * 0.66, w * 0.56) : Math.min(46, h * 0.42, w * 0.5), iy = bare ? 0 : -h * (two ? 0.2 : 0.15), im = navIcon(scene, icon, size * (line ? 1 : 1.16));
+  const bare = !!look.bare, size = bare ? Math.min(look.big ?? 50, h * 0.66, w * 0.56) : look.sym ? Math.min(look.sym, h * 0.49, w * 0.5) : Math.min(46, h * 0.42, w * 0.5), iy = bare ? 0 : -h * (two ? 0.2 : 0.15), im = navIcon(scene, icon, size * (line ? 1 : 1.16));
   const t = scene.add.text(0, h * (two ? 0.22 : 0.27), label, { fontFamily: FONT.body, fontSize: `${(look.word ?? 21) * view.text}px`, color: CSS.plum, fontStyle: 'bold', align: 'center' }).setOrigin(0.5).setStroke(CSS.cream, 5);
   fitText(t, { w: w - 14, h: h * (two ? 0.46 : 0.3), min: 11 }); t.setVisible(!bare); c.word = t;
   const lock = navIcon(scene, 'lock', size * 0.52), bg = scene.add.graphics().setVisible(false), bt = scene.add.text(0, 0, '', { fontFamily: FONT.body, fontSize: '17px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setVisible(false);
@@ -107,10 +109,11 @@ export type BarCell = { id: string; label: string; icon: NavIcon };
 export type BarPlace = { x: number; y: number; scale: number; row: boolean; step: number; w: number; /** Its whole length on the screen; left out: as long as its cells. */ len?: number; /** It carries the tab with the line of numbers. */ tab?: boolean;
   /** For a bar that is not at an edge of the screen (the one at the top): it stays where it is when it hides its words. slim: its height without words. big: the largest size of its symbols then. r: how round its ends are. look: its jelly. */
   still?: boolean; slim?: number; big?: number; r?: number; look?: JellyLook;
+  /** Its height with words, and the largest size of a symbol and of a word in it; left out: BAR_H, 46 and 21. */ h?: number; sym?: number; word?: number;
   /** Its words stay for good (owner, 2026-12-22: the words under the buttons at the top stay visible). All of them are then written at one size. */ keep?: boolean };
 /** The tab on top of the bar that holds the line of numbers (owner's picture, 2026-12-22): one piece with the bar. shoulder: the least of the bar that shows on each side of it.
  *  The tab is as wide in both states of the bar, so its writing never changes its size when the bar hides its words. */
-export const TAB = { w: 436, h: 40, r: 18, hollow: 10, shoulder: 40, /** A little frost behind the writing, so the town under it never disturbs the numbers. */ frost: 0.55 };
+export const TAB = { w: 624, h: 54, r: 22, hollow: 12, shoulder: 30, /** A little frost behind the writing, so the town under it never disturbs the numbers. */ frost: 0.55 };
 /** The least length of a bar that carries the tab: just the bar of four symbols. With fewer cells they lie in the middle of it. */
 export const BAR_MIN = TAB.w + TAB.shoulder * 2;
 
@@ -118,7 +121,7 @@ export const BAR_MIN = TAB.w + TAB.shoulder * 2;
  *  It shows its words for WORDS_MS after the town screen opened (and again when a new place joins it), then squishes down to its symbols. */
 export class NavBar extends Phaser.GameObjects.Container {
   private host: BarHost; private made = ''; private ids = ''; private cellOf = new Map<string, NavCell>();
-  private wordy = true; private shown = 0; private moving = false; private at?: BarPlace; private tall = 1; private rider?: Phaser.GameObjects.Text;
+  private wordy = true; private fixed = false; private shown = 0; private moving = false; private at?: BarPlace; private tall = 1; private rider?: Phaser.GameObjects.Text;
   /** True while the words under the symbols show. */
   get words(): boolean { return this.wordy; }
   constructor(scene: Phaser.Scene, host: BarHost) {
@@ -129,20 +132,22 @@ export class NavBar extends Phaser.GameObjects.Container {
   /** The size of one cell, to work the places out with: its width and height, and `slim`, how narrow it may get in a row.
    *  row: the bar lies along the top or the bottom. n: how many cells. tall: 1, or more where the screen is too narrow to widen buttons, so they grow higher. words: for which of its two states. */
   cellSize(row: boolean, n: number, tall: number, words: boolean = this.wordy): { w: number; h: number; slim: number } {
-    return words ? { w: row ? Math.min(180, 720 / Math.max(1, n)) : BAR_COL_W, h: BAR_H * tall, slim: 96 } : { w: row ? Math.min(SLIM_W, 720 / Math.max(1, n)) : SLIM_COL_W, h: SLIM_H * tall, slim: 84 };
+    return words ? { w: row ? Math.min(180, 720 / Math.max(1, n)) : BOTTOM.col, h: BOTTOM.h * tall, slim: 96 } : { w: row ? Math.min(BOTTOM.slimW, 720 / Math.max(1, n)) : BOTTOM.slimCol, h: BOTTOM.slim * tall, slim: 84 };
   }
+  /** The player's choice in Settings (owner, 2026-12-23): a word under every symbol, or the symbols alone. The bar no longer changes by itself after this. Lay it out again afterwards. */
+  setWords(on: boolean): void { this.fixed = true; if (this.wordy !== on) { this.wordy = on; this.made = ''; } }
   /** The writing that rides in the tab; the host keeps it up to date. It is not ours: it outlives every rebuilding of the bar. */
   ride(t?: Phaser.GameObjects.Text): void { if (t === this.rider) return; if (this.rider?.parentContainer === this) this.remove(this.rider); this.rider = t; this.made = ''; }
   /** Puts the bar at its place with these cells. It is built again only when something changed. */
   lay(at: BarPlace, cells: BarCell[], tall: number): void {
     const ids = cells.map(c => c.id).join();
     // a new place joined the bar: its word is shown for a while, so nobody has to guess what the new symbol is
-    if (this.ids && ids !== this.ids && !this.moving) { this.ids = ids; this.shown = 0; if (!this.wordy) { this.wordy = true; this.made = ''; this.host.resized(); return; } }
+    if (this.ids && ids !== this.ids && !this.moving) { this.ids = ids; this.shown = 0; if (!this.wordy && !this.fixed) { this.wordy = true; this.made = ''; this.host.resized(); return; } }
     this.ids = ids; this.at = at; this.tall = tall; if (!this.moving) this.setPosition(at.x, at.y).setScale(at.scale);
     const tab = at.row && !!at.tab, key = ids + tall + at.row + Math.round(at.step * 10) + Math.round(at.w) + view.tint + this.wordy + tab + Math.round((at.len ?? 0) / at.scale) + (at.slim ?? 0) + (at.r ?? 0);
     if (key === this.made) return;
     this.made = key; if (this.rider?.parentContainer === this) this.remove(this.rider); this.removeAll(true); this.cellOf.clear();
-    const n = cells.length, w = at.w, h = (this.wordy ? BAR_H : at.slim ?? SLIM_H) * tall, item = at.row ? w : h, len = Math.max(n * item + (n - 1) * (at.step - item), (at.len ?? 0) / at.scale), g = this.scene.add.graphics(), look = at.look ?? { body: 0.6, rim: 3.5, drop: 6 }, round = Math.min(at.r ?? 30, h / 2);
+    const n = cells.length, w = at.w, h = (this.wordy ? at.h ?? BAR_H : at.slim ?? SLIM_H) * tall, item = at.row ? w : h, len = Math.max(n * item + (n - 1) * (at.step - item), (at.len ?? 0) / at.scale), g = this.scene.add.graphics(), look = at.look ?? { body: 0.6, rim: 3.5, drop: 6 }, round = Math.min(at.r ?? 30, h / 2);
     if (tab) {
       jellyTabbed(g, -len / 2, -h / 2, len, h, round, TAB, tint().fill, look); markFrame(g, -TAB.w / 2 + 4, -h / 2 - TAB.h, TAB.w - 8, TAB.h);
       // a tap on the tab is no tap on the town under it
@@ -151,7 +156,7 @@ export class NavBar extends Phaser.GameObjects.Container {
     this.add(g);
     if (tab && this.rider) { this.add(this.rider); this.rider.setPosition(0, -h / 2 - TAB.h / 2 + 2); }
     cells.forEach((c, i) => {
-      const off = (i - (n - 1) / 2) * at.step, cell = navCell(this.scene, at.row ? off : 0, at.row ? 0 : off, w, h, c.label, c.icon, () => this.host.tap(c.id), { bare: !this.wordy, touch: at.row && !at.still ? BAR_H * tall : undefined, top: tab ? -h / 2 : undefined, big: at.big });
+      const off = (i - (n - 1) / 2) * at.step, cell = navCell(this.scene, at.row ? off : 0, at.row ? 0 : off, w, h, c.label, c.icon, () => this.host.tap(c.id), { bare: !this.wordy, touch: at.row && !at.still ? (at.h ?? BAR_H) * tall : undefined, top: tab ? -h / 2 : undefined, big: at.big, sym: at.sym, word: at.word });
       this.add(cell); this.cellOf.set(c.id, cell);
     });
     // words that stay are read side by side: the longest one sets the size of all
@@ -160,7 +165,7 @@ export class NavBar extends Phaser.GameObjects.Container {
   cell(id: string): NavCell | undefined { return this.cellOf.get(id); }
   /** Counts the time the words were seen: not while a window covers the screen. */
   private tick(dt: number): void {
-    if (!this.wordy || this.moving || !this.at || this.at.keep || !this.cellOf.size || !this.visible || this.host.busy()) return;
+    if (!this.wordy || this.fixed || this.moving || !this.at || this.at.keep || !this.cellOf.size || !this.visible || this.host.busy()) return;
     if ((this.shown += dt) >= WORDS_MS) this.squish();
   }
   /** The words fade, the bar gives way like jelly, and comes back as a slimmer bar of symbols with one soft spring. */
@@ -168,7 +173,7 @@ export class NavBar extends Phaser.GameObjects.Container {
     const at = this.at!, sc = this.scene, slim = () => { this.wordy = false; this.made = ''; this.moving = false; this.host.resized(); };
     if (loadSettings().reduceMotion) { slim(); return; }
     this.moving = true;
-    const s = at.scale, f = (at.slim ?? SLIM_H) / BAR_H, toEdge = at.y > sc.scale.height / 2 ? 1 : -1, drop = at.row && !at.still ? BAR_H * this.tall * s * (1 - f) / 2 * toEdge : 0;
+    const s = at.scale, f = (at.slim ?? SLIM_H) / (at.h ?? BAR_H), toEdge = at.y > sc.scale.height / 2 ? 1 : -1, drop = at.row && !at.still ? (at.h ?? BAR_H) * this.tall * s * (1 - f) / 2 * toEdge : 0;
     sc.tweens.add({ targets: [...this.cellOf.values()].map(c => c.word), alpha: 0, duration: 150 });
     sc.tweens.add({ targets: this, scaleX: at.row ? s * 1.03 : s * (SLIM_COL_W / BAR_COL_W), scaleY: at.row ? s * f : s, y: at.y + drop, duration: 230, ease: 'Sine.In', onComplete: () => {
       slim();   // built anew at its slimmer place

@@ -1,4 +1,5 @@
 // One thing in a trade, as a tile: a Mochi with its name and rarity, or a card. Used by the trade part of the Friends page.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { petFitScale, petOriginY, portraitKey } from '../core/pixelMochi.ts';
 import { cardOf } from '../data/cards.ts';
@@ -21,7 +22,7 @@ export function thingOf(x: TradeItem): TileThing {
   const sp = speciesFor(x.b, x.t, x.i); return { k: 'm', art: sp.art, name: sp.name, tier: x.t };
 }
 /** The small line under it. */
-export const thingLine = (t: TileThing): string => t.k === 'm' ? RARITIES[t.tier].name : t.k === 'c' ? `${RARITIES[cardOf(t.id)!.tier].name} card` : t.k === 'add' ? 'Add' : 'Unknown';
+export const thingLine = (t: TileThing): string => t.k === 'm' ? RARITIES[t.tier].name : t.k === 'c' ? tr`${RARITIES[cardOf(t.id)!.tier].name} card` : t.k === 'add' ? tr('Add') : tr('Unknown');
 /** The Mochi whose front picture the tile needs. */
 export const tileArt = (t: TileThing): string | undefined => t.k === 'm' ? t.art : t.k === 'c' ? cardOf(t.id)?.art ?? undefined : undefined;
 /** `out`: a small cross in the corner, for a chosen thing that a tap takes out again. */

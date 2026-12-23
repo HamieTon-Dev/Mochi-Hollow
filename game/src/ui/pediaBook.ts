@@ -1,6 +1,8 @@
 // The Mochipedia (owner, 2026-12-20): a book. The cover, the bookmarks and the buttons stay where they are; only the paper turns.
 // Tap a corner button or a bookmark, or pull a page over with a finger. Upright shows one page, sideways two.
+import { dateLocale, tr } from '../core/i18n.ts';
 import { STAR_SPECIES } from '../data/species.ts';
+import { READER_GECKO } from '../data/roster.ts';
 import { raritySymbol, zoneSymbol } from './symbols.ts';
 import { FAMILY_NAMES } from '../data/families.ts';
 import Phaser from 'phaser';
@@ -27,17 +29,19 @@ const PAPER = 0xfffaee, COVER = 0x8d6480, COVER_DARK = 0x6d4a63, GOLD = 0xe9c46f
 /** Bookmark colours, one per biome in map order. */
 export const RIBBON = [0xb9e1ae, 0xf8c9d4, 0xf8d98c, 0xa9d8f0, 0xcdbdf0, 0xffc79a];
 /** The chapters: every biome, then the Mochi of the adventure lands. */
-const CHAPTERS = [...BIOMES.map(b => ({ id: b.id, name: b.name })), { id: LAND_BOOK, name: 'Adventure' }];
-const titleOf = (id: string) => id === LAND_BOOK ? 'Adventure Mochi' : biomeDef(id).name;
+const CHAPTERS = [...BIOMES.map(b => ({ id: b.id, name: b.name })), { id: LAND_BOOK, name: tr('Adventure') }];
+const titleOf = (id: string) => id === LAND_BOOK ? tr('Adventure Mochi') : biomeDef(id).name;
 const isStarArt = (art: string) => STAR_SPECIES.some(x => x.id === art);
-const landAt = (e: PediaEntry): { name: string; egg: string } => isStarArt(e.art) ? { name: 'Star eggs', egg: '' } : LANDS.find(l => l.mochi.includes(e.art)) ?? LANDS[0];
+/** ReaderGecko, the last of every town's Glitched Encrypted Mochi: his page says that he earns no coins. */
+const isReaderArt = (art: string) => art === READER_GECKO.art;
+const landAt = (e: PediaEntry): { name: string; egg: string } => isStarArt(e.art) ? { name: tr('Star eggs'), egg: '' } : LANDS.find(l => l.mochi.includes(e.art)) ?? LANDS[0];
 export type BookAt = { biome: string; tier?: number; part?: number; winter?: boolean; art?: string };
 export type View = { at: number } | { biome: string; winter: boolean; i: number };
 type Leaf = { box: Phaser.GameObjects.Container; front: Phaser.GameObjects.Image[]; back: Phaser.GameObjects.Image[]; t: number };
 type Turn = { to: View; forward: boolean; t: number; leaves: Leaf[]; keys: string[]; next: Phaser.GameObjects.Container[]; tween?: Phaser.Tweens.Tween };
 export const isFriend = (v: View): v is Exclude<View, { at: number }> => 'i' in v;
 const hex = (tier: number) => Phaser.Display.Color.HexStringToColor(RARITIES[tier].color).color;
-const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (t: number) => new Date(t * 1000).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 let serial = 0;
 
 export type BookHost = { close(): void; tap(): void; rustle(): void; audit(): void; /** Opens the Duplicate Mochis window. Only the Mochipedia has it: the button lives on this screen (owner, 2026-12-22). */ twins?: () => void };
@@ -70,7 +74,7 @@ export class PediaBook {
     if (this.host.twins) {   // the Mochipedia: the count stands under the name, and the Duplicate Mochis button beside the two
       panel.add(this.text(-cx + 40, y0 + 36, this.bookName(), 27, '#fff0cf', { w: 230, h: 34 }, FONT.display).setOrigin(0, 0.5));
       panel.add(this.text(-cx + 40, y0 + 66, this.total(), 16, '#fff0cf', { w: 230, h: 20 }).setOrigin(0, 0.5));
-      panel.add(makeButton(this.scene, -cx + 409, y0 + 49, 250, 50, 'Duplicate Mochis', () => { this.host.tap(); this.host.twins?.(); }, true, 22));
+      panel.add(makeButton(this.scene, -cx + 409, y0 + 49, 250, 50, tr('Duplicate Mochis'), () => { this.host.tap(); this.host.twins?.(); }, true, 22));
       return y0 + 49;
     }
     panel.add(this.text(-cx + 40, y0 + 49, this.bookName(), 34, '#fff0cf', { w: 220, h: 46 }, FONT.display).setOrigin(0, 0.5));
@@ -78,8 +82,8 @@ export class PediaBook {
   }
   /** Lies over the paper: nothing here, rings in a binder. */
   protected over(_panel: Phaser.GameObjects.Container): void {}
-  protected bookName(): string { return 'Mochipedia'; }
-  protected allName(): string { return 'All Mochi'; }
+  protected bookName(): string { return tr('Mochipedia'); }
+  protected allName(): string { return tr('All Mochi'); }
   protected chapters(): { id: string; name: string }[] { return CHAPTERS; }
   protected makePages(): Page[] { return bookPages(game.state, this.spread); }
   protected onPage(p: Page): PediaEntry[] { return entriesOf(game.state, p); }
@@ -112,16 +116,16 @@ export class PediaBook {
       const sx = W / 2 - 42; btn(sx, shutY, 78, 72, '✕', () => this.host.close(), 30);
       this.prev = btn(-sx, 60, 78, 120, '‹', () => this.step(-1), 46); this.next = btn(sx, 60, 78, 120, '›', () => this.step(1), 46); this.mid = btn(-sx, shutY, 78, 72, '☰', () => this.back(), 26, true);
       // Duplicate Mochis, in the left column under the arrow: two short lines, because the column is narrow
-      if (this.host.twins) btn(-sx, 214, 82, 116, '', () => this.host.twins?.(), 16, true).addAt(this.text(0, -2, 'Duplicate\nMochis', 16, CSS.plum, { w: 72, h: 70 }).setOrigin(0.5).setAlign('center'), 1);
+      if (this.host.twins) btn(-sx, 214, 82, 116, '', () => this.host.twins?.(), 16, true).addAt(this.text(0, -2, tr('Duplicate\nMochis'), 16, CSS.plum, { w: 72, h: 70 }).setOrigin(0.5).setAlign('center'), 1);
     } else {
       const by = H / 2 - 50; btn(cx - 56, shutY, 68, 60, '✕', () => this.host.close(), 26);
-      this.prev = btn(-220, by, 190, 68, '‹ Prev', () => this.step(-1), 25); this.mid = btn(0, by, 220, 68, 'Contents', () => this.back(), 24, true); this.next = btn(220, by, 190, 68, 'Next ›', () => this.step(1), 25);
+      this.prev = btn(-220, by, 190, 68, tr('‹ Prev'), () => this.step(-1), 25); this.mid = btn(0, by, 220, 68, tr('Contents'), () => this.back(), 24, true); this.next = btn(220, by, 190, 68, tr('Next ›'), () => this.step(1), 25);
     }
     sc.input.on('pointerdown', this.down, this); sc.input.on('pointermove', this.move, this); sc.input.on('pointerup', this.up, this);
     panel.once(Phaser.GameObjects.Events.DESTROY, () => { this.gone = true; sc.input?.off('pointerdown', this.down, this); sc.input?.off('pointermove', this.move, this); sc.input?.off('pointerup', this.up, this); this.turn?.tween?.stop(); for (const k of this.turn?.keys ?? []) if (sc.textures?.exists(k)) sc.textures.remove(k); });
     this.settle(); this.need(this.view, () => { if (!this.turn) this.settle(); });
   }
-  protected total(): string { const all = BIOMES.flatMap(b => pediaFor(game.state, b.id)); return `${all.filter(e => e.hatched).length} of ${all.length} found`; }
+  protected total(): string { const all = BIOMES.flatMap(b => pediaFor(game.state, b.id)); return tr`${all.filter(e => e.hatched).length} of ${all.length} found`; }
   protected text(x: number, y: number, s: string, size: number, color: string, box: Box, font: string = FONT.body): Phaser.GameObjects.Text {
     return fitText(this.scene.add.text(x, y, s, { fontFamily: font, fontSize: `${size * sizes.text}px`, color, fontStyle: 'bold' }), box);
   }
@@ -175,19 +179,19 @@ export class PediaBook {
   protected page(box: Phaser.GameObjects.Container, p: Page, no: number): void {
     const s = game.state, lands = p.biome === LAND_BOOK, def = { name: titleOf(p.biome) }, add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { box.add(o); return o; }, all = chapterOf(s, p.biome), found = (l: PediaEntry[]) => l.filter(e => e.hatched).length;
     add(this.text(this.pw / 2, this.ph - 19, `${no + 1}`, 17, CSS.shadow, { w: 60, h: 24 }).setOrigin(0.5));
-    if (p.kind === 'end') { add(this.text(this.pw / 2, this.ph / 2, `The end of ${def.name}`, 30, CSS.hollow, { w: this.pw - 120, h: 60 }, FONT.display).setOrigin(0.5)); return; }
+    if (p.kind === 'end') { add(this.text(this.pw / 2, this.ph / 2, tr`The end of ${def.name}`, 30, CSS.hollow, { w: this.pw - 120, h: 60 }, FONT.display).setOrigin(0.5)); return; }
     if (p.kind === 'contents') {
       add(this.text(this.pw / 2, 48, def.name, 44, CSS.hollow, { w: this.pw - 100, h: 60 }, FONT.display).setOrigin(0.5));
-      add(this.text(this.pw / 2, 92, `${found(all)} of ${all.length} Mochi found${this.spread ? ` · all towns: ${this.total()}` : ''}`, 21, CSS.mochi, { w: this.pw - 90, h: 28 }).setOrigin(0.5));
+      add(this.text(this.pw / 2, 92, tr`${found(all)} of ${all.length} Mochi found${this.spread ? tr` · all towns: ${this.total()}` : ''}`, 21, CSS.mochi, { w: this.pw - 90, h: 28 }).setOrigin(0.5));
       const bar = add(this.scene.add.graphics()), bw = 420, x0 = (this.pw - bw) / 2; bar.fillStyle(C.plumDeep, 0.16).fillRoundedRect(x0, 114, bw, 12, 6).fillStyle(C.honey, 1).fillRoundedRect(x0, 114, Math.max(12, bw * found(all) / all.length), 12, 6);
-      const winter = lands ? [] : winterPedia(s, p.biome), rows = lands ? LANDS.map((l, i) => { const of = all.filter(e => l.mochi.includes(e.art)); return { name: l.name, color: RIBBON[i], tier: undefined as number | undefined, l: of, at: { biome: p.biome, tier: 0, part: Math.floor(i * 4 / PER_PAGE) } as BookAt }; }).concat([{ name: 'Star Mochi', color: 0xf2b632, tier: undefined, l: all.filter(e => isStarArt(e.art)), at: { biome: p.biome, tier: 0, part: Math.floor(LANDS.length * 4 / PER_PAGE) } as BookAt }]) : [...RARITIES.map((r, t) => ({ name: r.name, color: hex(t), tier: t as number | undefined, l: all.filter(e => e.tier === t), at: { biome: p.biome, tier: t } as BookAt })), ...(winter.length ? [{ name: 'Winter Mochi', color: 0x8fd0ff, tier: undefined as number | undefined, l: winter, at: { biome: p.biome, winter: true } as BookAt }] : [])].filter(r => r.l.length);
-      if (lands) add(this.text(this.pw / 2, 560, 'They hatch only from the eggs of the adventure lands. The sign in every land tells you how to earn them.', 21, CSS.shadow, { w: this.pw - 120, h: 84, wrap: true }).setOrigin(0.5).setAlign('center'));
+      const winter = lands ? [] : winterPedia(s, p.biome), rows = lands ? LANDS.map((l, i) => { const of = all.filter(e => l.mochi.includes(e.art)); return { name: l.name, color: RIBBON[i], tier: undefined as number | undefined, l: of, at: { biome: p.biome, tier: 0, part: Math.floor(i * 4 / PER_PAGE) } as BookAt }; }).concat([{ name: tr('Star Mochi'), color: 0xf2b632, tier: undefined, l: all.filter(e => isStarArt(e.art)), at: { biome: p.biome, tier: 0, part: Math.floor(LANDS.length * 4 / PER_PAGE) } as BookAt }]) : [...RARITIES.map((r, t) => ({ name: r.name, color: hex(t), tier: t as number | undefined, l: all.filter(e => e.tier === t), at: { biome: p.biome, tier: t } as BookAt })), ...(winter.length ? [{ name: tr('Winter Mochi'), color: 0x8fd0ff, tier: undefined as number | undefined, l: winter, at: { biome: p.biome, winter: true } as BookAt }] : [])].filter(r => r.l.length);
+      if (lands) add(this.text(this.pw / 2, 560, tr('They hatch only from the eggs of the adventure lands. The sign in every land tells you how to earn them.'), 21, CSS.shadow, { w: this.pw - 120, h: 84, wrap: true }).setOrigin(0.5).setAlign('center'));
       const cw = 274, rh = 62, x1 = [36, this.pw - 36 - cw], per = Math.ceil(rows.length / 2);
       rows.forEach((r, i) => {
         const x = x1[Math.floor(i / per)], y = 146 + (i % per) * (rh + 6), row = add(this.scene.add.graphics()), to = this.find(r.at), n = isFriend(to) ? 0 : this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.winter === !!r.at.winter && (q.winter || q.tier === r.at.tier) && q.part === (r.at.part ?? 0)) + 1;
         row.fillStyle(0xffffff, 0.85).fillRoundedRect(x, y, cw, rh, 16).lineStyle(3, r.color, 1).strokeRoundedRect(x, y, cw, rh, 16); const sym = r.tier === undefined ? null : raritySymbol(this.scene, r.tier, 26); if (sym) add(sym.setPosition(x + 24, y + rh / 2)); else row.fillStyle(r.color, 1).fillCircle(x + 24, y + rh / 2, 9); markFrame(row, x, y, cw, rh, 2);
-        add(this.text(x + 44, y + 18, r.name, 20, INK, { w: 150, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 44, y + 43, `${found(r.l)} of ${r.l.length} found`, 16, CSS.shadow, { w: 150, h: 22 }).setOrigin(0, 0.5));
-        add(this.text(x + cw - 16, y + rh / 2, `page ${n}`, 16, CSS.hollow, { w: 66, h: 22 }).setOrigin(1, 0.5));
+        add(this.text(x + 44, y + 18, r.name, 20, INK, { w: 150, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 44, y + 43, tr`${found(r.l)} of ${r.l.length} found`, 16, CSS.shadow, { w: 150, h: 22 }).setOrigin(0, 0.5));
+        add(this.text(x + cw - 16, y + rh / 2, tr`page ${n}`, 16, CSS.hollow, { w: 66, h: 22 }).setOrigin(1, 0.5));
         this.touch(box, x, y, cw, rh, () => this.go(this.find(r.at)));
       });
       return;
@@ -195,8 +199,8 @@ export class PediaBook {
     const list = entriesOf(s, p), mine = p.winter ? winterPedia(s, p.biome) : lands ? all : all.filter(e => e.tier === p.tier), color = p.winter ? 0x8fd0ff : lands ? RIBBON[5] : hex(p.tier), head = add(this.scene.add.graphics());
     head.fillStyle(color, 0.45).fillRoundedRect(26, 16, this.pw - 52, 48, 16); markFrame(head, 26, 16, this.pw - 52, 48, 2);
     const sym = p.winter || lands ? null : raritySymbol(this.scene, p.tier, 30); if (sym) add(sym.setPosition(52, 40));
-    add(this.text(sym ? 76 : 44, 40, p.winter ? 'Winter Mochi' : lands ? 'Adventure Mochi' : RARITIES[p.tier].name, 27, INK, { w: sym ? 180 : 200, h: 38 }, FONT.display).setOrigin(0, 0.5));
-    add(this.text(this.pw - 44, 40, `${found(mine)} of ${mine.length} found${p.parts > 1 ? ` · ${p.part + 1} of ${p.parts}` : ''}`, 19, INK, { w: 230, h: 28 }).setOrigin(1, 0.5));
+    add(this.text(sym ? 76 : 44, 40, p.winter ? tr('Winter Mochi') : lands ? tr('Adventure Mochi') : RARITIES[p.tier].name, 27, INK, { w: sym ? 180 : 200, h: 38 }, FONT.display).setOrigin(0, 0.5));
+    add(this.text(this.pw - 44, 40, tr`${found(mine)} of ${mine.length} found${p.parts > 1 ? tr` · ${p.part + 1} of ${p.parts}` : ''}`, 19, INK, { w: 230, h: 28 }).setOrigin(1, 0.5));
     const cols = 5, gap = 8, w = (this.pw - 52 - gap * (cols - 1)) / cols, h = 131;
     list.forEach((e, i) => {
       const x = 26 + (i % cols) * (w + gap), y = 76 + Math.floor(i / cols) * (h + gap), on = e.hatched > 0, g = add(this.scene.add.graphics());
@@ -218,16 +222,18 @@ export class PediaBook {
   }
   /** A Mochi's own page. Two open pages: the picture left, its story right. */
   protected friend(box: Phaser.GameObjects.Container, v: Exclude<View, { at: number }>, k: number): void {
-    const s = game.state, e = this.list(v)[v.i], r = RARITIES[e.tier], two = this.spread, name = e.hatched || v.winter ? e.name : 'Unknown Mochi', land = e.biome === LAND_BOOK ? landAt(e) : null, where = land ? land.name : biomeDef(e.biome).name;
+    const s = game.state, e = this.list(v)[v.i], r = RARITIES[e.tier], two = this.spread, name = e.hatched || v.winter ? e.name : tr('Unknown Mochi'), land = e.biome === LAND_BOOK ? landAt(e) : null, where = land ? land.name : biomeDef(e.biome).name;
     const add = (y: number, t: string, size: number, color: string, h = 30, font?: string) => { box.add(this.text(this.pw / 2, y, t, size, color, { w: this.pw - 96, h, wrap: h > 40 }, font).setOrigin(0.5).setAlign('center')); };
     const pic = (y: number, size: number) => { const g = this.scene.add.graphics().fillStyle(hex(e.tier), 0.3).fillCircle(this.pw / 2, y, size * 0.62).lineStyle(5, hex(e.tier), 0.9).strokeCircle(this.pw / 2, y, size * 0.62); box.add(g); this.picture(box, e, this.pw / 2, y + size * 0.48, size, true); };
-    const facts: [string, string][] = e.hatched ? (() => { const st = pediaStats(s, e); return [['Hatched', fmt(e.hatched)], ['Living with you', fmt(e.owned)], ['First met', day(e.first!)], ['Earns together', `${fmt(st.total)} coins/hour`], ['Best earner', `${fmt(st.best)} coins/hour`], ['Jobs done', fmt(st.jobs)], ['Favourite jobs', st.loves.join(', ') || 'None living with you right now']]; })() : [];
+    const reads = isReaderArt(e.art);
+    const facts: [string, string][] = e.hatched ? (() => { const st = pediaStats(s, e), rows: [string, string][] = [[tr('Hatched'), fmt(e.hatched)], [tr('Living with you'), fmt(e.owned)], [tr('First met'), day(e.first!)], [tr('Earns together'), tr`${fmt(st.total)} coins/hour`], [tr('Best earner'), tr`${fmt(st.best)} coins/hour`], [tr('Jobs done'), fmt(st.jobs)], [tr('Favourite jobs'), st.loves.join(', ') || tr('None living with you right now')]]; return reads ? rows.slice(0, 3) : rows; })() : [];
     const story = (y: number, step: number) => {
-      if (!facts.length) { add(y + 60, land && !land.egg ? 'Not found yet. It hatches only from its own Star egg. Star eggs come from awards and special events.' : land ? `Not found yet. It hatches only from the ${land.egg} of ${land.name}, in Adventure Mode.` : v.winter ? `Not found yet. It hatches only from Winter eggs of ${where} during the ${WINTER.name}.` : e.family ? `Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}${r.unlockHatcheryLevel > 1 ? `, from hatchery level ${r.unlockHatcheryLevel}` : ''}.` : `Not found yet. ${where} eggs can hatch it${r.unlockHatcheryLevel > 1 ? ` from hatchery level ${r.unlockHatcheryLevel}` : ''}.`, 23, CSS.shadow, 110); return; }
+      if (!facts.length) { add(y + 60, land && !land.egg ? tr('Not found yet. It hatches only from its own Star egg. Star eggs come from awards and special events.') : land ? tr`Not found yet. It hatches only from the ${land.egg} of ${land.name}, in Adventure Mode.` : v.winter ? tr`Not found yet. It hatches only from Winter eggs of ${where} during the ${WINTER.name}.` : e.family ? (r.unlockHatcheryLevel > 1 ? tr`Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}, from hatchery level ${r.unlockHatcheryLevel}.` : tr`Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}.`) : r.unlockHatcheryLevel > 1 ? tr`Not found yet. ${where} eggs can hatch it from hatchery level ${r.unlockHatcheryLevel}.` : tr`Not found yet. ${where} eggs can hatch it.`, 23, CSS.shadow, 110); return; }
       facts.forEach(([a, b], i) => { const yy = y + i * step, g = this.scene.add.graphics().lineStyle(2, 0xdcc9a4, 1).lineBetween(56, yy + step / 2, this.pw - 56, yy + step / 2); box.add([g, this.text(60, yy, a, 20, CSS.shadow, { w: 180, h: 28 }).setOrigin(0, 0.5), this.text(this.pw - 60, yy, b, 20, INK, { w: 320, h: 28 }).setOrigin(1, 0.5)]); });
+      if (reads) add(y + facts.length * step + 50, tr('Earns no coins. Reads beside water and wind chimes. Builds when no other Mochi is free, and far faster than anyone else.'), 22, CSS.shadow, 110);
     };
-    if (two && k === 1) { add(84, 'About this Mochi', 34, CSS.hollow, 48, FONT.display); story(160, 62); return; }
-    pic(two ? 270 : 158, two ? 300 : 190); add(two ? 520 : 312, name, two ? 42 : 36, CSS.hollow, two ? 58 : 50, FONT.display); add(two ? 572 : 350, `${r.name} · ${where} · ${fmt(r.production)}× coins`, 21, CSS.mochi);
+    if (two && k === 1) { add(84, tr('About this Mochi'), 34, CSS.hollow, 48, FONT.display); story(160, 62); return; }
+    pic(two ? 270 : 158, two ? 300 : 190); add(two ? 520 : 312, name, two ? 42 : 36, CSS.hollow, two ? 58 : 50, FONT.display); add(two ? 572 : 350, reads ? `${r.name} · ${where}` : tr`${r.name} · ${where} · ${fmt(r.production)}× coins`, 21, CSS.mochi);
     if (!two) story(394, 38);
   }
 
@@ -251,7 +257,7 @@ export class PediaBook {
       mk.clear().fillStyle(RIBBON[i % RIBBON.length], 1).fillRoundedRect(-tw / 2, 0, tw, 70, 14).lineStyle(on ? 5 : 3, C.plum, on ? 1 : 0.6).strokeRoundedRect(-tw / 2, 0, tw, 70, 14); m.setAlpha(on ? 1 : 0.86);
     });
     this.prev.setEnabled(!!this.beside(-1)); this.next.setEnabled(!!this.beside(1)); this.mid.setEnabled(friend || this.pages[v.at].kind !== 'contents');
-    if (!this.spread) this.mid.setLabel(friend ? this.allName() : 'Contents');
+    if (!this.spread) this.mid.setLabel(friend ? this.allName() : tr('Contents'));
   }
   protected snap(box: Phaser.GameObjects.Container | null, keys: string[]): string {
     const m = this.root.getWorldTransformMatrix(), q = Phaser.Math.Clamp(m.scaleX, 0.5, 1.5), key = `book_${serial++}`, w = Math.ceil(this.pw * q), h = Math.ceil(this.ph * q), tex = this.scene.textures.addDynamicTexture(key, w, h)!; keys.push(key);

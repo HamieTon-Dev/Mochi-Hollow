@@ -1,4 +1,5 @@
 // The group of small buttons at the edge of the screen: what is ready, and how long the rest takes. It only shows state; a tap opens the place itself.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { bagFor, capacity, eggSlots, fest, residents } from '../game/economy.ts';
@@ -27,7 +28,7 @@ export type GroupKind = 'machines' | 'nest';
 /** A button that opens a place. */
 export type SideKind = 'shop' | 'builds' | 'bag' | 'fest' | 'adventure' | 'cart' | 'eggs' | 'hatchery' | MachineKind;
 type AnyKind = SideKind | GroupKind;
-const GROUPS: Record<GroupKind, { name: string; art: SideKind; of: readonly SideKind[] }> = { nest: { name: 'Eggs', art: 'hatchery', of: ['hatchery', 'eggs'] }, machines: { name: 'Machines', art: 'mart', of: MACHINE_KINDS } };
+const GROUPS: Record<GroupKind, { name: string; art: SideKind; of: readonly SideKind[] }> = { nest: { name: tr('Eggs'), art: 'hatchery', of: ['hatchery', 'eggs'] }, machines: { name: tr('Machines'), art: 'mart', of: MACHINE_KINDS } };
 const GROUP_KINDS = Object.keys(GROUPS) as GroupKind[], isGroup = (k: AnyKind): k is GroupKind => k in GROUPS;
 const ORDER: AnyKind[] = ['shop', 'adventure', 'builds', 'fest', 'cart', 'nest', 'machines', 'bag'];
 export const SIDE_W = 84, SIDE_H = 82;
@@ -55,30 +56,30 @@ const GLOW: Partial<Record<AnyKind, [number, number, number, number]>> = { capsu
 /** What each button says now; null hides it (not unlocked yet, or out of season). */
 export function sideSays(kind: SideKind): Says {
   const s = game.state, biome = game.biome, now = s.clock.simNow, b = s.biomes[biome];
-  if (kind === 'shop') return { text: 'Shop' };
-  if (kind === 'bag') return { text: 'Bag' };
-  if (kind === 'builds') { const n = buildList(s, biome).filter(x => canPay(s, x)).length; return n ? { text: n > 9 ? '9+ ready' : `${n} ready`, ready: true } : { text: 'Build' }; }
-  if (kind === 'fest') return fest(s) === null ? null : festGiftReady(s) ? { text: 'Free gift', ready: true } : { text: shortTime(festLeft(s)) };
-  if (kind === 'adventure') { const v = visitHere(s, biome); return s.adv.trip ? { text: 'Continue', ready: true } : v ? { text: shortTime(v.until - now), ready: true } : null; }
+  if (kind === 'shop') return { text: tr('Shop') };
+  if (kind === 'bag') return { text: tr('Bag') };
+  if (kind === 'builds') { const n = buildList(s, biome).filter(x => canPay(s, x)).length; return n ? { text: n > 9 ? tr('9+ ready') : tr`${n} ready`, ready: true } : { text: tr('Build') }; }
+  if (kind === 'fest') return fest(s) === null ? null : festGiftReady(s) ? { text: tr('Free gift'), ready: true } : { text: shortTime(festLeft(s)) };
+  if (kind === 'adventure') { const v = visitHere(s, biome); return s.adv.trip ? { text: tr('Continue'), ready: true } : v ? { text: shortTime(v.until - now), ready: true } : null; }
   if (kind === 'cart') {
     const at = cartStage(s, biome);
-    return at === 'none' || at === 'locked' ? null : at === 'open' ? { text: 'Build', ready: true } : at === 'building' ? { text: shortTime((s.kitchen.carts[biome] ?? now) - now) }
-      : canCookSomething(s, biome) ? { text: 'Cook!', ready: true } : { text: 'Food' };
+    return at === 'none' || at === 'locked' ? null : at === 'open' ? { text: tr('Build'), ready: true } : at === 'building' ? { text: shortTime((s.kitchen.carts[biome] ?? now) - now) }
+      : canCookSomething(s, biome) ? { text: tr('Cook!'), ready: true } : { text: tr('Food') };
   }
   if (kind === 'eggs') {
     const best = bestOffer(s, biome);
-    return soldOut(s, biome) ? { text: 'Sold out' } : best !== null ? { text: best === 2 || best >= FAMILY_EGG ? eggName(best) : RARITIES[best].name, ready: true } : { text: 'For sale' };
+    return soldOut(s, biome) ? { text: tr('Sold out') } : best !== null ? { text: best === 2 || best >= FAMILY_EGG ? eggName(best) : RARITIES[best].name, ready: true } : { text: tr('For sale') };
   }
   if (kind === 'hatchery') {
     const slots = b.hatchery.slots, ready = slots.filter(x => x && x.readyAt <= now).length, next = Math.min(...slots.map(x => x ? x.readyAt : Infinity)), busy = slots.filter(Boolean).length;
-    if (!ready && journeyStage(s, biome) === 'back') return { text: 'Welcome!', ready: true };   // a journey is home; its gifts wait in the hatchery window
-    return ready ? { text: ready > 1 ? `${ready} ready` : 'Ready', ready: true } : busy ? { text: shortTime(next - now) }
-      : bagFor(s, biome).length && busy < eggSlots(b.hatchery.level) && residents(s, biome).length < capacity(b) ? { text: 'Warm egg' } : { text: 'Hatchery' };
+    if (!ready && journeyStage(s, biome) === 'back') return { text: tr('Welcome!'), ready: true };   // a journey is home; its gifts wait in the hatchery window
+    return ready ? { text: ready > 1 ? tr`${ready} ready` : tr('Ready'), ready: true } : busy ? { text: shortTime(next - now) }
+      : bagFor(s, biome).length && busy < eggSlots(b.hatchery.level) && residents(s, biome).length < capacity(b) ? { text: tr('Warm egg') } : { text: tr('Hatchery') };
   }
   if (!machinesOpen(s)) return null;
   const { n, wait } = machineFree(s, kind);
-  if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} ${PUSH_COIN}`, ready: true } : n ? { text: n > 1 ? `${n} plays` : '1 play', ready: pushWaiting(s) } : { text: shortTime(wait) };
-  return n ? { text: kind === 'capsule' ? `${n} free` : kind === 'mart' ? 'Free gift' : 'Free play', ready: true } : kind === 'claw' && clawWaiting(s) ? { text: 'Play', ready: true } : { text: shortTime(wait) };
+  if (kind === 'pusher') return s.push.coins ? { text: `${s.push.coins} ${PUSH_COIN}`, ready: true } : n ? { text: n > 1 ? tr`${n} plays` : tr('1 play'), ready: pushWaiting(s) } : { text: shortTime(wait) };
+  return n ? { text: kind === 'capsule' ? tr`${n} free` : kind === 'mart' ? tr('Free gift') : tr('Free play'), ready: true } : kind === 'claw' && clawWaiting(s) ? { text: tr('Play'), ready: true } : { text: shortTime(wait) };
 }
 const picture = (kind: SideKind) => kind === 'fest' ? festKey('side_fest') : kind === 'adventure' ? advKey('bang') : iconKey(kind === 'shop' ? 'shop_crystals_f' : kind === 'bag' ? 'backpack' : kind === 'builds' ? 'side_build' : kind === 'cart' ? cartArt('cart', game.biome).replace('cart', 'side_cart') : `side_${kind}`);
 

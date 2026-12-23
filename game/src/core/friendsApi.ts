@@ -1,4 +1,5 @@
 // Talks to the friends server (server/worker.ts). Off, and the game shows nothing about friends, until a build is given VITE_FRIENDS_URL.
+import { tr } from './i18n.ts';
 import type { FriendError, FriendList, TradeItem } from '../game/friendsCore.ts';
 import type { GameState } from '../game/economy.ts';
 
@@ -18,7 +19,7 @@ export async function friendCall(s: GameState, path: FriendPath, code?: string, 
   catch { return { error: 'offline' }; }
 }
 export const FRIEND_SAYS: Record<FriendError | 'offline', string> = {
-  offline: 'Could not reach the friends server. Please try again later.', bad: 'That did not work. Please try again.', key: 'This save is not known to the friends server.',
-  self: 'That is your own code!', unknown: 'Nobody has that code. Check the letters and try again.', full: 'Your friends list is full.', theirs_full: 'Their friends list is full.', busy: 'The friends server is busy. Please try again.', gone: 'That is no longer there.', wait: 'You already sent them a coin bag. Try again later.', day_full: 'You opened all your coin bags for today. The rest wait for you.',
-  trade_open: 'You already have a trade with this friend. Finish that one first.', trade_full: 'You have too many trades waiting. Finish one first.', trade_day: 'You finished all your trades for today. Try again tomorrow.', theirs_trade_day: 'Your friend finished all their trades for today. Try again tomorrow.', theirs_trade_full: 'Your friend has too many trades waiting. Try again later.', done: 'That trade is already done.',
+  offline: tr('Could not reach the friends server. Please try again later.'), bad: tr('That did not work. Please try again.'), key: tr('This save is not known to the friends server.'),
+  self: tr('That is your own code!'), unknown: tr('Nobody has that code. Check the letters and try again.'), full: tr('Your friends list is full.'), theirs_full: tr('Their friends list is full.'), busy: tr('The friends server is busy. Please try again.'), gone: tr('That is no longer there.'), wait: tr('You already sent them a coin bag. Try again later.'), day_full: tr('You opened all your coin bags for today. The rest wait for you.'),
+  trade_open: tr('You already have a trade with this friend. Finish that one first.'), trade_full: tr('You have too many trades waiting. Finish one first.'), trade_day: tr('You finished all your trades for today. Try again tomorrow.'), theirs_trade_day: tr('Your friend finished all their trades for today. Try again tomorrow.'), theirs_trade_full: tr('Your friend has too many trades waiting. Try again later.'), done: tr('That trade is already done.'),
 };

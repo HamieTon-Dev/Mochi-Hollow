@@ -4,6 +4,7 @@ import type { Activity } from '../game/economy.ts';
 import { seenActivityAt, strolling, tastes, type Desire } from '../game/daytime.ts';
 import type { JobAction } from '../data/workstations.ts';
 import type { NavGrid, Pt } from './nav.ts';
+import { Reader } from './readerGecko.ts';
 
 // The VISUAL side of a Mochi. The economy decides what a Mochi is doing
 // (its seeded rhythm; naps last longer at night, see game/daytime.ts) and pays for work by time; this agent only
@@ -19,6 +20,10 @@ export type AgentWorld = {
   /** Where a strolling Mochi goes next: what this Mochi itself feels like. `last`: where it has just been. */
   sight(agent: MochiAgent, last?: Sight): Sight;
   fx(key: string, x: number, y: number, opts?: { scale?: number; rise?: number; depth?: number; tint?: number }): void;
+  /** ReaderGecko: is he one of the builders of something right now? */
+  builds(agent: MochiAgent): boolean;
+  /** ReaderGecko: where he sits down to read next. */
+  readSpot(agent: MochiAgent, last?: Sight): Sight;
   reduceMotion: boolean;
 };
 
@@ -26,7 +31,9 @@ export type AgentWorld = {
 export type Sight = Pt & { kind: Desire; look?: Pt; id?: string; who?: MochiAgent };
 /** How long a strolling Mochi stays where it went, in seconds. A calm one stays up to half as long again. Nothing has to move the whole time (owner). */
 const STAY: Record<Desire, [number, number]> = { decor: [12, 26], eggs: [10, 22], friend: [12, 28], spot: [24, 48], roam: [6, 14] };
-export type AgentInfo = { uid: string; seed: number; art: string; tier: number; ghost?: boolean };
+export type AgentInfo = { uid: string; seed: number; art: string; tier: number; ghost?: boolean; /** ReaderGecko: he reads, and builds only when no other Mochi can. */ reader?: boolean };
+/** How long ReaderGecko stays with his book at one place, in seconds. */
+const READS: [number, number] = [120, 300];
 
 const FX_FOR: Record<JobAction, string> = {
   harvest: 'mh_fx_leaf', gather: 'mh_fx_nectar', garden: 'mh_fx_petal', craft: 'mh_fx_sparkle', bake: 'mh_fx_sparkle',
@@ -36,7 +43,8 @@ const FX_FOR: Record<JobAction, string> = {
 export class MochiAgent {
   readonly view: PixelMochi;
   activity: Activity | 'travel' | 'wander' = 'wander';
-  private target: Activity | 'stroll' | null = null;
+  private target: Activity | 'stroll' | 'read' | null = null;
+  private book?: Reader;
   private seat: Seat | null = null;
   private nextThink = 0;
   /** Each stroll has its own number, so an older one can never walk on beside a newer one. */
@@ -55,6 +63,7 @@ export class MochiAgent {
     this.scene = scene; this.world = world; this.info = info;
     this.rand = new Phaser.Math.RandomDataGenerator([info.uid]);
     this.view = new PixelMochi(scene, at.x, at.y, info.art, scale, !world.reduceMotion);
+    if (info.reader) this.book = new Reader(scene, this.view.sprite, () => this.rand.frac(), world.reduceMotion);
     // rarity ring under the feet: readable at a distance even with placeholder art
     this.ring = scene.add.ellipse(0, -2, 70 * scale, 20 * scale).setStrokeStyle(3, tierColor, 0.9);
     this.view.addAt(this.ring, 0);
@@ -71,11 +80,16 @@ export class MochiAgent {
   update(now: number): void {
     if (this.called || now < this.nextThink) return;
     this.nextThink = now + 1000 + this.rand.between(0, 400);
+    if (this.book) { const want = this.world.builds(this) ? 'work' : 'read'; if (want !== this.target) void (want === 'read' ? this.read() : this.go('work')); return; }
     const t = this.world.simNow(), want = strolling(this.info.seed, t) ? 'stroll' : seenActivityAt(this.info.seed, t).act;
     if (want !== this.target) void (want === 'stroll' ? this.stroll() : this.go(want));
   }
   /** Out exploring the town (owner, 2026-12-22). Its work is paid as always: rewards never depend on where a Mochi stands. */
   get strolls(): boolean { return this.target === 'stroll'; }
+  /** ReaderGecko sits with his book. */
+  get reads(): boolean { return this.target === 'read' && this.settled; }
+  /** ReaderGecko is out for his book (walking to a place, or reading there), not building. */
+  get outReading(): boolean { return this.target === 'read'; }
   /** What it feels like on its stroll: null while it makes up its mind, or when it is not out. */
   get strollMood(): Desire | null { return this.target === 'stroll' ? this.mood : null; }
   /** A friend has come to stand beside it: it turns to them, unless it is busy or has sat down. */
@@ -87,7 +101,9 @@ export class MochiAgent {
     if (!p) { if (this.called) { this.called = null; this.atShow = false; this.view.sprite.y = 0; this.view.sprite.angle = 0; this.replan(); } return; }
     this.called = p; this.atShow = false; this.target = null; this.endPose(); this.view.stop();
     this.scene.time.delayedCall(this.rand.between(0, 5000), async () => {
-      if (this.called !== p || !this.view.active) return; this.activity = 'travel';
+      if (this.called !== p || !this.view.active) return;
+      if (this.book?.down) { await this.book.stand(); if (this.called !== p || !this.view.active) return; }
+      this.activity = 'travel';
       const path = this.world.nav.find({ x: this.view.x, y: this.view.y }, p), far = path.reduce((a, q, i) => a + Math.hypot(q.x - (i ? path[i - 1].x : this.view.x), q.y - (i ? path[i - 1].y : this.view.y)), 0);
       const ok = await this.view.walkPath(path, Math.min(260, Math.max(95, far / 14)));   // nobody misses the first song
       if (ok && this.called === p && this.view.active) { this.activity = 'wander'; this.atShow = true; this.view.face('north'); }
@@ -98,12 +114,13 @@ export class MochiAgent {
   atShow = false;
 
   /** Force a re-plan (e.g. home station changed). */
-  replan(): void { if (this.target === 'stroll') return; this.target = null; this.nextThink = 0; }   // a stroll needs no station: it goes on
+  replan(): void { if (this.target === 'stroll' || this.target === 'read') return; this.target = null; this.nextThink = 0; }   // a stroll needs no station, and neither does a book: they go on
 
   private async go(act: Activity): Promise<void> {
     this.target = act;
     this.endPose();
     this.view.stop();
+    if (this.book?.down) { await this.book.stand(); if (this.target !== act || !this.view.active) return; this.settled = false; this.view.face('south'); }
     const seat = this.world.seatFor(this, act);
     this.seat = seat;
     // small hesitation: each Mochi "decides" at its own moment
@@ -161,6 +178,34 @@ export class MochiAgent {
       await this.chill(to, mine, calm);
     }
   }
+  /** ReaderGecko's day (owner, 2026-12-22): he walks to a decoration with water or a wind chime, sits down beside it, never on it, and reads a good long while.
+   *  His eyes follow the lines and he turns the pages (world/readerGecko.ts). Then he gets up and goes on to another such place. */
+  private async read(): Promise<void> {
+    const run = ++this.strollRun, v = this.view, book = this.book!;
+    const mine = () => this.target === 'read' && this.strollRun === run && v.active;
+    this.target = 'read'; this.seat = null; this.mood = null; this.endPose(); v.stop();
+    if (book.down) { await book.stand(); if (!mine()) return; v.face('south'); }
+    this.settled = false; v.clearPose();
+    await this.wait(this.rand.between(0, 2500));
+    let last: Sight | undefined;
+    while (mine()) {
+      const to = this.world.readSpot(this, last), { first, second } = this.way(to); last = to;
+      this.activity = 'travel';
+      const ok = await v.walkPath([...first, ...second], (50 + this.rand.between(-4, 4)) * (this.world.reduceMotion ? 0.7 : 1));
+      if (!mine()) return;
+      this.activity = 'wander';
+      if (!ok) { await this.wait(2500); continue; }
+      if (to.look) v.face(to.look.x < v.x ? 'west' : 'east');   // he sits turned to the water or the chime
+      v.clearPose(); this.settled = true;
+      if (!await book.sit() || !mine()) return;
+      book.read();
+      await this.wait(this.rand.between(READS[0] * 1000, READS[1] * 1000));
+      if (!mine()) return;
+      await book.stand(); if (!mine()) return;
+      this.settled = false; v.face('south');
+      await this.wait(this.rand.between(1500, 4000));
+    }
+  }
   /** Staying where it went. Mostly it just stands and looks. */
   private async chill(to: Sight, mine: () => boolean, calm: number): Promise<void> {
     const v = this.view, s = v.baseScale, time = this.scene.time, quiet = this.world.reduceMotion;
@@ -198,7 +243,7 @@ export class MochiAgent {
     });
   }
 
-  private endPose(): void { this.poseTimer?.remove(); this.poseTimer = undefined; this.view.depthOverride = null; }
+  private endPose(): void { this.poseTimer?.remove(); this.poseTimer = undefined; this.view.depthOverride = null; this.book?.stop(); }
 
   /** Engine-driven action poses (stand-ins until featured Mochi get drawn job/sleep/bath animations). */
   private pose(act: Activity, seat: Seat): void {

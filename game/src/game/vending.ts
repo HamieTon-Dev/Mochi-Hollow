@@ -1,4 +1,5 @@
 // Mochi Vending rules. What a pack costs, whether it is in stock and what it gives are decided here and saved before anything moves on screen.
+import { tr } from '../core/i18n.ts';
 import { VENDING, vendItem, type VendItem } from '../data/vending.ts';
 import { FRUIT, INGREDIENTS, type FruitId } from '../data/kitchen.ts';
 import { MIN_COINS_PER_MINUTE } from '../data/goals.ts';
@@ -6,7 +7,7 @@ import { RARITIES } from '../data/rarity.ts';
 import { credit, debit, debitEarned, canAfford, earnedCrystals } from './ledger.ts';
 import { dayOf } from './goals.ts';
 import { incomePerHour, eggInside, machineEgg, newId, type GameState } from './economy.ts';
-import { PACK, packKind, packName } from '../data/cards.ts';
+import { PACK, packKind, packWord } from '../data/cards.ts';
 import { familyOfEgg } from '../data/families.ts';
 import { rng } from './advMap.ts';
 import { givePack } from './cards.ts';
@@ -53,10 +54,10 @@ export function vendSlots(s: GameState, biome: string): VendSlot[] {
 /** In plain words, what a pack gives right now. */
 export function vendGives(it: VendItem, pack = -1): string {
   const g = it.give;
-  if (g.kind === 'cards') return pack < 0 ? `${PACK.cards} trading cards of the town; the rarity changes with every filling` : familyOfEgg(pack) ? `${PACK.cards} ${packName(pack).replace(' pack', '')} cards of this town` : `${PACK.cards} cards, one ${RARITIES[pack].name} or better`;
-  return g.kind === 'coins' ? `${g.minutes} minutes of coins` : g.kind === 'crystals' ? `${g.n} Crystals`
-    : g.kind === 'fruit' ? `${g.n} ${FRUIT[g.fruit].name}` : g.kind === 'pantry' ? (g.sorts > 1 ? `${g.n} each of ${g.sorts} ingredients you are low on` : `${g.n} of an ingredient you are low on`)
-    : g.atLeast > 0 ? `${g.n > 1 ? `${g.n} eggs` : 'An egg'}: ${RARITIES[g.atLeast].name} or better` : `${g.n} eggs`;
+  if (g.kind === 'cards') return pack < 0 ? tr`${PACK.cards} trading cards of the town; the rarity changes with every filling` : familyOfEgg(pack) ? tr`${PACK.cards} ${packWord(pack)} cards of this town` : tr`${PACK.cards} cards, one ${RARITIES[pack].name} or better`;
+  return g.kind === 'coins' ? tr`${g.minutes} minutes of coins` : g.kind === 'crystals' ? tr`${g.n} Crystals`
+    : g.kind === 'fruit' ? `${g.n} ${FRUIT[g.fruit].name}` : g.kind === 'pantry' ? (g.sorts > 1 ? tr`${g.n} each of ${g.sorts} ingredients you are low on` : tr`${g.n} of an ingredient you are low on`)
+    : g.atLeast > 0 ? (g.n > 1 ? tr`${g.n} eggs: ${RARITIES[g.atLeast].name} or better` : tr`An egg: ${RARITIES[g.atLeast].name} or better`) : tr`${g.n} eggs`;
 }
 /** Can this way of paying be used right now? */
 export function canPay(s: GameState, slot: VendSlot, pay: Pay): boolean {
@@ -68,20 +69,20 @@ export function canPay(s: GameState, slot: VendSlot, pay: Pay): boolean {
 export function vendBuy(s: GameState, biome: string, id: string, pay: Pay): { ok: true; got: VendGot } | { ok: false; why: string } {
   const fail = (why: string) => ({ ok: false as const, why });
   const slot = s.biomes[biome]?.unlocked ? vendSlots(s, biome).find(o => o.item.id === id) : undefined, it = vendItem(id);
-  if (!slot || !it) return fail('Not sold here');
-  if (slot.left < 1) return fail('Sold out');
+  if (!slot || !it) return fail(tr('Not sold here'));
+  if (slot.left < 1) return fail(tr('Sold out'));
   if (pay === 'free' && it.give.kind === 'cards') {
-    if (!slot.free) return fail('No free pack right now');
+    if (!slot.free) return fail(tr('No free pack right now'));
     s.vend.packAt = s.clock.simNow + VENDING.cards.freeEverySec;
   } else if (pay === 'free') {
-    if (!slot.free) return fail('Not free today');
+    if (!slot.free) return fail(tr('Not free today'));
     const day = dayOf(s); s.vend.used = day > s.vend.day ? 1 : s.vend.used + 1; s.vend.day = Math.max(day, s.vend.day);
   } else if (pay === 'coins') {
-    if (slot.coins === null) return fail('Not sold for coins');
-    if (!debit(s.ledger, 'coins', slot.coins)) return fail('Not enough coins');
+    if (slot.coins === null) return fail(tr('Not sold for coins'));
+    if (!debit(s.ledger, 'coins', slot.coins)) return fail(tr('Not enough coins'));
   } else {
-    if (slot.crystals === null) return fail('Not sold for Crystals');
-    if (!debitEarned(s.ledger, slot.crystals)) return fail('Not enough earned Crystals');
+    if (slot.crystals === null) return fail(tr('Not sold for Crystals'));
+    if (!debitEarned(s.ledger, slot.crystals)) return fail(tr('Not enough earned Crystals'));
   }
   const got: VendGot = { item: id, coins: 0, crystals: 0, fruit: {}, pantry: {}, eggs: [] }, g = it.give, now = s.clock.simNow;
   if (g.kind === 'coins') credit(s.ledger, 'coins', got.coins = minutesOf(s, g.minutes));

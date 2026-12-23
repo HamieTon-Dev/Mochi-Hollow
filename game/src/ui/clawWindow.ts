@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import { earnedCrystals } from '../game/ledger.ts';
@@ -37,7 +38,7 @@ const layer = (z: number, lvl = 0) => Math.round((1 - z) * 1000) + lvl * 10;
 type Phase = 'idle' | 'aim' | 'busy' | 'done';
 type Look = { key: string; scale: number; oy: number };
 const look = (e: Pick<ClawEgg, 'kind' | 'tier'>): Look => e.kind === 'egg' ? { key: eggKeyForTier(e.tier), scale: 1, oy: 114 / 128 } : e.kind === 'coins' ? { key: ART.coins, scale: 0.92, oy: 1 } : { key: ART.fruit, scale: 0.84, oy: 1 };
-const nameOf = (w: ClawWin): string => w.kind === 'egg' ? eggName(w.tier) : w.kind === 'coins' ? `a coin bag: ${fmt(w.n)} coins` : w.kind === 'gold' ? 'a gold Mochi fruit' : `${w.n} Mochi fruit`;
+const nameOf = (w: ClawWin): string => w.kind === 'egg' ? eggName(w.tier) : w.kind === 'coins' ? tr`a coin bag: ${fmt(w.n)} coins` : w.kind === 'gold' ? tr('a gold Mochi fruit') : tr`${w.n} Mochi fruit`;
 
 export class ClawWindow {
   private phase: Phase = 'idle';
@@ -79,10 +80,10 @@ export class ClawWindow {
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: MachineHost) {
     this.scene = scene; this.p = panel; this.host = host;
     const p = panel;
-    p.add(fitText(host.txt(-292, -606, 'Bunny Claw', 44, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 180, h: 60 }));
+    p.add(fitText(host.txt(-292, -606, tr('Bunny Claw'), 44, CSS.hollow, FONT.display).setOrigin(0, 0.5), { w: 180, h: 60 }));
     p.add(makeButton(scene, 272, -606, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
     this.status = host.txt(0, 482, '', 28, CSS.plum, FONT.display).setOrigin(0.5).setAlign('center'); p.add(this.status);
-    this.main = makeButton(scene, -150, 546, 284, 80, 'Free play', () => this.tapMain(), true, 30);
+    this.main = makeButton(scene, -150, 546, 284, 80, tr('Free play'), () => this.tapMain(), true, 30);
     this.buy = makeButton(scene, 150, 546, 284, 80, '', () => this.tapBuy(), false, 25);
     this.note = host.txt(0, 602, '', 20, CSS.shadow).setOrigin(0.5); this.wallet = host.txt(0, 628, '', 20, CSS.shadow).setOrigin(0.5);
     p.add([this.main, this.buy, this.note, this.wallet]);
@@ -233,7 +234,7 @@ export class ClawWindow {
   // ------------------------------------------------------------ a play
   private begin(): void {
     const play = startClaw(game.state, game.biome);
-    if (!play) { this.say(`No plays left. Next free play in ${duration(secondsToNextDay(game.state))}.`); return; }
+    if (!play) { this.say(tr`No plays left. Next free play in ${duration(secondsToNextDay(game.state))}.`); return; }
     game.commit();   // the play is used and the pit is saved before anything shows
     this.won?.destroy(); this.won = undefined;
     this.tray.forEach(e => e.destroy()); this.tray = [];
@@ -284,7 +285,7 @@ export class ClawWindow {
     this.jostle(e, e.id); this.sfx(CLAW_SFX.grab); this.host.tap();
     await this.tw(this, { len: down }, 140, 'Back.Out');
     this.claw.setTexture(ART.closed);
-    this.say(`Got it: ${nameOf(r.win)}!`);
+    this.say(tr`Got it: ${nameOf(r.win)}!`);
     if (img) { this.scene.tweens.killTweensOf(img); img.clearTint().setAngle(0); if (e.kind === 'gold') img.setTint(0xffe28a); this.held = img; this.heldSwing = 0; }
     this.eggs.delete(e.id);
     await this.tw(this, { len: down - 10 }, 260, 'Quad.In');   // heavy: a slow start, then up
@@ -310,16 +311,16 @@ export class ClawWindow {
     const root = this.won = s.add.container(0, -86), g = s.add.graphics();
     this.p.add(root);
     g.fillStyle(C.plum, 0.3).fillRoundedRect(-262, -166, 524, 348, 34); panel(g, -262, -176, 524, 348, 34, { edge: C.honey, drop: 0 });   // jelly in the player's colour with the machine's gold rim; the shadow on the cabinet stays dark
-    root.add([g, fitText(this.host.txt(0, -132, 'You won!', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 54 })]);
+    root.add([g, fitText(this.host.txt(0, -132, tr('You won!'), 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 54 })]);
     won.forEach((w, i) => {
       const x = (i - (won.length - 1) / 2) * 162, l = look(w), img = stir(s.add.sprite(x, 58, l.key)).setOrigin(0.5, l.oy).setScale(1.1 * l.scale);
       if (w.kind === 'gold') img.setTint(0xffe28a);
-      const egg = w.kind === 'egg', kin = egg ? familyOfEgg(w.tier) : null, text = kin ? eggName(w.tier) : egg ? RARITIES[w.tier].name.replace('Glitched Encrypted', 'Glitched Enc.') : w.kind === 'coins' ? `+${fmt(w.n)} coins` : w.kind === 'gold' ? '+1 gold fruit' : `+${w.n} Mochi fruit`;
+      const egg = w.kind === 'egg', kin = egg ? familyOfEgg(w.tier) : null, text = kin ? eggName(w.tier) : egg ? RARITIES[w.tier].name.replace('Glitched Encrypted', 'Glitched Enc.') : w.kind === 'coins' ? tr`+${fmt(w.n)} coins` : w.kind === 'gold' ? tr('+1 gold fruit') : tr`+${w.n} Mochi fruit`;
       const t = this.host.txt(x, 84, text, 22, kin ? FAMILY_NAMES[kin].color : egg ? RARITIES[w.tier].color : CSS.plum).setOrigin(0.5);
       if (egg) t.setStroke(CSS.plum, 4);
       root.add([img, fitText(t, { w: 154, h: 32 })]);
     });
-    root.add(fitText(this.host.txt(0, 136, won.some(w => w.kind === 'egg') ? 'Eggs are in your bag. Warm them at the hatchery.' : 'Everything is already yours.', 21, CSS.shadow).setOrigin(0.5), { w: 480, h: 30 }));
+    root.add(fitText(this.host.txt(0, 136, won.some(w => w.kind === 'egg') ? tr('Eggs are in your bag. Warm them at the hatchery.') : tr('Everything is already yours.'), 21, CSS.shadow).setOrigin(0.5), { w: 480, h: 30 }));
     if (!this.calm) { root.setScale(0.5); s.tweens.add({ targets: root, scale: 1, duration: 320, ease: 'Back.Out' }); }
     this.sfx(CLAW_SFX.win); this.host.chime('mh_sfx_discover'); this.refresh();
     s.time.delayedCall(450, () => { if (this.alive) this.host.audit('claw win'); });
@@ -341,17 +342,17 @@ export class ClawWindow {
     this.confirming = false;
     const r = buyClawPlay(game.state);
     if (!r.ok) { this.say(r.why); return; }
-    game.commit(); this.host.chime('mh_sfx_discover'); this.say('One more play is ready!');
+    game.commit(); this.host.chime('mh_sfx_discover'); this.say(tr('One more play is ready!'));
   }
   private refresh(): void {
     const s = game.state, left = clawPlaysLeft(s), free = clawFree(s), n = CLAW.playCrystals, mine = earnedCrystals(s.ledger), playing = this.phase === 'aim' || this.phase === 'busy';
     const grab = this.play ? CLAW.grabs - this.play.left + (this.phase === 'aim' ? 1 : 0) : 0;
-    setFitted(this.status, this.said || (this.phase === 'aim' ? `Grab ${grab} of ${CLAW.grabs}  ·  drops in ${Math.max(0, Math.ceil(this.aimLeft))}`
-      : this.phase === 'done' ? 'All three prizes are yours!' : free ? 'Your free play is ready!' : left ? `${left} play${left > 1 ? 's' : ''} ready` : 'Come back tomorrow for a free play'), { w: 600, h: 40 });
-    this.main.setLabel(playing ? 'Drop!' : this.phase === 'done' ? 'Play again' : free ? 'Free play' : 'Play'); this.main.setEnabled(this.built && (this.phase === 'aim' || (!playing && left > 0)));
+    setFitted(this.status, this.said || (this.phase === 'aim' ? tr`Grab ${grab} of ${CLAW.grabs}  ·  drops in ${Math.max(0, Math.ceil(this.aimLeft))}`
+      : this.phase === 'done' ? tr('All three prizes are yours!') : free ? tr('Your free play is ready!') : left ? (left > 1 ? tr`${left} plays ready` : tr('1 play ready')) : tr('Come back tomorrow for a free play')), { w: 600, h: 40 });
+    this.main.setLabel(playing ? tr('Drop!') : this.phase === 'done' ? tr('Play again') : free ? tr('Free play') : tr('Play')); this.main.setEnabled(this.built && (this.phase === 'aim' || (!playing && left > 0)));
     const hatch = this.phase === 'done' && left > 0 && !this.confirming;
-    this.buy.setLabel(hatch ? 'Go to hatchery' : this.confirming ? `Yes, spend ${n} ◆` : `Buy a play · ${n} ◆`); this.buy.setEnabled(!playing && (hatch || mine >= n));
-    setFitted(this.note, playing ? 'Drag on the glass or lean the stick: left, right, forward, back.' : free ? `One free play every day · ${CLAW.grabs} grabs a play` : `Next free play in ${duration(secondsToNextDay(s))}`, { w: 600, h: 28 });
-    setFitted(this.wallet, playing ? 'The claw takes what its shadow lies on.' : s.ledger.bought ? `You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : `You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
+    this.buy.setLabel(hatch ? tr('Go to hatchery') : this.confirming ? tr`Yes, spend ${n} ◆` : tr`Buy a play · ${n} ◆`); this.buy.setEnabled(!playing && (hatch || mine >= n));
+    setFitted(this.note, playing ? tr('Drag on the glass or lean the stick: left, right, forward, back.') : free ? tr`One free play every day · ${CLAW.grabs} grabs a play` : tr`Next free play in ${duration(secondsToNextDay(s))}`, { w: 600, h: 28 });
+    setFitted(this.wallet, playing ? tr('The claw takes what its shadow lies on.') : s.ledger.bought ? tr`You earned ${fmt(mine)} ◆ to play with (bought ones don't count)` : tr`You have ${fmt(mine)} ◆`, { w: 600, h: 28 });
   }
 }

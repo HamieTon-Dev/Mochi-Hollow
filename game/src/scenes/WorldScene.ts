@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { cardOf, cardPets } from '../data/cards.ts';
 import { type Places, placesOf } from '../data/places.ts';
@@ -30,7 +31,8 @@ import { EGG_SHOP } from '../data/eggShop.ts';
 import { bestOffer, eggName, soldOut } from '../game/eggShop.ts';
 import { canCookSomething, cartStage } from '../game/kitchen.ts';
 import { crispKitchenArt, iconKey, queueKitchenArt } from '../ui/kitchenArt.ts';
-import { indicesFor, speciesFor } from '../data/roster.ts';
+import { indicesFor, isReader, speciesFor } from '../data/roster.ts';
+import { readsBeside } from '../game/reading.ts';
 import { buildWorld, Culler, dropOtherGround, type Obstacle, tileKeys, PROP_BASE, type WorldSize } from '../world/mapgen.ts';
 import { footprint, NavGrid, type Pt } from '../world/nav.ts';
 import { tickVisits, visitHere } from '../game/adventures.ts';
@@ -288,7 +290,7 @@ export class WorldScene extends Phaser.Scene {
       const board = this.add.graphics();
       board.fillStyle(C.cream, 1).fillRoundedRect(-190, -70, 380, 140, 28).lineStyle(5, C.plum, 1).strokeRoundedRect(-190, -70, 380, 140, 28);
       const t1 = this.add.text(0, -28, `🔒 ${t.name}`, { fontFamily: FONT.display, fontSize: '36px', color: CSS.plum, fontStyle: 'bold' }).setOrigin(0.5);
-      const t2 = this.add.text(0, 26, `Town Lv ${t.biomeLevel} · ${withCoin(sale(s, t.cost))}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 26, tr`Town Lv ${t.biomeLevel} · ${withCoin(sale(s, t.cost))}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
       fitText(t1, { w: 340, h: 50 }); fitText(t2, { w: 340, h: 40 });
       sign.add([board, t1, t2]).setSize(380, 140).setInteractive({ useHandCursor: true });
       sign.on('pointerup', () => this.wasTap() && this.select({ kind: 'land', id: t.id }));
@@ -315,6 +317,8 @@ export class WorldScene extends Phaser.Scene {
     seatFor: (a, act) => this.seatFor(a, act),
     wanderPoint: p => this.wanderPoint(p),
     sight: (a, last) => this.sight(a, last),
+    builds: a => this.builds(a),
+    readSpot: (a, last) => this.readSpot(a, last),
     fx: (k, x, y, o) => this.fx(k, x, y, o),
     reduceMotion: false,
   };
@@ -341,7 +345,7 @@ export class WorldScene extends Phaser.Scene {
   spawnAgent(m: Mochi | { uid: string; seed: number; tier: number; index: number; ghost: true }, at: Pt): MochiAgent {
     this.agentWorld.nav = this.nav; this.agentWorld.reduceMotion = this.reduce;
     const art = speciesFor(this.biome.id, m.tier, m.index).art;
-    const a = new MochiAgent(this, this.agentWorld, { uid: m.uid, seed: m.seed, art, tier: m.tier, ghost: 'ghost' in m }, this.nav.nearestOpen(at), MOCHI_SCALE, tierColor(m.tier));
+    const a = new MochiAgent(this, this.agentWorld, { uid: m.uid, seed: m.seed, art, tier: m.tier, ghost: 'ghost' in m, reader: isReader(m.index) }, this.nav.nearestOpen(at), MOCHI_SCALE, tierColor(m.tier));
     a.view.on('pointerup', () => { if (!this.wasTap()) return; if (this.show?.crowd) this.show.tap(a); else if (!a.info.ghost) this.select({ kind: 'mochi', uid: m.uid }); });   // at a concert a tap is hearts
     this.agents.set(m.uid, a); this.show?.join(a);
     return a;
@@ -402,13 +406,7 @@ export class WorldScene extends Phaser.Scene {
    *  "Beside" is a step away, never on top: decorations and the hatchery are solid for walking anyway. */
   private sight(a: MochiAgent, last?: Sight): Sight {
     const seed = a.info.seed, decor = [...this.decor.entries()], pal = this.friendOf(a);
-    const beside = (c: Pt, half: number, near = 70, far = 130): Pt => {
-      for (let i = 0; i < 24; i++) {
-        const ang = Phaser.Math.FloatBetween(0, Math.PI * 2), d = half + Phaser.Math.Between(near, far), p = { x: c.x + Math.cos(ang) * d * 1.25, y: c.y + Math.sin(ang) * d * 0.7 + 10 };
-        if (this.nav.isOpen(p.x, p.y)) return p;
-      }
-      return this.nav.nearestOpen({ x: c.x, y: c.y + half + 90 });
-    };
+    const beside = (c: Pt, half: number, near = 70, far = 130): Pt => this.beside(c, half, near, far);
     const can: Desire[] = ['roam', 'spot', 'eggs', ...(decor.length ? ['decor' as const] : []), ...(pal ? ['friend' as const] : [])];
     const kind = pickDesire(tastes(seed).like, Math.random(), can, last?.kind);
     if (kind === 'decor') {
@@ -426,16 +424,39 @@ export class WorldScene extends Phaser.Scene {
       const p = { x: pal.x + (Math.random() < 0.5 ? -1 : 1) * Phaser.Math.Between(64, 90), y: pal.y + Phaser.Math.Between(-8, 14) };
       return { ...(this.nav.isOpen(p.x, p.y) ? p : beside(pal, 0, 60, 90)), look: { x: pal.x, y: pal.y }, who: pal, kind };
     }
-    if (kind === 'spot') {   // its own quiet place: always the same one, wherever the town leaves room for it
-      for (let i = 0; i < 40; i++) { const p = { x: 300 + liking(seed, `spot x ${i}`) * (this.size.w - 600), y: 480 + liking(seed, `spot y ${i}`) * (this.size.h - 780) }; if (this.nav.isOpen(p.x, p.y) && this.landOpen(p.x, p.y)) return { ...p, kind }; }
-      return { ...this.wanderPoint(this.hatchery), kind };
-    }
+    if (kind === 'spot') return this.ownSpot(seed);
     // a corner of town a little way off: over a few walks it sees all of it
     for (let i = 0; i < 30; i++) {
       const ang = Phaser.Math.FloatBetween(0, Math.PI * 2), d = Phaser.Math.Between(380, 1000), p = { x: a.x + Math.cos(ang) * d, y: a.y + Math.sin(ang) * d * 0.8 };
       if (p.x > 300 && p.x < this.size.w - 300 && p.y > 480 && p.y < this.size.h - 300 && this.nav.isOpen(p.x, p.y) && this.landOpen(p.x, p.y)) return { ...p, kind: 'roam' };
     }
     return { ...this.anywhere(), kind: 'roam' };
+  }
+  /** A step away from something, never on top of it. */
+  private beside(c: Pt, half: number, near = 70, far = 130): Pt {
+    for (let i = 0; i < 24; i++) {
+      const ang = Phaser.Math.FloatBetween(0, Math.PI * 2), d = half + Phaser.Math.Between(near, far), p = { x: c.x + Math.cos(ang) * d * 1.25, y: c.y + Math.sin(ang) * d * 0.7 + 10 };
+      if (this.nav.isOpen(p.x, p.y)) return p;
+    }
+    return this.nav.nearestOpen({ x: c.x, y: c.y + half + 90 });
+  }
+  /** A Mochi's own quiet place: always the same one, wherever the town leaves room for it. */
+  private ownSpot(seed: number): Sight {
+    for (let i = 0; i < 40; i++) { const p = { x: 300 + liking(seed, `spot x ${i}`) * (this.size.w - 600), y: 480 + liking(seed, `spot y ${i}`) * (this.size.h - 780) }; if (this.nav.isOpen(p.x, p.y) && this.landOpen(p.x, p.y)) return { ...p, kind: 'spot' }; }
+    return { ...this.wanderPoint(this.hatchery), kind: 'spot' };
+  }
+  /** Where ReaderGecko reads next (owner, 2026-12-22): beside a decoration with water or a wind chime, a step away and never on it; another one than last time when the town has two.
+   *  A town without any: his own quiet place. */
+  private readSpot(a: MochiAgent, last?: Sight): Sight {
+    const calm = [...this.decor.entries()].filter(([, d]) => d.water || readsBeside(d.id)), other = calm.filter(([slot]) => slot !== last?.id), from = other.length ? other : calm;
+    if (!from.length) return this.ownSpot(a.info.seed);
+    const [slot, d] = from[Math.floor(Math.random() * from.length)], at = { x: d.im.x, y: d.im.y - 20 };
+    return { ...this.beside(at, d.im.displayWidth * 0.3), look: at, kind: 'decor', id: slot };
+  }
+  /** Is this Mochi one of the builders of the hatchery or of a building right now? ReaderGecko puts his book down for it. */
+  private builds(a: MochiAgent): boolean {
+    const b = game.state.biomes[this.biome.id], uid = a.info.uid;
+    return !!b.hatchery.timer?.builders?.includes(uid) || Object.values(b.stations).some(st => st.timer?.builders?.includes(uid));
   }
   /** The Mochi this one likes best among those living here: always the same one. Null while that friend is walking, asleep, at a concert or in a pool. */
   private friendOf(a: MochiAgent): MochiAgent | null {
@@ -524,7 +545,7 @@ export class WorldScene extends Phaser.Scene {
     const on = machinesOpen(s);
     for (const m of this.machines) {
       const n = machineFree(s, m.kind).n;
-      m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? `${n} free ${n > 1 ? 'turns' : 'turn'}!` : '' : m.kind === 'mart' ? n ? 'Free treat!' : '' : m.kind === 'pusher' ? s.push.coins ? `${s.push.coins} coins left` : pushWaiting(s) ? 'Ready to play' : '' : n ? 'Free play!' : clawWaiting(s) ? 'Play waiting' : '', this.reduce);
+      m.refresh(on, Math.min(MACHINES.needMochi, mochiCount(s)), MACHINES.needMochi, m.kind === 'capsule' ? n ? n > 1 ? tr`${n} free turns!` : tr('1 free turn!') : '' : m.kind === 'mart' ? n ? tr('Free treat!') : '' : m.kind === 'pusher' ? s.push.coins ? tr`${s.push.coins} coins left` : pushWaiting(s) ? tr('Ready to play') : '' : n ? tr('Free play!') : clawWaiting(s) ? tr('Play waiting') : '', this.reduce);
     }
     this.sign?.refresh(townStage(s, this.biome.id) === 'ready', TOWN.level, this.reduce);
     this.refreshShows();
@@ -607,7 +628,7 @@ export class WorldScene extends Phaser.Scene {
     const site = this.places.wide && shopBuilt(s, at) ? shopSite(at) : undefined; if (!site) return false;
     if (!this.textures.exists(hutKey(at))) { this.shopLooked = live; this.shopArt([]); return false; }
     const slots = restock(s, at), left = slots.filter(x => 'id' in x).length, due = slots.flatMap(x => 'until' in x && x.until > s.clock.simNow ? [x.until] : []), gone = left === 0;
-    const note = left ? `${left} for sale` : due.length ? `New in ${duration(Math.min(...due) - s.clock.simNow)}` : 'Every decoration found!';
+    const note = left ? tr`${left} for sale` : due.length ? tr`New in ${duration(Math.min(...due) - s.clock.simNow)}` : tr('Every decoration found!');
     let built = false;
     if (!this.hut) {
       const p = this.toWorld(site.u, site.v), hut = this.hut = new DecorHutView(this, p.x, p.y, at), who = this.decorator = new DecoratorView(this, this.reduce); built = true;
@@ -762,7 +783,7 @@ export class WorldScene extends Phaser.Scene {
     const host: ShowHost = {
       nav: this.nav, agents: () => [...this.agents.values()], road: road.way, still: this.reduce, toast: m => hud.toast?.(m),
       night: f => { if (f === this.showNight) return; this.showNight = f; this.sky.setHour(this.skyHour(hourAt(game.state.clock.simNow))); },
-      phase: step => { if (step?.kind === 'announce') hud.toast?.(`A concert is starting at the ${STAGE_NAMES[this.biome.id] ?? 'Concert Stage'}!`); },
+      phase: step => { if (step?.kind === 'announce') hud.toast?.(tr`A concert is starting at the ${STAGE_NAMES[this.biome.id] ?? tr('Concert Stage')}!`); },
     };
     const go = () => { this.showComing = false; this.show = new ConcertShow(this, host, this.biome.id, at.x, at.y, played, concertScript(), () => { this.show = null; this.stageView?.front(false); }); this.stageView?.front(true); };
     this.showComing = true;
@@ -799,7 +820,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
       const a = this.agents.get(sel.uid);
-      if (a) { petMochi(game.state); a.view.cheer(); this.fx('mh_fx_heart', a.x, a.y - 90, { scale: 0.8 }); }
+      if (a) { petMochi(game.state); if (!a.reads) a.view.cheer(); this.fx('mh_fx_heart', a.x, a.y - 90, { scale: 0.8 }); }   // ReaderGecko stays sitting with his book
       this.follow(sel.uid); this.cameras.main.zoomTo(Phaser.Math.Clamp(1.4, this.minZoom(), MAX_ZOOM), 400); }
     this.scene.get('Hud').events.emit('select', sel);
   }

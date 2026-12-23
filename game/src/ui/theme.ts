@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { loadSettings, view } from '../core/settings.ts';
 import Phaser from 'phaser';
 import { fitText, setFitted } from './fit.ts';
@@ -19,14 +20,14 @@ export const CSS = {
 /** Colours a player can pick for the interface: the plain buttons, the bars, the rims of the windows (owner, 2026-12-22: every jelly colour can be chosen).
  *  A saved game keeps the place of its colour in this list: only ever add at the end. */
 export const TINTS = [
-  { name: 'Cream', fill: 0xfff5df, hover: 0xffffff, down: 0xf0dfbf }, { name: 'Peach', fill: 0xfbdcc6, hover: 0xfde8d9, down: 0xeec5a9 },
-  { name: 'Blush', fill: 0xf8d5da, hover: 0xfce5e8, down: 0xe9bcc3 }, { name: 'Lilac', fill: 0xe3d7f1, hover: 0xeee6f8, down: 0xcdbde1 },
-  { name: 'Sky', fill: 0xcfe3f3, hover: 0xe0eef8, down: 0xb4cee3 }, { name: 'Butter', fill: 0xf8e9b4, hover: 0xfcf2cd, down: 0xe8d595 },
-  { name: 'Strawberry', fill: 0xfcc4d4, hover: 0xfdd9e3, down: 0xf3a9bf }, { name: 'Matcha', fill: 0xcbeab5, hover: 0xdcf2cb, down: 0xb0d994 },
+  { name: tr('Cream'), fill: 0xfff5df, hover: 0xffffff, down: 0xf0dfbf }, { name: tr('Peach'), fill: 0xfbdcc6, hover: 0xfde8d9, down: 0xeec5a9 },
+  { name: tr('Blush'), fill: 0xf8d5da, hover: 0xfce5e8, down: 0xe9bcc3 }, { name: tr('Lilac'), fill: 0xe3d7f1, hover: 0xeee6f8, down: 0xcdbde1 },
+  { name: tr('Sky'), fill: 0xcfe3f3, hover: 0xe0eef8, down: 0xb4cee3 }, { name: tr('Butter'), fill: 0xf8e9b4, hover: 0xfcf2cd, down: 0xe8d595 },
+  { name: tr('Strawberry'), fill: 0xfcc4d4, hover: 0xfdd9e3, down: 0xf3a9bf }, { name: tr('Matcha'), fill: 0xcbeab5, hover: 0xdcf2cb, down: 0xb0d994 },
 ] as const;
 export const tint = () => TINTS[view.tint] ?? TINTS[0];
 /** The Buy, Build and Cook buttons: green. While the player's own colour is the green one they are honey gold, so the two always stay apart. */
-export const go = (): { fill: number; hover: number; down: number } => tint().name === 'Matcha' ? { fill: 0xf7d47c, hover: 0xfbe2a2, down: 0xe6bb58 } : { fill: C.leaf, hover: C.leafHover, down: C.leafDown };
+export const go = (): { fill: number; hover: number; down: number } => tint().fill === 0xcbeab5 ? { fill: 0xf7d47c, hover: 0xfbe2a2, down: 0xe6bb58 } : { fill: C.leaf, hover: C.leafHover, down: C.leafDown };
 /** The colour of the windows: cream with a little of the player's colour in it, so words in every colour stay easy to read. */
 export const paper = (): number => mix(C.cream, tint().fill, 0.22);
 /** A window, a sheet or a page of the interface as a piece of jelly in the player's colour. x, y = its top left corner. */

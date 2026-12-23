@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 // The concert on the stage of a larger town: who plays, the songs, and the order of everything (owner, 2026-12-21).
 // Numbers marked PROVISIONAL wait for the owner, who watches a show in the game and decides.
 export type Role = 'singer' | 'guitar' | 'drums' | 'keys' | 'dj';
@@ -70,11 +71,11 @@ export const bandFile = (role: Role, outfit: string): string => `band_${role}_${
  * Snow Baby is the owner's name; the other four names are provisional until the owner says. */
 export const BAND_NAME = 'Mochi Hollow J-pop Kraze';
 export const MEMBERS: Record<Role, { name: string; plays: string }> = {
-  singer: { name: 'Snow Baby', plays: 'Singer' }, guitar: { name: 'Ember', plays: 'Guitar' }, drums: { name: 'Chestnut', plays: 'Drums' }, keys: { name: 'Custard', plays: 'Keys' }, dj: { name: 'DJ Midnight', plays: 'DJ' },
+  singer: { name: 'Snow Baby', plays: tr('Singer') }, guitar: { name: 'Ember', plays: tr('Guitar') }, drums: { name: 'Chestnut', plays: tr('Drums') }, keys: { name: 'Custard', plays: tr('Keys') }, dj: { name: 'DJ Midnight', plays: tr('DJ') },
 };
 /** How often concerts come; the player chooses in Settings. */
 export type ConcertEvery = 'two' | 'four' | 'night';
-export const CONCERT_EVERY: readonly { id: ConcertEvery; label: string }[] = [{ id: 'two', label: 'Every 2 hours' }, { id: 'four', label: 'Every 4 hours' }, { id: 'night', label: 'Every 2 hours, at night only' }];
+export const CONCERT_EVERY: readonly { id: ConcertEvery; label: string }[] = [{ id: 'two', label: tr('Every 2 hours') }, { id: 'four', label: tr('Every 4 hours') }, { id: 'night', label: tr('Every 2 hours, at night only') }];
 export const outfitOf = (role: Role, played: number): string => { const o = BAND[role].outfits; return o[(played + ROLES.indexOf(role) * (role === 'singer' ? 0 : 1)) % o.length]; };
 export const bandKey = (role: Role, outfit: string) => `mh_band_${role}_${outfit}`;
 export const BAND_FRAMES = 9;

@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 // The machines on the map. What each one sells and gives is in capsules.ts, vending.ts, claw.ts and pusher.ts.
 export type MachineKind = 'capsule' | 'mart' | 'claw' | 'pusher';
 type Spot = { u: number; v: number };
@@ -13,9 +14,9 @@ export const MACHINES = {
   names: { capsule: 'Mochi Capsules', mart: 'Mochi Vending', claw: 'Bunny Claw', pusher: 'Mochi Push' } as Record<MachineKind, string>,
   /** Shown until the machine is used for the first time. */
   tips: {
-    capsule: ['Turn the handle and a surprise ball rolls out.', 'It can hold coins, fruit, eggs, ingredients or Crystals.', 'Free turns come back every few hours.'],
-    mart: ['Tap a shelf to pick a treat, then choose how to pay.', 'One treat is free every day, and a card pack twice a day.', 'An empty shelf fills up again after a while.'],
-    claw: ['Push the stick to steer the claw, near or far too.', 'Watch the shadow on the pile, then press Drop.', 'Every play has three grabs, and every grab wins.'],
-    pusher: ['Lean the stick to choose where your coin drops.', 'Tap Drop once, or hold it to keep coins coming.', 'Whatever slides off the front edge is yours.'],
+    capsule: [tr('Turn the handle and a surprise ball rolls out.'), tr('It can hold coins, fruit, eggs, ingredients or Crystals.'), tr('Free turns come back every few hours.')],
+    mart: [tr('Tap a shelf to pick a treat, then choose how to pay.'), tr('One treat is free every day, and a card pack twice a day.'), tr('An empty shelf fills up again after a while.')],
+    claw: [tr('Push the stick to steer the claw, near or far too.'), tr('Watch the shadow on the pile, then press Drop.'), tr('Every play has three grabs, and every grab wins.')],
+    pusher: [tr('Lean the stick to choose where your coin drops.'), tr('Tap Drop once, or hold it to keep coins coming.'), tr('Whatever slides off the front edge is yours.')],
   } as Record<MachineKind, string[]>,
 };

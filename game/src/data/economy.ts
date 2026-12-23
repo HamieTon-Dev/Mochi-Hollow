@@ -28,6 +28,9 @@ export const PITY = { rareTier: 2, rareAt: 8, highTier: 4, highAt: 30, quickSec:
 
 /** Chance that an egg holds a Mochi the player already owns, while its rarity still has one they do not (owner, 2026-12-18). */
 export const REPEAT_CHANCE = 0.1;
+/** ReaderGecko's share of the Glitched Encrypted Mochi that hatch from normal eggs, the same in every town. A STAND-IN: proposed to the owner on 2026-12-23
+ *  and not decided. About 1 egg in 4,000 at hatchery level 22 and 1 in 1,200 at level 30 (tools/gecko_odds.ts). Where one already lives, the next comes only as a repeat (× REPEAT_CHANCE). */
+export const READER_GECKO_SHARE = 0.1;
 
 export const HATCHERY = {
   maxLevel: 30,
@@ -40,6 +43,10 @@ export const HATCHERY = {
 /** Per-Mochi attributes rolled from its seed at incubation start. */
 /** Builders: Mochi without a job seat help construction (Phase 3). Speed is fixed when work starts. */
 export const BUILD = { maxBuilders: 3, perPower: 0.2, maxSpeed: 2.5 } as const;
+/** ReaderGecko builds far better than anyone (owner, 2026-12-23: "better than everyone else's. Like way better"). STAND-IN numbers, the owner decides:
+ *  his building power is that of more than four of the best other Mochi (4.5 each), and what he builds goes up 5 times as fast as with no builder at all.
+ *  Any crew without him stops at BUILD.maxSpeed, however good it is. */
+export const READER_GECKO_BUILD = { power: 20, maxSpeed: 5 } as const;
 
 export const MOCHI_ATTRS = {
   productivity: [0.9, 1.15],     // multiplier on job income

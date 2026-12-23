@@ -1,4 +1,5 @@
 // "Rearrange buttons on screen": drag the menu or the side buttons, and they snap along the nearest edge. Where they may lie is decided in dock.ts.
+import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { loadSettings, saveSettings, view } from '../core/settings.ts';
 import { nearest, type Dock, type Pair, type Place, type Screen } from './dock.ts';
@@ -11,7 +12,7 @@ const words = (scene: Phaser.Scene, x: number, y: number, s: string, size: numbe
 /** Label and a drop of jelly for every colour, centred on (x, y). The row fits however many colours there are (eight since 2026-12-22). */
 export function swatches(scene: Phaser.Scene, x: number, y: number, w: number, changed: () => void): Phaser.GameObjects.Container {
   const c = scene.add.container(x, y), now = loadSettings().tint, step = Math.min(64, (w - 130) / TINTS.length);
-  c.add(fitText(words(scene, -w / 2, 0, 'Jelly color', 24).setOrigin(0, 0.5), { w: w - step * TINTS.length - 8, h: 60, wrap: true }));
+  c.add(fitText(words(scene, -w / 2, 0, tr('Button color'), 24).setOrigin(0, 0.5), { w: w - step * TINTS.length - 8, h: 60, wrap: true }));
   TINTS.forEach((t, i) => {
     const X = w / 2 - step * (TINTS.length - 0.5 - i), r = Math.min(24, step / 2 - 4), g = scene.add.graphics();
     jellyDisc(g, X, 0, r, t.fill, i === now ? { body: 1, rim: 6, edge: 0x68965f } : { body: 1, rim: 3 });   // the chosen one wears a green ring
@@ -60,18 +61,18 @@ export class ArrangeScreen {
     panel(g, -W / 2, -H / 2, W, H, 34, { body: 1 });
     markFrame(g, -W / 2, -H / 2, W, H, 8);
     this.hint = words(sc, 0, -164, '', 19, CSS.shadow).setOrigin(0.5).setAlign('center');
-    const gap = (name: Name, label: string, y: number) => makeSlider(sc, 0, y, W - 60, label, this.docks[name].gap, v => this.tryDock(name, { ...this.docks[name], gap: v }), () => this.save(), 10, v => v ? `${Math.round(v * 100)}%` : 'Close');
-    this.panel.add([g, fitText(words(sc, 0, -216, 'Move your buttons', 32, CSS.hollow, FONT.display).setOrigin(0.5), { w: W - 50, h: 46 }), this.hint, gap('menu', 'Menu spacing', -88), gap('side', 'Side spacing', -4),
+    const gap = (name: Name, label: string, y: number) => makeSlider(sc, 0, y, W - 60, label, this.docks[name].gap, v => this.tryDock(name, { ...this.docks[name], gap: v }), () => this.save(), 10, v => v ? `${Math.round(v * 100)}%` : tr('Close'));
+    this.panel.add([g, fitText(words(sc, 0, -216, tr('Move your buttons'), 32, CSS.hollow, FONT.display).setOrigin(0.5), { w: W - 50, h: 46 }), this.hint, gap('menu', tr('Menu spacing'), -88), gap('side', tr('Side spacing'), -4),
       swatches(sc, 0, 92, W - 60, () => { this.host.recolor(); this.build(); this.host.show(this.pair); }),
-      makeButton(sc, -106, 196, 196, 72, 'Put back', () => {
+      makeButton(sc, -106, 196, 196, 72, tr('Put back'), () => {
         this.host.tap(); this.docks = this.host.usual(); this.pair = this.host.plan(this.docks);
         const s = loadSettings(); s.docks = {}; saveSettings(s); this.build(); this.host.show(this.pair);
       }, false, 24),
-      makeButton(sc, 106, 196, 196, 72, 'Done', () => { this.host.tap(); this.close(); }, true, 26)]);
+      makeButton(sc, 106, 196, 196, 72, tr('Done'), () => { this.host.tap(); this.close(); }, true, 26)]);
     this.say();
   }
   private say(): void {
-    setFitted(this.hint, this.no ? 'They cannot go there. Try another side.' : 'Drag a group to any side of the screen. It snaps into place.', { w: W - 56, h: 56, wrap: true });
+    setFitted(this.hint, this.no ? tr('They cannot go there. Try another side.') : tr('Drag a group to any side of the screen. It snaps into place.'), { w: W - 56, h: 56, wrap: true });
     this.hint.setColor(this.no ? CSS.short : CSS.shadow);
   }
   /** Takes the new place only if nothing would overlap. */
