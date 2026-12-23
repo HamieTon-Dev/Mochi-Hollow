@@ -79,6 +79,8 @@ Until these steps are done the shop says that nothing is for sale.
 | `crystals_18000` | 18,000 Crystals | $49.99 | |
 | `supporter_pack` | Supporter Pack | $4.99 | 800 Crystals, 3 eggs (Abyssal or better), Golden Dome, Crystal Dome, thank-you line; once |
 
+   In the App Store the two one-time packs have other ids: `starter_pack_once` and `supporter_pack_once`, both Non-Consumable (`APPLE_IDS` in `src/core/purchases.ts`).
+   `starter_pack`, `supporter_pack` and `remove_ads` exist there as Consumable by mistake and are never submitted.
    Leave "multi-quantity" off. `remove_ads` waits until the game has real ads.
 4. Add your own account under Settings > License testing, then install from the test track. Testers pay nothing.
 5. Try: buy a pack, buy it again, cancel, the slow test card, close the game during payment, reinstall and Restore purchases.

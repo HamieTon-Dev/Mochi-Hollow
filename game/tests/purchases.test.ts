@@ -14,7 +14,7 @@ import { PRODUCTS, productDef } from '../src/data/products.ts';
 import { EGG_PACK } from '../src/data/packs.ts';
 import { rarityIndex } from '../src/data/rarity.ts';
 import { indicesFor, speciesFor } from '../src/data/roster.ts';
-import { Shopkeeper, type Grant } from '../src/core/purchases.ts';
+import { appleId, AppStore, fromAppleId, Shopkeeper, type Grant } from '../src/core/purchases.ts';
 import { TestStore } from '../src/core/testStore.ts';
 
 const B = 'sprout_meadow', fresh = (): GameState => newGame(1000, 7), copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -102,4 +102,22 @@ test('save v12 -> v13 keeps everything and counts all Crystals as earned', () =>
   const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.equal(earnedCrystals(m.ledger), 77);
   grantPurchase(m, 'starter_pack', 'tok'); const disk = memoryStorage(); writeSave(disk, m, 5); const back = readSave(disk, 6).state;
   assert.deepEqual(back.store, { owned: ['starter_pack'], done: ['tok'] }); assert.equal(back.ledger.bought, 300);
+});
+test('the App Store has its own ids for the one-time packs; the game and Google Play never see them', async () => {
+  for (const [name, id] of [['AppleStore', 'supporter_pack_once'], ['PlayStore', 'supporter_pack']] as const) {
+    const s = fresh(), asked: string[][] = [], bought: string[] = [], done: string[] = [], item = { id, token: 'one', quantity: 1, pending: false };
+    let owned: (typeof item)[] = [], hear: (d: { items: (typeof item)[] }) => void = () => {};
+    const store = new AppStore(name, {
+      offers: async o => { asked.push(o.ids); return { items: o.ids.map(i => ({ id: i, price: '$1' })) }; },
+      buy: async o => { bought.push(o.id); owned = [item]; return { answer: 'bought', items: [item] }; },
+      owned: async () => ({ items: owned }), finish: async o => { done.push(`${o.token} ${o.consume}`); }, addListener: async (_e, fn) => { hear = fn; } });
+    const keeper = new Shopkeeper(store, grantTo(s), () => {}); assert.ok(await keeper.open());
+    assert.ok(asked[0].includes(id) && asked[0].includes('crystals_150')); assert.equal(asked[0].includes('supporter_pack'), name === 'PlayStore');
+    assert.ok(keeper.offers.has('supporter_pack') && keeper.offers.has('starter_pack'));
+    assert.equal(await keeper.buy('supporter_pack'), 'bought'); assert.deepEqual(bought, [id]); assert.ok(owns(s, 'supporter_pack')); assert.equal(s.ledger.bought, 800);
+    hear({ items: [item] }); assert.equal(await keeper.restore(), 0); assert.equal(s.ledger.bought, 800); assert.ok(done.length && done.every(d => d === 'one false'));
+    // a new phone: Restore purchases brings it back
+    const t = fresh(); assert.equal(await new Shopkeeper(store, grantTo(t), () => {}).restore(), 1); assert.ok(owns(t, 'supporter_pack'));
+  }
+  for (const p of PRODUCTS) assert.equal(fromAppleId(appleId(p.id)), p.id);
 });

@@ -109,13 +109,14 @@ jobs:
           fi
           APP=$(find "$RUNNER_TEMP/sim" -name App.app -path '*Products*' | head -1)
           skip() { echo "::warning title=Simulator::$1. The app was not started before the upload."; exit 0; }
+          within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }   # seconds, then the command: a simulator that hangs is given up
           ID=$(xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}') || skip "No iPhone simulator on this Mac"
-          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" && xcrun simctl install "$ID" "$APP" || skip "The simulator did not start"
-          PID=$(xcrun simctl launch "$ID" dev.hamieton.mochihollow | awk '{print $2}'); [ -n "$PID" ] || skip "The simulator did not launch the app"
+          within 120 xcrun simctl boot "$ID" && within 300 xcrun simctl bootstatus "$ID" && within 180 xcrun simctl install "$ID" "$APP" || skip "The simulator did not start"
+          PID=$(within 120 xcrun simctl launch "$ID" dev.hamieton.mochihollow | awk '{print $2}'); [ -n "$PID" ] || skip "The simulator did not launch the app"
           sleep 30
           kill -0 "$PID" || { echo "::error title=Start::The app closed by itself in the iOS simulator"; exit 1; }
           echo "The app started in the simulator and stayed open." >> "$GITHUB_STEP_SUMMARY"
-          xcrun simctl shutdown "$ID" || true
+          within 60 xcrun simctl shutdown "$ID" || true
       - name: Give the app its iCloud permission
         run: |
           # The app was built without signing, so the permissions in ios/App/App/App.entitlements are not in it yet.

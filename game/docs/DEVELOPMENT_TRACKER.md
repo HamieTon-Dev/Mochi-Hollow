@@ -1053,3 +1053,13 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Checks:** 424 tests, compiler and release build clean; six screen sizes (phone, small phone, tablet and phone sideways, tablet upright, PC): 0 overlaps in the room and in all four games. 10 new lines in 25 languages.
 - **Also uncommitted until now:** the watering can fountain in Sprout Meadow is animated.
 - **App Store Connect (2026-12-23):** 1.9.8 is filled in; the owner answered "Not yet" to submitting. App Privacy still needs the owner's Publish click. `starter_pack`, `supporter_pack` and `remove_ads` were created there as Consumable by mistake: the two packs need new Non-Consumable ids in a later version, and `remove_ads` is not submitted.
+
+## 104. Release 1.9.9 and the App Store's own product ids (2026-12-23)
+
+- **Android:** tag `v1.9.9` on `0e300d92`. The owner signed the bundle (`jarsigner`: "jar verified"). Uploading it to Google Play is the owner's step.
+- **iPhone, no Mac:** the first run (51417392379) was given up after 15 minutes: "The job was not acquired by Runner of type hosted". GitHub calls it a shortage of Apple-chip Macs (github.com/actions/runner-images/issues/15291). `ios-release.yml` now asks up to eight times, one after the other, and calls `ios-build.yml` for each try; once a Mac takes one, no other starts. `xcode-27-probe.yml` only shows which Macs come. An "xcode-27" Mac came after 10 minutes: Xcode 27.1, iOS 27.1 SDK.
+- **Xcode 27:** the archive compiles without a change to the project (run 51424067340, second try). The signed app is not offered as a GitHub download, because the repository is public.
+- **Wrong product type:** `starter_pack`, `supporter_pack` and `remove_ads` were made in App Store Connect as Consumable. Apple changes no type and frees no id. On the owner's order ("Fix them for me") two Non-Consumable products were made there: `starter_pack_once` ($2.99) and `supporter_pack_once` ($4.99), all countries, with the old texts and a new shop picture for the reviewers. Only `core/purchases.ts` knows these ids (`APPLE_IDS`); saves, the game and Google Play keep the old ones.
+- **Remove Ads was not made again:** the game has no real ads and hides the product, so there is nothing to sell or for a reviewer to find.
+- **Second 1.9.9 build:** the first one still asks for the old ids. The tag `ios-v1.9.9` was moved to the commit with the new ids; the build with the higher number is the one to submit.
+- **Before the review (owner):** press Publish under App Privacy, choose the newer build, attach the six Crystal packs and the two "(one time)" packs.

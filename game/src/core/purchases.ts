@@ -25,15 +25,26 @@ interface StorePlugin {
   finish(o: { token: string; consume: boolean }): Promise<void>;
   addListener(event: 'purchases', fn: (d: { items: Bought[] }) => void): Promise<unknown>;
 }
+/** Products with another id in the App Store than in the game and on Google Play. `starter_pack` and `supporter_pack` were first made there as
+ * Consumable (2026-12-23); Apple never changes a type and never frees an id, so the Non-Consumable ones have their own. Never rename one. */
+const APPLE_IDS: Record<string, string> = { starter_pack: 'starter_pack_once', supporter_pack: 'supporter_pack_once' };
+/** The game's id for the App Store's, and back. Everything outside this file uses the game's. */
+export const appleId = (id: string): string => APPLE_IDS[id] ?? id;
+export const fromAppleId = (id: string): string => Object.keys(APPLE_IDS).find(k => APPLE_IDS[k] === id) ?? id;
 /** Both app shells answer the same messages (PlayStorePlugin.java, AppleStorePlugin.swift). */
-class AppStore implements PurchaseProvider {
+export class AppStore implements PurchaseProvider {
   private play: StorePlugin;
-  constructor(name: 'PlayStore' | 'AppleStore') { this.play = registerPlugin<StorePlugin>(name); }
-  async offers(ids: string[]) { return (await this.play.offers({ ids })).items; }
-  buy(id: string) { return this.play.buy({ id }); }
-  async owned() { return (await this.play.owned()).items; }
+  private out: (id: string) => string;
+  private home: (id: string) => string;
+  constructor(name: 'PlayStore' | 'AppleStore', play: StorePlugin = registerPlugin<StorePlugin>(name)) {
+    this.play = play; const same = (id: string) => id; [this.out, this.home] = name === 'AppleStore' ? [appleId, fromAppleId] : [same, same];
+  }
+  private named<T extends { id: string }>(items: T[]): T[] { return items.map(i => ({ ...i, id: this.home(i.id) })); }
+  async offers(ids: string[]) { return this.named((await this.play.offers({ ids: ids.map(this.out) })).items); }
+  async buy(id: string) { const r = await this.play.buy({ id: this.out(id) }); return { ...r, items: this.named(r.items) }; }
+  async owned() { return this.named((await this.play.owned()).items); }
   finish(token: string, consume: boolean) { return this.play.finish({ token, consume }); }
-  watch(fn: (items: Bought[]) => void) { void this.play.addListener('purchases', d => fn(d.items)); }
+  watch(fn: (items: Bought[]) => void) { void this.play.addListener('purchases', d => fn(this.named(d.items))); }
 }
 /** The store of this device, or null where nothing can be sold (a browser, or an app store not supported yet). */
 export const deviceStore = (): PurchaseProvider | null => ({ android: () => new AppStore('PlayStore'), ios: () => new AppStore('AppleStore') } as Record<string, () => PurchaseProvider>)[Capacitor.getPlatform()]?.() ?? null;
