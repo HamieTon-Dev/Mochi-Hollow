@@ -22,12 +22,14 @@ permissions:
 concurrency: { group: ios-release, cancel-in-progress: false }
 jobs:
   upload:
-    # GitHub's Mac image with Xcode 27 (an Apple-chip Mac). Apple's warning 90725 on the 1.9.7 upload: from April 2027 an upload must be built
-    # with the iOS 27 SDK, and GitHub's list of images (read 2026-12-23) has Xcode 27 only on "xcode-27".
-    # 1.9.7 was built on "macos-26-intel" (Xcode 26), because on 2026-12-21 and 2026-12-23 no Apple-chip Mac ("macos-latest") was handed to these jobs:
-    # GitHub cancelled them after 15 minutes with "The job was not acquired by Runner of type hosted". If that happens again, go back to
-    # "macos-26-intel" (still accepted until April) and tell the owner. "iOS check" runs on the same image first and shows whether it works.
-    runs-on: xcode-27
+    # One of GitHub's Intel Macs (macOS 26, Xcode 26): the Mac that built 1.9.7 and 1.9.8. GitHub hands these out within seconds.
+    # No Apple-chip Mac has been handed to this project so far: "macos-latest" on 2026-12-21 and 2026-12-23 and "xcode-27" on 2026-12-23
+    # (15:00 UTC) were each given up after 15 minutes with "The job was not acquired by Runner of type hosted even after multiple attempts".
+    # STILL OPEN: Apple's warning 90725 on the 1.9.7 upload: from April 2027 an upload must be built with the iOS 27 SDK (Xcode 27).
+    # GitHub's list of images (read 2026-12-23) has Xcode 27 only on "xcode-27" and "xcode-27-xlarge", both Apple-chip Macs; the Intel image
+    # stops at Xcode 26.6. Before April: try "xcode-27" again, or build on another Mac service, and tell the owner what was done.
+    # The app is the same either way: what goes to Apple is built for phones (arm64), whichever Mac builds it.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults: { run: { working-directory: game } }
     steps:

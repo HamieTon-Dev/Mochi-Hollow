@@ -8,11 +8,10 @@ permissions:
   contents: read
 jobs:
   build:
-    # GitHub's Mac image with Xcode 27, as in ios-release.yml. Apple's warning 90725 on the 1.9.7 upload: from April 2027 an upload must be built
-    # with the iOS 27 SDK. GitHub's list of images (read 2026-12-23) has Xcode 27 only on "xcode-27", an Apple-chip Mac.
-    # No Apple-chip Mac was handed to this job on 2026-12-21 and 2026-12-23 ("macos-latest"): if this one is not handed out either,
-    # go back to "macos-26-intel" (Xcode 26, still accepted until April) and tell the owner.
-    runs-on: xcode-27
+    # One of GitHub's Intel Macs, as in ios-release.yml. No Apple-chip Mac has been handed to this project so far ("macos-latest" on 2026-12-21
+    # and 2026-12-23, "xcode-27" on 2026-12-23). The Intel Macs are slower, and the simulator takes longer to start on them: hence 45 minutes.
+    # The open Xcode 27 question (Apple's warning 90725, April 2027) is written down in ios-release.yml.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     defaults: { run: { working-directory: game } }
     steps:
