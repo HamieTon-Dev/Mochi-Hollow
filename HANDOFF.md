@@ -9,6 +9,26 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 
 **Start here:** run the checks in section 6, then read sections 2 and 4. `game/docs/DEVELOPMENT_TRACKER.md` is the long-form log.
 
+## 0. State on 2026-12-23, evening (newest; wins over older lines below)
+
+**Version 1.9.11 is the current release on both phones (tracker 105 and after). Real ads are in it (`REAL_ADS` true).**
+- **Android:** signed bundle checked, sent for review on Google Play at 6:09 PM, closed testing track "Alpha test", version code 34. Not production. The advertising ID error was passed with "Release without permission"; the old release of Dec 19 on internal testing is the likely cause. The declaration stays Yes. Target ages 13 and up; the game has no age question, so never add younger ages.
+- **iPhone:** build `202612232203` waits for Apple's test review for the TestFlight group "Mochi testers" (Joey and Ryleigh, both still "Invited" at last look). Uploads use Xcode 26 until before April 2027, then Xcode 27.
+- **App Store page:** saved as 1.9.11 with that build, texts, subtitle, keywords, reviewer note, 6 iPhone and 6 iPad pictures. **NOT submitted.** Order: a tester watches an ad in 1.9.11 and gets the reward, then the owner says yes, then submit together with eight products: six Crystal packs, `starter_pack_once`, `supporter_pack_once`. Never submit `starter_pack`, `supporter_pack`, `remove_ads`, or build `202612232021`. Release stays manual.
+- **Published:** privacy policy (ads, cloud saves, App Store part), AdMob European and US messages, Apple's privacy answers. Details: `game/docs/ADS.md`.
+- **Still to do:** `app-ads.txt` (the owner creates the repository `HamieTon-Dev.github.io`; the line is in `game/docs/ADS.md` or AdMob), link the apps in AdMob once public, Google Play cloud saves (Play Games Services project is a draft; its test lists show 0 testers; publishing it needs the owner's yes), an iPhone Remove Ads product as Non-Consumable later.
+- Commits after `e562dc1e` are notes only and not pushed.
+
+**Rules that always hold**
+- Pushing, tagging, publishing, submitting and any purchase need the owner's word each time. Never merge to `main`.
+- Never ask for, read or type passwords or keys. Never open the password text file in `C:\Users\steve\MochiHollowKeys`, the `AuthKey_*.p8` in Downloads, or `~/.codex/auth.json`. Never delete either `mochi-hollow-upload.jks`. The owner types the signing password in a signing window that Claude opens (`google-play/SIGN <version> - double-click me.cmd`).
+- Sign-ins, legal declarations, tax and bank details are the owner's. Never repeat the private contact details shown in the store consoles.
+- Never tap or watch the owner's real ads. Google Play test copies show real ads; TestFlight copies and the GitHub `.test` app show sample ads.
+- Friends stays out of every release until the owner says "add in friends feature": never set `VITE_FRIENDS_URL` in a release.
+- The browser upload tool takes files up to 10 MB: the owner adds the Google Play bundle to the page by hand.
+- Ask before spending PixelLab generations. Do not delete anything you did not create without looking and asking.
+- Answers to the owner: short, plain words, one question at the end when a decision is needed.
+
 ## Game guide (Word file for the owner)
 `Mochi Hollow Game Guide.docx` lives in the folder `game-guide` beside this repository, always under the same name. Remake it with every update: tracker section 29.
 
