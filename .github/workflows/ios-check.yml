@@ -8,8 +8,10 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    # One of GitHub's Intel Macs, as in ios-release.yml (no Apple-chip Mac was handed to this job on 2026-12-21 and 2026-12-23).
+    # They are slower, and the simulator takes longer to start on them: hence 45 minutes.
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     defaults: { run: { working-directory: game } }
     steps:
       - uses: actions/checkout@v4

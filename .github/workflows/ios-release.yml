@@ -22,7 +22,11 @@ permissions:
 concurrency: { group: ios-release, cancel-in-progress: false }
 jobs:
   upload:
-    runs-on: macos-latest
+    # One of GitHub's Intel Macs (macOS 26, the same Xcode 26 as "macos-latest"). On 2026-12-21 and on 2026-12-23 no Apple-chip Mac
+    # ("macos-latest") was handed to these jobs: GitHub cancelled them after 15 minutes with "The job was not acquired by Runner of type hosted"
+    # and "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times".
+    # The app is the same either way: what goes to Apple is built for phones (arm64), whichever Mac builds it.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults: { run: { working-directory: game } }
     steps:
