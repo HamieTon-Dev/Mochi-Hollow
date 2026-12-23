@@ -26,6 +26,6 @@ Only reward ads: a player taps Watch for a gift. Three places (Shop, Mochi Push,
 4. App Store Connect › App Privacy, and the Play Console's Data safety, "Contains ads" and Advertising ID answers (`docs/store_guides/admob.html`, Part H). App Store Connect must not say "Data Not Collected" for a version with ads.
    - Done 2026-12-23 on the owner's yes. Apple: six data types PUBLISHED (coarse location, device ID, product interaction, advertising data, performance: linked and tracking; crash data: neither; all for third-party advertising and analytics).
    - Google Play: target ages now 13 and up (owner's decision; no age question in the game, so never add younger ages without one), Data safety and Advertising ID saved, Ads was already "Yes". They wait under Publishing overview and are NOT sent for review.
-   - Still to check: advertising in Apple's age rating questions.
+   - Apple's age rating questions already say "Yes" to advertising (looked up 2026-12-23).
 5. `app-ads.txt` at the top of the website; the apps linked to their store pages in AdMob once public. Until Google has reviewed the apps, few or no paying ads arrive.
 6. One test on a real iPhone and a real Android phone with sample ads.
