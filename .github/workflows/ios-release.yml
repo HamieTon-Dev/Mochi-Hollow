@@ -21,125 +21,85 @@ permissions:
   contents: read
 concurrency: { group: ios-release, cancel-in-progress: false }
 jobs:
-  upload:
-    # The owner's rule (2026-12-23): from 1.9.9 on, every upload is built with Xcode 27 or later (the iOS 27 SDK; Apple's warning 90725).
-    # GitHub has Xcode 27 only on "xcode-27", an Apple-chip Mac that it does not always hand out: a job nobody takes is given up after
-    # about 15 minutes. Then start it again later. Never go back to "macos-26-intel" for an upload: its newest Xcode is 26.6.
-    runs-on: xcode-27
-    timeout-minutes: 60
-    defaults: { run: { working-directory: game } }
-    steps:
-      - uses: actions/checkout@v4
-      - name: Xcode 27 or later
-        working-directory: ${{ github.workspace }}
-        run: |
-          SDK=$(xcrun --sdk iphoneos --show-sdk-version); xcodebuild -version
-          echo "Built with the iOS $SDK SDK" >> "$GITHUB_STEP_SUMMARY"
-          [ "${SDK%%.*}" -ge 27 ] || { echo "::error title=Xcode is too old::This Mac has the iOS $SDK SDK. The owner wants 27 or later."; exit 1; }
-      - name: The four secrets are there and look right
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          MISSING=""
-          for NAME in APPLE_TEAM_ID ASC_ISSUER_ID ASC_KEY_ID ASC_KEY_P8; do [ -n "${!NAME}" ] || MISSING="$MISSING $NAME"; done
-          if [ -n "$MISSING" ]; then echo "::error title=Missing secrets::Add these under Settings > Secrets and variables > Actions:$MISSING"; exit 1; fi
-          # A space or a line break that came along when pasting is forgiven. A value of the wrong kind is named here, in the first seconds,
-          # and not twenty minutes later by Apple. Only the length of what is saved is ever printed, never the value.
-          clean() { printf '%s' "$1" | tr -d '[:space:]'; }
-          TEAM=$(clean "$APPLE_TEAM_ID"); KEY_ID=$(clean "$ASC_KEY_ID"); ISSUER=$(clean "$ASC_ISSUER_ID"); BAD=0
-          for V in "$TEAM" "$KEY_ID" "$ISSUER"; do if [ -n "$V" ]; then echo "::add-mask::$V"; fi; done
-          say() { echo "::error title=$1::$2"; BAD=1; }
-          HOW="Open Settings > Secrets and variables > Actions, press the pencil beside it and paste it again."
-          TEN='^[A-Z0-9]{10}$'; LONG='^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
-          [[ "$TEAM" =~ $TEN ]] || say APPLE_TEAM_ID "This should be the Team ID: 10 capital letters and digits, at developer.apple.com/account under Membership details. What is saved has ${#TEAM} characters. $HOW"
-          [[ "$KEY_ID" =~ $TEN ]] || say ASC_KEY_ID "This should be the Key ID: 10 capital letters and digits, beside your key in App Store Connect > Users and Access > Integrations (it is also the part of the key file's name after AuthKey_). What is saved has ${#KEY_ID} characters. $HOW"
-          [[ "$ISSUER" =~ $LONG ]] || say ASC_ISSUER_ID "This should be the Issuer ID: 36 characters with four dashes, above the list of keys in App Store Connect > Users and Access > Integrations. What is saved has ${#ISSUER} characters. $HOW"
-          case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"*) ;; *) say ASC_KEY_P8 "This should be the whole text of the AuthKey .p8 file, from its BEGIN PRIVATE KEY line to its END PRIVATE KEY line. $HOW" ;; esac
-          if [ -n "$TEAM" ] && [ "$TEAM" = "$KEY_ID" ]; then say "The same value twice" "APPLE_TEAM_ID and ASC_KEY_ID hold the same text, but they are two different codes: the Team ID is under Membership details, the Key ID is beside your key."; fi
-          [ "$BAD" = 0 ] || exit 1
-          { echo "TEAM=$TEAM"; echo "KEY_ID=$KEY_ID"; echo "ISSUER=$ISSUER"; } >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: node tools/check_release.ts
-      - run: npx cap sync ios
-      - name: Version and build number
-        env: { ASKED: '${{ inputs.version }}' }
-        run: |
-          VERSION="$ASKED"
-          if [ -z "$VERSION" ] && [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#ios-v}"; fi
-          if [ -z "$VERSION" ]; then VERSION=$(node -p "require('./package.json').version"); fi
-          echo "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error title=Version::'$VERSION' is not like 1.9.7"; exit 1; }
-          # Apple wants a build number that only ever goes up: the minute of this build (UTC)
-          BUILD=$(date -u +%Y%m%d%H%M)
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"; echo "BUILD=$BUILD" >> "$GITHUB_ENV"
-          echo "Mochi Hollow $VERSION, build $BUILD" >> "$GITHUB_STEP_SUMMARY"
-      - name: Build the app
-        run: |
-          # no signing here: Apple signs the finished app in the next step, so no certificate is ever made or stored on this machine
-          if ! xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
-              -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build.log 2>&1; then
-            echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
-          fi
-          APP="$RUNNER_TEMP/MochiHollow.xcarchive/Products/Applications/App.app"
-          ls "$APP/PrivacyInfo.xcprivacy" "$APP/public/assets/mochi_hollow/music/mochi_morning.m4a"
-          node tools/check_release.ts "$APP/public"
-          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = dev.hamieton.mochihollow ]
-          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION" ]
-          # the app icon: right in the project, compiled into the app, and named where App Store Connect and TestFlight look for it
-          node tools/check_ios_icon.ts "$APP"
-      - name: Give the app its iCloud permission
-        run: |
-          # The app was built without signing, so the permissions in ios/App/App/App.entitlements are not in it yet.
-          # Sign it here without a certificate ("ad hoc") with those permissions written out; Apple's signing in the next step
-          # reads them from the app and keeps the ones the App ID allows.
-          APP="$RUNNER_TEMP/MochiHollow.xcarchive/Products/Applications/App.app"
-          ID="$TEAM.dev.hamieton.mochihollow"; WANT="$RUNNER_TEMP/app.entitlements"
-          /usr/libexec/PlistBuddy -c "Add :application-identifier string $ID" -c "Add :com.apple.developer.team-identifier string $TEAM" \
-            -c "Add :com.apple.developer.ubiquity-kvstore-identifier string $ID" "$WANT" > /dev/null
-          # the list above must be the same as the project's file
-          if ! grep -q 'ubiquity-kvstore-identifier' ios/App/App/App.entitlements || [ "$(grep -c '<key>' ios/App/App/App.entitlements)" != 1 ]; then
-            echo "::error title=Permissions::ios/App/App/App.entitlements and this step no longer list the same permissions"; exit 1
-          fi
-          if [ -d "$APP/Frameworks" ]; then find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - --timestamp=none {} \; ; fi
-          codesign --force --sign - --timestamp=none --entitlements "$WANT" "$APP"
-          if ! ( codesign -d --entitlements - --xml "$APP" 2>/dev/null || true; codesign -d --entitlements :- "$APP" 2>/dev/null || true ) | grep -q 'ubiquity-kvstore-identifier'; then
-            echo "::error title=Permissions::The iCloud permission could not be written into the app"; exit 1
-          fi
-      - name: Sign and upload to App Store Connect
-        env: { ASC_KEY_P8: '${{ secrets.ASC_KEY_P8 }}' }
-        run: |
-          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; ( umask 077; printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' > "$KEY" )
-          OPTIONS="$RUNNER_TEMP/export.plist"; LOOK="$RUNNER_TEMP/look.plist"
-          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c 'Add :signingStyle string automatic' \
-            -c "Add :teamID string $TEAM" -c 'Add :manageAppVersionAndBuildNumber bool false' -c 'Add :uploadSymbols bool true' "$OPTIONS" > /dev/null
-          # First sign into a file and look inside: the upload only goes ahead when the signed app really holds the iCloud permission.
-          sed 's#<string>upload</string>#<string>export</string>#' "$OPTIONS" > "$LOOK"
-          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" -exportOptionsPlist "$LOOK" -exportPath "$RUNNER_TEMP/look" \
-              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > sign.log 2>&1; then
-            echo "::error title=Sign::$(grep -iE 'error' sign.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -60 sign.log; exit 1
-          fi
-          IPA=$(ls "$RUNNER_TEMP"/look/*.ipa | head -1); unzip -q "$IPA" -d "$RUNNER_TEMP/ipa"
-          SIGNED="$RUNNER_TEMP/ipa/Payload/App.app"
-          if ! ( codesign -d --entitlements - --xml "$SIGNED" 2>/dev/null || true; codesign -d --entitlements :- "$SIGNED" 2>/dev/null || true ) | grep -q 'ubiquity-kvstore-identifier'; then
-            echo "::error title=iCloud permission missing::The signed app has no iCloud permission, so saves would stay on the phone. Tick iCloud for the App ID dev.hamieton.mochihollow (developer.apple.com > Identifiers), see game/docs/IOS_RELEASE.md."; exit 1
-          fi
-          echo "The signed app holds the iCloud permission." >> "$GITHUB_STEP_SUMMARY"
-          # the icon once more, in the very app that goes to Apple
-          GITHUB_STEP_SUMMARY= node tools/check_ios_icon.ts "$SIGNED"
-          echo "The signed app holds the app icon." >> "$GITHUB_STEP_SUMMARY"
-          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" -exportOptionsPlist "$OPTIONS" -exportPath "$RUNNER_TEMP/export" \
-              -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > upload.log 2>&1; then
-            echo "::error title=Sign and upload::$(grep -iE 'error' upload.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -60 upload.log; exit 1
-          fi
-          tail -5 upload.log
-          echo "Uploaded. It appears under TestFlight in App Store Connect after Apple has processed it (usually 10 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
-      - name: Remove the key from this machine
-        if: always()
-        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+  # GitHub is short of Apple-chip Macs: a job nobody takes is cancelled after 15 minutes ("The job was not acquired by Runner of type hosted",
+  # github.com/actions/runner-images/issues/15291; no step has run and nothing was used). So the build asks again, up to eight times in two hours.
+  # Once a Mac took a try, no other try starts, whatever its result: a real mistake is never repeated and nothing is uploaded twice.
+  # A run whose first try got no Mac stays red on GitHub even when a later try uploaded the game: look at the last try.
+  try-1:
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-2:
+    needs: [try-1]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-3:
+    needs: [try-1, try-2]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-4:
+    needs: [try-1, try-2, try-3]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-5:
+    needs: [try-1, try-2, try-3, try-4]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-6:
+    needs: [try-1, try-2, try-3, try-4, try-5]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-7:
+    needs: [try-1, try-2, try-3, try-4, try-5, try-6]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+  try-8:
+    needs: [try-1, try-2, try-3, try-4, try-5, try-6, try-7]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-build.yml
+    with: { version: '${{ inputs.version }}' }
+    secrets:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
