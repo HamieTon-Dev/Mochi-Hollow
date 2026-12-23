@@ -38,7 +38,7 @@ export const eggRank = (tier: number): number => tier >= FAMILY_EGG ? 3.5 : tier
 export const bestOffer = (s: GameState, biome: string): number | null => offers(s, biome).filter(o => !o.wait && !o.normal && o.tier >= 2).reduce<number | null>((b, o) => b === null || eggRank(o.tier) > eggRank(b) ? o.tier : b, null);
 /** Pay, put the egg in the bag, start the spot's countdown. `tier` is what the player saw, so a swap at the last moment never sells another egg. */
 export function buyEgg(s: GameState, biome: string, spot: number, tier?: number): Result {
-  if (!s.biomes[biome]?.unlocked) return fail('Biome locked');
+  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
   if (!forSale(s, biome)) return fail(noEggsWhy(s, biome));
   const o = offers(s, biome)[spot];
   if (!o) return fail('No such egg');

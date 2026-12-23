@@ -20,7 +20,7 @@ import { setFitted } from './fit.ts';
 import { buildList, canPay } from '../game/builds.ts';
 import { EGG_PACK } from '../data/packs.ts';
 import { eggPackState } from '../game/packs.ts';
-import { C, CSS, FONT, makeButton, tint } from './theme.ts';
+import { chip, CSS, FONT, makeButton, panel, tint } from './theme.ts';
 import { loadSettings, view } from '../core/settings.ts';
 
 export type GroupKind = 'machines' | 'nest';
@@ -140,7 +140,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
   private placeBar(): void {
     this.bar.setVisible(!!this.open); if (!this.open) return;
     const shown = GROUPS[this.open].of.filter(k => this.tiles.get(k)!.box.visible), n = shown.length, step = SIDE_W + 10, w = n * step + 14, h = SIDE_H + 28, k = this.scaleX || 1, own = this.tiles.get(this.open)!.box;
-    if (n !== this.barN) { this.barN = n; this.board.clear().fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 34).fillStyle(C.cream, 0.97).fillRoundedRect(-w / 2, -h / 2, w, h, 34).lineStyle(4, C.plum, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 34); this.hit.setTo(-w / 2, -h / 2, w, h); }
+    if (n !== this.barN) { this.barN = n; panel(this.board.clear(), -w / 2, -h / 2, w, h, 34, { drop: 5, rim: 4 }); this.hit.setTo(-w / 2, -h / 2, w, h); }
     shown.forEach((q, i) => this.tiles.get(q)!.box.setPosition((i - (n - 1) / 2) * step, 0));
     const at = barPlace({ x: this.x + own.x * k, y: this.y + own.y * k, w: SIDE_W * k, h: SIDE_H * k }, w * k, h * k, this.free, this.row); this.bar.setPosition((at.x - this.x) / k, (at.y - this.y) / k).setScale(at.z);
   }
@@ -187,7 +187,7 @@ export class SideButtons extends Phaser.GameObjects.Container {
     if (key && t.icon.texture.key !== key && this.scene.textures.exists(key)) t.icon.setTexture(key).setVisible(true);
     if (t.green !== !!says.ready) {   // a label across the round button, green when something waits for you
       t.green = !!says.ready; t.text.setColor(t.green ? '#ffffff' : CSS.plum);
-      t.plate.clear().fillStyle(t.green ? 0x4d7a45 : tint().fill, 1).fillRoundedRect(-SIDE_W / 2, 16, SIDE_W, 24, 12).lineStyle(3, C.plum, 1).strokeRoundedRect(-SIDE_W / 2, 16, SIDE_W, 24, 12);
+      chip(t.plate.clear(), -SIDE_W / 2, 16, SIDE_W, 24, t.green ? 0x4d7a45 : tint().fill, { body: 1, rim: 3 });
     }
     setFitted(t.text, says.text, { w: SIDE_W - 14, h: 21 });
   }

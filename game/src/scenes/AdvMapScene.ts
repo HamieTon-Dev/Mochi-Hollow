@@ -7,7 +7,7 @@ import { CLOUD_SHAPES, paintCloud } from '../core/cloudArt.ts';
 import { heldKeys } from '../core/keys.ts';
 import { petFitScale, petOriginY, petReady, portraitKey } from '../core/pixelMochi.ts';
 import { loadSettings, view } from '../core/settings.ts';
-import { sfx } from '../core/sfx.ts';
+import { tapSfx } from '../core/sfx.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { isleKey, PLACES } from '../data/isle.ts';
 import { advKey, queueAdvArt } from '../world/visitors.ts';
@@ -20,7 +20,7 @@ import { areaOpen, eggGoals, landCalls, landLines, landOpen, nextLand } from '..
 import { game } from '../game/service.ts';
 import { auditOverlaps, fitText, markFrame, setFitted } from '../ui/fit.ts';
 import { heartKey } from '../ui/kitchenArt.ts';
-import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
+import { C, CSS, FONT, makeButton, panel as jellyPanel, type Button } from '../ui/theme.ts';
 import { tileKeys } from '../world/mapgen.ts';
 import { CloudScene } from './CloudScene.ts';
 import type { HudScene } from './HudScene.ts';
@@ -43,9 +43,9 @@ export class AdvMapScene extends Phaser.Scene {
   private pick = 0; private marks: Phaser.GameObjects.Image[] = []; private leaving = false; private moved = 0; private pinch = 0; private slide = { x: 0, y: 0 }; private ready = false; private lastTick = 0; private zoom = 1; private saveNo = 0;
   constructor() { super('AdvMap'); }
   private get inset() { return (this.scene.get('Hud') as HudScene).edge; }
-  private tap = () => sfx(this, 'mh_sfx_ui_tap', 0.5);
+  private tap = () => tapSfx(this);
   private txt(x: number, y: number, s: string, size: number, color: string = CSS.plum, font: string = FONT.body) { return this.add.text(x, y, s, { fontFamily: font, fontSize: `${size * view.text}px`, fontStyle: 'bold', color, align: 'center' }).setOrigin(0.5); }
-  private board(x: number, y: number, w: number, h: number, r: number): Phaser.GameObjects.Graphics { const g = this.add.graphics(); g.fillStyle(C.plum, 0.35).fillRoundedRect(x, y + 8, w, h, r).fillStyle(C.cream, 1).fillRoundedRect(x, y, w, h, r).lineStyle(5, C.plum, 1).strokeRoundedRect(x, y, w, h, r); markFrame(g, x, y, w, h, 6); return g; }
+  private board(x: number, y: number, w: number, h: number, r: number): Phaser.GameObjects.Graphics { const g = this.add.graphics(); jellyPanel(g, x, y, w, h, r); markFrame(g, x, y, w, h, 6); return g; }
 
   preload(): void { this.ready = false; for (const t of [...tileKeys(TILES), ...tileKeys(GRASS)]) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url); queueKeys(this, ISLE_KEYS); queueIsleArt(this); queueAdvArt(this); queueLandArt(this, [...new Set(Object.values(SCENERY).flatMap(l => l.things.map(t => t[0]))), ...LANDS.map(l => `egg_${l.id}`)]); }
   create(): void {

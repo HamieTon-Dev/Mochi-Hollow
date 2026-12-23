@@ -39,7 +39,7 @@ export const COCO: Step[] = [
   { ch: 2, list: 'Ask about fishing', do: 'talk', say: 'Now for the fishing! But the driftwood by the water scares the fish away. Would you clear it? After that, take my spare rod to the end of the pier.', yes: 'Leave it to me!', more: 'Fishing is easy. Cast, wait for the splash, then hold to pull and let go to rest. Keep the marker in the green. If a fish swims off, just cast again: the sea is patient.' },
   { ch: 2, list: 'Clear the driftwood', do: 'logs', n: 4 },
   { ch: 2, list: 'Catch fish from the pier', do: 'fish', n: 3 },
-  { ch: 2, list: 'Tell Captain Coco', do: 'talk', say: 'Three fish already? You have sea legs! We say hello to them and let them swim home again. Some kinds only come at night, and one shines like gold.', yes: 'I will find them all!', hearts: 3 },
+  { ch: 2, list: 'Tell Captain Coco', do: 'talk', say: 'Three fish already? You have sea legs! We say hello to them and let them swim home again. Some kinds like the night best, and one shines like gold.', yes: 'I will find them all!', hearts: 3 },
   { ch: 3, list: 'Ask about the boats', do: 'talk', say: 'One thing still makes me sad. My ship lost her cargo in the storm: lanterns, ropes and sails. With those, boats could land here again. Will you look for the four crates?', yes: 'Of course!', more: 'The waves carried them far. Look at the edges of the beach, behind the palms. Big or small, any Mochi can carry one. It is all in the wiggle!' },
   { ch: 3, list: 'Find the lost cargo', do: 'cargo', n: 4 },
   { ch: 3, list: 'Bring Captain Coco the news', do: 'talk', say: 'Every crate, safe and sound! Look: the lanterns are up and the first boats are coming in. This is a harbor again, and it is yours as much as mine. Come by every day, there is always a little something to do.', yes: 'What a sight!', hearts: 4, fruit: 1 },
@@ -53,7 +53,8 @@ export const ASKS: Record<AskKind, { n: number; list: string; say: string; thank
 export const HELLOS = ['What a fine breeze today!', 'A fish waved at me this morning. I waved back.', 'The lanterns look best after sunset.', 'Listen: the waves are telling stories.', 'You and I make a good crew.'];
 export const FRIEND_GIFT = { name: 'Lucky Float', say: 'We are true friends now. Take my Lucky Float: with it, the fish come to you much sooner.' };
 
-/** Kinds of fish. weight: how often it bites; pull: how strong it is, 1 to 3. Ids are saved. */
+/** Kinds of fish. weight: how often it bites; pull: how strong it is, 1 to 3. Ids are saved.
+ * night: it likes the night best. After dark it bites by its weight. By day it stays away, except from someone who has never met it (FISHING.shyEvery). */
 export type Fish = { id: string; name: string; weight: number; pull: number; night?: boolean; line: string };
 export const FISH: Fish[] = [
   { id: 'sardine', name: 'Sunny Sardine', weight: 26, pull: 1, line: 'Always the first to say hello.' }, { id: 'guppy', name: 'Peach Guppy', weight: 22, pull: 1, line: 'Blushes when you look at it.' },
@@ -61,6 +62,18 @@ export const FISH: Fish[] = [
   { id: 'angel', name: 'Lilac Angel', weight: 9, pull: 2, line: 'Glides as if it heard music.' }, { id: 'golden', name: 'Golden Wishfish', weight: 3, pull: 3, line: 'They say it grants tiny wishes.' },
   { id: 'moonfish', name: 'Moonfish', weight: 16, pull: 2, night: true, line: 'Wears a piece of the moon.' }, { id: 'starry', name: 'Starry Drifter', weight: 12, pull: 3, night: true, line: 'Counts itself among the stars.' },
 ];
+/** Fishing from the pier, in numbers. game/isle.ts decides with them what bites (castLine) and when a hooked fish is landed (reelStep); the screen only shows it.
+ * shyEvery is new and PROVISIONAL (owner, 2026-12-22: "Players are unable to catch the last two fish", "make it easier"): the two kinds of the night bit only
+ * while the phone's clock said 20:00 to 6:00, so whoever plays by day could never meet them. Everything else is what the screen always did, only written down here. */
+export const FISHING = {
+  /** Once Captain Coco's lesson is over, one cast in this many belongs to a kind of the night that was never met, at any hour: with 3, the third cast at the latest brings one. */ shyEvery: 3,
+  /** Seconds to tap after the splash before the fish swims on, and the same with reduced motion. */ biteSeconds: 2.6, biteSecondsCalm: 4,
+  /** The marker on the bar, 0 to 1: where it starts, how fast it rises while the finger is down and how fast it sinks when let go (a second). */ start: 0.3, rise: 0.62, sink: 0.55,
+  /** The green part: its middle, and how far it reaches to each side, also for a Mochi of the water. */ mid: 0.6, wide: 0.155, wideSwimmer: 0.2,
+  /** Seconds the marker must spend in the green until the fish is landed: landBase, and landPerPull more for each point of its strength. */ landBase: 2.4, landPerPull: 0.9,
+  /** The fish tugs at the marker in two waves: how fast each swings, and how hard it pushes for each point of strength (a second). Not with reduced motion. */ tugSlow: [3.1, 0.1], tugFast: [7.3, 0.06],
+  /** Pulled to the very top, the line goes slack: for so many seconds the marker sinks whatever the finger does, starting from here. */ slackSeconds: 0.45, slackFrom: 0.97,
+} as const;
 /** Pictures in world/isle/. */
 export const ISLE_ART = ['coco', 'hut', 'boat', 'pier', 'pier_broken', ...FISH.map(f => `fish_${f.id}`)];
 export const isleKey = (id: string) => `mh_isle_${id}`;

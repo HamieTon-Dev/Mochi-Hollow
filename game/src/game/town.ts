@@ -9,7 +9,7 @@ export const townStage = (s: GameState, biome: string): 'locked' | 'ready' | 'la
 /** What all Mochi earn in twelve hours, as they earn now. */
 export const townCost = (s: GameState): number => Math.max(1, Math.ceil(incomePerHour(s) * TOWN.hours));
 export function growTown(s: GameState, biome: string, pay: 'coins' | 'crystals'): { ok: true } | { ok: false; reason: string } {
-  const at = townStage(s, biome); if (at !== 'ready') return { ok: false, reason: at === 'large' ? 'This town is large already' : `Opens at biome level ${TOWN.level}` };
+  const at = townStage(s, biome); if (at !== 'ready') return { ok: false, reason: at === 'large' ? 'This town is large already' : `Opens at town level ${TOWN.level}` };
   if (!debit(s.ledger, pay, pay === 'coins' ? townCost(s) : TOWN.crystals)) return { ok: false, reason: pay === 'coins' ? 'Not enough coins' : 'Not enough Crystals' };
   s.biomes[biome].wide = true; return { ok: true };
 }

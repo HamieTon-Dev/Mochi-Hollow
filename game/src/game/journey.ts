@@ -36,7 +36,7 @@ function rollChest(s: GameState, biome: string, n: number, coins: number): Chest
 
 export function sendJourney(s: GameState, biome: string, uids: string[]): Result {
   const b = s.biomes[biome], team = [...new Set(uids)].map(u => s.mochi[u]);
-  if (!b?.unlocked) return fail('Biome locked');
+  if (!b?.unlocked) return fail('Town locked');
   if (journeyStage(s, biome) !== 'home') return fail('A team is already out');
   if (!journeysOpen(s)) return fail(`Journeys open at ${JOURNEY.needMochi} Mochi`);
   if (!team.length || team.length > JOURNEY.maxMochi || team.some(m => !m || m.biome !== biome || isAway(s, m.uid))) return fail('Choose 1 to 10 Mochi');

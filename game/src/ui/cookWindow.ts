@@ -9,7 +9,8 @@ import type { Mochi } from '../game/economy.ts';
 import { num as fmt, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { cartArt, CART_SPOT, heartKey, iconKey, smokePuff, softGlow, starKey } from './kitchenArt.ts';
-import { C, CSS, FONT, makeButton } from './theme.ts';
+import { C, card, CSS, FONT, makeButton, panel as jellyPanel, paper, paperDim } from './theme.ts';
+import { deep, jellyBar, jellyDisc, LOOK, mix } from './jelly.ts';
 import { idleKey, petFitScale, petOriginY, petReady, portraitKey, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
 
 // The food cart window. game/kitchen.ts takes the ingredients and hands out the dish; this only plays the cooking.
@@ -212,9 +213,11 @@ export class CookWindow {
     const prev = makeButton(this.scene, -232, 519, 100, 60, '‹', () => go(-1), false, 30), next = makeButton(this.scene, 232, 519, 100, 60, '›', () => go(1), false, 30);
     prev.setEnabled(this.page > 0); next.setEnabled(this.page < pages - 1); this.area.add([prev, next]);
   }
+  /** A row of jelly: a gold rim on what can be cooked or sold now; the rest lies flat and pale, without its shine. */
   private box(y: number, h: number, on: boolean): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(on ? 0xfffbef : C.creamDim, 1).fillRoundedRect(-282, y - h / 2, 564, h, 18).lineStyle(3, on ? C.honey : C.plum, on ? 1 : 0.35).strokeRoundedRect(-282, y - h / 2, 564, h, 18);
+    if (on) card(g, -282, y - h / 2, 564, h, 18, undefined, { edge: C.honey });
+    else card(g, -282, y - h / 2, 564, h, 18, mix(paper(), paperDim(), 0.5), { shine: 0, edge: mix(deep(paperDim()), paper(), 0.5) });
     markFrame(g, -282, y - h / 2, 564, h, 2); this.area.add(g);
   }
   private card(r: Recipe, y: number): void {
@@ -223,7 +226,7 @@ export class CookWindow {
     const pic = this.icon(r.id, -242, y, 66);
     if (!open) pic.setTint(0x6b5a70).setAlpha(0.55);
     this.text(-200, y - 19, open ? r.name : '???', 20, CSS.plum, open ? 198 : 320, 30, FONT.body, true);
-    if (!open) { this.text(-200, y + 17, `Opens at biome level ${r.level}`, 19, CSS.shadow, 320, 26, FONT.body, true); return; }
+    if (!open) { this.text(-200, y + 17, `Opens at town level ${r.level}`, 19, CSS.shadow, 320, 26, FONT.body, true); return; }
     const ids = Object.entries(r.needs), w = Math.min(90, 330 / ids.length);
     ids.forEach(([id, n], i) => { const x = -200 + i * w; this.icon(id, x + 13, y + 18, 30); const have = stock(s, id); this.text(x + 31, y + 18, have >= n ? fmt(n) : `${fmt(have)}/${fmt(n)}`, 18, have >= n ? CSS.mochi : CSS.short, w - 34, 24, FONT.body, true); });
     this.text(66, y - 19, `Sells for ${withCoin(dishPrice(r, this.cook, 0))}`, 18, '#8a5a14', 132, 28);
@@ -272,7 +275,7 @@ export class CookWindow {
     if (!this.host.reduce) s.tweens.add({ targets: ring, alpha: 0.25, duration: 520, yoyo: true, repeat: -1 });
     ids.forEach(([id, n], i) => {
       const x = (i - (ids.length - 1) / 2) * gap, y = 300, g = s.add.graphics();
-      g.fillStyle(C.creamDim, 1).fillCircle(x, y, 56).lineStyle(3, C.plum, 0.5).strokeCircle(x, y, 56); a.add(g);
+      jellyDisc(g, x, y, 56, paperDim(), LOOK.card); a.add(g);
       this.text(x, y + 88, `${fmt(n)}\n${itemName(id)}`, 20, CSS.plum, gap - 8, 56);
       const im = this.icon(id, x, y, 92).setInteractive({ useHandCursor: true }); let from: { x: number; y: number } | null = null, moved = 0;
       const drop = () => {
@@ -305,8 +308,7 @@ export class CookWindow {
         const b = at - way * (0.35 + long * i / 14), px = Math.cos(b) * rx; swirl.fillStyle(color, 0.95 * (1 - i / 14)).fillRect(px - 4, 334 + Math.sin(b) * ry - px * 0.14 - 2, 8, 4);
       }
       if (!this.host.reduce) this.pet?.setPosition(BY_POT + Math.cos(at) * 7, FEET - 4 - Math.sin(at) * 4).setAngle(Math.cos(at) * 6);
-      bar.clear().fillStyle(C.plumDeep, 0.5).fillRoundedRect(-203, 487, 406, 26, 13).fillStyle(C.cream, 1).fillRoundedRect(-199, 491, 398, 18, 9);
-      if (f > 0) bar.fillStyle(C.mint, 1).fillRoundedRect(-199, 491, Math.max(18, 398 * f), 18, 9);
+      bar.clear(); jellyBar(bar, -203, 487, 406, 26, f, C.mint);   // drawn again with every move of the spoon: three shapes, as before
     };
     const gain = (d: number) => {
       if (done) return;
@@ -375,7 +377,7 @@ export class CookWindow {
     this.p.bringToTop(layer); if (this.host.wide) layer.setPosition(0, -5);
     const w = this.host.wide ? KITCHEN_WIDE.w : 600, h = this.host.wide ? KITCHEN_WIDE.h : KITCHEN_WINDOW_H, top = -h / 2 - layer.y;
     const g = s.add.graphics(), rays = s.add.graphics({ x: 62, y: -105 });
-    g.fillStyle(C.plumDeep, 0.55).fillRoundedRect(-w / 2, top, w, h, 40).fillStyle(0xfffbef, 1).fillRoundedRect(-250, -330, 500, 670, 40).lineStyle(6, C.honey, 1).strokeRoundedRect(-250, -330, 500, 670, 40);
+    g.fillStyle(C.plumDeep, 0.55).fillRoundedRect(-w / 2, top, w, h, 40); jellyPanel(g, -250, -330, 500, 670, 40, { body: 1, rim: 6, edge: C.honey, drop: 0 });
     g.setInteractive(new Phaser.Geom.Rectangle(-w / 2, top, w, h), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -250, -330, 500, 670, 8);
     rays.fillStyle(C.honey, 0.28); for (let i = 0; i < 12; i++) rays.slice(0, 0, 138, i * Math.PI / 6, i * Math.PI / 6 + 0.26).fillPath();

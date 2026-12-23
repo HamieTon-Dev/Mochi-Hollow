@@ -30,7 +30,7 @@ export const shopFound = (s: GameState, biome: string): { have: number; of: numb
 /** Builds the hut. What stood on its place goes back into the shed (it stays owned). */
 export function buildShop(s: GameState, biome: string): Result {
   const at = shopStage(s, biome);
-  if (at !== 'ready') return fail(at === 'built' ? 'The Decoration shop stands already' : `Opens in the larger town, from biome level ${DECOR_SHOP.level}`);
+  if (at !== 'ready') return fail(at === 'built' ? 'The Decoration shop stands already' : `Opens in the larger town, from town level ${DECOR_SHOP.level}`);
   if (!debit(s.ledger, 'coins', shopCost(s))) return fail('Not enough coins');
   const d = decorBook(s, biome), site = shopSite(biome); if (site) delete d.placed[site.id];
   d.shop = { built: s.clock.simNow, slots: [] }; restock(s, biome);

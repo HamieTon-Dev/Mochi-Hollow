@@ -7,7 +7,7 @@ import { mochiExists, speciesFor } from '../data/roster.ts';
 import type { TradeItem } from '../game/friendsCore.ts';
 import { drawCard } from './cardArt.ts';
 import { fitText } from './fit.ts';
-import { C, CSS } from './theme.ts';
+import { C, card, CSS } from './theme.ts';
 
 /** Four tiles fill a row of the Friends page. */
 export const TILE = { w: 140, h: 176, dx: 152, cols: 4 };
@@ -27,7 +27,7 @@ export const tileArt = (t: TileThing): string | undefined => t.k === 'm' ? t.art
 /** `out`: a small cross in the corner, for a chosen thing that a tap takes out again. */
 export function tradeTile(scene: Phaser.Scene, txt: Txt, x: number, y: number, thing: TileThing, line: string, tap?: () => void, out = false): Phaser.GameObjects.GameObject[] {
   const { w, h } = TILE, add = thing.k === 'add', g = scene.add.graphics({ x, y }), made: Phaser.GameObjects.GameObject[] = [g];
-  g.fillStyle(0xffffff, add ? 0.35 : 0.7).fillRoundedRect(-w / 2, -h / 2, w, h, 22).lineStyle(3, add ? C.plum : C.honey, add ? 0.45 : 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 22);
+  if (add) card(g, -w / 2, -h / 2, w, h, 22, undefined, { body: 0.5, shine: 0, rim: 1.5 }); else card(g, -w / 2, -h / 2, w, h, 22, undefined, { edge: C.honey });
   if (thing.k === 'm') {
     const key = portraitKey(thing.art);
     if (scene.textures.exists(key)) made.push(scene.add.sprite(x, y + 22, key).setOrigin(0.5, petOriginY(thing.art)).setScale(petFitScale(thing.art, 84, 1.5)));

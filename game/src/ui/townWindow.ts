@@ -9,7 +9,7 @@ import { worldPoint } from '../world/layout.ts';
 import { drawTownSign } from '../world/townSign.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { withCoin } from './format.ts';
-import { C, CSS, FONT, makeButton } from './theme.ts';
+import { C, card, CSS, FONT, makeButton } from './theme.ts';
 
 const PICS = ['small', 'large'] as const, picKey = (biome: string, pic: typeof PICS[number]) => `mh_town_${biome}_${pic}`;
 /** Loads both pictures of a biome; true while something still has to come. */
@@ -57,7 +57,7 @@ export function fillTown(scene: Phaser.Scene, p: Phaser.GameObjects.Container, b
   if (!host.still) scene.tweens.add({ targets: ring, alpha: 0.25, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   words(x0 + w0 / 2, y + H / 2 + 24, 'Your town now', 20, { w: w0 + 20, h: 28 }); words(x1 + w1 / 2, y + H / 2 + 24, 'Larger town with concert stage', 20, { w: w1, h: 28 });
   // ---- what it brings
-  const by = top + 462, bh = 214, g = scene.add.graphics().fillStyle(0xfff5df, 1).fillRoundedRect(-TOWN_W / 2 + 30, by, TOWN_W - 60, bh, 22).lineStyle(3, C.plum, 0.5).strokeRoundedRect(-TOWN_W / 2 + 30, by, TOWN_W - 60, bh, 22); p.add(g); markFrame(g, -TOWN_W / 2 + 30, by, TOWN_W - 60, bh, 6);
+  const by = top + 462, bh = 214, g = scene.add.graphics(); card(g, -TOWN_W / 2 + 30, by, TOWN_W - 60, bh, 22); p.add(g); markFrame(g, -TOWN_W / 2 + 30, by, TOWN_W - 60, bh, 6);
   if (scene.textures.exists(stageKey(biome))) { scene.textures.get(stageKey(biome)).setFilter(Phaser.Textures.FilterMode.NEAREST); const big = scene.add.image(-212, by + bh / 2, stageKey(biome)); p.add(big.setScale(Math.min(196 / big.width, (bh - 36) / big.height))); }
   words(100, by + 34, `Room for the ${STAGE_NAMES[biome] ?? 'Concert Stage'}`, 25, { w: 390, h: 34 }, CSS.hollow, FONT.display);
   words(100, by + 91, 'A band comes to play, the lights go on, and your Mochi gather to cheer, dance and sing along.', 20, { w: 390, h: 76, wrap: true });
@@ -69,7 +69,7 @@ export function fillTown(scene: Phaser.Scene, p: Phaser.GameObjects.Container, b
     const label = withCoin(host.coins()), key = `${sure}:${label}:${host.can('coins')}:${host.can('crystals')}`; if (key === shown) return; shown = key; row.removeAll(true);
     const put = (x: number, words: string, on: boolean, fn: () => void, main = true) => { const b = makeButton(scene, x, 0, 296, 74, words, () => { host.tap(); fn(); }, main, 25); if (!on) b.setEnabled(false); row.add(b); };
     if (sure) { setFitted(say, `Spend ${TOWN.crystals.toLocaleString('en-US')} Crystals to expand ${name}?`, { w: TOWN_W - 80, h: 30 }); put(-156, `Yes, spend ${TOWN.crystals.toLocaleString('en-US')} ◆`, host.can('crystals'), () => host.buy('crystals')); put(156, 'Cancel', true, () => { sure = false; draw(); }, false); return; }
-    setFitted(say, host.ready ? 'Choose how to pay. Everything you built comes along.' : `Opens at biome level ${TOWN.level}. ${name} is level ${host.level}.`, { w: TOWN_W - 80, h: 30 });
+    setFitted(say, host.ready ? 'Choose how to pay. Everything you built comes along.' : `Opens at town level ${TOWN.level}. ${name} is level ${host.level}.`, { w: TOWN_W - 80, h: 30 });
     put(-156, label, host.ready && host.can('coins'), () => host.buy('coins')); put(156, `${TOWN.crystals.toLocaleString('en-US')} ◆`, host.ready && host.can('crystals'), () => { sure = true; draw(); });
     setFitted(foot, 'The coin price is what your Mochi earn in 12 hours.', { w: TOWN_W - 80, h: 54, wrap: true });
   };

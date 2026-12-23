@@ -30,7 +30,7 @@ export function buyEggPack(s: GameState, biome: string, tier: number): Result {
 }
 export function buyWinterPack(s: GameState, biome: string): Result {
   if (fest(s) === null) return fail('The fest is over for this year');
-  if (!s.biomes[biome]?.unlocked) return fail('Biome locked');
+  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
   if (!debit(s.ledger, 'crystals', EGG_PACK.winter.crystals)) return fail('Not enough Crystals');
   for (let i = 0; i < EGG_PACK.winter.eggs; i++) s.eggs.push({ id: newId(s, 'egg'), biome, source: 'winter', winter: true, at: s.clock.simNow, atLeast: EGG_PACK.winter.atLeast });
   return { ok: true };

@@ -13,7 +13,7 @@ const egg = (s: GameState, biome: string, better?: number): EggItem => ({ id: ne
 
 export function buyWinterEgg(s: GameState, biome: string): Result {
   if (fest(s) === null) return fail('The fest is over for this year');
-  if (!s.biomes[biome]?.unlocked) return fail('Biome locked');
+  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
   if (winterEggWait(s, biome) > 0) return fail('A fresh Winter egg is on its way');
   if (!debit(s.ledger, 'coins', winterEggPrice(s, biome))) return fail('Not enough coins');
   s.eggs.push(egg(s, biome));
@@ -26,7 +26,7 @@ export function claimFestGift(s: GameState, biome: string): Result {
   const y = fest(s);
   if (y === null) return fail('The fest is over for this year');
   if (s.winter.gift >= y) return fail('You already opened this gift');
-  if (!s.biomes[biome]?.unlocked) return fail('Biome locked');
+  if (!s.biomes[biome]?.unlocked) return fail('Town locked');
   s.winter.gift = y; s.eggs.push(egg(s, biome, WINTER.gift.atLeast));
   return { ok: true };
 }

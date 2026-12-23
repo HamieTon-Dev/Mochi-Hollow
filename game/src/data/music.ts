@@ -12,6 +12,11 @@ export const MUSIC: readonly Track[] = [
   { id: 'sprout_meadow', biome: 'sprout_meadow' },
   // owner, 2026-12-21: "any biome any time of day except concert"
   ...['link', 'starlight_remix_1', 'starlight_remix_2', 'starlight_remix_3', 'new_game_remix', 'mochi_2', 'mochi_3', 'mochi_4'].map(id => ({ id })),
+  // owner, 2026-12-22: "Each song has an associated Mochi Town that it hooks to" (the file "Honey Grotto" is Honey Orchard's), and
+  // "Bamboo calm and Dreamy calm can play on any level". Bamboo calm came as the very same file as Petal Creek's song, so it is in once, as that.
+  { id: 'sprout_meadow_2', biome: 'sprout_meadow' }, { id: 'petal_creek', biome: 'petal_creek' }, { id: 'honey_orchard', biome: 'honey_orchard' },
+  { id: 'tide_lagoon', biome: 'tide_lagoon' }, { id: 'starlight_grotto', biome: 'starlight_grotto' },
+  { id: 'dreamy_calm' },
 ];
 export const MUSIC_DIR = 'assets/mochi_hollow/music/';
 export const MUSIC_MIX = { volume: 0.45, fadeSec: 2.5 } as const;

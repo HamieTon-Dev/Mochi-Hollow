@@ -8,7 +8,7 @@ export type WorldSizeId = 'compact' | 'expanded' | 'massive';
 export type Settings = { /** Levels from 0 (off) to 1. gather: the little coin and ingredient sounds. */ sound: number; music: number; gather: number; reduceMotion: boolean; /** Battery saver: 30 frames per second. */ saver: boolean; worldSize: WorldSizeId; /** Last visited biome. */ biome: string;
   /** Concerts in the larger towns: none at all, or how often (owner, 2026-12-21). */ concerts: boolean; concertEvery: ConcertEvery;
   /** How the phone may turn. */ turn: Turn; /** Size of buttons and of writing, 1 = normal. */ ui: number; text: number;
-  /** Colour of the plain buttons, an index into TINTS (ui/theme.ts). */ tint: number; /** Where the player put the two button groups; missing = the usual place. */ /** Where the joystick of the adventures lies, as parts of the free room; missing = bottom right. */ stick?: { x: number; y: number }; docks: { menu?: Dock; side?: Dock } };
+  /** Colour of the plain buttons, an index into TINTS (ui/theme.ts). */ tint: number; /** The sound of a tap on the interface, an index into TAPS (core/sfx.ts). */ tap: number; /** Where the player put the two button groups; missing = the usual place. */ /** Where the joystick of the adventures lies, as parts of the free room; missing = bottom right. */ stick?: { x: number; y: number }; docks: { menu?: Dock; side?: Dock } };
 export type Turn = 'auto' | 'upright' | 'sideways';
 export const SIZE_MIN = 0.8, SIZE_MAX = 1.4;
 /** The two sizes in use now; kept here because every label asks for them. */
@@ -30,10 +30,10 @@ export function loadSettings(): Settings {
       // older versions stored on/off, and switching sound off silenced the music too
       const level = (x: unknown, d = 1) => typeof x === 'number' && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : x === false ? 0 : d, off = (s.sound as unknown) === false;
       return { sound: level(s.sound), music: off ? 0 : level(s.music), gather: off ? 0 : level(s.gather), reduceMotion: s.reduceMotion ?? systemReducedMotion(), saver: s.saver ?? false, worldSize: s.worldSize ?? 'expanded', biome: s.biome ?? '', concerts: s.concerts !== false, concertEvery: s.concertEvery === 'four' || s.concertEvery === 'night' ? s.concertEvery : 'two',
-        ...(s.stick ? { stick: { x: part(s.stick.x), y: part(s.stick.y) } } : {}), turn: s.turn === 'auto' || s.turn === 'upright' || s.turn === 'sideways' ? s.turn : firstTurn(), ui: size(s.ui), text: size(s.text), tint: Number.isInteger(s.tint) ? Math.max(0, s.tint!) : 0, docks: { menu: dock(s.docks?.menu), side: dock(s.docks?.side) } };
+        ...(s.stick ? { stick: { x: part(s.stick.x), y: part(s.stick.y) } } : {}), turn: s.turn === 'auto' || s.turn === 'upright' || s.turn === 'sideways' ? s.turn : firstTurn(), ui: size(s.ui), text: size(s.text), tint: Number.isInteger(s.tint) ? Math.max(0, s.tint!) : 0, tap: Number.isInteger(s.tap) ? Math.max(0, s.tap!) : 0, docks: { menu: dock(s.docks?.menu), side: dock(s.docks?.side) } };
     }
   } catch { /* storage unavailable: fall through to defaults */ }
-  return { sound: 1, music: 1, gather: 1, reduceMotion: systemReducedMotion(), saver: false, worldSize: 'expanded', biome: '', concerts: true, concertEvery: 'two', turn: firstTurn(), ui: 1, text: 1, tint: 0, docks: {} };
+  return { sound: 1, music: 1, gather: 1, reduceMotion: systemReducedMotion(), saver: false, worldSize: 'expanded', biome: '', concerts: true, concertEvery: 'two', turn: firstTurn(), ui: 1, text: 1, tint: 0, tap: 0, docks: {} };
 }
 
 export function saveSettings(s: Settings): void {

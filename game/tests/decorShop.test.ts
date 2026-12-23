@@ -66,7 +66,7 @@ test('decoration shop: with two left to find, only those two stand there', () =>
 });
 test('decoration shop: a bought decoration is placed as often as wanted, in its own biome only', () => {
   const s = town(), spots = decorSlots(B, true).filter(x => x.land === 'core' && x.id !== shopSite(B)!.id), mine = shopList(B)[0].id;
-  assert.deepEqual(placeDecor(s, B, spots[0].id, mine), { ok: false, why: 'Comes from the Decoration shop' }); assert.deepEqual(placeDecor(s, B, spots[0].id, 'ds_petal_01'), { ok: false, why: 'This decoration belongs to another biome' });
+  assert.deepEqual(placeDecor(s, B, spots[0].id, mine), { ok: false, why: 'Comes from the Decoration shop' }); assert.deepEqual(placeDecor(s, B, spots[0].id, 'ds_petal_01'), { ok: false, why: 'This decoration belongs to another town' });
   assert.ok(buildShop(s, B).ok); s.goals.decor[B].shop!.slots[0] = { id: mine }; assert.ok(buyShopDecor(s, B, 0).ok); const coins = s.ledger.wallet.coins;
   for (const x of spots.slice(0, 3)) assert.ok(placeDecor(s, B, x.id, mine).ok); assert.equal(s.ledger.wallet.coins, coins); assert.equal(Object.values(decorIn(s, B).placed).filter(x => x === mine).length, 3);
   assert.ok(placeDecor(s, B, spots[0].id, null).ok); assert.equal(decorIn(s, B).placed[spots[0].id], undefined); assert.ok(decorIn(s, B).owned.includes(mine));

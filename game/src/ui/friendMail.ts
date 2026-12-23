@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import { loadSettings } from '../core/settings.ts';
 import { C } from './theme.ts';
+import { jelly } from './jelly.ts';
 
 export type MailCall = 'none' | 'calm' | 'often';
 /** ms between glows and between shakes (the calm numbers are the Shop button's). */
@@ -13,7 +14,7 @@ export class FriendMail extends Phaser.GameObjects.Container {
     super(scene, x, y); this.y0 = y;
     const W = 46, H = 32, g = scene.add.graphics(); this.glow = scene.add.graphics().setAlpha(0);
     for (const o of [9, 6, 3]) this.glow.fillStyle(0xffd257, 0.34).fillRoundedRect(-W / 2 - o, -H / 2 - o, W + o * 2, H + o * 2, 7 + o);
-    g.fillStyle(C.plum, 0.3).fillRoundedRect(-W / 2, -H / 2 + 4, W, H, 7).fillStyle(C.cream, 1).fillRoundedRect(-W / 2, -H / 2, W, H, 7).lineStyle(4, C.plum, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 7);
+    jelly(g, -W / 2, -H / 2, W, H, 7, C.cream, { body: 1, rim: 3.5, drop: 4, shine: 0.6, edge: C.plum });
     g.lineStyle(3, C.plum, 1).beginPath().moveTo(-W / 2 + 3, -H / 2 + 4).lineTo(0, 3).lineTo(W / 2 - 3, -H / 2 + 4).strokePath();   // the flap
     g.fillStyle(0xe8697d, 1).fillCircle(W / 2 - 3, -H / 2 + 2, 7).lineStyle(3, C.plum, 1).strokeCircle(W / 2 - 3, -H / 2 + 2, 7);   // the "something new" dot
     this.add([this.glow, g]).setSize(W + 16, H + 16).setInteractive({ useHandCursor: true }).on('pointerup', onTap).setVisible(false);

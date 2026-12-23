@@ -4,7 +4,7 @@ import { loadSettings, saveSettings, view } from '../core/settings.ts';
 import { heldKeys } from '../core/keys.ts';
 import { stickAt, STICK_R, USUAL_STICK, type Inset, type Spot } from './stickSpot.ts';
 import { fitText, markFrame } from './fit.ts';
-import { C, CSS, FONT, makeButton } from './theme.ts';
+import { C, CSS, FONT, makeButton, panel as jellyPanel } from './theme.ts';
 
 export class Joystick extends Phaser.GameObjects.Container {
   private knob: Phaser.GameObjects.Graphics;
@@ -48,7 +48,7 @@ export class StickMover {
     this.scene = scene; this.screen = screen; this.done = done; this.spot = loadSettings().stick ?? USUAL_STICK;
     this.back = scene.add.rectangle(0, 0, 10, 10, C.plumDeep, 0.55).setOrigin(0).setDepth(210).setInteractive();
     const g = scene.add.graphics(), words = (y: number, s: string, size: number, font: string, color: string) => scene.add.text(0, y, s, { fontFamily: font, fontSize: `${size * view.text}px`, fontStyle: 'bold', color, align: 'center' }).setOrigin(0.5);
-    g.fillStyle(C.plum, 0.35).fillRoundedRect(-W / 2, -H / 2 + 8, W, H, 34).fillStyle(C.cream, 1).fillRoundedRect(-W / 2, -H / 2, W, H, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 34); markFrame(g, -W / 2, -H / 2, W, H, 8);
+    jellyPanel(g, -W / 2, -H / 2, W, H, 34, { body: 1 }); markFrame(g, -W / 2, -H / 2, W, H, 8);
     this.panel = scene.add.container(0, 0, [g, fitText(words(-92, 'Move the joystick', 32, FONT.display, CSS.hollow), { w: W - 50, h: 46 }), fitText(words(-32, 'Drag it to the place your thumb likes.', 22, FONT.body, CSS.shadow), { w: W - 60, h: 60, wrap: true }),
       makeButton(scene, -106, 72, 196, 72, 'Put back', () => { tap(); this.spot = USUAL_STICK; const s = loadSettings(); delete s.stick; saveSettings(s); this.layout(); }, false, 24), makeButton(scene, 106, 72, 196, 72, 'Done', () => { tap(); this.done(); }, true, 26)]).setDepth(212);
     this.ring = scene.add.graphics().setDepth(213); this.stick = new Joystick(scene).setDepth(214); this.stick.live = false;

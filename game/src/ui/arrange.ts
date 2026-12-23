@@ -4,16 +4,17 @@ import { loadSettings, saveSettings, view } from '../core/settings.ts';
 import { nearest, type Dock, type Pair, type Place, type Screen } from './dock.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { makeSlider } from './slider.ts';
-import { C, CSS, FONT, makeButton, TINTS } from './theme.ts';
+import { C, CSS, FONT, makeButton, panel, TINTS } from './theme.ts';
+import { jellyDisc } from './jelly.ts';
 
 const words = (scene: Phaser.Scene, x: number, y: number, s: string, size: number, color: string = CSS.plum, font: string = FONT.body) => scene.add.text(x, y, s, { fontFamily: font, fontSize: `${size * view.text}px`, fontStyle: 'bold', color });
-/** Label and six colour dots, centred on (x, y). */
+/** Label and a drop of jelly for every colour, centred on (x, y). The row fits however many colours there are (eight since 2026-12-22). */
 export function swatches(scene: Phaser.Scene, x: number, y: number, w: number, changed: () => void): Phaser.GameObjects.Container {
   const c = scene.add.container(x, y), now = loadSettings().tint, step = Math.min(64, (w - 130) / TINTS.length);
-  c.add(fitText(words(scene, -w / 2, 0, 'Button color', 24).setOrigin(0, 0.5), { w: w - step * TINTS.length - 8, h: 60, wrap: true }));
+  c.add(fitText(words(scene, -w / 2, 0, 'Jelly color', 24).setOrigin(0, 0.5), { w: w - step * TINTS.length - 8, h: 60, wrap: true }));
   TINTS.forEach((t, i) => {
     const X = w / 2 - step * (TINTS.length - 0.5 - i), r = Math.min(24, step / 2 - 4), g = scene.add.graphics();
-    g.fillStyle(t.fill, 1).fillCircle(X, 0, r).lineStyle(i === now ? 6 : 3, i === now ? 0x68965f : C.plum, 1).strokeCircle(X, 0, r);
+    jellyDisc(g, X, 0, r, t.fill, i === now ? { body: 1, rim: 6, edge: 0x68965f } : { body: 1, rim: 3 });   // the chosen one wears a green ring
     const hit = scene.add.zone(X, 0, step, 64).setInteractive({ useHandCursor: true });
     hit.on('pointerup', () => { const s = loadSettings(); if (s.tint === i) return; s.tint = i; saveSettings(s); changed(); });
     c.add([g, hit]);
@@ -56,7 +57,7 @@ export class ArrangeScreen {
   private build(): void {
     const sc = this.scene, g = sc.add.graphics();
     this.panel.removeAll(true);
-    g.fillStyle(C.plum, 0.35).fillRoundedRect(-W / 2, -H / 2 + 8, W, H, 34).fillStyle(C.cream, 1).fillRoundedRect(-W / 2, -H / 2, W, H, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 34);
+    panel(g, -W / 2, -H / 2, W, H, 34, { body: 1 });
     markFrame(g, -W / 2, -H / 2, W, H, 8);
     this.hint = words(sc, 0, -164, '', 19, CSS.shadow).setOrigin(0.5).setAlign('center');
     const gap = (name: Name, label: string, y: number) => makeSlider(sc, 0, y, W - 60, label, this.docks[name].gap, v => this.tryDock(name, { ...this.docks[name], gap: v }), () => this.save(), 10, v => v ? `${Math.round(v * 100)}%` : 'Close');

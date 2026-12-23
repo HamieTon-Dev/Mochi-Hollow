@@ -161,6 +161,6 @@ export const BIOMES: BiomeDef[] = [
 
 export const biomeDef = (id: string): BiomeDef => {
   const d = BIOMES.find(b => b.id === id);
-  if (!d) throw new Error(`Unknown biome ${id}`);
+  if (!d) throw new Error(`Unknown town ${id}`);
   return d;
 };

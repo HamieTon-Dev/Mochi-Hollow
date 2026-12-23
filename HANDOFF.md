@@ -1,6 +1,7 @@
 # Mochi Hollow™ development handoff
 
-HamieTon.dev · updated 2026-12-22 for 1.9.7 (tracker sections 72 to 86).
+HamieTon.dev · updated 2026-12-22 for 1.9.7 (tracker sections 72 to 94).
+**The interface changed on 2026-12-22 (tracker 94): a jelly theme in the player's colour on every window, a plate of glass with the numbers at the top left, a bar of places at the top right and one at the bottom. For players "Biomes" are "Towns" and the Map is "Mochi Towns"; ids and code names kept the old words.**
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
 Work happens on the branch `codex/phase5-stability`. Do not merge to `main` without the owner.
 
@@ -34,7 +35,8 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
 
 **Owner, 2026-12-22 (latest; replaces "upload 1.9.7 to App Store Connect today"): no iPhone or TestFlight build until the whole backlog is finished.** Their words: "I need you to build a wire the decoration seller before publishing to iphone after the friend biuld. all backlog work I need you to finihsh before we build for test flight". Order: friends first, then the Decoration seller, then the rest. The backlog as shown to the owner that day (my reading of "all"):
 1. **Friends** (tracker 76, 77, 89 onward): codes, requests, the button with its letter, online dots, coin bags and trading Mochi and cards (tracker 89; wording is the owner's: offering, offers back, "Accept trade", never "give") are built and switched off in releases. To build: visiting a friend's biome. Owner still decides the trade numbers and whether rarity limits a trade. Owner: put the server online (`server/README.md`; the owner deploys, never the assistant), approve the page's look and the coin bag numbers, say "add in friends feature" before any release build gets `VITE_FRIENDS_URL`; privacy policy and the stores' privacy answers first.
-2. **Decoration shop** (tracker 81): a hut per biome (the owner still picks one of eight), the Decorator (pastel chameleon) walks in and stands there like the Egg Merchant, 5 slots of biome-only decorations, a paper sign "Out of stock - come back in ..." and a refill after 12 hours; 45 decorations per biome with the approved animations and their rules. Owner: the hut, prices, which three of each 48 to leave out.
+2. **Decoration shop: built** (tracker 93). Three places, each filled again 12 hours after it was bought. Still the owner's to confirm: the price of a decoration (one hour of income, mine) and the drawings left out. Owed: an in-game showing of the Decorator's full animation.
+   **New interface: built** (tracker 94). Open picks of the owner: paintbrush 1 to 12, Mochi symbol 1 or 2, gem 1 to 4, name plates on the map, the right "Bamboo calm" file, and whether one night fish in three casts (`FISHING.shyEvery`) is right. The game guide is not remade for any of this yet.
 3. **ReaderGecko** (tracker 81): Glitched Encrypted in every biome; hatch reveal (stands about a second, sits, reads, turns a page); reads near water decorations and wind chimes, builds only when nobody else is free. Needs the Decoration shop. Owner: his odds.
 4. **400 new Mochi** (tracker 81): join the roster (append only); the Halloween and Easter ones stay out; home capacity numbers.
 5. **Real ads**: the AdMob install is in `git stash`; the owner's ad unit ids come from their AdMob account; reward numbers need approval.

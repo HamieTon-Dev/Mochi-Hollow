@@ -497,7 +497,7 @@ export function machineEgg(s: GameState, biome: string, tier: number): number {
 }
 /** What an egg with this number (families.ts) carries in the bag. */
 export const eggInside = (egg: number): Pick<EggItem, 'atLeast' | 'family'> => { const family = familyOfEgg(egg); return family ? { family } : egg > 0 ? { atLeast: egg } : {}; };
-export const noEggsWhy = (s: GameState, biome: string): string => RARITIES.every((_, t) => finishedTiers(s, biome).has(t)) ? familiesDone(s, biome) ? 'You have every Mochi of this biome!' : 'Normal eggs hold nothing new here. Angel, Fairy and Elemental eggs still do!' : 'You have every Mochi this hatchery can hatch. Upgrade it for rarer ones!';
+export const noEggsWhy = (s: GameState, biome: string): string => RARITIES.every((_, t) => finishedTiers(s, biome).has(t)) ? familiesDone(s, biome) ? 'You have every Mochi of this town!' : 'Normal eggs hold nothing new here. Angel, Fairy and Elemental eggs still do!' : 'You have every Mochi this hatchery can hatch. Upgrade it for rarer ones!';
 /** Keep only rarities from `min` up, if any are left. */
 const atLeast = (odds: number[], min: number): number[] => {
   const sum = odds.slice(min).reduce((a, x) => a + x, 0);
@@ -554,9 +554,9 @@ export function pickWinter(s: GameState, biome: string, tier: number): number {
  * Commits the outcome. A prize egg keeps its Mochi; it and better eggs leave the Rare/Legendary guarantees alone. */
 export function incubate(s: GameState, biome: string, slot: number, choice?: string): Result {
   const b = s.biomes[biome];
-  if (!b?.unlocked) return fail('Biome locked');
+  if (!b?.unlocked) return fail('Town locked');
   if (slot < 0 || slot >= eggSlots(b.hatchery.level) || b.hatchery.slots[slot]) return fail('Slot unavailable');
-  if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Biome is full');
+  if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Town is full');
   const egg = choice ? s.eggs.find(e => e.id === choice && e.biome === biome) : bagFor(s, biome)[0];
   if (!egg) return fail(choice ? 'That egg is gone' : 'No egg in your bag');
   if (egg.winter && fest(s) === null) return fail('This egg sleeps until the next Winter Mochi Fest');
@@ -635,7 +635,7 @@ export function upgradeStation(s: GameState, biome: string, plot: string): Resul
   const d = workstationDef(st.type);
   if (st.timer) return fail('Already in progress');
   if (st.level >= d.maxLevel) return fail('Max level');
-  if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(`Needs biome level ${d.unlock.biomeLevel}`);
+  if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(`Needs town level ${d.unlock.biomeLevel}`);
   if (!debit(s.ledger, 'coins', sale(s, stationUpgradeCost(d, st.level)))) return fail('Not enough coins');
   s.stats.upgrades++;
   const sec = stationUpgradeSec(d, st.level);
@@ -659,7 +659,7 @@ export function unlockTerritory(s: GameState, biome: string, territory: string):
   const b = s.biomes[biome], t = biomeDef(biome).territories.find(x => x.id === territory);
   if (!b?.unlocked || !t) return fail('Unknown land');
   if (b.territories.includes(t.id)) return fail('Already unlocked');
-  if (biomeLevel(s, biome).level < t.biomeLevel) return fail(`Needs biome level ${t.biomeLevel}`);
+  if (biomeLevel(s, biome).level < t.biomeLevel) return fail(`Needs town level ${t.biomeLevel}`);
   if (!debit(s.ledger, 'coins', sale(s, t.cost))) return fail('Not enough coins');
   b.territories.push(t.id);
   for (const p of t.plots) b.stations[p.id] ??= { id: `${biome}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };

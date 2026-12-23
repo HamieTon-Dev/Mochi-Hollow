@@ -6,7 +6,7 @@ import { BIOMES } from '../src/data/biomes.ts';
 import { clockText } from '../src/ui/format.ts';
 
 test('music: biome songs stay home, day and night songs keep their time, the others play any time; all shuffled', () => {
-  const where = [null, ...BIOMES.map(b => b.id)]; assert.equal(MUSIC.filter(t => !t.biome && !t.when).length, 9); assert.equal(new Set(MUSIC.map(t => t.id)).size, MUSIC.length);
+  const where = [null, ...BIOMES.map(b => b.id)]; assert.equal(MUSIC.filter(t => !t.biome && !t.when).length, 10); for (const b of BIOMES) assert.ok(MUSIC.some(t => t.biome === b.id), `${b.name} has a song of its own`); assert.equal(new Set(MUSIC.map(t => t.id)).size, MUSIC.length);
   for (const at of where) for (const night of [false, true]) {
     const all = MUSIC.filter(t => allowed(t, at, night)).map(t => t.id).sort(); let heard: string[] = [];
     for (let round = 0; round < 20; round++) {

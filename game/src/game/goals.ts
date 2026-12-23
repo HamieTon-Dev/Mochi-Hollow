@@ -331,7 +331,7 @@ export function placeDecor(s: GameState, biome: string, slot: string, id: string
   if (shopBuilt(s, biome) && shopSite(biome)?.id === slot) return fail('The Decoration shop stands here');
   const d = book(s, biome), fromShop = shopDecor(id);
   if (fromShop) {   // sold by the Decorator, in its own biome only; bought once, then free to place
-    if (fromShop.biome !== biome) return fail('This decoration belongs to another biome');
+    if (fromShop.biome !== biome) return fail('This decoration belongs to another town');
     if (!d.owned.includes(id)) return fail('Comes from the Decoration shop');
     d.placed[slot] = id; return OK;
   }

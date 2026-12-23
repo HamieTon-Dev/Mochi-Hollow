@@ -34,7 +34,7 @@ export class DisplayView extends Phaser.GameObjects.Container {
   /** `art`: are the Mochi pictures there yet? */
   refresh(stage: 'locked' | 'ready' | 'built', shelf: Shelf | null, art: boolean): void {
     const key = `${stage}:${art}:${shelf?.join()}`; if (key === this.key) return; this.key = key;
-    this.note.setText(stage === 'locked' ? `Biome Lv ${DISPLAY.level}` : !shelf || shelf.every(x => !x) ? 'Tap to add cards' : '');
+    this.note.setText(stage === 'locked' ? `Town Lv ${DISPLAY.level}` : !shelf || shelf.every(x => !x) ? 'Tap to add cards' : '');
     this.cards.removeAll(true); if (!art) return;
     shelf?.forEach((id, i) => { const card = id ? cardOf(id) : undefined, at = slotAt(i, K); if (card) this.cards.add(miniCard(this.scene, card, at.w, at.h).setPosition(at.x, at.y)); });
   }

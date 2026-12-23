@@ -8,6 +8,7 @@ import { queuePortraits, portraitKey } from '../core/pixelMochi.ts';
 import { cardBack, CARD_H, CARD_W, drawCard, hexOf, packFrames, packKey, PACK_MS, pill } from './cardArt.ts';
 import { fitText, markFrame } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
+import { jelly, LOOK } from './jelly.ts';
 
 export type PackHost = { txt(x: number, y: number, s: string, size?: number, color?: string, font?: string): Phaser.GameObjects.Text; tap(): void; sound(key: string, volume: number, tune?: number): void; close(): void; reduce: boolean; audit(): void;
   /** Takes the pack out of the bag and gives its cards. null: it is gone already. */ grant(id: string): Pulled[] | null; /** The pack to open after this one. */ next(like: PackPile): PackPile | null };
@@ -35,7 +36,8 @@ export class PackWindow {
 
   constructor(scene: Phaser.Scene, panel: Phaser.GameObjects.Container, host: PackHost, wide: boolean, state: PackState) {
     this.sc = scene; this.panel = panel; this.host = host; this.wide = wide; this.state = state; const z = packSize(wide); this.w = z.w; this.h = z.h;
-    const { w, h } = this, bg = scene.add.graphics(); bg.fillStyle(C.plumDeep, 0.5).fillRoundedRect(-w / 2, -h / 2 + 10, w, h, 40).fillStyle(0x5d4763, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 40).lineStyle(5, 0xe9c46f, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 40); markFrame(bg, -w / 2, -h / 2, w, h, 8);
+    // the table stays dark under its light words: dark jelly with a gold rim, over a dark shadow
+    const { w, h } = this, bg = scene.add.graphics(); bg.fillStyle(C.plumDeep, 0.5).fillRoundedRect(-w / 2, -h / 2 + 10, w, h, 40); jelly(bg, -w / 2, -h / 2, w, h, 40, 0x5d4763, { ...LOOK.window, shine: 0.5, drop: 0, edge: 0xe9c46f }); markFrame(bg, -w / 2, -h / 2, w, h, 8);
     bg.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains); panel.add(bg);
     scene.input.on('pointerdown', this.down, this); scene.input.on('pointermove', this.move, this); scene.input.on('pointerup', this.up, this); scene.events.on('update', this.update, this);
     panel.once(Phaser.GameObjects.Events.DESTROY, () => { this.gone = true; this.stop(); scene.input?.off('pointerdown', this.down, this); scene.input?.off('pointermove', this.move, this); scene.input?.off('pointerup', this.up, this); scene.events.off('update', this.update, this); this.forget(); });

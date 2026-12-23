@@ -10,7 +10,7 @@ import { festKey } from '../world/winter.ts';
 import { duration, timer, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { cards, portrait, rarityHex, type Kit, type Rows } from './goalPanels.ts';
-import { C, CSS, makeButton } from './theme.ts';
+import { C, card, CSS, makeButton } from './theme.ts';
 
 const PER = 18, lastDay = (year: number) => new Date((winterEnds(year) - 3600) * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 export function festSig(page = 0): string {
@@ -21,7 +21,7 @@ export function festSig(page = 0): string {
 function eggRow(k: Kit, rows: Rows, o: { art: 'egg' | 'egg_gold'; title: string; sub: string; label: string; enabled: boolean; short?: boolean; fn: () => void; left?: () => string }, live: (() => void)[]): void {
   rows.push({ h: 104, draw: y => {
     const x = -k.width / 2 + 28, w = k.width - 56, g = k.scene.add.graphics();
-    g.fillStyle(0xffffff, 0.9).fillRoundedRect(x, y, w, 94, 18).lineStyle(4, o.art === 'egg' ? 0x7fb4e6 : C.honey, 1).strokeRoundedRect(x, y, w, 94, 18); markFrame(g, x, y, w, 94, 2); k.put(g);
+    card(g, x, y, w, 94, 18, undefined, { edge: o.art === 'egg' ? 0x7fb4e6 : C.honey, rim: 4 }); markFrame(g, x, y, w, 94, 2); k.put(g);
     if (k.scene.textures.exists(festKey(o.art))) k.put(k.scene.add.image(x + 52, y + 88, festKey(o.art)).setOrigin(0.5, 116 / 128).setScale(0.74));
     k.put(fitText(k.txt(x + 104, y + 31, o.title, 24).setOrigin(0, 0.5), { w: w - 104 - 208, h: 32 }));
     k.put(fitText(k.txt(x + 104, y + 63, o.sub, 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 104 - 208, h: 26 }));

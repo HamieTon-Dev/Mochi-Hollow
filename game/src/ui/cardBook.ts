@@ -15,7 +15,8 @@ import { loadSettings } from '../core/settings.ts';
 import { CARD_H, CARD_W, drawCard, hexOf, packPic, pill, plateTop, SIGN_KEY } from './cardArt.ts';
 import { isFriend, PediaBook, INK, RIBBON, type BookAt, type BookHost, type View } from './pediaBook.ts';
 import { coins as fmt } from './format.ts';
-import { C, CSS, FONT, makeButton } from './theme.ts';
+import { C, card, CSS, FONT, makeButton } from './theme.ts';
+import { jellyBar, jellyDisc, LOOK, mix } from './jelly.ts';
 import { markFrame } from './fit.ts';
 
 export const PACK_BOOK = 'packs';
@@ -161,10 +162,10 @@ export class CardBook extends PediaBook {
     if (p.kind === 'contents') {
       add(this.text(mid, 52, def.name, big ? 46 : 38, CSS.hollow, { w: a.w - 40, h: 62 }, FONT.display).setOrigin(0.5));
       add(this.text(mid, 98, this.host.pick ? all.length ? 'Tap a card to put it on display' : 'No cards from here yet' : `${num(found(all))} of ${num(all.length)} cards found`, 22, '#4f86b5', { w: a.w - 40, h: 28 }).setOrigin(0.5)); add(this.text(mid, 126, `The whole binder: ${this.total()}`, 17, CSS.shadow, { w: a.w - 40, h: 24 }).setOrigin(0.5));
-      const bw = a.w - 120, x0 = mid - bw / 2, y0 = 172, pitch = (this.ph - y0 - 46) / 6, rh = pitch - 10, cw = (a.w - 36) / 2, fresh = new Set(s.cards.fresh); add(sc.add.graphics().fillStyle(C.plumDeep, 0.14).fillRoundedRect(x0, 146, bw, 12, 6).fillStyle(DEEP, 1).fillRoundedRect(x0, 146, Math.max(12, bw * found(all) / Math.max(1, all.length)), 12, 6));
+      const bw = a.w - 120, x0 = mid - bw / 2, y0 = 172, pitch = (this.ph - y0 - 46) / 6, rh = pitch - 10, cw = (a.w - 36) / 2, fresh = new Set(s.cards.fresh); jellyBar(add(sc.add.graphics()), x0, 146, bw, 12, found(all) / Math.max(1, all.length), DEEP);
       RARITIES.forEach((r, t) => {
         const x = a.x + 12 + (t < 6 ? 0 : cw + 12), y = y0 + (t % 6) * pitch, cy = y + rh / 2, of = all.filter(c => c.tier === t), row = add(sc.add.graphics()), isNew = of.some(c => fresh.has(c.id)), end = big ? 70 : 52;
-        row.fillStyle(0xffffff, 1).fillRoundedRect(x, y, cw, rh, 14).lineStyle(3, hexOf(t), 1).strokeRoundedRect(x, y, cw, rh, 14); markFrame(row, x, y, cw, rh, 2); const sym = raritySymbol(sc, t, 28); if (sym) add(sym.setPosition(x + 23, cy));
+        card(row, x, y, cw, rh, 14, 0xffffff, { edge: hexOf(t) }); markFrame(row, x, y, cw, rh, 2); const sym = raritySymbol(sc, t, 28); if (sym) add(sym.setPosition(x + 23, cy));
         add(this.text(x + 42, cy - 14, r.name, 20, INK, { w: cw - 48, h: 26 }).setOrigin(0, 0.5)); add(this.text(x + 42, cy + 14, this.host.pick ? of.length === 1 ? '1 card' : `${of.length} cards` : `${found(of)} of ${of.length}`, 16, CSS.shadow, { w: cw - end - 54, h: 22 }).setOrigin(0, 0.5));
         const at = this.pages.findIndex(q => q.kind === 'list' && q.biome === p.biome && q.tier === t); add(this.text(x + cw - 10, cy + 14, isNew ? 'New!' : at < 0 ? '' : `${big ? 'page' : 'p.'} ${at + 1}`, 15, isNew ? '#c4122f' : CSS.hollow, { w: end, h: 22 }).setOrigin(1, 0.5));
         if (at >= 0) this.touch(box, x, y, cw, rh, () => this.go(this.find({ biome: p.biome, tier: t })));
@@ -172,7 +173,7 @@ export class CardBook extends PediaBook {
       return;
     }
     // a 9-pocket page
-    const here = this.onPage(p), tier = p.biome === STAR_ZONE ? all : all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()).fillStyle(0xffffff, 0.85).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12).fillStyle(hexOf(p.tier), 0.5).fillRoundedRect(a.x + 4, 10, a.w - 8, 42, 12); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
+    const here = this.onPage(p), tier = p.biome === STAR_ZONE ? all : all.filter(c => c.tier === p.tier), head = add(sc.add.graphics()); card(head, a.x + 4, 10, a.w - 8, 42, 12, mix(0xffffff, hexOf(p.tier), 0.5)); markFrame(head, a.x + 4, 10, a.w - 8, 42, 2);
     const sym = raritySymbol(sc, p.tier, 28); if (sym) add(sym.setPosition(a.x + 26, 31));
     add(this.text(a.x + 46, 31, p.biome === STAR_ZONE ? STAR_NAME : RARITIES[p.tier].name, big ? 25 : 22, INK, { w: a.w * 0.46 - 28, h: 34 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 18, 31, `${found(tier)} of ${tier.length} · sheet ${p.part + 1} of ${p.parts}`, big ? 18 : 15, INK, { w: a.w * 0.46, h: 26 }).setOrigin(1, 0.5));
     const y0 = 60, ph = (this.ph - y0 - 32) / 3, pw = a.w / 3, w = Math.min(pw - 16, (ph - 18) * CARD_W / CARD_H), h = w * CARD_H / CARD_W, fresh = s.cards.fresh, shown = this.host.pick ? onShow(s) : [];
@@ -191,17 +192,17 @@ export class CardBook extends PediaBook {
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => { box.add(o); return o; }, sc = this.scene, all = packPiles(game.state, game.biome), n = game.state.cards.packs.length, mid = a.x + a.w / 2, per = this.piles();
     if (p.kind === 'end') {
       add(this.text(mid, 56, 'About packs', 36, CSS.hollow, { w: a.w - 40, h: 52 }, FONT.display).setOrigin(0.5));
-      [`Every pack holds ${PACK.cards} cards of its biome.`, "In a rarity pack, one card is always of the pack's rarity or better.", 'Angel, Fairy and Elemental packs hold only cards of their family.', 'Swipe along the dashed line to tear a pack open.', 'Cards you have twice are kept and counted.'].forEach((t, i) => {
-        const y = 136 + i * 92, x = a.x + 38; add(sc.add.graphics().fillStyle(RIBBON[i], 1).fillCircle(x, y, 22).lineStyle(3, C.plum, 1).strokeCircle(x, y, 22)); add(this.text(x, y, `${i + 1}`, 20, INK, { w: 30, h: 28 }).setOrigin(0.5)); add(this.text(x + 38, y, t, 21, INK, { w: a.w - 94, h: 80, wrap: true }).setOrigin(0, 0.5));
+      [`Every pack holds ${PACK.cards} cards of its town.`, "In a rarity pack, one card is always of the pack's rarity or better.", 'Angel, Fairy and Elemental packs hold only cards of their family.', 'Swipe along the dashed line to tear a pack open.', 'Cards you have twice are kept and counted.'].forEach((t, i) => {
+        const y = 136 + i * 92, x = a.x + 38; jellyDisc(add(sc.add.graphics()), x, y, 22, RIBBON[i], LOOK.chip); add(this.text(x, y, `${i + 1}`, 20, INK, { w: 30, h: 28 }).setOrigin(0.5)); add(this.text(x + 38, y, t, 21, INK, { w: a.w - 94, h: 80, wrap: true }).setOrigin(0, 0.5));
       });
       return;
     }
-    const part = p.kind === 'list' ? p.part : 0, head = add(sc.add.graphics()).fillStyle(BLUE, 0.6).fillRoundedRect(a.x + 8, 20, a.w - 16, 48, 14); markFrame(head, a.x + 8, 20, a.w - 16, 48, 2);
+    const part = p.kind === 'list' ? p.part : 0, head = add(sc.add.graphics()); card(head, a.x + 8, 20, a.w - 16, 48, 14, mix(0xffffff, BLUE, 0.6)); markFrame(head, a.x + 8, 20, a.w - 16, 48, 2);
     add(this.text(a.x + 24, 44, 'My packs', 27, INK, { w: a.w * 0.5, h: 38 }, FONT.display).setOrigin(0, 0.5)); add(this.text(a.x + a.w - 24, 44, n === 1 ? '1 pack' : `${fmt(n)} packs`, 19, INK, { w: a.w * 0.36, h: 28 }).setOrigin(1, 0.5));
     if (!n) { add(sc.add.image(mid, this.ph * 0.42, 'mh_c_pack_00').setScale(2.4).setTint(DEEP).setTintMode(1).setAlpha(0.25)); add(this.text(mid, this.ph * 0.68, 'You have no packs right now.', 26, INK, { w: a.w - 40, h: 40 }).setOrigin(0.5)); return; }
     const cols = this.spread ? 2 : 3, gap = 10, w = (a.w - 16 - gap * (cols - 1)) / cols, pitch = (this.ph - 78 - 40) / (per / cols), h = pitch - 10;
     all.slice(part * per, (part + 1) * per).forEach((q, i) => {
-      const x = a.x + 8 + (i % cols) * (w + gap), y = 78 + Math.floor(i / cols) * pitch, cx = x + w / 2, py = y + 70, g = add(sc.add.graphics()); g.fillStyle(0xffffff, 1).fillRoundedRect(x, y, w, h, 16).lineStyle(4, hexOf(q.kind), 1).strokeRoundedRect(x, y, w, h, 16); markFrame(g, x, y, w, h, 2);
+      const x = a.x + 8 + (i % cols) * (w + gap), y = 78 + Math.floor(i / cols) * pitch, cx = x + w / 2, py = y + 70, g = add(sc.add.graphics()); card(g, x, y, w, h, 16, 0xffffff, { edge: hexOf(q.kind) }); markFrame(g, x, y, w, h, 2);
       if (q.n > 1) add(packPic(sc, q.kind, true).setPosition(cx + 9, py).setScale(this.spread ? 1.25 : 1.12).setAngle(7).setAlpha(0.75));
       add(packPic(sc, q.kind, loadSettings().reduceMotion).setPosition(cx, py).setScale(this.spread ? 1.25 : 1.12)); if (q.n > 1) add(pill(sc, x + w - 30, y + 24, `×${fmt(q.n)}`, 18, C.honey));
       add(this.text(cx, y + h - 100, packName(q.kind), 18, INK, { w: w - 12, h: 26 }).setOrigin(0.5)); add(this.text(cx, y + h - 77, biomeDef(q.biome).name, 15, CSS.shadow, { w: w - 16, h: 22 }).setOrigin(0.5));
@@ -212,7 +213,7 @@ export class CardBook extends PediaBook {
   protected override friend(box: Box, v: Exclude<View, { at: number }>, k: number): void {
     const e = this.entry(this.deck(v.biome)[v.i]), r = RARITIES[e.tier], two = this.spread, on = e.hatched > 0, still = loadSettings().reduceMotion, a = this.area(!two || k === 1), mid = a.x + a.w / 2, fam = e.card.family;
     const pack = fam ? `${FAMILY_NAMES[fam].name} packs` : 'rarity packs';
-    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Biome', e.biome === STAR_ZONE ? '★ Star' : biomeDef(e.biome).name], ['Found in', e.biome === STAR_ZONE ? (on ? `From ${cardAward(e.card.id) ?? 'an award'} reward` : 'Unknown') : e.card.prize ? 'An award' : pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
+    const facts = (y: number, step: number) => ([['Copies', on ? fmt(e.hatched) : 'none yet'], ['Rarity', r.name], ['Town', e.biome === STAR_ZONE ? '★ Star' : biomeDef(e.biome).name], ['Found in', e.biome === STAR_ZONE ? (on ? `From ${cardAward(e.card.id) ?? 'an award'} reward` : 'Unknown') : e.card.prize ? 'An award' : pack], ['Card', `${e.card.no} of ${e.card.of}`]] as const).forEach(([n, b], i) => {
       const yy = y + i * step; box.add([this.scene.add.graphics().lineStyle(2, SEAM, 0.6).lineBetween(a.x + 16, yy + step / 2, a.x + a.w - 16, yy + step / 2), this.text(a.x + 20, yy, n, 21, CSS.shadow, { w: a.w * 0.36, h: 30 }).setOrigin(0, 0.5), this.text(a.x + a.w - 20, yy, b, 21, INK, { w: a.w * 0.54, h: 30 }).setOrigin(1, 0.5)]);
     });
     if (two && k === 1) { this.insert(box, a); box.add(this.text(mid, 84, on ? e.name : 'Not found yet', 36, CSS.hollow, { w: a.w - 40, h: 54 }, FONT.display).setOrigin(0.5)); facts(170, 66); return; }

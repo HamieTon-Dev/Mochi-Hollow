@@ -1,13 +1,15 @@
 // The fishing mini game: cast, wait for the splash, then hold to pull and let go to rest. Nothing is ever lost: a fish that got away makes room for the next.
-// game/isle.ts decides what bites; this only shows it.
+// game/isle.ts decides what bites (castLine, through the host) and when a hooked fish is landed (reelStep); this only shows it.
 import { aPack } from '../data/cards.ts';
 import Phaser from 'phaser';
 import type { Fish } from '../data/isle.ts';
-import { FISH, isleKey } from '../data/isle.ts';
+import { FISH, FISHING, isleKey } from '../data/isle.ts';
+import { greenWide, inGreen, newReel, reelStep } from '../game/isle.ts';
 import { sfx } from '../core/sfx.ts';
 import { fitText, setFitted } from './fit.ts';
 import { heartKey } from './kitchenArt.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
+import { jelly } from './jelly.ts';
 
 export const FISHING_W = 640, FISHING_H = 1010;
 const X = -290, Y = -396, W = 580, H = 430, BAR_Y = 92, BAR_W = 540, TAU = Math.PI * 2;
@@ -26,8 +28,9 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
   const hint = host.txt(0, 158, '', 25, CSS.shadow).setOrigin(0.5), label = host.txt(0, 272, '', 42, CSS.plum, FONT.display).setOrigin(0.5), tally = host.txt(0, 368, '', 22, CSS.shadow).setOrigin(0.5);
   const shown = scene.add.image(0, -230, isleKey('fish_sardine')).setVisible(false), name = host.txt(0, -92, '', 34, CSS.cream, FONT.display).setOrigin(0.5).setStroke('#3e3242', 7), line = host.txt(0, -48, '', 22, CSS.cream).setOrigin(0.5).setStroke('#3e3242', 5);
   const heart = scene.add.image(-64, -6, heartKey(scene)).setScale(3.4).setVisible(false), plus = host.txt(-40, -6, '', 24, CSS.cream).setOrigin(0, 0.5).setStroke('#3e3242', 5);
-  const say = (s: string) => setFitted(hint, s, { w: 540, h: 62, wrap: true }), wide = host.swimmer ? 0.2 : 0.155, mid = 0.6;
-  let phase: Phase = 'idle', fish: Fish | null = null, t = 0, left = 0, held = false, pull = 0.3, done = 0, slack = 0, drops: { x: number; y: number; vx: number; vy: number; t: number }[] = [], nib = 0;
+  const say = (s: string) => setFitted(hint, s, { w: 540, h: 62, wrap: true }), wide = greenWide(host.swimmer), mid = FISHING.mid;
+  /** reel: the marker, how far the fish is pulled in and the slack line. Moved only by reelStep. */
+  let phase: Phase = 'idle', fish: Fish | null = null, t = 0, left = 0, held = false, reel = newReel(), drops: { x: number; y: number; vx: number; vy: number; t: number }[] = [], nib = 0;
   /** The hooked fish (owner, 2026-12-21: it pulls and fights): where its head points, which side it thrashes to, seconds until it turns, how far it has run sideways. Only for show: the pull bar decides the catch. */
   let head = -Math.PI / 2, side = 1, turnIn = 0, run = 0;
   const float = { x: 40, y: Y + 150 }, waves = Array.from({ length: 16 }, () => ({ x: X + 40 + R() * (W - 100), y: Y + 30 + R() * (H - 60), l: 22 + R() * 34, o: R() * 6 }));
@@ -35,13 +38,13 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
   const kinds = () => setFitted(tally, `Kinds of fish found: ${host.kinds()} of ${FISH.length}`, { w: 540, h: 32 });
   const face = () => {
     const w = 420, h = 116, on = phase === 'pull' && held, hot = phase === 'bite', y = 272 + (on ? 6 : 0), r = h / 2;
-    btn.clear().fillStyle(C.plum, 0.35).fillRoundedRect(-w / 2, 272 - h / 2 + 9, w, h, r).fillStyle(hot ? 0xffd65a : on ? C.leafDown : phase === 'wait' ? C.creamDim : C.leaf, 1).fillRoundedRect(-w / 2, y - h / 2, w, h, r).fillStyle(0xffffff, 0.35).fillRoundedRect(-w / 2 + 18, y - h / 2 + 9, w - 36, h * 0.3, h * 0.15).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, y - h / 2, w, h, r);
+    btn.clear().fillStyle(C.plum, 0.35).fillRoundedRect(-w / 2, 272 - h / 2 + 9, w, h, r); jelly(btn, -w / 2, y - h / 2, w, h, r, hot ? 0xffd65a : on ? C.leafDown : phase === 'wait' ? C.creamDim : C.leaf, { body: 1, rim: 5, drop: 0 });   // a big button of jelly; its shadow stays where it was while the button is pressed in
     label.setY(y); setFitted(label, phase === 'idle' ? 'Cast' : phase === 'wait' ? 'Wait…' : phase === 'bite' ? 'Now!' : phase === 'pull' ? 'Hold and let go' : 'Cast again', { w: w - 60, h: h - 30 });
   };
   const go = (to: Phase) => { phase = to; t = 0; face(); };
   const cast = () => {
     fish = host.cast(); if (!fish) return;
-    for (const o of [shown, name, line, heart, plus]) o.setVisible(false); float.x = -120 + R() * 240; float.y = Y + 90 + R() * 90; done = 0; pull = 0.3; slack = 0; left = (1.6 + R() * 2.6) * (host.lucky ? 0.45 : 1); nib = left * 0.5;
+    for (const o of [shown, name, line, heart, plus]) o.setVisible(false); float.x = -120 + R() * 240; float.y = Y + 90 + R() * 90; reel = newReel(); left = (1.6 + R() * 2.6) * (host.lucky ? 0.45 : 1); nib = left * 0.5;
     sfx(scene, 'mh_k_plop', 0.4, 'sound', 300); say('Wait for the splash…'); go('wait');
   };
   const press = () => {
@@ -73,6 +76,7 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
       for (const k of [1, -1]) water.fillPoints([at(16, k * 12.5), at(24, k * (21 - bend * k * 3)), at(29, k * (19.5 - bend * k * 3)), at(26, k * 12.5)], true);
     };
     let fx = float.x, fy = float.y;
+    const done = reel.done, pull = reel.at;
     if (phase === 'pull') { fx = Phaser.Math.Clamp(Phaser.Math.Linear(float.x, 20, done) + run, X + 60, X + W - 60); fy = Phaser.Math.Linear(float.y, Y + H - 96, done); shade(fx, fy + 12, 0.9 + fish!.pull * 0.16, 0.5, head, host.calm ? 0 : Math.sin(now * (held ? 24 : 15)) * (held ? 0.55 : 1)); }
     if (phase === 'bite') shade(float.x, float.y + 12, 0.9 + fish!.pull * 0.16, 0.42, head, host.calm ? 0 : Math.sin(now * 20) * 0.5);
     if (phase === 'wait') { const k = Phaser.Math.Clamp(1 - left / 2.6, 0, 1), a = now * 1.1; shade(float.x + Math.cos(a) * (150 - 120 * k), float.y + 24 + Math.sin(a) * (80 - 66 * k), 0.8 + (fish?.pull ?? 1) * 0.14, 0.12 + 0.3 * k, a + Math.PI / 2, host.calm ? 0 : Math.sin(now * 6.5) * 0.7); }
@@ -89,7 +93,7 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
     if (phase === 'got') { over.fillStyle(C.plumDeep, 0.42).fillRoundedRect(X, Y, W, H, 26); }
     over.lineStyle(5, C.plum, 1).strokeRoundedRect(X, Y, W, H, 26);
     // the pull: a marker that rises while you hold; how close the fish is, underneath
-    const L = -BAR_W / 2, live = phase === 'pull', at = L + BAR_W * pull, good = live && Math.abs(pull - mid) <= wide;
+    const L = -BAR_W / 2, live = phase === 'pull', at = L + BAR_W * pull, good = live && inGreen(reel, host.swimmer);
     bar.clear().fillStyle(0xffffff, 1).fillRoundedRect(L, BAR_Y - 19, BAR_W, 38, 19).fillStyle(0xf6a08f, live ? 0.75 : 0.3).fillRoundedRect(L + BAR_W * (mid + wide), BAR_Y - 19, BAR_W * (1 - mid - wide), 38, { tl: 0, bl: 0, tr: 19, br: 19 }).fillStyle(0x7fcf74, live ? 1 : 0.4).fillRect(L + BAR_W * (mid - wide), BAR_Y - 19, BAR_W * wide * 2, 38).lineStyle(4, C.plum, 1).strokeRoundedRect(L, BAR_Y - 19, BAR_W, 38, 19);
     if (live) bar.fillStyle(C.plum, 1).fillRoundedRect(at - 11, BAR_Y - 29, 22, 58, 11).fillStyle(good ? 0xfff27a : 0xffffff, 1).fillRoundedRect(at - 6, BAR_Y - 24, 12, 48, 6);
     bar.fillStyle(0xffffff, 1).fillRoundedRect(L + 60, BAR_Y - 48, BAR_W - 120, 16, 8).fillStyle(0xffd65a, 1); if (done > 0) bar.fillRoundedRect(L + 60, BAR_Y - 48, Math.max(16, (BAR_W - 120) * done), 16, 8); bar.lineStyle(3, C.plum, 1).strokeRoundedRect(L + 60, BAR_Y - 48, BAR_W - 120, 16, 8);
@@ -106,17 +110,17 @@ export function fishing(scene: Phaser.Scene, p: Phaser.GameObjects.Container, ho
     now += dt; t += dt; drops = drops.filter(d => { d.t -= dt; d.vy += 520 * dt; d.x += d.vx * dt; d.y += d.vy * dt; return d.t > 0; });
     if (phase === 'wait' && (left -= dt) <= 0) { splash(12); sfx(scene, 'mh_k_plop', 0.9, 'sound', -250); say('Splash! Tap now!'); held = false; head = now * 1.1 + Math.PI; run = 0; side = R() < 0.5 ? 1 : -1; turnIn = 0; go('bite'); }
     // plenty of time; without a tap the fish swims on
-    else if (phase === 'bite' && t > (host.calm ? 4 : 2.6)) { host.lose(); fish = null; say('It swam on. Cast again whenever you like.'); go('idle'); }
+    else if (phase === 'bite' && t > (host.calm ? FISHING.biteSecondsCalm : FISHING.biteSeconds)) { host.lose(); fish = null; say('It swam on. Cast again whenever you like.'); go('idle'); }
     else if (phase === 'pull') {
       // it fights: pulled in, it faces the pier and shakes its head; given line, it turns away and runs to one side, then the other
-      const toPier = Math.atan2(Y + H - 118 - float.y, 62 - float.x), reel = held && !slack;
-      if ((turnIn -= dt) <= 0) { side = -side; turnIn = reel ? 0.16 + R() * 0.16 : 0.55 + R() * 0.5; if (!host.calm && !reel) splash(3, Phaser.Math.Clamp(Phaser.Math.Linear(float.x, 20, done) + run, X + 60, X + W - 60), Phaser.Math.Linear(float.y, Y + H - 96, done)); }
-      head = Phaser.Math.Angle.RotateTo(head, host.calm ? (reel ? toPier : toPier + Math.PI) : toPier + side * (reel ? 0.38 : 2.25), dt * (reel ? 11 : 6.5));
-      run += ((host.calm || reel ? 0 : side * 82 * (1 - done * 0.5)) - run) * Math.min(1, dt * (reel ? 5 : 2.6));
-      slack = Math.max(0, slack - dt); const tug = host.calm ? 0 : Math.sin(now * 3.1) * 0.05 * fish!.pull + Math.sin(now * 7.3) * 0.03 * fish!.pull;
-      pull = Phaser.Math.Clamp(pull + ((held && !slack ? 0.62 : -0.55) + tug * 2) * dt, 0, 1);
-      if (pull >= 1) { slack = 0.45; pull = 0.97; say('Easy! Let go for a moment.'); }
-      if (Math.abs(pull - mid) <= wide) { done += dt / (2.4 + fish!.pull * 0.9); if (done >= 1) { done = 1; draw(now); got(); } }
+      const toPier = Math.atan2(Y + H - 118 - float.y, 62 - float.x), pulling = held && !reel.slack, done = reel.done;
+      if ((turnIn -= dt) <= 0) { side = -side; turnIn = pulling ? 0.16 + R() * 0.16 : 0.55 + R() * 0.5; if (!host.calm && !pulling) splash(3, Phaser.Math.Clamp(Phaser.Math.Linear(float.x, 20, done) + run, X + 60, X + W - 60), Phaser.Math.Linear(float.y, Y + H - 96, done)); }
+      head = Phaser.Math.Angle.RotateTo(head, host.calm ? (pulling ? toPier : toPier + Math.PI) : toPier + side * (pulling ? 0.38 : 2.25), dt * (pulling ? 11 : 6.5));
+      run += ((host.calm || pulling ? 0 : side * 82 * (1 - done * 0.5)) - run) * Math.min(1, dt * (pulling ? 5 : 2.6));
+      // the catch itself: one frame of the rules
+      const r = reelStep(reel, fish!, held, dt, now, host);
+      if (r.slacked) say('Easy! Let go for a moment.');
+      if (r.landed) { draw(now); got(); }
     }
     draw(now);
   };

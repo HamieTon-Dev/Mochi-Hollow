@@ -7,7 +7,7 @@ import { CLAW } from '../data/claw.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { duration, num as fmt } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
-import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
+import { C, CSS, FONT, makeButton, panel, type Button } from './theme.ts';
 import { eggKeyForTier, stir } from '../world/views.ts';
 import { FAMILY_NAMES, familyOfEgg } from '../data/families.ts';
 import { eggName } from '../game/eggShop.ts';
@@ -309,7 +309,7 @@ export class ClawWindow {
     this.phase = 'done'; this.play = null; this.said = '';
     const root = this.won = s.add.container(0, -86), g = s.add.graphics();
     this.p.add(root);
-    g.fillStyle(C.plum, 0.3).fillRoundedRect(-262, -166, 524, 348, 34).fillStyle(C.cream, 1).fillRoundedRect(-262, -176, 524, 348, 34).lineStyle(6, C.honey, 1).strokeRoundedRect(-262, -176, 524, 348, 34);
+    g.fillStyle(C.plum, 0.3).fillRoundedRect(-262, -166, 524, 348, 34); panel(g, -262, -176, 524, 348, 34, { edge: C.honey, drop: 0 });   // jelly in the player's colour with the machine's gold rim; the shadow on the cabinet stays dark
     root.add([g, fitText(this.host.txt(0, -132, 'You won!', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 480, h: 54 })]);
     won.forEach((w, i) => {
       const x = (i - (won.length - 1) / 2) * 162, l = look(w), img = stir(s.add.sprite(x, 58, l.key)).setOrigin(0.5, l.oy).setScale(1.1 * l.scale);

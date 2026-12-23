@@ -9,6 +9,17 @@ The `.aab` file is for the developer's Google Play upload. It cannot be installe
 - Nothing can be bought with real money yet (those packs say "Soon"), and there are no ads.
 
 **New in this build (1.9.7)**
+- A new look: every window, bar and button is soft jelly in your color. Eight colors in Settings, with Strawberry and Matcha
+- The top of the screen: your clock, coins, Crystals and town on one glass plate at the left; Adventure, Mochi and Menu in one bar at the right
+- The bar at the bottom: Mochi Cards, Goals, Mochi Towns and Decorate. After a few seconds it hides its words and keeps its symbols. Your coins a minute, Mochi and eggs ride on top of it
+- New names: biomes are now towns, and the map is "Mochi Towns". The Mochi button opens the Mochipedia; the list of everyone in town is "Mochi on map" in the Menu, and "Duplicate Mochis" is on the Mochipedia screen
+- The Decoration shop: build the hut in a larger town and the Decorator moves in. He sells three decorations you find nowhere else; a sold place is filled again 12 hours later
+- Decorate has its own menu, with a "New" mark on decorations you just bought
+- Six new songs: one more for every town, and a calm one that plays anywhere
+- Selection sound: choose the sound of a tap in Settings, nine to pick from
+- Fishing on Paradise Island: Moonfish and Starry Drifter no longer wait for the night. Until you have met them, every third cast is theirs
+- The Supporter Pack now holds 800 Crystals, three eggs that are Abyssal or better, and both domes. Crystals are never discounted
+- Plants stay in view when you zoom out, and the concert crowd no longer shows rings drawn over the Mochi in front
 - Mochi take strolls: about a quarter of the time each one walks to a decoration it likes and shows hearts, watches the eggs, visits a friend or rests at its favourite spot, and stays a while. Its panel says what it is doing
 - Awards reach much further. The far ones give packs of cards, eggs and Mochi fruit
 - Star eggs: special eggs from awards with a surprise Mochi inside. 16 Star Mochi can be found

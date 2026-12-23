@@ -3,7 +3,8 @@ import { game } from '../game/service.ts';
 import { buildList, canPay, startBuild } from '../game/builds.ts';
 import { duration, withCoin } from './format.ts';
 import { fitText, markFrame, setFitted } from './fit.ts';
-import { C, CSS, makeButton } from './theme.ts';
+import { C, card, CSS, makeButton, paperDim } from './theme.ts';
+import { deep, mix } from './jelly.ts';
 import type { Kit, Rows } from './goalPanels.ts';
 
 const PER = 7;
@@ -17,7 +18,8 @@ export function drawBuilds(k: Kit, rows: Rows, live: (() => void)[], sel: Sel, g
   const left = -k.width / 2 + 28, w = k.width - 56;
   for (const x of all.slice(page * PER, page * PER + PER)) rows.push({ h: 92, draw: y => {
     const can = canPay(s, x), g = k.scene.add.graphics(), text = w - 92 - 296;
-    g.fillStyle(0xfffbef, 1).fillRoundedRect(left, y, w, 84, 18).lineStyle(3, x.timer ? C.honey : can ? 0x7fae74 : C.plum, x.timer || can ? 1 : 0.35).strokeRoundedRect(left, y, w, 84, 18);
+    // the rim says how it stands: gold = being built, green = can be paid now, a soft rim = not yet
+    card(g, left, y, w, 84, 18, undefined, { edge: x.timer ? C.honey : can ? 0x7fae74 : mix(deep(paperDim()), paperDim(), 0.5) });
     markFrame(g, left, y, w, 84, 2); k.put(g);
     if (k.scene.textures.exists(x.art)) { const pic = k.scene.add.image(left + 48, y + 42, x.art, 0); pic.setScale(66 / Math.max(pic.width, pic.height)); k.put(pic); }
     k.put(fitText(k.txt(left + 92, y + 26, x.name, 22).setOrigin(0, 0.5), { w: text, h: 30 }));

@@ -1,7 +1,7 @@
 // Rules of Paradise Island, without the engine: Captain Coco's story, the favor of the day, fish, Island Hearts and friendship.
 // Everything done here is noted in the save at once and stays for good.
 import { packHome, winPack } from './cards.ts';
-import { ASKS, BEACH, COCO, FISH, ISLE, PLACES, type AskKind, type Fish, type IslandPlace, type Spot, type Step } from '../data/isle.ts';
+import { ASKS, BEACH, COCO, FISH, FISHING, ISLE, PLACES, type AskKind, type Fish, type IslandPlace, type Spot, type Step } from '../data/isle.ts';
 import { AREAS, LAND, landDef, type LandId } from '../data/lands.ts';
 import { landIndex } from '../data/roster.ts';
 import { mix, rng } from './advMap.ts';
@@ -89,10 +89,16 @@ export function finishAgain(s: GameState): IsleGift | null {
 }
 
 // ---- fishing. What bites is settled by the cast's own number, so closing the game never changes it.
+/** Does the next cast belong to the kinds of the night (FISHING.shyEvery)? Never during Captain Coco's lesson. */
+export const shyCast = (s: GameState): boolean => did(s, 'fish') && s.isle.casts % FISHING.shyEvery === FISHING.shyEvery - 1;
+/** `night`: is it night on the player's clock? The kinds of the night bite by their weight only then.
+ * Owner, 2026-12-22: "Players are unable to catch the last two fish". They are the two kinds of the night, and by day nothing could ever bring them.
+ * Now a kind of the night that was never met takes every third cast (shyCast) at any hour. Every other cast, and every cast once both are met, is settled exactly as before. */
 export function castLine(s: GameState, night: boolean): Fish | null {
   if (!canFish(s)) return null;
   if (s.isle.line) return FISH.find(f => f.id === s.isle.line)!;
-  const r = rng(mix(mix(s.createdAt) ^ mix(s.isle.casts++ * 13 + 7))), pool = FISH.filter(f => night || !f.night);
+  const shy = shyCast(s) ? FISH.filter(f => f.night && !s.isle.fish[f.id]) : [];
+  const r = rng(mix(mix(s.createdAt) ^ mix(s.isle.casts++ * 13 + 7))), pool = shy.length ? shy : FISH.filter(f => night || !f.night);
   let roll = r() * pool.reduce((a, f) => a + f.weight, 0), i = 0; while (i < pool.length - 1 && roll >= pool[i].weight) roll -= pool[i++].weight;
   s.isle.line = pool[i].id; return pool[i];
 }
@@ -108,6 +114,26 @@ export function landFish(s: GameState): { fish: Fish; first: boolean; /** The ki
   return { fish, first, pack: winPack(s, packHome(s), 'fish') };
 }
 export const fishKinds = (s: GameState): number => FISH.filter(f => s.isle.fish[f.id]).length;
+
+// ---- the pull. The screen shows it, these lines decide it (numbers: FISHING). Nothing in it is random, and nothing is ever lost: outside the green the fish only waits.
+/** A hooked fish: where the marker stands on the bar (0 to 1), how far the fish is pulled in (0 to 1), seconds of slack line left. */
+export type Reel = { at: number; done: number; slack: number };
+export const newReel = (): Reel => ({ at: FISHING.start, done: 0, slack: 0 });
+/** How far the green reaches to each side of its middle. */
+export const greenWide = (swimmer: boolean): number => swimmer ? FISHING.wideSwimmer : FISHING.wide;
+export const inGreen = (r: Reel, swimmer: boolean): boolean => Math.abs(r.at - FISHING.mid) <= greenWide(swimmer);
+/** Seconds the marker must spend in the green to land this fish. */
+export const landSeconds = (fish: Fish): number => FISHING.landBase + fish.pull * FISHING.landPerPull;
+/** One frame of the pull: `dt` seconds went by, `now` is the screen's own clock in seconds, `held` whether the finger is down.
+ * Says whether the line went slack at the top just now, and whether the fish is landed. */
+export function reelStep(r: Reel, fish: Fish, held: boolean, dt: number, now: number, o: { calm: boolean; swimmer: boolean }): { slacked: boolean; landed: boolean } {
+  const [a, b] = [FISHING.tugSlow, FISHING.tugFast]; r.slack = Math.max(0, r.slack - dt);
+  const tug = o.calm ? 0 : Math.sin(now * a[0]) * a[1] * fish.pull + Math.sin(now * b[0]) * b[1] * fish.pull;
+  r.at = Math.max(0, Math.min(1, r.at + ((held && !r.slack ? FISHING.rise : -FISHING.sink) + tug) * dt));
+  const slacked = r.at >= 1; if (slacked) { r.slack = FISHING.slackSeconds; r.at = FISHING.slackFrom; }
+  if (inGreen(r, o.swimmer)) r.done = Math.min(1, r.done + dt / landSeconds(fish));
+  return { slacked, landed: r.done >= 1 };
+}
 
 /** What the card says. */
 export function isleLines(s: GameState): { text: string; done: boolean }[] {

@@ -53,7 +53,7 @@ export function vendSlots(s: GameState, biome: string): VendSlot[] {
 /** In plain words, what a pack gives right now. */
 export function vendGives(it: VendItem, pack = -1): string {
   const g = it.give;
-  if (g.kind === 'cards') return pack < 0 ? `${PACK.cards} trading cards of the biome; the rarity changes with every filling` : familyOfEgg(pack) ? `${PACK.cards} ${packName(pack).replace(' pack', '')} cards of this biome` : `${PACK.cards} cards, one ${RARITIES[pack].name} or better`;
+  if (g.kind === 'cards') return pack < 0 ? `${PACK.cards} trading cards of the town; the rarity changes with every filling` : familyOfEgg(pack) ? `${PACK.cards} ${packName(pack).replace(' pack', '')} cards of this town` : `${PACK.cards} cards, one ${RARITIES[pack].name} or better`;
   return g.kind === 'coins' ? `${g.minutes} minutes of coins` : g.kind === 'crystals' ? `${g.n} Crystals`
     : g.kind === 'fruit' ? `${g.n} ${FRUIT[g.fruit].name}` : g.kind === 'pantry' ? (g.sorts > 1 ? `${g.n} each of ${g.sorts} ingredients you are low on` : `${g.n} of an ingredient you are low on`)
     : g.atLeast > 0 ? `${g.n > 1 ? `${g.n} eggs` : 'An egg'}: ${RARITIES[g.atLeast].name} or better` : `${g.n} eggs`;

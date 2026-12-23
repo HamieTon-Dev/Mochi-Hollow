@@ -7,7 +7,7 @@ import { itemName } from '../data/kitchen.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { coins as fmt, timer } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
-import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
+import { C, CSS, FONT, makeButton, panel, type Button } from './theme.ts';
 import { eggKeyForTier, eggPic } from '../world/views.ts';
 import { FAMILY_EGG } from '../data/families.ts';
 import { eggName, eggRank } from '../game/eggShop.ts';
@@ -185,7 +185,7 @@ export class CapsuleWindow {
   /** The capsule comes close and waits for a tap; then it pops open. */
   private present(got: Capsule, color: number, ball: Phaser.GameObjects.Image): void {
     const s = this.scene, root = this.open = s.add.container(0, 0), w = 540, h = 400, back = s.add.graphics();
-    back.fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, MID.y - h / 2 + 10, w, h, 34).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, MID.y - h / 2, w, h, 34).lineStyle(6, 0x9fd8b8, 1).strokeRoundedRect(-w / 2, MID.y - h / 2, w, h, 34);
+    back.fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, MID.y - h / 2 + 10, w, h, 34); panel(back, -w / 2, MID.y - h / 2, w, h, 34, { edge: 0x9fd8b8, drop: 0 });   // jelly in the player's colour with the machine's mint rim; the shadow on the cabinet stays dark
     const veil = s.add.zone(0, 0, CAPSULE_WINDOW_W, CAPSULE_WINDOW_H).setInteractive({ useHandCursor: true }), rays = s.add.graphics({ x: 0, y: MID.y - 16 });
     const top = s.add.image(0, MID.y - 16, tex('halves'), color).setScale(4), bottom = s.add.image(0, MID.y - 16, tex('halves'), color + CAPSULE_COLORS).setScale(4), hint = this.host.txt(0, MID.y + 146, 'Tap to open!', 30, CSS.hollow, FONT.display).setOrigin(0.5);
     root.add([veil, back, rays, bottom, top, hint]); this.p.add(root); ball.destroy();

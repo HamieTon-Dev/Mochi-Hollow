@@ -5,7 +5,7 @@ import { activeText, BAG_EVERY, CHECK_MS, HOUR, cleanCode, CODE_LENGTH, FRIEND_M
 import { heldTrades, holdTrade, pickWhy, releaseTrade, spareCards, spareMochi, syncTrades, takeWhy, tradeWaits, type TradeNews, type TradePick } from '../game/friendTrades.ts';
 import { thingLine, thingOf, tileArt, TILE, tradeTile, type TileThing } from '../ui/tradeTiles.ts';
 import { askText, closeAsk } from '../ui/askText.ts';
-import { FriendMail } from '../ui/friendMail.ts';
+import type { MailCall } from '../ui/friendMail.ts';
 import { FRIEND_SAYS, type FriendPath, friendCall, friendsOn, newTradeId, socialOf } from '../core/friendsApi.ts';
 import { landKey } from '../data/lands.ts';
 import { DISPLAY } from '../data/venues.ts';
@@ -31,7 +31,7 @@ import { workstationDef } from '../data/workstations.ts';
 import { isLand, isWinter, speciesFor } from '../data/roster.ts';
 import { setDevWinter } from '../data/winter.ts';
 import { drawFest, festSig } from '../ui/festPanel.ts';
-import { callButton, type Call } from '../ui/callButton.ts';
+import { callButton } from '../ui/callButton.ts';
 import { PediaBook, type BookAt } from '../ui/pediaBook.ts';
 import { CardBook, PACK_BOOK } from '../ui/cardBook.ts';
 import { PackWindow, packSize, type PackState } from '../ui/packWindow.ts';
@@ -39,7 +39,7 @@ import { drawCard, queueCardArt } from '../ui/cardArt.ts';
 import { givePack, openPack, packPiles } from '../game/cards.ts';
 import { SideButtons, SIDE_H, SIDE_W } from '../ui/sideButtons.ts';
 import { VERSION_LABEL } from '../core/version';
-import { isRow, arrange, type Dock, type Pair, type Rect, touch } from '../ui/dock.ts';
+import { isRow, arrange, riding, type Dock, type Pair, type Rect, type Screen, touch } from '../ui/dock.ts';
 import { ArrangeScreen } from '../ui/arrange.ts';
 import { StickMover } from '../ui/stick.ts';
 import { TASKS, VISITORS, villageName } from '../data/adventures.ts';
@@ -57,7 +57,9 @@ import { HatchShow } from '../ui/hatchShow.ts';
 import { eggKeyForTier, eggKeyOf, eggPic } from '../world/views.ts';
 import { clockText, coins as fmt, duration, timer, withCoin } from '../ui/format.ts';
 import { fitText, setFitted, auditOverlaps, markFrame } from '../ui/fit.ts';
-import { C, CSS, FONT, makeButton, type Button } from '../ui/theme.ts';
+import { C, card as jellyCard, CSS, FONT, makeButton, panel as jellyPanel, paper, tint, type Button } from '../ui/theme.ts';
+import { deep, glass, jelly, jellyBar, jellyDisc, mix } from '../ui/jelly.ts';
+import { BAR_MIN, NavBar, navIcon, TAB, type BarCell, type NavCell } from '../ui/nav.ts';
 import type { Selection, WorldScene } from './WorldScene.ts';
 import { machineArt } from '../world/views.ts';
 import { isleOpen } from '../game/isle.ts';
@@ -76,7 +78,6 @@ import { eggName } from '../game/eggShop.ts';
 import { EGG_KINDS, FAMILIES } from '../data/families.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
 import { decorShopSig, drawDecorShop } from '../ui/decorShopPanel.ts';
-import { dressDecorate } from '../ui/decorateButton.ts';
 import { shopStage } from '../game/decorShop.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
@@ -87,7 +88,7 @@ import { CLAW_WINDOW_H, CLAW_WINDOW_W, ClawWindow } from '../ui/clawWindow.ts';
 import { taskWords } from '../data/tasks.ts';
 import { CELL, cellAt, mochiCell } from '../ui/mochiCell.ts';
 import { EGG_BY_TIER, idleKey, petReady, PIXEL_EGGS, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
-import { sfx } from '../core/sfx.ts';
+import { sfx, tapSfx } from '../core/sfx.ts';
 import { drawKitchen, isKitchen, kitchenSig, type KitchenSel } from '../ui/kitchenPanels.ts';
 import { eggPiles } from '../ui/eggPiles.ts';
 import { drawShop, shopSig, shopTitle, type ShopTab } from '../ui/shopPanel.ts';
@@ -102,13 +103,25 @@ import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
 
 const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings', 'poster']);
-/** The label of the Decorate button in the bottom bar. */
-const DECORATE = 'Decorate';
 const isPanel = (sel: Sheet['sel']): sel is PanelSel => PANELS.has(sel.kind);
 const SHEET_W = 680;
 const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An' : 'A'} ${eggName(tier)}`;
-/** Text boxes inside the top pills (pill width minus icon and padding). */
-const BOX = { coins: { w: 230 - 58 - 28, h: 48 }, crystals: { w: 140 - 58 - 14, h: 48 }, level: { w: 290 - 56 - 24, h: 22 } };
+/** The top of the screen (owner's picture, 2026-12-22): on the left one plate of glass with all that is no button, in three rows (the clock, coins | Crystals,
+ *  the town with its level); on the right one bar of jelly with the places: Friends, Adventure, Mochi, Menu.
+ *  half: half the width of it all. panel: the plate. rows: the heights of its first two rows. coins: the width of the coins' part.
+ *  bar: its least distance from the plate, the largest width of a cell and the room between cells. Its words stay (owner, 2026-12-22).
+ *  The two are not one piece (owner, 2026-12-22): the plate keeps to the left edge of the screen and the bar to the right edge, so with smaller buttons, or on a wide screen, the middle is free. */
+const NUM = { half: 345, panel: { w: 262, h: 148 }, rows: [46, 50], coins: 150, bar: { gap: 10, cell: 132, between: 4 } };
+/** Text boxes inside the top pills. */
+const BOX = { coins: { w: NUM.coins - 48 - 8, h: 36 }, crystals: { w: NUM.panel.w - NUM.coins - 44 - 10, h: 36 }, town: { w: NUM.panel.w - 18 - 14 - 62 - 10, h: 26 }, level: { w: 62, h: 28 }, info: { w: 448 - 30, h: 28 } };
+/** The line of numbers (coins a minute, Mochi, eggs in the bag). Owner, 2026-12-22: it "can live at the bottom above the buttons, but below the testing text
+ *  that is only there in the dev tool". It is no button, so it is flat. It rides on the bar; with the bar at a side of the screen it lies at the bottom by itself.
+ *  w, h: the plate; gap: between it and the bar. */
+const LINE = { w: 448, h: 36, gap: 7 }, ALONE = { w: LINE.w, h: LINE.h + LINE.gap * 2 };
+/** While the bar lies at the bottom, the line is a tab on top of it, one piece with the bar (owner's picture, 2026-12-22): ui/nav.ts draws it. */
+const RIDER = { w: TAB.w, h: TAB.h }, TAB_BOX = { w: TAB.w - 34, h: TAB.h - 12 };
+/** The cells of the navigation: the four of the bar, and the two at the top. */
+type NavId = 'cards' | 'goals' | 'towns' | 'decor' | 'adventure' | 'mochi';
 
 /** The trade part of the Friends page: with which friend, which trade on the server (none yet for a new request), what I chose to give, and whether the list to choose from is open. */
 type TradeSel = { code: string; id?: string; picks: TradePick[]; choose?: boolean };
@@ -122,7 +135,8 @@ function eggBox(scene: Phaser.Scene, key: string): { w: number; h: number; cx: n
 }
 
 /** Top of the clock, measured from the top of the coin pills. */
-const CLOCK_Y = -48;
+/** The top edge of it all, seen from the place the top is hung at (what lies under the top is measured from there). */
+const CLOCK_Y = -54;
 
 
 /** The card that comes before a sheet is opened for the first time. */
@@ -133,16 +147,19 @@ export class HudScene extends Phaser.Scene {
   private crystalText!: Phaser.GameObjects.Text;
   private levelText!: Phaser.GameObjects.Text;
   private infoText!: Phaser.GameObjects.Text;
-  private infoPill!: Phaser.GameObjects.Graphics;
+  private numLine!: Phaser.GameObjects.Container; private lineBox?: Rect; private tabbed = false; private infoBox: { w: number; h: number } = BOX.info;
   private clockLabel!: Phaser.GameObjects.Text;
   private clockFace!: Phaser.GameObjects.Graphics;
   private clockShown = '';
   private levelBar!: Phaser.GameObjects.Graphics;
-  private bottom!: Phaser.GameObjects.Container;
+  private bottom!: NavBar;
   private docks!: Pair; private arranging?: ArrangeScreen; private mover?: StickMover; private sheetBox?: Rect;
   private side!: SideButtons; private expand!: ExpandButton;
-  /** The Goals button glows and shakes while a reward waits. */
-  private goalCall?: Call;
+  private townText!: Phaser.GameObjects.Text; private lvBar = { x: 0, y: 0, w: 0 };
+  /** The two cells at the top: Adventure and Mochi. */
+  private topBar!: NavBar; private block!: Phaser.GameObjects.Container; private mailCall: MailCall = 'none';
+  /** The page of the Mochipedia the Duplicate Mochis window was opened from: its X goes back there. */
+  private twinsFrom?: BookAt;
   private sheet?: Sheet;
   private modal?: Phaser.GameObjects.Container;
   private toasts: Phaser.GameObjects.Text[] = [];
@@ -157,8 +174,6 @@ export class HudScene extends Phaser.Scene {
   private tripTimer?: number;
   private coach?: Phaser.GameObjects.Container;
   private coachStep = -1;
-  private barKey = '';
-  private dots = new Map<string, Phaser.GameObjects.Arc>();
   private lastDots = 0;
   edge = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -173,10 +188,11 @@ export class HudScene extends Phaser.Scene {
     this.travelling = this.tripEnding = false;
     this.sheet = this.modal = undefined; this.sheetScrolling();
     this.toasts = [];
-    this.coach = undefined; this.coachStep = -1; this.barKey = '';
+    this.coach = undefined; this.coachStep = -1;
     this.arranging = undefined; this.mover = undefined; this.sheetBox = undefined;
     this.buildTop();
-    this.bottom = this.add.container(0, 0).setDepth(10);
+    this.bottom = new NavBar(this, { tap: id => this.pressNav(id as NavId), resized: () => { if (this.docks) { this.placeDocks(); this.refreshDots(); } }, busy: () => !!this.modal || !!this.sheet || !!this.arranging || !!this.mover || this.travelling || !this.world.sys.isActive() }).setDepth(10);
+    this.devText = this.txt(0, 0, '', 16, CSS.plum, FONT.mono).setOrigin(0.5, 1).setStroke(CSS.cream, 4).setDepth(10);
     this.buildSide();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.on('select', this.openSheet, this);
@@ -206,63 +222,63 @@ export class HudScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- top / bottom bars
-  private pill(x: number, w: number, color: number): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics();
-    g.fillStyle(C.plum, 0.3).fillRoundedRect(x, 6, w, 58, 29);
-    g.fillStyle(C.cream, 0.97).fillRoundedRect(x, 0, w, 58, 29).lineStyle(4, C.plum, 1).strokeRoundedRect(x, 0, w, 58, 29);
-    g.fillStyle(color, 1).fillCircle(x + 30, 29, 17).lineStyle(3, C.plum, 1).strokeCircle(x + 30, 29, 17);
-    markFrame(g, x + 4, 0, w - 8, 58);
-    return g;
-  }
+  /** A pill of jelly in the player's colour; `color`: a round badge at its left end. */
   private txt(x: number, y: number, s: string, size = 28, color: string = CSS.plum, font: string = FONT.body) {
     return this.add.text(x, y, s, { fontFamily: font, fontSize: `${size * view.text}px`, color, fontStyle: 'bold' });
   }
 
   private buildTop(): void {
     this.top = this.add.container(0, 0).setDepth(10);
-    const g1 = this.pill(-340, 230, C.honey), g2 = this.pill(-100, 140, 0x9fd8ff), g3 = this.pill(50, 290, C.leaf);
-    this.coinsText = this.txt(-284, 29, '0', 30).setOrigin(0, 0.5);
-    this.crystalText = this.txt(-44, 29, '0', 30).setOrigin(0, 0.5);
-    this.levelText = this.txt(106, 21, 'Lv 1', 20).setOrigin(0, 0.5);
-    this.levelBar = this.add.graphics();
-    this.infoText = this.txt(0, 92, '', 22, CSS.plum).setOrigin(0.5);
-    this.infoPill = this.add.graphics();   // solid, so map labels never show through the line
-    const lvIcon = this.txt(80, 29, '★', 22, CSS.plum).setOrigin(0.5);
-    const cIcon = this.txt(-310, 29, '¢', 22, CSS.plum).setOrigin(0.5);
-    const kIcon = this.txt(-70, 29, '◆', 18, CSS.plum).setOrigin(0.5);
-    this.top.add([g1, g2, g3, cIcon, kIcon, lvIcon, this.coinsText, this.crystalText, this.levelText, this.levelBar, this.infoPill, this.infoText]);
-    // clock, top centre above the pills
-    const cg = this.add.graphics();
-    cg.fillStyle(C.plum, 0.3).fillRoundedRect(-88, CLOCK_Y + 4, 176, 40, 20);
-    cg.fillStyle(C.cream, 0.97).fillRoundedRect(-88, CLOCK_Y, 176, 40, 20).lineStyle(4, C.plum, 1).strokeRoundedRect(-88, CLOCK_Y, 176, 40, 20);
-    markFrame(cg, -86, CLOCK_Y, 172, 40);
-    this.clockFace = this.add.graphics({ x: -64, y: CLOCK_Y + 20 }); this.clockShown = '';
-    this.clockLabel = this.txt(14, CLOCK_Y + 20, '', 22).setOrigin(0.5);
-    // the version, small, right beside the clock: some phones draw their home button over the bottom of the screen
-    const version = fitText(this.txt(100, CLOCK_Y + 21, VERSION_LABEL, 16, CSS.plum).setOrigin(0, 0.5).setStroke(CSS.cream, 4), { w: 90, h: 28 });
-    this.top.add([cg, this.clockFace, this.clockLabel, version]);
-    cg.setInteractive(new Phaser.Geom.Rectangle(-88, CLOCK_Y, 176, 40), Phaser.Geom.Rectangle.Contains);
-    // Friends, top left beside the clock (owner's place for it, 2026-12-22). Only in a build that knows a friends server.
-    if (friendsOn()) { const open = () => { if (this.travelling) return; this.tap(); if (this.sheet?.sel.kind === 'friends') this.closeSheet(); else this.openFriends(); }; this.mail = new FriendMail(this, -124, CLOCK_Y + 20, open); this.top.add([makeButton(this, -250, CLOCK_Y + 20, 180, 40, 'Friends', open, false, 22), this.mail]); this.watchFriends(); }
+    // the plate of glass with all that is no button
+    const P = NUM.panel, x0 = -NUM.half, x1 = x0 + P.w, y0 = CLOCK_Y, [r1, r2] = NUM.rows, ya = y0 + r1, yb = ya + r2, xk = x0 + NUM.coins, pc = x0 + P.w / 2, fine = deep(tint().fill);
+    const plate = this.add.graphics(); glass(plate, x0, y0, P.w, P.h, 24, tint().fill); markFrame(plate, x0 + 4, y0, P.w - 8, P.h);
+    plate.fillStyle(fine, 0.2).fillRoundedRect(x0 + 14, ya - 1, P.w - 28, 2, 1).fillRoundedRect(x0 + 14, yb - 1, P.w - 28, 2, 1).fillRoundedRect(xk - 1, ya + 9, 2, r2 - 18, 1);   // the fine lines between its parts
+    plate.setInteractive(new Phaser.Geom.Rectangle(x0, y0, P.w, P.h), Phaser.Geom.Rectangle.Contains);   // a tap on the numbers is no tap on the town
+    // row one: the clock, and the version small in the corner (some phones draw their home button over the bottom of the screen)
+    this.clockFace = this.add.graphics({ x: pc - 58, y: y0 + r1 / 2 + 1 }); this.clockShown = '';
+    this.clockLabel = this.txt(pc + 16, y0 + r1 / 2 + 1, '', 25).setOrigin(0.5);
+    const version = fitText(this.txt(x1 - 10, y0 + 13, VERSION_LABEL, 12, CSS.plum).setOrigin(1, 0.5).setAlpha(0.75), { w: 44, h: 16, min: 8 });
+    // row two: coins | Crystals
+    const my = ya + r2 / 2;
+    jellyDisc(plate, x0 + 28, my, 14, C.honey, { rim: 2.5 });
+    const cIcon = this.txt(x0 + 28, my, '¢', 19, CSS.plum).setOrigin(0.5);
+    const kIcon = navIcon(this, 'gem', 30)?.setPosition(xk + 24, my + 1) ?? this.txt(xk + 24, my, '◆', 20, CSS.plum).setOrigin(0.5);
+    this.coinsText = this.txt(x0 + 48, my, '0', 26).setOrigin(0, 0.5);
+    this.crystalText = this.txt(xk + 44, my, '0', 26).setOrigin(0, 0.5);
+    // row three: the town, its level bar under the name, the level beside them
+    this.townText = this.txt(x0 + 18, yb + 17, '', 20).setOrigin(0, 0.5);
+    this.levelText = this.txt(x1 - 14, yb + (P.h - r1 - r2) / 2, 'Lv 1', 22).setOrigin(1, 0.5);
+    this.levelBar = this.add.graphics(); this.lvBar = { x: x0 + 18, y: yb + 33, w: P.w - 18 - 14 - BOX.level.w - 10 };
+    this.block = this.add.container(0, 0, [plate, this.clockFace, this.clockLabel, version, cIcon, kIcon, this.coinsText, this.crystalText, this.townText, this.levelText, this.levelBar]);   // layout() moves it to the left edge
+    this.top.add(this.block);
+    // the line of numbers (coins a minute, Mochi, eggs in the bag): a tab on the bottom bar, or a plate of its own at the bottom (placeDocks decides)
+    this.bottom?.ride(); this.infoText?.destroy(); this.numLine?.destroy();
+    const lp = this.add.graphics(); glass(lp, -LINE.w / 2, -LINE.h / 2, LINE.w, LINE.h, LINE.h / 2, tint().fill, 0.92); markFrame(lp, -LINE.w / 2 + 4, -LINE.h / 2, LINE.w - 8, LINE.h);
+    this.infoText = this.txt(0, 0, '', 19, CSS.plum).setOrigin(0.5);
+    this.numLine = this.add.container(0, 0, [lp, this.infoText]).setDepth(10);
+    // the bar of places, in the middle of the plate's height, at the right edge. Its words stay.
+    this.topBar = new NavBar(this, { tap: id => this.pressTop(id), resized: () => this.layTop(), busy: () => this.busy() });
+    this.top.add(this.topBar); this.layTop();
+    if (friendsOn()) this.watchFriends();   // only in a build that knows a friends server
     this.expand = new ExpandButton(this, 122 + EXPAND_H / 2, () => { if (this.travelling) return; if (this.expandDue()) { this.tap(); this.openTown(); } else if (this.shopDue()) this.world.select({ kind: 'decorShop' }); }); this.top.add(this.expand); this.expand.setVisible(false);
     this.gig = new ExpandButton(this, 122 + EXPAND_H / 2, () => { const sh = this.world.show; if (this.travelling || !sh) return; this.tap(); this.closeSheet(); this.world.focusOn(sh.centre.x, sh.centre.y, 0.85); this.gig.setVisible(false); }, true); this.gig.say('♪ Concert! Go to the stage ♪'); this.top.add(this.gig); this.gig.setVisible(false);
     this.fitTop();
-    for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
   }
 
   /** Real hands on a small face: yellow by day, blue at night. */
   private drawClock(hour: number, party: number | null = null): void {
     const text = clockText(hour), was = this.clockParty; this.clockParty = party !== null;
     if (text === this.clockShown && party === null && !was) return;
-    if (text !== this.clockShown) { this.clockShown = text; setFitted(this.clockLabel, text, { w: 118, h: 30 }); }
+    if (text !== this.clockShown) { this.clockShown = text; setFitted(this.clockLabel, text, { w: 112, h: 32 }); }
     const g = this.clockFace.clear(), hand = (turn: number, len: number, w: number) => { const a = (turn - 0.25) * Math.PI * 2; g.lineStyle(w, C.plum, 1).lineBetween(0, 0, Math.cos(a) * len, Math.sin(a) * len); };
     if (party !== null) {   // a concert: the face turns through the rainbow and the hands spin; the time beside it stays right (owner)
       const hue = (n: number) => Phaser.Display.Color.HSVToRGB(((n % 1) + 1) % 1, 0.75, 1).color, turn = loadSettings().reduceMotion ? 0 : party / 1400;
       for (let i = 0; i < 12; i++) g.fillStyle(hue(i / 12 + party / 2400), 1).slice(0, 0, 18, (i / 12 + turn) * Math.PI * 2, ((i + 1) / 12 + turn) * Math.PI * 2 + 0.02).fillPath();
       g.fillStyle(hue(party / 2400 + 0.5), 1).fillCircle(0, 0, 12).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 12); hand(hour / 12 + turn, 6, 3); hand(hour % 1 + turn * 3, 9, 2); return;
     }
-    g.fillStyle(isNight(hour) ? 0x9fd8ff : C.honey, 1).fillCircle(0, 0, 13).lineStyle(3, C.plum, 1).strokeCircle(0, 0, 13);
-    hand(hour / 12, 6, 3); hand(hour % 1, 9, 2);
+    // a plain yellow face with two plum hands (owner's picture); pale blue by night
+    g.fillStyle(isNight(hour) ? 0x9fd8ff : 0xf8d05c, 1).fillCircle(0, 0, 15).lineStyle(2.5, C.plum, 1).strokeCircle(0, 0, 15);
+    hand(hour / 12, 7, 3); hand(hour % 1, 10.5, 2.5); g.fillStyle(C.plum, 1).fillCircle(0, 0, 2.4);
   }
 
   private fitTop(): void {
@@ -277,45 +293,58 @@ export class HudScene extends Phaser.Scene {
     return hits;
   }
 
-  private menuActs: (() => void)[] = [];
-  /** Number keys on a PC: the same as a click on that menu button. */
-  pressMenu(i: number): void { if (this.travelling || this.modal || this.arranging || this.mover || !this.menuActs[i]) return; this.tap(); this.menuActs[i](); }
+  /** Number keys on a PC: 1 Mochi, 2 Mochi Cards, 3 Goals, 4 Mochi Towns, 5 Decorate, 6 Adventure, 7 Menu. A key for a place that has not opened yet does nothing. */
+  pressMenu(i: number): void {
+    if (this.travelling || this.modal || this.arranging || this.mover) return;
+    const id = (['mochi', 'cards', 'goals', 'towns', 'decor', 'adventure'] as const)[i];
+    if (id) { if (this.navCellOf(id)?.visible) this.pressNav(id); }
+    else if (i === 6) { this.tap(); if (this.sheet?.sel.kind === 'menu') this.closeSheet(); else this.openSheet({ kind: 'menu' }); }
+  }
   /** Keys may move the map: no window lies over it. */
   get mapFree(): boolean { return !this.travelling && !this.modal && !this.arranging && !this.mover; }
-  private buildBottom(): void {
-    const s = game.state, open = { mochi: featureOpen(s, 'mochi'), goals: featureOpen(s, 'goals') };
-    const tall = this.frame().tall, at = this.docks.menu, key = JSON.stringify(open) + tall + at.row + Math.round(at.step * 10) + Math.round(at.w);
-    if (key === this.barKey) return;
-    this.barKey = key;
-    this.bottom.removeAll(true); this.dots.clear(); this.goalCall = undefined;
-    const all: [string, () => void, boolean?][] = [
-      ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
-      ['Mochi\nCards', () => this.openCards(), open.mochi],
-      ['Goals', () => this.openSheet({ kind: 'goals' }), open.goals],
-      [DECORATE, () => this.openSheet({ kind: 'decor' }), open.goals],   // its own button with its own look (owner, 2026-12-22); the other buttons are narrower for it
-      ['Map', () => this.openSheet({ kind: 'biomes' })],
-      ['Menu', () => this.openSheet({ kind: 'menu' })],
-    ];
-    const btns = all.filter(b => b[2] !== false);
-    this.menuActs = btns.map(b => b[1]);
-    const w = at.w;
-    // one shared label size for the whole bar: the largest that fits every label on one line
-    const probe = this.txt(0, 0, '', 22); let size = 22 * view.text;
-    for (; size > 12; size--) { probe.setFontSize(size); if (btns.every(([l]) => probe.setText(l).width <= w - 34)) break; }
-    probe.destroy();
-    btns.forEach(([label, fn], i) => {
-      const off = (i - (btns.length - 1) / 2) * at.step, x = at.row ? off : 0, y = at.row ? 0 : off;
-      const b = makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, false, size / view.text); this.bottom.add(b);
-      if (label === 'Goals') this.goalCall = callButton(this, b, w, 66 * tall);
-      if (label === DECORATE) dressDecorate(this, b, w, 66 * tall);
-      const dot = this.add.circle(x + w / 2 - 12, y - 30 * tall, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
-      this.bottom.add(dot); this.dots.set(label, dot);
-    });
-    this.lastDots = 0;
-    this.devText = this.txt(0, -27 - 33 * tall, '', 16, CSS.plum, FONT.mono).setOrigin(0.5).setStroke(CSS.cream, 4).setVisible(at.row);
-    this.bottom.add(this.devText);
+  private navCellOf(id: NavId): NavCell | undefined { return this.topBar.cell(id) ?? this.bottom.cell(id); }
+  /** A window, a sheet or a journey covers the screen: the bars wait with hiding their words. */
+  private busy(): boolean { return !!this.modal || !!this.sheet || !!this.arranging || !!this.mover || this.travelling || !this.world.sys.isActive(); }
+  /** The places of the bar at the top. Friends only in a build that knows a friends server; Adventure and Mochi come with the first Mochi. */
+  private topBarCells(): BarCell[] {
+    const mochi = featureOpen(game.state, 'mochi');
+    return [...(friendsOn() ? [{ id: 'friends', label: 'Friends', icon: 'friends' as const }] : []), ...(mochi ? [{ id: 'adventure', label: 'Adventure', icon: 'adventure' as const }, { id: 'mochi', label: 'Mochi', icon: 'mochi' as const }] : []), { id: 'menu', label: 'Menu', icon: 'menu' as const }];
   }
-
+  /** Lays the bar at the top: its right end at the right edge of the screen (held sideways: at the end of the left half, where the windows begin). Few cells are wider, up to a limit. */
+  private layTop(): void {
+    const f = this.frame(), cells = this.topBarCells(), n = cells.length, B = NUM.bar, room = NUM.half * 2 - NUM.panel.w - B.gap, w = Math.min(B.cell, (room - (n - 1) * B.between) / n), len = n * w + (n - 1) * B.between;
+    this.topBar.lay({ x: (f.r - f.bar) / f.k - len / 2, y: CLOCK_Y + NUM.panel.h / 2, scale: 1, row: true, step: w + B.between, w, still: true, keep: true, r: 46, look: { body: 0.86, rim: 4, drop: 6 } }, cells, 1);
+  }
+  private pressTop(id: string): void {
+    if (this.travelling) return;
+    if (id === 'menu') { this.tap(); if (this.sheet?.sel.kind === 'menu') this.closeSheet(); else this.openSheet({ kind: 'menu' }); }
+    else if (id === 'friends') { this.tap(); if (this.sheet?.sel.kind === 'friends') this.closeSheet(); else this.openFriends(); }
+    else this.pressNav(id as NavId);
+  }
+  /** A tap on a cell of the navigation: it opens its place, or closes it when that place is the one that is open. */
+  private pressNav(id: NavId): void {
+    if (this.travelling) return;
+    this.tap();
+    const kind = this.sheet?.sel.kind, flip = (open: boolean, sel: Sheet['sel']) => { if (open) this.closeSheet(); else this.openSheet(sel); };
+    if (id === 'goals') flip(kind === 'goals' || kind === 'awards', { kind: 'goals' });
+    else if (id === 'towns') flip(kind === 'biomes', { kind: 'biomes' });
+    else if (id === 'decor') flip(kind === 'decor' || kind === 'decorSpot', { kind: 'decor' });
+    else if (id === 'cards') this.openCards();
+    else if (id === 'mochi') this.openSheet({ kind: 'pedia', biome: game.biome });   // the Mochi button opens the Mochipedia (owner, 2026-12-22)
+    else if (isleOpen(game.state)) void this.openAdvMap();
+    else this.toast('Adventure Mode opens when you have helped one visitor.');
+  }
+  /** The cells of the bar right now. A place comes into the bar when the player has reached it. */
+  private barCells(): BarCell[] {
+    const s = game.state, mochi = featureOpen(s, 'mochi'), goals = featureOpen(s, 'goals');
+    return [...(mochi ? [{ id: 'cards', label: 'Mochi Cards', icon: 'cards' as const }] : []), ...(goals ? [{ id: 'goals', label: 'Goals', icon: 'goals' as const }] : []), { id: 'towns', label: 'Mochi Towns', icon: 'towns' as const }, ...(goals ? [{ id: 'decor', label: 'Decorate', icon: 'decorate' as const }] : [])];
+  }
+  /** Only the place that is open is marked in the bar. */
+  private markOpen(): void {
+    const k = this.sheet?.sel.kind;
+    this.bottom.cell('goals')?.setOpen(k === 'goals' || k === 'awards'); this.bottom.cell('towns')?.setOpen(k === 'biomes'); this.bottom.cell('decor')?.setOpen(k === 'decor' || k === 'decorSpot');
+    this.topBar.cell('menu')?.setOpen(k === 'menu'); this.topBar.cell('friends')?.setOpen(k === 'friends'); this.topBar.cell('mochi')?.setOpen(k === 'pedia');
+  }
   private buildSide(): void {
     if (!this.textures.exists(iconKey('backpack'))) { queueKitchenArt(this); this.load.once(Phaser.Loader.Events.COMPLETE, () => crispKitchenArt(this)); if (!this.load.isLoading()) this.load.start(); }
     this.side?.destroy();
@@ -328,23 +357,39 @@ export class HudScene extends Phaser.Scene {
     }, () => this.tap());
   }
   /** Buttons in the menu bar right now. */
-  private menuCount(): number { return 2 + (['mochi', 'mochi', 'goals', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }   // Mochi, Mochi Cards, Goals, Decorate; Map and Menu are always there
+  /** Cells in the bar right now. */
+  private menuCount(): number { return this.barCells().length; }
   private usual(): { menu: Dock; side: Dock } { return { menu: { edge: 'bottom', along: this.frame().side ? 0 : 0.5, gap: 0.1 }, side: { edge: 'right', along: 1, gap: 0.1 } }; }
   /** Works out both groups. A wish that does not fit this screen (the phone was turned, say) falls back to the usual place. */
   private planDocks(wish: { menu?: Dock; side?: Dock } = loadSettings().docks, strict = false): Pair {
-    const f = this.frame(), { width: w, height: h } = this.scale, half = 345 * f.k, usual = this.usual(), n = this.menuCount();
-    const screen = { w, h, inset: this.edge, taken: [{ x0: f.bar - half, x1: f.bar + half, y0: 0, y1: this.topY() + this.topRoom() * f.k }] };
-    const plan = (d: { menu: Dock; side: Dock }) => arrange(screen, { n, w: isRow(d.menu.edge) ? Math.min(196, 800 / n) : 154, h: 66 * f.tall, slim: 112, scale: f.k, dock: d.menu }, { n: this.side.shown, w: SIDE_W, h: SIDE_H, scale: f.k * f.tall, dock: d.side });
+    const f = this.frame(), { width: w, height: h } = this.scale, usual = this.usual(), n = this.menuCount();
+    const top = { x0: f.l, x1: f.r, y0: 0, y1: this.topY() + this.topRoom() * f.k };
+    // with the bar at a side, the line of numbers lies at the bottom by itself: that room is taken before anything is placed
+    const scr = (d: Dock): Screen => ({ w, h, inset: this.edge, taken: d.edge === 'bottom' ? [top] : [top, this.lineAlone()] });
+    const bar = (d: Dock, words?: boolean) => ({ n, ...this.bottom.cellSize(isRow(d.edge), n, f.tall, words), scale: f.k, dock: d, ...(d.edge === 'bottom' ? { rider: RIDER, min: BAR_MIN } : {}) }), sides = (d: Dock) => ({ n: this.side.shown, w: SIDE_W, h: SIDE_H, scale: f.k * f.tall, dock: d });
+    // The side buttons are placed as if the bar showed its words, so they stay where they are when the bar squishes down to its symbols.
+    const plan = (d: { menu: Dock; side: Dock }): Pair => { const screen = scr(d.menu), now = arrange(screen, bar(d.menu), sides(d.side)); if (this.bottom.words) return now; const full = arrange(screen, bar(d.menu, true), sides(d.side)); return { menu: now.menu, side: full.side, ok: now.ok && full.ok }; };
     const first = plan({ menu: wish.menu ?? usual.menu, side: wish.side ?? usual.side });
     return strict || first.ok ? first : plan(usual);
   }
   private placeDocks(plan = this.planDocks()): void {
-    this.docks = plan; this.buildBottom();
+    this.docks = plan;
     const { menu, side } = plan, h = this.scale.height - this.edge.bottom - 10;
-    this.bottom.setPosition(menu.x, menu.y).setScale(menu.scale);
+    // the line of numbers: a tab on the bar while the bar lies at the bottom; with the bar elsewhere, a plate of its own at the bottom. The testing text of the dev tool stands above it.
+    const tabbed = this.tabbed = menu.row && menu.y > this.scale.height / 2;
+    if (tabbed) this.bottom.ride(this.infoText); else { this.bottom.ride(); if (this.infoText.parentContainer !== this.numLine) { this.numLine.add(this.infoText); this.infoText.setPosition(0, 0); } }
+    this.bottom.lay({ ...menu, tab: tabbed }, this.barCells(), this.frame().tall);
+    const box = this.lineBox = tabbed ? riding({ w: this.scale.width, h: this.scale.height, inset: this.edge, taken: [] }, menu, RIDER) : this.lineAlone();
+    this.infoBox = tabbed ? TAB_BOX : BOX.info;
+    this.numLine.setPosition((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2).setScale(this.frame().k);
+    this.devText?.setPosition((box.x0 + box.x1) / 2, box.y0 - 6);
     this.side.lay(side.row, side.step).setPosition(side.x, side.y).setScale(side.scale).room(this.edge.left + 10, this.edge.top + 10, this.scale.width - this.edge.right - 10, h);
     this.arranging?.follow(plan);
   }
+  /** The place of the line of numbers when no bar lies under it: the middle of the bottom of the screen. */
+  private lineAlone(): Rect { const f = this.frame(), half = LINE.w * f.k / 2, y1 = this.scale.height - this.edge.bottom - 6; return { x0: f.bar - half, x1: f.bar + half, y0: y1 - ALONE.h * f.k, y1 }; }
+  /** The top of the bar with all that rides on it: a sheet ends above it. */
+  private barTop(): number { return this.tabbed && this.lineBox ? this.lineBox.y0 : this.docks.menu.rect.y0; }
   /** The joystick of the adventures, moved from Settings. */
   private moveStick(): void {
     if (this.mover || this.arranging || this.modal || this.travelling) return;
@@ -366,10 +411,11 @@ export class HudScene extends Phaser.Scene {
     if (import.meta.env.DEV) this.time.delayedCall(0, () => this.devAudit('arrange buttons'));
   }
   /** Where things go on this screen. Held sideways, the bars stand left and the sheets right, at full height. `k` scales them, `tall` makes buttons higher where there is no room to widen. */
-  private frame(): { side: boolean; k: number; tall: number; bar: number; sheet: number } {
+  private frame(): { side: boolean; k: number; tall: number; bar: number; sheet: number; /** The left and the right end of what lies at the top: the edges of the screen, or of the left half when held sideways. */ l: number; r: number } {
     const { width: W, height: H } = this.scale, e = this.edge, side = H < 1000 && W > H * 1.3, room = W - e.left - e.right;
     const k = Math.min(view.ui, side ? (room - 48) / 1380 : (room - 24) / 690), half = 345 * k;
-    return { side, k, tall: Math.max(1, view.ui / k), bar: side ? e.left + 16 + half : W / 2, sheet: side ? W - e.right - 16 - half : W / 2 };
+    const bar = side ? e.left + 16 + half : W / 2;
+    return { side, k, tall: Math.max(1, view.ui / k), bar, sheet: side ? W - e.right - 16 - half : W / 2, l: side ? bar - half : e.left + 12, r: side ? bar + half : W - e.right - 12 };
   }
   private layout(): void {
     const h = this.scale.height;
@@ -377,13 +423,14 @@ export class HudScene extends Phaser.Scene {
     this.edge = { top: safe.top * px, bottom: safe.bottom * px, left: safe.left * px, right: safe.right * px };
     const f = this.frame();
     this.top.setPosition(f.bar, this.topY()).setScale(f.k);
+    this.block.setX((f.l - f.bar) / f.k + NUM.half); this.layTop();   // the plate to the left edge, the bar to the right one
     this.placeDocks();
     if (this.sheet) { this.sheet.root.setPosition(f.sheet, this.sheetY()); this.renderSheet(true); }
     this.coach?.setPosition(f.bar, this.coachY()).setScale(f.k);
     this.fitModal();
   }
   /** Sizes or the screen changed: draw the bars and the open sheet again. */
-  private refit(): void { this.top.destroy(); this.buildTop(); this.barKey = ''; this.buildSide(); this.coachStep = -1; this.refreshCoach(); this.layout(); }
+  private refit(): void { this.top.destroy(); this.buildTop(); this.bottom.fresh(); this.buildSide(); this.coachStep = -1; this.refreshCoach(); this.layout(); }
 
   /** Height of everything at the top of the screen. */
   private topRoom(): number { return this.coach ? 224 : this.expandDue() || this.shopDue() || this.gig?.visible ? 190 : 112; }
@@ -393,7 +440,7 @@ export class HudScene extends Phaser.Scene {
   /** In the larger town the same button says "Build the Decoration shop", until the hut stands (the owner: it is built from the Expand button's place). */
   private shopDue(): boolean { return !this.coach && shopStage(game.state, game.biome) === 'ready'; }
   private topY(): number { return 12 + this.edge.top - CLOCK_Y * this.frame().k; }
-  private sheetY(): number { const f = this.frame(); return this.scale.height - this.edge.bottom - (f.side || !this.docks.menu.row || this.docks.menu.y < this.scale.height / 2 ? 16 : this.scale.height - this.edge.bottom - this.docks.menu.rect.y0 + 15); }
+  private sheetY(): number { const f = this.frame(); return this.scale.height - this.edge.bottom - (f.side || !this.docks.menu.row || this.docks.menu.y < this.scale.height / 2 ? 16 : this.scale.height - this.edge.bottom - this.barTop() + 15); }
   private coachY(): number { return this.topY() + 166 * this.frame().k; }
 
   // ---------------------------------------------------------------- first-time cards (data/tips.ts)
@@ -423,7 +470,7 @@ export class HudScene extends Phaser.Scene {
     this.coach?.destroy(); this.coach = undefined;
     if (!step) return;
     const c = this.coach = this.add.container(this.frame().bar, this.coachY()).setDepth(9).setScale(this.frame().k), g = this.add.graphics();
-    g.fillStyle(C.plum, 0.3).fillRoundedRect(-340, -46, 680, 100, 26).fillStyle(0xfffbef, 0.97).fillRoundedRect(-340, -50, 680, 100, 26).lineStyle(4, C.honey, 1).strokeRoundedRect(-340, -50, 680, 100, 26);
+    jelly(g, -340, -50, 680, 100, 26, 0xfffbef, { body: 0.97, rim: 4, edge: C.honey, drop: 4, shine: 0.6 });
     g.setInteractive(new Phaser.Geom.Rectangle(-340, -50, 680, 100), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -340, -50, 680, 100, 6);
     const label = step.id === 'move' ? 'OK' : step.id === 'offline' ? 'Got it' : 'Show me';
@@ -443,10 +490,11 @@ export class HudScene extends Phaser.Scene {
   private refreshDots(): void {
     const s = game.state, c = claimable(s), now = s.clock.simNow;
     const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
-    this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0); this.goalCall?.set(c.goals + c.awards > 0);
-    this.dots.get('Mochi\nCards')?.setVisible(s.cards.packs.length > 0);
-    this.dots.get(DECORATE)?.setVisible(decorNews(s, game.biome).length > 0);   // a decoration was bought and not looked at yet
-    this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
+    this.bottom.cell('goals')?.setBadge(c.goals + c.awards);
+    this.bottom.cell('cards')?.setBadge(s.cards.packs.length);
+    this.bottom.cell('decor')?.setBadge(decorNews(s, game.biome).length);   // decorations that were bought and not looked at yet
+    this.bottom.cell('towns')?.setBadge(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
+    this.layTop(); this.topBar.cell('adventure')?.setLocked(!isleOpen(s)); this.topBar.cell('friends')?.setBadge(this.mailCall !== 'none');
   }
   private onPurchased(id: string): void { const p = productDef(id); if (!p) return; sfx(this, 'mh_sfx_discover', 0.6); this.toast(`Thank you! ${p.name} is yours.${p.eggs ? ` Your ${p.eggs.n} eggs are in the egg bag of ${biomeDef(packEggTown(game.state, game.biome)).name}.` : ''}`, '#4d7a45'); }
   private onShop(): void { if (this.sheet?.sel.kind === 'shop') this.renderSheet(true); }
@@ -484,7 +532,7 @@ export class HudScene extends Phaser.Scene {
     },
   };
 
-  private tap(): void { sfx(this, 'mh_sfx_ui_tap', 0.5); }
+  private tap(): void { tapSfx(this); }
 
   toast(msg: string, color: string = CSS.plum): void {
     const at = this.frame(), t = this.txt(at.bar, 150, msg, 26, color).setOrigin(0.5, 0).setAlign('center').setStroke(CSS.cream, 8).setDepth(50);
@@ -510,7 +558,7 @@ export class HudScene extends Phaser.Scene {
     if (this.travelling || !this.world?.sys.isActive()) return;
     if (this.shownSave !== game.saveNo) {
       this.shownSave = game.saveNo;
-      this.arranging?.close(); if (this.mover) this.endMove(); this.closeModal(); this.closeSheet(); this.barKey = '';
+      this.arranging?.close(); if (this.mover) this.endMove(); this.closeModal(); this.closeSheet(); this.bottom.fresh();
       this.toast(`Loaded your newer progress from ${game.cloud?.name ?? 'Google Play'}.`, '#4d7a45');
       this.restartWorld(); return;
     }
@@ -525,7 +573,7 @@ export class HudScene extends Phaser.Scene {
     t(0, -306, 'You played on two devices. Choose the one to keep. The other is replaced.', 24, CSS.shadow, FONT.body, 520, 70);
     const card = (y: number, name: string, s: GameState, when: string, which: 'here' | 'cloud') => {
       const open = BIOMES.filter(b => s.biomes[b.id]?.unlocked), best = open[open.length - 1] ?? BIOMES[0];
-      p.add(this.add.graphics().fillStyle(0xffffff, 0.6).fillRoundedRect(-264, y - 130, 528, 262, 26).lineStyle(3, C.honey, 1).strokeRoundedRect(-264, y - 130, 528, 262, 26));
+      { const b = this.add.graphics(); jellyCard(b, -264, y - 130, 528, 262, 26, undefined, { edge: C.honey }); p.add(b); }
       t(0, y - 98, name, 30, CSS.plum, FONT.display, 490, 42);
       t(0, y - 60, when, 20, CSS.shadow, FONT.body, 490, 30);
       t(0, y - 22, `${best.name} level ${biomeLevel(s, best.id).level}  ·  ${fmt(Object.keys(s.mochi).length)} Mochi`, 25, CSS.plum, FONT.body, 490, 36);
@@ -549,17 +597,15 @@ export class HudScene extends Phaser.Scene {
     const s = game.state, lv = biomeLevel(s, game.biome), b = s.biomes[game.biome];
     setFitted(this.coinsText, fmt(s.ledger.wallet.coins), BOX.coins);
     setFitted(this.crystalText, fmt(s.ledger.wallet.crystals), BOX.crystals);
-    setFitted(this.levelText, `${biomeDef(game.biome).name}  Lv ${lv.level}`, BOX.level);
+    setFitted(this.townText, biomeDef(game.biome).name, BOX.town); setFitted(this.levelText, `Lv ${lv.level}`, BOX.level);
     const f = lv.next > lv.prev ? (lv.score - lv.prev) / (lv.next - lv.prev) : 1;
-    this.levelBar.clear().fillStyle(C.plumDeep, 0.25).fillRoundedRect(106, 38, 216, 10, 5).fillStyle(C.honey, 1).fillRoundedRect(106, 38, Math.max(10, 216 * Math.min(1, f)), 10, 5);
-    setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, { w: 656, h: 32 });
+    jellyBar(this.levelBar.clear(), this.lvBar.x, this.lvBar.y, this.lvBar.w, 9, Math.max(0.001, f), C.honey);
+    setFitted(this.infoText, `${fmt(incomePerHour(s) / 60)} coins/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  eggs in bag ${s.eggs.length}`, this.infoBox);
     const show = this.scene.isActive('World') ? this.world.show : null, party = !!show?.crowd;
     this.drawClock(hourAt(s.clock.simNow), party ? time : null);
     // the way to the stage: only while a concert is on and the stage is not on the screen (owner)
     const gig = CONCERT_PLAN.stageButton && party && !this.coach && !this.travelling && !this.world.sees(show!.centre); if (gig !== this.gig.visible) { this.gig.setVisible(gig); this.lastDots = 0; }
     this.gig.live(time, loadSettings().reduceMotion);
-    const pw = this.infoText.displayWidth + 32;
-    this.infoPill.clear().fillStyle(C.cream, 1).fillRoundedRect(-pw / 2, 73, pw, 38, 19);
     if (import.meta.env.DEV && this.devText) {
       const st = this.world?.stats;
       this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.id}` : '');
@@ -568,6 +614,8 @@ export class HudScene extends Phaser.Scene {
     this.expand.live(time, loadSettings().reduceMotion);
     this.side.setVisible(!this.sheet); this.side.live(time, loadSettings().reduceMotion);
     this.bottom.setVisible(!this.sheet || !this.sheetBox || !touch(this.sheetBox, this.docks.menu.rect));   // a sheet never lies over the menu
+    const lineOn = !this.sheet || !this.sheetBox || !this.lineBox || !touch(this.sheetBox, this.lineBox); this.numLine.setVisible(!this.tabbed && lineOn); this.devText?.setVisible(!this.sheet);   // nor over the line of numbers
+    this.markOpen();
     if (time - this.lastLive > 250) { this.lastLive = time; this.sheet?.live.forEach(fn => fn()); if (this.sheet) this.renderSheet(false); }
   }
 
@@ -651,16 +699,14 @@ export class HudScene extends Phaser.Scene {
     sh.top = first;
     const H = 110 + (scrolls ? Math.max(room, shown.reduce((a, r) => a + r.h, 0)) : full);
     const g = this.add.graphics();
-    g.fillStyle(C.plum, 0.3).fillRoundedRect(-SHEET_W / 2, -H + 8, SHEET_W, H, 34);
-    g.fillStyle(C.cream, 0.98).fillRoundedRect(-SHEET_W / 2, -H, SHEET_W, H, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-SHEET_W / 2, -H, SHEET_W, H, 34);
+    jellyPanel(g, -SHEET_W / 2, -H, SHEET_W, H, 34);
     g.setInteractive(new Phaser.Geom.Rectangle(-SHEET_W / 2, -H, SHEET_W, H), Phaser.Geom.Rectangle.Contains);
     markFrame(g, -SHEET_W / 2, -H, SHEET_W, H, 8);
     sh.root.add(g);
     const who = sh.sel.kind === 'mochi' ? game.state.mochi[sh.sel.uid] : undefined, pic = who ? this.mochiPicture(-SHEET_W / 2 + 62, -H + 49, speciesFor(who.biome, who.tier, who.index).art) : [], left = pic.length ? 112 : 34;
-    const twins = sh.sel.kind === 'roster'; sh.root.add(pic);
-    if (twins) sh.root.add(makeButton(this, SHEET_W / 2 - 236, -H + 46, 292, 56, 'Duplicate Mochis', () => { this.tap(); this.closeSheet(); this.openTwins(); }, true, 26));
+    sh.root.add(pic);
     if (bag) { sh.root.add(this.add.image(-SHEET_W / 2 + 58, -H + 48, iconKey('backpack')).setScale(0.62)); sh.root.add(fitText(this.txt(0, -H + 26, title, 36, CSS.hollow, FONT.display).setOrigin(0.5, 0), { w: SHEET_W - 260, h: 50 })); }
-    else sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16 - (twins ? 306 : 0), h: 50 }));
+    else sh.root.add(fitText(this.txt(-SHEET_W / 2 + left, -H + 26, title, 36, CSS.hollow, FONT.display), { w: SHEET_W - left - 82 - 16, h: 50 }));
     if (sh.scroll) {   // the bar at the right edge shows where in the list this is
       const y0 = -H + 96, len = H - 96 - 18, before = sh.scroll.h.slice(0, first).reduce((a, n) => a + n, 0), seen = shown.reduce((a, r) => a + r.h, 0);
       g.fillStyle(C.plum, 0.15).fillRoundedRect(SHEET_W / 2 - 20, y0, 8, len, 4).fillStyle(C.plum, 0.6).fillRoundedRect(SHEET_W / 2 - 20, y0 + len * before / full, 8, Math.max(24, len * seen / full), 4);
@@ -679,7 +725,7 @@ export class HudScene extends Phaser.Scene {
   private mochiPicture(x: number, y: number, art: string): Phaser.GameObjects.GameObject[] {
     if (!petReady(this, art)) return [];
     const S = 76, g = this.add.graphics();
-    g.fillStyle(C.mint, 0.35).fillRoundedRect(x - S / 2, y - S / 2, S, S, 18).lineStyle(4, C.plum, 1).strokeRoundedRect(x - S / 2, y - S / 2, S, S, 18);
+    jellyCard(g, x - S / 2, y - S / 2, S, S, 18, mix(paper(), C.mint, 0.5), { rim: 4 });
     const pet = this.add.sprite(x, y + S / 2 - 9, idleKey(art)).setOrigin(0.5, petOriginY(art)).setScale(petFitScale(art, 50, 0.55));
     if (!loadSettings().reduceMotion && this.anims.exists(idleKey(art))) pet.play(idleKey(art));
     return [g, pet];
@@ -720,12 +766,12 @@ export class HudScene extends Phaser.Scene {
       if (typeof text === 'function' && live) live.push(() => setFitted(t, text(), box));
     } });
   }
-  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg' | /** A friend: a lit green dot, or an empty ring. */ 'on' | 'off' }[]) {
+  private buttons(rows: { h: number; draw: (y: number) => void }[], defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg' | /** A friend: a lit green dot, or an empty ring. */ 'on' | 'off'; /** It makes a sound of its own: no tap sound. */ mute?: boolean }[]) {
     const tall = Math.min(view.ui, 1) * this.frame().tall / Math.min(1, this.frame().k), high = 70 * Math.max(0.86, tall);
     rows.push({ h: high + 22, draw: y => {
       const w = (SHEET_W - 72 - (defs.length - 1) * 14) / defs.length;
       defs.forEach((d, i) => {
-        const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 3 + high / 2, w, high, d.label, () => { if (!this.travelling) { this.tap(); d.fn(); } }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
+        const b: Button = makeButton(this, -SHEET_W / 2 + 36 + w / 2 + i * (w + 14), y + 3 + high / 2, w, high, d.label, () => { if (!this.travelling) { if (!d.mute) this.tap(); d.fn(); } }, d.primary ?? i === 0, defs.length > 2 ? 20 : 24);
         b.setEnabled(d.enabled ?? true, d.short);
         if (d.icon) {   // the same round badge as in the top bar, so Crystals and coins are never mixed up
           const t = b.list[1] as Phaser.GameObjects.Text, r = Math.min(16, high * 0.24), gap = 8; fitText(t, { w: w - r * 2 - gap - 40, h: high - 14 }); const half = t.displayWidth / 2;
@@ -752,7 +798,7 @@ export class HudScene extends Phaser.Scene {
     const W = SHEET_W - 72, h = 64;
     rows.push({ h: h + 18, draw: y => {
       const g = this.add.graphics(), box = { w: W - 48, h: h - 14, min: 14 };
-      g.fillStyle(C.mint, 0.28).fillRoundedRect(-W / 2, y, W, h, 18).lineStyle(3, C.mint, 1).strokeRoundedRect(-W / 2, y, W, h, 18);
+      jellyCard(g, -W / 2, y, W, h, 18, mix(paper(), C.mint, 0.4));
       markFrame(g, -W / 2, y, W, h, 4);
       const t = fitText(this.txt(0, y + h / 2, text(), 27, CSS.plum).setOrigin(0.5), box);
       this.sheet!.root.add([g, t]); live.push(() => setFitted(t, text(), box));
@@ -794,12 +840,12 @@ export class HudScene extends Phaser.Scene {
         this.line(rows, home ? `${d.name}: a home for ${housingOf(st.type, 1)} more Mochi (${d.housing!.perLevel} or more per upgrade).`
           : `${d.name}: Mochi ${d.action} here for coins. ${stationWorkers(d, 1)} worker seat(s), one job every ${d.jobSec}s.`);
         if (st.timer) { this.line(rows, () => `Building… ${duration(st.timer!.endsAt - now())} left`, 26, CSS.mochi, live); this.line(rows, builderLine(st.timer), 20, CSS.shadow); this.skipRow(rows, sel.plot, st.timer); }
-        else if (lv < d.unlock.biomeLevel) this.line(rows, `Unlocks at biome level ${d.unlock.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
+        else if (lv < d.unlock.biomeLevel) this.line(rows, `Unlocks at town level ${d.unlock.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
         else this.buttons(rows, [{ label: `Build · ${withCoin(sale(s, stationUpgradeCost(d, 0)))} · ${timeWith(stationUpgradeSec(d, 0))}`, fn: () => this.act(upgradeStation(s, game.biome, sel.plot), `${d.name} construction started`), enabled: s.ledger.wallet.coins >= sale(s, stationUpgradeCost(d, 0)), short: true }]);
         return d.name;
       }
       if (home) {
-        this.line(rows, `Level ${st.level} of ${d.maxLevel}  ·  houses ${housingOf(st.type, st.level)} Mochi  ·  biome homes ${residents(s, game.biome).length}/${capacity(b)}`);
+        this.line(rows, `Level ${st.level} of ${d.maxLevel}  ·  houses ${housingOf(st.type, st.level)} Mochi  ·  town homes ${residents(s, game.biome).length}/${capacity(b)}`);
       } else {
         const seats = stationWorkers(d, st.level);
         this.line(rows, `Level ${st.level} of ${d.maxLevel}  ·  ${seats} seat(s)  ·  job every ${d.jobSec}s`);
@@ -820,8 +866,7 @@ export class HudScene extends Phaser.Scene {
       return d.name;
     }
     if (sel.kind === 'biomes') {
-      this.adventureRow(rows);
-      this.line(rows, `Tap a place to travel there. Each has its own Mochi that hatch nowhere else. Raise a biome's level to open the next one.`, 20, CSS.shadow);
+      this.line(rows, `Tap a place to travel there. Each has its own Mochi that hatch nowhere else. Raise a town's level to open the next one.`, 20, CSS.shadow);
       for (const d of BIOMES) {
         const x = s.biomes[d.id], here = d.id === game.biome, mochi = pediaFor(s, d.id);
         this.line(rows, `${BIOME_BLURB[d.id] ?? ''} ${mochi.filter(e => e.hatched > 0).length}/${mochi.length} Mochi found.`, 20, CSS.mochi);
@@ -835,13 +880,14 @@ export class HudScene extends Phaser.Scene {
           fn: () => this.travel(d.id), enabled: !here, primary: !here }]);
       }
       this.buttons(rows, [{ label: `See all of ${biomeDef(game.biome).name}`, fn: () => { this.closeSheet(); this.world.overview(); }, primary: false }]);
-      return 'Map';
+      return 'Mochi Towns';
     }
     if (sel.kind === 'menu') {
       if (owns(s, 'supporter_pack')) this.line(rows, '♥ Mochi Hollow Supporter. Thank you!', 24, CSS.hollow);
-      // Decorate has its own button in the bar; only a save that has no Goals yet (nothing hatched) finds it here
-      const bar = featureOpen(s, 'goals');
-      this.buttons(rows, [{ label: 'Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }, bar ? { label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false } : { label: 'Decorate', fn: () => this.openSheet({ kind: 'decor' }), primary: true }]);
+      // Decorate has its own place in the bar; only a save that has no Goals yet (nothing hatched) finds it here.
+      // The Mochi button at the top opens the Mochipedia, so the list of the Mochi who live here, with what each one earns, is here: "Mochi on map" (owner, 2026-12-22). Before the first Mochi the Mochipedia is here instead.
+      const bar = featureOpen(s, 'goals'), first = featureOpen(s, 'mochi') ? { label: 'Mochi on map', fn: () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); } } : { label: 'Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) };
+      this.buttons(rows, [first, bar ? { label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false } : { label: 'Decorate', fn: () => this.openSheet({ kind: 'decor' }), primary: true }]);
       this.buttons(rows, bar ? [{ label: 'Settings', fn: () => this.openSheet({ kind: 'settings' }), primary: false }] : [{ label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false }, { label: 'Settings', fn: () => this.openSheet({ kind: 'settings' }) }]);
       if (import.meta.env.DEV) this.buttons(rows, [{ label: 'Dev tools', fn: () => this.openSheet({ kind: 'dev' }), primary: false }]);
       this.buttons(rows, [{ label: 'Back to title', fn: () => { this.scene.stop(); this.scene.stop('World'); this.scene.start('Title'); }, primary: false }]);
@@ -918,7 +964,7 @@ export class HudScene extends Phaser.Scene {
         { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
         { label: 'Next ›', fn: () => { this.rosterPage = Math.min(pages - 1, page + 1); this.renderSheet(true); }, enabled: page < pages - 1, primary: false },
       ]);
-      return 'Your Mochi';
+      return 'Mochi on map';
     }
     if (sel.kind === 'hatchery') {
       const h = b.hatchery, n = eggSlots(h.level), full = residents(s, game.biome).length + h.slots.filter(Boolean).length >= capacity(b);
@@ -935,7 +981,7 @@ export class HudScene extends Phaser.Scene {
         const inc = h.slots[i];
         if (!inc) {
           const eggs = bagFor(s, game.biome), special = eggs.some(e => e.prize || e.winter || e.family), nothing = !any && !special, pick = special || eggs.some(e => e.atLeast), bag = `${eggs.length} in bag`;
-          const [label, go, primary]: [string, (() => void) | null, boolean] = full ? ['Biome full', null, false] : nothing ? ['Nothing new to hatch', null, false]
+          const [label, go, primary]: [string, (() => void) | null, boolean] = full ? ['Town full', null, false] : nothing ? ['Nothing new to hatch', null, false]
             : pick ? [`Choose an egg · ${bag}`, () => { this.bagPage = 0; this.openSheet({ kind: 'bag', slot: i }); }, true]
             : eggs.length ? [`Warm an egg · ${bag}`, () => this.act(incubate(s, game.biome, i), 'Egg is warming up…'), true]
             : ['Visit the Egg Merchant', () => this.world.select({ kind: 'eggs' }), false];
@@ -975,7 +1021,7 @@ export class HudScene extends Phaser.Scene {
       if (pages > 1) this.buttons(rows, [{ label: '‹ Prev', fn: () => turn(page - 1), enabled: page > 0, primary: false }, { label: `Page ${page + 1}/${pages}`, fn: () => {}, enabled: false, primary: false },
         { label: 'Next ›', fn: () => turn(page + 1), enabled: page < pages - 1, primary: false }]);
       const shut = BIOMES.filter(x => !s.biomes[x.id]?.unlocked).map(x => ({ x, n: s.eggs.filter(e => e.biome === x.id).length })).filter(q => q.n), away = other - shut.reduce((a, q) => a + q.n, 0);
-      if (away > 0) this.line(rows, `Eggs for other biomes: ${away}. Travel there to warm them.`, 20, CSS.shadow);
+      if (away > 0) this.line(rows, `Eggs for other towns: ${away}. Travel there to warm them.`, 20, CSS.shadow);
       if (shut.length) this.line(rows, `Waiting for ${shut.map(q => `${q.x.name} (${q.n})`).join(', ')} to open.`, 20, CSS.shadow);
       this.buttons(rows, [{ label: 'Egg Merchant', fn: () => this.world.select({ kind: 'eggs' }), primary: false }, { label: 'Back', fn: () => this.openSheet({ kind: 'hatchery' }), primary: false }]);
       return 'Choose an egg';
@@ -993,7 +1039,7 @@ export class HudScene extends Phaser.Scene {
       const t = biomeDef(game.biome).territories.find(x => x.id === sel.id)!;
       if (b.territories.includes(t.id)) { this.line(rows, 'Already yours!'); return t.name; }
       this.line(rows, `New land: +${t.population} Mochi homes, ${t.plots.length} build plot(s) (${t.plots.map(p => workstationDef(p.station).name).join(', ')}), and ${t.spots.length} play/rest spot(s).`);
-      if (lv < t.biomeLevel) this.line(rows, `Needs biome level ${t.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
+      if (lv < t.biomeLevel) this.line(rows, `Needs town level ${t.biomeLevel} (now ${lv}).`, 24, CSS.shadow);
       this.buttons(rows, [{ label: `Unlock · ${withCoin(sale(s, t.cost))}`, fn: () => { if (this.act(unlockTerritory(s, game.biome, t.id), `${t.name} unlocked!`)) { this.closeSheet(); this.restartWorld(); } }, enabled: lv >= t.biomeLevel && s.ledger.wallet.coins >= sale(s, t.cost), short: lv >= t.biomeLevel }]);
       return t.name;
     }
@@ -1034,7 +1080,7 @@ export class HudScene extends Phaser.Scene {
       this.line(rows, 'Listen, to choose the encore song:', 20, CSS.shadow);
       this.buttons(rows, [{ label: '♪ New Game+', fn: () => music.preview('new_game_plus') }, { label: '♪ NG+ Remix', fn: () => music.preview('new_game_remix') }, { label: 'Usual music', fn: () => music.preview(null), primary: false }]);
       this.buttons(rows, [{ label: 'Visitor now', fn: () => { s.adv.next[game.biome] = s.clock.simNow; s.adv.here = {}; this.closeSheet(); }, primary: false }]);
-      this.buttons(rows, [{ label: 'Unlock next biome', fn: () => {
+      this.buttons(rows, [{ label: 'Unlock next town', fn: () => {
         const d = BIOMES.find(x => !s.biomes[x.id].unlocked);
         if (d) { s.biomes[d.id].unlocked = true; s.biomes[d.id].unlockedAt = now(); game.commit(); this.toast(`${d.name} unlocked (dev)`); }
       }, primary: false }]);
@@ -1058,7 +1104,7 @@ export class HudScene extends Phaser.Scene {
       this.tripTimer = window.setTimeout(() => void this.endTrip(token, false), 30_000);
       this.restartWorld();
     } catch (err) {
-      console.error('Biome travel failed', err);
+      console.error('Town travel failed', err);
       await this.endTrip(token, false);
     }
   }
@@ -1084,7 +1130,7 @@ export class HudScene extends Phaser.Scene {
     try {
       await CloudScene.of(this).reveal();
     } catch (err) {
-      console.error('Biome reveal failed', err);
+      console.error('Town reveal failed', err);
       this.game.scene.stop('Clouds');
     } finally {
       if (token === this.tripToken && this.sys.isActive()) {
@@ -1097,7 +1143,7 @@ export class HudScene extends Phaser.Scene {
     }
   }
   private onUnlocked(id: string): void {
-    this.toast(`New biome unlocked: ${biomeDef(id).name}! Open the Map to visit.`, '#8a5a14');
+    this.toast(`New town unlocked: ${biomeDef(id).name}! Open Mochi Towns to visit.`, '#8a5a14');
   }
 
   // ---------------------------------------------------------------- modals
@@ -1110,8 +1156,7 @@ export class HudScene extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, W, H, C.plumDeep, 0.6).setOrigin(0).setInteractive();
     const panel = this.add.container(W / 2, H / 2);
     const g = this.add.graphics();
-    g.fillStyle(C.plum, 0.35).fillRoundedRect(-w / 2, -h / 2 + 10, w, h, 40);
-    g.fillStyle(C.cream, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 40).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 40);
+    jellyPanel(g, -w / 2, -h / 2, w, h, 40, { body: 1 });
     markFrame(g, -w / 2, -h / 2, w, h, 8);
     if (bare) g.destroy(); else panel.add(g);
     m.add([dim, panel]);
@@ -1124,7 +1169,7 @@ export class HudScene extends Phaser.Scene {
   private book?: PediaBook;
   private bookSpread(): boolean { const { width: W, height: H } = this.scale, e = this.edge, w = W - e.left - e.right - 16, h = H - e.top - e.bottom - 16, z = (bw: number, bh: number) => Math.min(view.ui, w / bw, h / bh); return z(1508, 752) >= z(700, 908) * 0.9; }
   private openBook(at: BookAt): void {
-    const spread = this.bookSpread(), book = new PediaBook(this, spread, { close: () => { this.tap(); if (this.book === book) this.closeModal(); }, tap: () => this.tap(), rustle: () => sfx(this, 'mh_k_page', 0.4), audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (this.book === book) this.devAudit('mochipedia'); }); } }, at);
+    const spread = this.bookSpread(), book = new PediaBook(this, spread, { close: () => { this.tap(); if (this.book === book) this.closeModal(); }, tap: () => this.tap(), twins: () => { if (this.book !== book) return; this.twinsFrom = book.place; this.closeModal(); this.openTwins(); }, rustle: () => sfx(this, 'mh_k_page', 0.4), audit: () => { if (import.meta.env.DEV) this.time.delayedCall(300, () => { if (this.book === book) this.devAudit('mochipedia'); }); } }, at);
     const p = this.openModal(book.h, () => { this.book = undefined; }, true, book.w); this.book = book; book.build(p);
   }
   /** Mochi Cards: the book of trading cards, with the packs in front. */
@@ -1164,7 +1209,7 @@ export class HudScene extends Phaser.Scene {
 
   openDisplay(no: number): void {
     const s = game.state, at = game.biome, stage = displayStage(s, at, no);
-    if (stage === 'locked') { this.toast(`Card displays open at biome level ${DISPLAY.level}. ${biomeDef(at).name} is level ${biomeLevel(s, at).level}.`); return; }
+    if (stage === 'locked') { this.toast(`Card displays open at town level ${DISPLAY.level}. ${biomeDef(at).name} is level ${biomeLevel(s, at).level}.`); return; }
     if (this.modal || this.tipFirst('display', () => this.openDisplay(no))) return;
     if (stage === 'ready') { if (buildDisplay(s, at, no)) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.5); this.world.refreshViews(); } }
     if (!this.withCards(() => this.openDisplay(no))) return;
@@ -1249,7 +1294,7 @@ export class HudScene extends Phaser.Scene {
     const clock = this.time.addEvent({ delay: 500, loop: true, callback: tell }); left.setPosition(0, top + 148);
     p.add([fitText(this.txt(0, top + 56, `${who.name} needs help!`, 42, CSS.hollow, FONT.display).setOrigin(0.5), { w: 440, h: 60 }), small(0, top + 108, `from ${villageName(v.village)}`, 26, { w: 500, h: 38 }), left,
       makeButton(this, 252, top + 48, 60, 56, '✕', () => { this.tap(); shut(); }, false, 26)]);
-    const box = this.add.graphics(); box.fillStyle(0xffffff, 0.75).fillRoundedRect(-120, top + 184, 384, 176, 26).lineStyle(3, C.honey, 1).strokeRoundedRect(-120, top + 184, 384, 176, 26).fillStyle(C.honey, 1).fillTriangle(-120, top + 262, -120, top + 290, -142, top + 278);
+    const box = this.add.graphics(); jellyCard(box, -120, top + 184, 384, 176, 26, undefined, { edge: C.honey }); box.fillStyle(C.honey, 1).fillTriangle(-120, top + 262, -120, top + 290, -142, top + 278);
     p.add([box, seen(-206, top + 352, who.art, 140), this.add.image(-150, top + 356, advKey('bindle')).setOrigin(0.5, 0.8).setScale(1.5), small(72, top + 272, TASKS[kinds[0]].ask, 25, { w: 340, h: 150, wrap: true })]);
     kinds.forEach((k, i) => { const y = top + 398 + i * 36; p.add([this.add.graphics().fillStyle(C.honey, 1).fillCircle(-190, y, 9).lineStyle(3, C.plum, 1).strokeCircle(-190, y, 9), fitText(this.txt(-164, y, k === 'kids' ? TASKS[k].find : TASKS[k].make ?? TASKS[k].find, 23).setOrigin(0, 0.5), { w: 380, h: 32 })]); });
     // who goes: one Mochi, the best of every kind that lives here
@@ -1282,19 +1327,6 @@ export class HudScene extends Phaser.Scene {
     if (!this.sys.isActive() || game.state.adv.trip !== t) { this.travelling = false; await CloudScene.of(this).reveal(); return; }
     this.scene.sleep('World'); this.scene.launch('Adventure'); this.scene.sleep();
   }
-  /** The purple door to Adventure Mode, on top of the Map. */
-  private adventureRow(rows: { h: number; draw: (y: number) => void }[]): void {
-    const open = isleOpen(game.state), W = SHEET_W - 72, h = 84;
-    rows.push({ h: h + 18, draw: y => {
-      const b = makeButton(this, 0, y + h / 2 + 2, W, h, open ? 'Adventure Mode' : 'Adventure Mode · help one visitor first', () => { if (!open) return; this.tap(); void this.openAdvMap(); }, false, open ? 32 : 24), g = this.add.graphics(), glow = this.add.graphics(), r = h / 2;
-      if (open) {
-        for (const o of [9, 6, 3]) glow.fillStyle(0xb68cff, 0.28).fillRoundedRect(-W / 2 - o, -h / 2 - o, W + o * 2, h + o * 2, r + o);
-        g.fillStyle(0x9a6fe0, 1).fillRoundedRect(-W / 2, -h / 2, W, h, r).fillStyle(0xffffff, 0.28).fillRoundedRect(-W / 2 + 16, -h / 2 + 7, W - 32, h * 0.32, h * 0.16).lineStyle(4, C.plum, 1).strokeRoundedRect(-W / 2, -h / 2, W, h, r);
-        b.addAt([glow, g], 1); (b.list[3] as Phaser.GameObjects.Text).setColor('#ffffff').setStroke('#4c2f86', 7); if (!loadSettings().reduceMotion) this.tweens.add({ targets: glow, alpha: { from: 0.35, to: 1 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      } else b.setEnabled(false);
-      this.sheet!.root.add(b);
-    } });
-  }
   /** Through the clouds to the Adventure map. */
   private async openAdvMap(): Promise<void> {
     if (this.travelling || !this.world.sys.isActive() || !isleOpen(game.state)) return;
@@ -1307,12 +1339,12 @@ export class HudScene extends Phaser.Scene {
     void CloudScene.of(this).reveal().then(() => { this.travelling = false; });
   }
 
-  /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg, shown on top of this window; the player stays here until they tap the X, which goes back to the Mochi screen.
+  /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg, shown on top of this window; the player stays here until they tap the X, which goes back to the Mochipedia (the window is opened from there since 2026-12-22).
    *  `made`: the rarity of the egg that was just made. `still`: the window is already open, so it changes in place without a bounce. */
   private openTwins(page = 0, picked: string[] = [], still = false, made?: number): void {
     if (this.modal || this.tipFirst('twins', () => this.openTwins(page, picked, still, made))) return;
     const s = game.state, all = duplicates(s, game.biome), per = CELL.cols * CELL.rows, pages = Math.max(1, Math.ceil(all.length / per)), at = Math.min(page, pages - 1), shown = all.slice(at * per, at * per + per), crews = crewCounts(s), h = all.length || made !== undefined ? 940 : 280, top = -h / 2;
-    const p = this.openModal(h, undefined, false, 620), m = this.modal, two = [...picked], line = this.txt(0, top + 752, '', 25).setOrigin(0.5), back = () => { this.tap(); this.closeModal(); this.openSheet({ kind: 'roster' }); };
+    const p = this.openModal(h, undefined, false, 620), m = this.modal, two = [...picked], line = this.txt(0, top + 752, '', 25).setOrigin(0.5), back = () => { this.tap(); this.closeModal(); const at = this.twinsFrom; this.twinsFrom = undefined; this.openSheet({ kind: 'pedia', ...(at ?? { biome: game.biome }) }); };
     if (still) { this.tweens.killTweensOf(p); p.setScale(this.modalScale()).setAlpha(1); }
     p.add([fitText(this.txt(-30, top + 54, 'Duplicate Mochis', 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 450, h: 58 }), makeButton(this, 262, top + 50, 60, 56, '✕', back, false, 26),
       fitText(this.txt(0, top + 124, all.length ? 'Select two. Together they become an egg.' : 'No duplicates here yet. When you own two of the same Mochi, they show up here.', 25, CSS.shadow).setOrigin(0.5).setAlign('center'), { w: 540, h: 76, wrap: true })]);
@@ -1337,7 +1369,7 @@ export class HudScene extends Phaser.Scene {
   private twinEgg(p: Phaser.GameObjects.Container, tier: number, h: number, gone: () => void): void {
     const m = this.modal, top = -h / 2, y = 30, w = 480, ch = 480, still = loadSettings().reduceMotion;
     const veil = this.add.graphics().fillStyle(C.plumDeep, 0.55).fillRoundedRect(-305, top + 90, 610, h - 95, { tl: 0, tr: 0, bl: 36, br: 36 }), zone = this.add.zone(0, top + 90 + (h - 95) / 2, 610, h - 95).setInteractive({ useHandCursor: true });
-    const back = this.add.graphics().fillStyle(C.cream, 1).fillRoundedRect(-w / 2, -ch / 2, w, ch, 36).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, -ch / 2, w, ch, 36);
+    const back = this.add.graphics(); jellyPanel(back, -w / 2, -ch / 2, w, ch, 36, { body: 1, drop: 0 });
     const egg = this.add.image(0, 0, PIXEL_EGGS[EGG_BY_TIER[tier]].key), glow = this.add.image(0, 0, 'mh_soft_glow').setTint(0xffe9a8).setDisplaySize(340, 340); egg.setScale(180 / Math.max(egg.width, egg.height));
     const card = this.add.container(0, y, [back, glow, egg, fitText(this.txt(0, -ch / 2 + 58, `${anEgg(tier)}!`, 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: w - 50, h: 58 }), fitText(this.txt(0, ch / 2 - 54, 'It waits in your bag.', 25, CSS.shadow).setOrigin(0.5), { w: w - 50, h: 40 })]);
     p.add([veil, zone, card]); this.kit.chime('mh_k_ding'); if (!still) { card.setScale(0); this.tweens.add({ targets: card, scale: 1, duration: 320, ease: 'Back.Out' }); }
@@ -1390,7 +1422,7 @@ export class HudScene extends Phaser.Scene {
     const h = 96;   // a card per slot, with air between them; a menu with six slots shrinks to fit a small screen
     rows.push({ h: h + 14, draw: y => {
       const X = -SHEET_W / 2 + 36, at = inc ? -16 : X + 118, mid = y + h / 2, foot = mid + (inc ? 30 : 4), root = this.sheet!.root, box = { w: inc ? 240 : 76, h: 32 }, says = () => `Slot ${i + 1}${time ? ` · ${typeof time === 'string' ? time : time()}` : ''}`;
-      const card = this.add.graphics(); card.fillStyle(inc ? 0xffffff : C.creamDim, inc ? 0.75 : 0.6).fillRoundedRect(-SHEET_W / 2 + 18, y, SHEET_W - 36, h, 22).lineStyle(3, inc ? rarityHex(inc.tier) : C.plum, inc ? 1 : 0.25).strokeRoundedRect(-SHEET_W / 2 + 18, y, SHEET_W - 36, h, 22);
+      const card = this.add.graphics(); if (inc) jellyCard(card, -SHEET_W / 2 + 18, y, SHEET_W - 36, h, 22, undefined, { edge: rarityHex(inc.tier) }); else jellyCard(card, -SHEET_W / 2 + 18, y, SHEET_W - 36, h, 22, undefined, { shine: 0, rim: 1.5 });
       markFrame(card, -SHEET_W / 2 + 18, y, SHEET_W - 36, h, 3); root.add(card);
       const t = fitText(this.txt(X, mid - (inc ? 16 : 0), says(), 25, inc ? CSS.mochi : CSS.plum).setOrigin(0, 0.5), box); root.add(t);
       if (typeof time !== 'string') live.push(() => setFitted(t, says(), box));
@@ -1468,7 +1500,7 @@ export class HudScene extends Phaser.Scene {
     p.add(fitText(this.txt(0, -H / 2 + 70, title, 46, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 64 }));
     if (from) p.add(fitText(this.txt(0, -H / 2 + 122, from, 26, CSS.shadow).setOrigin(0.5), { w: 500, h: 34 }));
     list.forEach((l, i) => {
-      const y = -H / 2 + 172 + top + i * 92, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 40, 500, 80, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 40, 500, 80, 24); p.add(b);
+      const y = -H / 2 + 172 + top + i * 92, b = this.add.graphics(); jellyCard(b, -250, y - 40, 500, 80, 24, undefined, { edge: C.honey }); p.add(b);
       let pic: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
       const card = l.card ? cardOf(l.card) : undefined;
       if (card && queueCardArt(this)) pic = drawCard(this, card, 50, true).setPosition(-196, y).setData('z', 1);
@@ -1483,7 +1515,6 @@ export class HudScene extends Phaser.Scene {
   // ------------------------------------------------------------ friends
   /** What the friends server last said. Never saved: the list is asked for again every time the page opens. */
   private friends: { busy: boolean; list?: FriendRow[]; requests?: FriendRow[]; sent?: string[]; bags?: FriendRow[]; bagged?: FriendRow[]; opens?: number; trades?: TradeRow[]; tradesLeft?: number; error?: string; /** The server's clock at the last answer, and this device's running clock then. */ now?: number; at?: number } = { busy: false };
-  private mail?: FriendMail;
   private friendName(code: string): string { return game.state.social?.names[code] ?? `Friend ${showCode(code)}`; }
   private openFriends(): void { this.openSheet({ kind: 'friends' }); void this.friendDo('join'); }
   /** Looks for news from friends now and then, but only for a player who has a friend code: nobody is told to a server before they open Friends themself. */
@@ -1519,7 +1550,7 @@ export class HudScene extends Phaser.Scene {
       if (bag) { const coins = openCoinBag(game.state, bag.code, bag.seen); if (coins) { game.commit(); game.save(); sfx(this, 'mh_sfx_discover', 0.6); draw(); this.goalGift({ coins, crystals: 0 }); } }   // the server has marked it opened; the ledger pays this bag once only
       // A friend request, a trade that waits for me, or a trade that has ended and has something for me: often. A coin bag: calm.
       const tradeCall = r.trades.some(x => tradeWaits(x) || (x.state !== 'asked' && x.state !== 'answered' && !!held[x.id]));
-      this.mail?.set(r.requests.length || tradeCall ? 'often' : r.bags.length && r.opens > 0 ? 'calm' : 'none');
+      this.mailCall = r.requests.length || tradeCall ? 'often' : r.bags.length && r.opens > 0 ? 'calm' : 'none'; this.lastDots = 0;   // a red dot on Friends
       if (brings) this.time.delayedCall(60, () => this.tradeTold());
       return true;
     } finally { if (quiet) this.friendLooks = false; else f.busy = false; free(); draw(); }
@@ -1710,7 +1741,7 @@ export class HudScene extends Phaser.Scene {
     t(top + 130, all ? kin ? `Every Mochi of ${place}'s normal eggs lives with you.` : `Every Mochi of ${place} lives with you.` : `You have all ${list.length} ${r.name} Mochi of the normal eggs.`, 25, CSS.plum, FONT.body, 40);
     list.forEach((e, i) => {
       const x = (i % cols - (cols - 1) / 2) * step, y = top + 212 + Math.floor(i / cols) * 104, g = this.add.graphics();
-      g.fillStyle(0xfffbef, 1).fillRoundedRect(x - 48, y - 48, 96, 96, 18).lineStyle(4, Phaser.Display.Color.HexStringToColor(r.color).color, 1).strokeRoundedRect(x - 48, y - 48, 96, 96, 18); p.add(g);
+      jellyCard(g, x - 48, y - 48, 96, 96, 18, undefined, { edge: Phaser.Display.Color.HexStringToColor(r.color).color, rim: 4 }); p.add(g);
       if (petReady(this, e.art)) p.add(this.add.image(x, y + 38, portraitKey(e.art)).setOrigin(0.5, petOriginY(e.art)).setScale(petFitScale(e.art, 80, 1.2)));
     });
     t(h / 2 - 182, all ? kin ? 'Angel, Fairy and Elemental eggs still hold new friends!' : 'There is nothing left to hatch here.' : `No more ${r.name} eggs will show up here: the next rarity takes their place, and eggs cost more.`, 22, CSS.shadow, FONT.body, 70);

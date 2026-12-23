@@ -6,6 +6,7 @@ import { sfx } from '../core/sfx.ts';
 import { DISHES, landKey, type GameId } from '../data/lands.ts';
 import { setFitted } from './fit.ts';
 import { C, CSS, FONT, makeButton } from './theme.ts';
+import { jelly } from './jelly.ts';
 
 export const LAND_GAME_W = 640, LAND_GAME_H = 1030;
 const X = -290, Y = -412, W = 580, H = 600, R = Math.random, PI2 = Math.PI * 2;
@@ -38,7 +39,7 @@ export function landGame(s: Phaser.Scene, p: Phaser.GameObjects.Container, id: G
     spark: (x, y, c = 0xffe58a) => { if (!host.calm) for (let i = 0; i < 9; i++) sparks.push({ x, y, vx: (R() - 0.5) * 260, vy: -60 - R() * 200, t: 0.55, c }); }, onDown: fn => { downs.push(fn); },
     win: () => {
       if (k.over) return; k.over = true; value = 1; const what = host.won(); sfx(s, 'mh_sfx_discover', 0.8); for (let i = 0; i < 5; i++) k.spark(X + 90 + i * 100, Y + 200 + (i % 2) * 90, [0xffe58a, 0xff9fbe, 0x9fe3ff][i % 3]);
-      s.time.delayedCall(420, () => { if (!p.active) return; plate.fillStyle(0x3e3242, 0.9).fillRoundedRect(-265, Y + 188, 530, 176, 30).lineStyle(4, 0xfff6e4, 0.9).strokeRoundedRect(-265, Y + 188, 530, 176, 30); setFitted(name, `Level ${host.level} done!`, { w: 520, h: 64 }); setFitted(got, what, { w: 520, h: 90, wrap: true }); done.setX(-148); more.setVisible(true); k.say(host.level >= 10 ? 'You beat every level. Bravo!' : 'What a team you are!'); });
+      s.time.delayedCall(420, () => { if (!p.active) return; jelly(plate, -265, Y + 188, 530, 176, 30, 0x3e3242, { body: 0.9, rim: 4, edge: 0xfff6e4, shine: 0.4, drop: 0 }); setFitted(name, `Level ${host.level} done!`, { w: 520, h: 64 }); setFitted(got, what, { w: 520, h: 90, wrap: true }); done.setX(-148); more.setVisible(true); k.say(host.level >= 10 ? 'You beat every level. Bravo!' : 'What a team you are!'); });
     },
   };
   zone.on('pointerdown', (q: Phaser.Input.Pointer) => { const a = local(q); Object.assign(k.hand, a, { down: true }); if (!k.over) for (const f of downs) f(a.x, a.y); });

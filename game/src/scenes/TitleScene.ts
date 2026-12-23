@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sfx } from '../core/sfx.ts';
+import { sfx, tapSfx } from '../core/sfx.ts';
 import { sizeSliders, soundSliders } from '../ui/slider.ts';
 import { music } from '../core/music.ts';
 import { Settings, loadSettings, saveSettings } from '../core/settings';
@@ -130,7 +130,7 @@ export class TitleScene extends Phaser.Scene {
     return 'mh_title_wash';
   }
 
-  private tap(): void { sfx(this, 'mh_sfx_ui_tap', 0.6); }
+  private tap(): void { tapSfx(this, 0.9); }
 
   private cuddle(x: number, y: number): void {
     if (this.modal) return;

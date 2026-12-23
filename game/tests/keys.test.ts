@@ -14,6 +14,6 @@ test('keys move and zoom the map, open the menu, and let go when the window lose
   on.blur({}); assert.deepEqual(heldKeys(), { x: 0, y: 0, zoom: 0 });
   on.keydown(key('Digit3')); on.keydown(key('Digit3', { repeat: true })); on.keydown(key('Digit1', { ctrlKey: true })); assert.deepEqual(pressed, [2]);
   stopped = 0; on.keydown(key('Escape')); on.keydown(key('Escape', { repeat: true })); assert.equal(closed, 1); assert.equal(stopped, 2);
-  assert.equal(menuIndex('Digit6'), -1); assert.equal(menuIndex('Numpad5'), 4);
+  assert.equal(menuIndex('Digit8'), -1); assert.equal(menuIndex('Digit7'), 6); assert.equal(menuIndex('Numpad5'), 4);
   delete (globalThis as { window?: unknown }).window;
 });

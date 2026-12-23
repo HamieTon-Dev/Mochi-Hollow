@@ -20,7 +20,8 @@ import { cards, drawEggs, rarityHex, type Kit, type Rows } from './goalPanels.ts
 import { coins as fmt, duration, timer, withCoin } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
 import { iconKey } from './kitchenArt.ts';
-import { C, CSS } from './theme.ts';
+import { C, card, CSS, paper } from './theme.ts';
+import { mix } from './jelly.ts';
 
 export type KitchenSel = { kind: 'items' } | { kind: 'journey'; picked?: string[]; page?: number } | { kind: 'feed'; slot: number } | { kind: 'cart' };
 const KINDS = new Set(['items', 'journey', 'feed', 'cart']);
@@ -50,7 +51,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
     // One list, a heading for every kind of thing (owner, 2026-12-22): it scrolls when it is longer than the screen (HudScene.renderSheet).
     const head = (title: string, n: number, hint: string) => {
       rows.push({ h: 58, draw: y => {
-        const g = k.scene.add.graphics(), x = -k.width / 2 + 28, w = k.width - 56; g.fillStyle(C.honey, 0.5).fillRoundedRect(x, y + 8, w, 44, 14).lineStyle(3, C.plum, 0.55).strokeRoundedRect(x, y + 8, w, 44, 14); k.put(g);
+        const g = k.scene.add.graphics(), x = -k.width / 2 + 28, w = k.width - 56; card(g, x, y + 8, w, 44, 14, mix(paper(), C.honey, 0.5)); k.put(g);   // honey jelly, as pale as the band was
         k.put(fitText(k.txt(x + 18, y + 30, title, 24).setOrigin(0, 0.5), { w: w - 200, h: 34 })); k.put(fitText(k.txt(x + w - 18, y + 30, n ? `×${fmt(n)}` : 'none', 20, CSS.shadow).setOrigin(1, 0.5), { w: 150, h: 30 }));
       } });
       k.line(rows, hint, 18, CSS.shadow);
@@ -81,7 +82,7 @@ export function drawKitchen(k: Kit, sel: KitchenSel, rows: Rows, live: (() => vo
   if (sel.kind === 'cart') {
     const stage = cartStage(s, biome), cost = sale(s, cartCost(biome));
     k.line(rows, 'Your Mochi cook here. Drag in ingredients, stir, bake, and sell what you make.');
-    if (stage === 'locked') k.line(rows, `Opens at biome level ${CART.level} (now ${biomeLevel(s, biome).level}).`, 24, CSS.shadow);
+    if (stage === 'locked') k.line(rows, `Opens at town level ${CART.level} (now ${biomeLevel(s, biome).level}).`, 24, CSS.shadow);
     else if (stage === 'open') k.buttons(rows, [{ label: `Build · ${withCoin(cost)} · ${duration(CART.buildSec)}`, fn: () => k.act(buildCart(s, biome), 'The food cart is on its way!'), enabled: s.ledger.wallet.coins >= cost, short: true }]);
     else if (stage === 'building') k.line(rows, () => `Building… ${duration(Math.max(0, (s.kitchen.carts[biome] ?? 0) - now()))} left`, 26, CSS.mochi, live);
     else if (stage === 'ready') k.buttons(rows, [{ label: 'Cook', fn: () => k.go({ kind: 'cart' }) }]);

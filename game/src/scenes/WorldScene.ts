@@ -288,7 +288,7 @@ export class WorldScene extends Phaser.Scene {
       const board = this.add.graphics();
       board.fillStyle(C.cream, 1).fillRoundedRect(-190, -70, 380, 140, 28).lineStyle(5, C.plum, 1).strokeRoundedRect(-190, -70, 380, 140, 28);
       const t1 = this.add.text(0, -28, `🔒 ${t.name}`, { fontFamily: FONT.display, fontSize: '36px', color: CSS.plum, fontStyle: 'bold' }).setOrigin(0.5);
-      const t2 = this.add.text(0, 26, `Biome Lv ${t.biomeLevel} · ${withCoin(sale(s, t.cost))}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
+      const t2 = this.add.text(0, 26, `Town Lv ${t.biomeLevel} · ${withCoin(sale(s, t.cost))}`, { fontFamily: FONT.body, fontSize: '26px', color: CSS.shadow, fontStyle: 'bold' }).setOrigin(0.5);
       fitText(t1, { w: 340, h: 50 }); fitText(t2, { w: 340, h: 40 });
       sign.add([board, t1, t2]).setSize(380, 140).setInteractive({ useHandCursor: true });
       sign.on('pointerup', () => this.wasTap() && this.select({ kind: 'land', id: t.id }));

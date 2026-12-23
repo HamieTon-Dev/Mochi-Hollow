@@ -12,7 +12,8 @@ import { FRUIT, itemName, type FruitId } from '../data/kitchen.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { coins as fmt, duration, timer, withCoin } from './format.ts';
 import { fitText, setFitted } from './fit.ts';
-import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
+import { C, CSS, FONT, makeButton, panel, type Button } from './theme.ts';
+import { jelly } from './jelly.ts';
 import { sfx } from '../core/sfx.ts';
 import type { MachineHost } from './machineHost.ts';
 
@@ -60,8 +61,8 @@ export class VendingWindow {
     this.scene = scene; this.p = panel; this.host = host;
     const p = panel, g = scene.add.graphics();
     p.add(makeButton(scene, 280, -482, 60, 56, '✕', () => { host.tap(); host.close(); }, false, 26));
-    // the screen of the machine, big enough to read
-    g.fillStyle(0x4a4654, 1).fillRoundedRect(-296, 194, 592, 176, 22).lineStyle(5, 0xe9a3a0, 1).strokeRoundedRect(-296, 194, 592, 176, 22);
+    // the screen of the machine, big enough to read: dark jelly under its light words, with the machine's pink rim
+    jelly(g, -296, 194, 592, 176, 22, 0x4a4654, { body: 0.94, rim: 5, shine: 0.5, drop: 0, edge: 0xe9a3a0 });
     p.add(g);
     this.name = host.txt(0, 226, '', 32, '#fff3cf', FONT.display).setOrigin(0.5);
     this.gives = host.txt(0, 268, '', 24, '#c9f2d6').setOrigin(0.5);
@@ -101,7 +102,7 @@ export class VendingWindow {
       });
       const label = s.add.graphics().fillStyle(0xfff6e4, 1).fillRoundedRect(x - 28, y - 3, 56, 20, 6).lineStyle(2, 0xb0646c, 1).strokeRoundedRect(x - 28, y - 3, 56, 20, 6);
       const tag = this.host.txt(x, y + 7, `${i + 1}`, 15, '#8a4a5a').setOrigin(0.5);
-      const plate = s.add.graphics().fillStyle(0x4a4654, 0.92).fillRoundedRect(-46, -26, 92, 46, 10), time = this.host.txt(0, 8, '', 17, '#ffe08a').setOrigin(0.5);
+      const plate = s.add.graphics(), time = this.host.txt(0, 8, '', 17, '#ffe08a').setOrigin(0.5); jelly(plate, -46, -26, 92, 46, 10, 0x4a4654, { body: 0.94, rim: 0, shine: 0.5, drop: 0 });
       const sold = s.add.container(x, y - 28, [plate, this.host.txt(0, -13, 'Sold out', 17, '#ffffff').setOrigin(0.5), time]).setVisible(false);
       const zone = s.add.zone(x, y - tall / 2 + 8, CELL_W - 4, tall + 14).setInteractive({ useHandCursor: true });
       zone.on('pointerup', () => this.pick(i));
@@ -176,7 +177,7 @@ export class VendingWindow {
     if (got.eggs.length) lines.push(got.eggs.length > 1 ? `+${got.eggs.length} eggs${got.eggs.some(t => t >= FAMILY_EGG) ? `: ${got.eggs.filter(t => t >= FAMILY_EGG).map(eggName).join(', ')}!` : ''}` : got.eggs[0] >= FAMILY_EGG ? `+1 ${eggName(got.eggs[0])}` : got.eggs[0] > 0 ? `+1 egg: ${RARITIES[got.eggs[0]].name} or better` : '+1 egg');
     this.flap?.destroy(); this.flap = undefined;
     const w = 460, h = 330 + lines.length * 34, top = -h / 2, veil = s.add.zone(0, 190, 640, 1050).setInteractive();
-    g.fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, top + 10, w, h, 32).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, top, w, h, 32).lineStyle(6, 0xe9a3a0, 1).strokeRoundedRect(-w / 2, top, w, h, 32);
+    g.fillStyle(C.plum, 0.3).fillRoundedRect(-w / 2, top + 10, w, h, 32); panel(g, -w / 2, top, w, h, 32, { edge: 0xe9a3a0, drop: 0 });   // jelly in the player's colour with the machine's pink rim; the shadow on the cabinet stays dark
     const pic = got.pack === undefined ? s.add.image(0, top + 196, tex(slot.item.art)).setOrigin(0.5, 1) : packPic(s, got.pack, this.calm).setPosition(0, top + 200).setOrigin(0.5, 1); pic.setScale((got.pack === undefined ? 112 : 136) / Math.max(pic.width, pic.height)); if (slot.item.tint) pic.setTint(slot.item.tint);
     root.add([veil, g, fitText(this.host.txt(0, top + 44, nameOf(slot), 34, CSS.hollow, FONT.display).setOrigin(0.5), { w: w - 50, h: 48 }), pic]);
     lines.forEach((text, i) => root.add(fitText(this.host.txt(0, top + 226 + i * 34, text, 25, CSS.plum).setOrigin(0.5), { w: w - 50, h: 32 })));
@@ -196,7 +197,7 @@ export class VendingWindow {
       if (x.pack !== undefined && x.pack !== v.pack && !this.busy) { v.pack = x.pack; const [fk, ff] = face(x.item, x.pack); v.lane.forEach(o => o.setTexture(fk, ff)); }   // a new filling: another pack
       v.sold.setVisible(out && !this.busy); v.tag.setVisible(!this.won); if (this.won) v.sold.setVisible(false); const going = this.busy && i === this.picked; v.lane.forEach((o, n) => o.setVisible(going ? n >= 1 && n <= x.left : n < x.left)); if (out) setFitted(v.time, timer(x.wait), { w: 84, h: 22 });
       setFitted(v.tag, x.free ? 'FREE' : `${i + 1}`, { w: 50, h: 18 }); v.tag.setColor(x.free ? '#c4122f' : '#8a5a6b');
-      v.ring.clear(); if (i === this.picked) v.ring.fillStyle(0xffe08a, 0.55).fillRoundedRect(cell.x, cell.y, CELL_W - 4, cell.h, 8).lineStyle(4, C.honey, 1).strokeRoundedRect(cell.x, cell.y, CELL_W - 4, cell.h, 8);
+      v.ring.clear(); if (i === this.picked) jelly(v.ring, cell.x, cell.y, CELL_W - 4, cell.h, 8, 0xffe08a, { body: 0.55, rim: 4, shine: 0, drop: 0, edge: C.honey });   // drawn again twice a second: no shine
     });
     if (this.built) setFitted(this.screenText, !o ? 'Pick\none' : o.wait > 0 ? 'Sold\nout' : o.free ? 'Free!' : `No. ${this.picked + 1}`, { w: SCREEN.w - 6, h: SCREEN.h - 8 });
     setFitted(this.name, this.said || (o ? nameOf(o) : 'Pick a treat!'), { w: 560, h: 40 });

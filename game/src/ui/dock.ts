@@ -4,8 +4,10 @@ export type Edge = 'left' | 'right' | 'top' | 'bottom';
 /** along: 0 to 1 between the two ends of the free stretch. gap: 0 close together, 1 well apart. */
 export type Dock = { edge: Edge; along: number; gap: number };
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
-/** w, h: one button. slim: how narrow it may get in a row. scale: wished size of everything. */
-export type Group = { n: number; w: number; h: number; slim?: number; scale: number; dock: Dock };
+/** w, h: one button. slim: how narrow it may get in a row. scale: wished size of everything.
+ *  rider: something that rides on the inner side of a row (the line of numbers above the bottom bar), in the group's own size: its room stays free too. */
+export type Group = { n: number; w: number; h: number; slim?: number; scale: number; dock: Dock; rider?: Size; /** The least length of the group as a row, in its own size: few buttons lie in the middle of it. */ min?: number };
+export type Size = { w: number; h: number };
 export type Screen = { w: number; h: number; inset: { top: number; bottom: number; left: number; right: number }; /** Taken already: top bar, hints. */ taken: Rect[] };
 export type Place = { x: number; y: number; scale: number; row: boolean; step: number; w: number; rect: Rect; /** Free stretch and own length, along the edge. */ lo: number; hi: number; len: number; ok: boolean };
 
@@ -28,8 +30,8 @@ function place(s: Screen, g: Group, taken: Rect[]): Place {
     const [v0, v1] = band(g.scale), hits = taken.map(t => row ? { u0: t.x0, u1: t.x1, v0: t.y0, v1: t.y1 } : { u0: t.y0, u1: t.y1, v0: t.x0, v1: t.x1 }).filter(t => t.v0 < v1 + PAD && t.v1 > v0 - PAD).sort((a, b) => a.u0 - b.u0);
     let lo = u0, hi = u0, from = u0;   // the longest free stretch
     for (const t of [...hits, { u0: u1 + PAD, u1: u1 + PAD }]) { if (t.u0 - PAD - from > hi - lo) { lo = from; hi = t.u0 - PAD; } from = Math.max(from, t.u1 + PAD); }
-    const room = hi - lo, fit = (gap: number) => room / (n * least + (n - 1) * gap);
-    const gap = Math.max(GAP_MIN, Math.min(wish, n > 1 ? (room / g.scale - n * least) / (n - 1) : wish)), z = Math.min(g.scale, fit(gap)), w = Math.min(item, (room / z - (n - 1) * gap) / n), len = z * (n * w + (n - 1) * gap);
+    const least0 = row ? g.min ?? 0 : 0, room = hi - lo, fit = (gap: number) => room / Math.max(least0, n * least + (n - 1) * gap);
+    const gap = Math.max(GAP_MIN, Math.min(wish, n > 1 ? (room / g.scale - n * least) / (n - 1) : wish)), z = Math.min(g.scale, fit(gap)), w = Math.min(item, (room / z - (n - 1) * gap) / n), len = z * Math.max(least0, n * w + (n - 1) * gap);
     const c = lo + len / 2 + Math.min(1, Math.max(0, g.dock.along)) * Math.max(0, room - len), [a, b] = band(z), mid = (a + b) / 2;
     const rect = row ? { x0: c - len / 2, x1: c + len / 2, y0: a, y1: b } : { x0: a, x1: b, y0: c - len / 2, y1: c + len / 2 };
     const home = rect.x0 >= I.left && rect.x1 <= s.w - I.right && rect.y0 >= I.top && rect.y1 <= s.h - I.bottom && (far ? mid > (row ? s.h : s.w) / 2 : mid < (row ? s.h : s.w) / 2);   // on the screen, in the half of its own edge
@@ -42,10 +44,16 @@ function place(s: Screen, g: Group, taken: Rect[]): Place {
   return best!;
 }
 export type Pair = { menu: Place; side: Place; ok: boolean };
+/** Where a rider lies: on the inner side of its row, in the middle of it, and never off the screen. */
+export function riding(s: Screen, p: Place, r: Size): Rect {
+  const half = r.w * p.scale / 2, h = r.h * p.scale, top = p.y < s.h / 2, lo = s.inset.left + MARGIN + half, hi = s.w - s.inset.right - MARGIN - half;
+  const x = lo > hi ? s.w / 2 : Math.min(hi, Math.max(lo, p.x));
+  return { x0: x - half, x1: x + half, y0: top ? p.rect.y1 : p.rect.y0 - h, y1: top ? p.rect.y1 + h : p.rect.y0 };
+}
 /** Rows first, then columns in the height that is left. The menu always lies nearest to the edge. */
 export function arrange(s: Screen, menu: Group, side: Group): Pair {
   const taken = [...s.taken], got: Partial<Record<'menu' | 'side', Place>> = {};
-  for (const row of [true, false]) for (const [k, g] of [['menu', menu], ['side', side]] as const) if (isRow(g.dock.edge) === row) { const p = got[k] = place(s, g, taken); if (g.n) taken.push(p.rect); }
+  for (const row of [true, false]) for (const [k, g] of [['menu', menu], ['side', side]] as const) if (isRow(g.dock.edge) === row) { const p = got[k] = place(s, g, taken); if (g.n) taken.push(p.rect); if (g.rider && p.row) taken.push(riding(s, p, g.rider)); }
   const a = got.menu!, b = got.side!;
   return { menu: a, side: b, ok: a.ok && (!side.n || b.ok) };
 }

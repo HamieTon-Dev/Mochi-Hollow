@@ -13,7 +13,8 @@ import { crispDecorShop, DECORATOR_KEY, DecoratorActor, hutKey, queueDecorShop, 
 import { fitText, markFrame, setFitted } from './fit.ts';
 import { timer, withCoin } from './format.ts';
 import { cards, type Kit, type Rows } from './goalPanels.ts';
-import { C, CSS, FONT } from './theme.ts';
+import { C, card, CSS, FONT, paperDim } from './theme.ts';
+import { deep, LOOK } from './jelly.ts';
 
 export function decorShopSig(): string {
   const s = game.state, at = game.biome, stage = shopStage(s, at), coins = s.ledger.wallet.coins;
@@ -44,10 +45,11 @@ function decorator(k: Kit, rows: Rows, says: string, under: string): void {
     k.put(k.scene.add.ellipse(x0 + 78, feet - 2, 104, 22, C.plumDeep, 0.16)); k.put(who);
     if (Date.now() - pleased < 1500) actor.play('smile');
     everyFrame(k.scene, who, (_t, delta) => actor.idle(delta));
-    const bx = x0 + 168, bw = k.width / 2 - 28 - bx, by = y + 14, bh = 104, g = k.scene.add.graphics();
-    g.fillStyle(0xffffff, 0.95).fillRoundedRect(bx, by, bw, bh, 22).fillTriangle(bx + 2, by + 46, bx + 2, by + 74, bx - 20, by + 68);
-    g.lineStyle(4, C.plum, 1).strokeRoundedRect(bx, by, bw, bh, 22).lineBetween(bx, by + 46, bx - 20, by + 68).lineBetween(bx - 20, by + 68, bx, by + 74);
-    g.lineStyle(6, 0xffffff, 1).lineBetween(bx + 1, by + 49, bx + 1, by + 71);
+    const bx = x0 + 168, bw = k.width / 2 - 28 - bx, by = y + 14, bh = 104, g = k.scene.add.graphics(), jam = paperDim();
+    // a bubble of jelly; its tail toward the Decorator is the same jelly, and it covers the rim where the two meet
+    card(g, bx, by, bw, bh, 22, jam);
+    g.fillStyle(jam, 1).fillTriangle(bx + 2, by + 46, bx + 2, by + 74, bx - 20, by + 68);
+    g.lineStyle(LOOK.card.rim ?? 3, deep(jam), 1).lineBetween(bx, by + 46, bx - 20, by + 68).lineBetween(bx - 20, by + 68, bx, by + 74);
     markFrame(g, bx, by, bw, bh, 6); k.put(g);
     k.put(fitText(k.txt(bx + bw / 2, by + bh / 2, says, 22).setOrigin(0.5).setAlign('center'), { w: bw - 36, h: bh - 22, wrap: true }));
     k.put(fitText(k.txt(bx + bw / 2, by + bh + 26, under, 19, CSS.shadow).setOrigin(0.5), { w: bw - 8, h: 26 }));
@@ -56,14 +58,15 @@ function decorator(k: Kit, rows: Rows, says: string, under: string): void {
 
 export function drawDecorShop(k: Kit, rows: Rows, live: (() => void)[]): string {
   const s = game.state, biome = game.biome, town = biomeDef(biome).name, stage = shopStage(s, biome), still = loadSettings().reduceMotion, total = SHOP_DECOR[biome]?.list.length ?? 0;
-  if (stage === 'none') { k.line(rows, `The Decoration shop opens in the larger town, from biome level ${DECOR_SHOP.level}.`, 22, CSS.shadow); return 'Decoration shop'; }
+  if (stage === 'none') { k.line(rows, `The Decoration shop opens in the larger town, from town level ${DECOR_SHOP.level}.`, 22, CSS.shadow); return 'Decoration shop'; }
   const slots = stage === 'built' ? restock(s, biome) : [], off = fest(s) !== null ? `, ${WINTER.coinsOff * 100}% off for the ${WINTER.name}` : '';
   if (!shopArtHere(k, biome, slots.flatMap(x => 'id' in x ? [x.id] : []))) { k.line(rows, 'Opening the shop…', 24, CSS.shadow); return 'Decoration shop'; }
   if (stage === 'ready') {
     const cost = shopCost(s), rich = s.ledger.wallet.coins >= cost;
     decorator(k, rows, `Build me a little shop, and I will bring decorations you can find only in ${town}!`, `${total} decorations to collect`);
     rows.push({ h: 232, draw: y => {
-      const x0 = -k.width / 2 + 28, w = k.width - 56, g = k.scene.add.graphics().fillStyle(0xffffff, 0.9).fillRoundedRect(x0, y, w, 220, 18).lineStyle(4, C.honey, 1).strokeRoundedRect(x0, y, w, 220, 18);
+      const x0 = -k.width / 2 + 28, w = k.width - 56, g = k.scene.add.graphics();
+      card(g, x0, y, w, 220, 18, undefined, { edge: C.honey, rim: 4 });
       markFrame(g, x0, y, w, 220, 4); k.put(g);
       const art = SHOP_DECOR[biome].hut; k.put(k.scene.add.image(x0 + 118, y + 204, hutKey(biome)).setOrigin(0.5, art.base).setScale(1.6));
       const tx = x0 + 230, tw = w - 230 - 18;

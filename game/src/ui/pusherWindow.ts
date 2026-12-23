@@ -14,7 +14,8 @@ import { loadSettings } from '../core/settings.ts';
 import { sfx } from '../core/sfx.ts';
 import { duration, num as fmt, PUSH_COIN, withCoin } from './format.ts';
 import { markFrame, setFitted } from './fit.ts';
-import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
+import { C, CSS, FONT, makeButton, panel, paper, type Button } from './theme.ts';
+import { jelly, LOOK } from './jelly.ts';
 import { eggKeyForTier, stir } from '../world/views.ts';
 import { eggName } from '../game/eggShop.ts';
 import type { MachineHost } from './machineHost.ts';
@@ -72,7 +73,7 @@ export class PusherWindow {
     this.ad = ad; this.card = scene.add.container(0, 0); p.add(this.card); this.layCard(false);
     this.shut = makeButton(scene, 0, 0, 62, 58, '✕', () => { host.tap(); host.close(); }, false, 26);
     p.add(this.shut);
-    { const g = scene.add.graphics(), w = GAIN.w, h = GAIN.h; g.fillStyle(C.plumDeep, 0.3).fillRoundedRect(-w, -h / 2 + 5, w, h, 22).fillStyle(C.cream, 1).fillRoundedRect(-w, -h / 2, w, h, 22).lineStyle(4, C.honey, 1).strokeRoundedRect(-w, -h / 2, w, h, 22); markFrame(g, -w, -h / 2, w, h, 6);
+    { const g = scene.add.graphics(), w = GAIN.w, h = GAIN.h; g.fillStyle(C.plumDeep, 0.3).fillRoundedRect(-w, -h / 2 + 5, w, h, 22); jelly(g, -w, -h / 2, w, h, 22, paper(), { ...LOOK.chip, rim: 4, edge: C.honey }); markFrame(g, -w, -h / 2, w, h, 6);   // a counter of jelly with a gold rim; its shadow stays dark
       this.gainText = host.txt(-w / 2, -11, '', 25, '#8a5a14', FONT.display).setOrigin(0.5); this.totalText = host.txt(-w / 2, 16, '', 17, CSS.shadow).setOrigin(0.5);
       this.gainBox = scene.add.container(0, 0, [g, this.gainText, this.totalText]).setVisible(false); p.add(this.gainBox); }
     if (import.meta.env.DEV) { this.devPacks = makeButton(scene, 0, 0, 210, 58, 'DEV: 3 card packs', () => { host.tap(); if (this.sim) testPacks(game.state, this.sim); }, false, 20); p.add(this.devPacks); }
@@ -88,7 +89,7 @@ export class PusherWindow {
   /** The card with the coins and the buttons. `slim`: one line of text and one row of buttons, so that the machine can fill the width of a short screen. */
   private layCard(slim: boolean): void {
     this.slim = slim; this.card.removeAll(true); this.adBtn = undefined; this.holds.clear();
-    const scene = this.scene, host = this.host, ad = this.ad, g = scene.add.graphics(), w = CARD.w, h = slim ? SLIM : CARD.h; g.fillStyle(C.plumDeep, 0.35).fillRoundedRect(-w / 2, 8, w, h, 34).fillStyle(C.cream, 1).fillRoundedRect(-w / 2, 0, w, h, 34).lineStyle(5, C.plum, 1).strokeRoundedRect(-w / 2, 0, w, h, 34).lineStyle(3, C.honey, 0.9).strokeRoundedRect(-w / 2 + 8, 8, w - 16, h - 16, 27); markFrame(g, -w / 2, 0, w, h, 10);
+    const scene = this.scene, host = this.host, ad = this.ad, g = scene.add.graphics(), w = CARD.w, h = slim ? SLIM : CARD.h; panel(g, -w / 2, 0, w, h, 34, { drop: 8 }); g.lineStyle(3, C.honey, 0.9).strokeRoundedRect(-w / 2 + 8, 8, w - 16, h - 16, 27); markFrame(g, -w / 2, 0, w, h, 10);
     if (slim) {
       const n = ad ? 3 : 2, bw = (w - 32 - (n - 1) * 10) / n, x = (k: number) => -w / 2 + 16 + bw / 2 + k * (bw + 10), y = 88;
       this.status = host.txt(-w / 2 + 26, 30, '', 27, CSS.plum, FONT.display).setOrigin(0, 0.5); this.list = host.txt(w / 2 - 26, 31, '', 19, CSS.shadow).setOrigin(1, 0.5);

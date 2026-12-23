@@ -11,6 +11,7 @@ import { withCoin } from '../ui/format.ts';
 import { iconKey } from '../ui/kitchenArt.ts';
 import { advKey } from '../world/visitors.ts';
 import { C, CSS, makeButton } from '../ui/theme.ts';
+import { jellyBar } from '../ui/jelly.ts';
 import type { AdventureScene } from './AdventureScene.ts';
 import { WalkHud } from './WalkHud.ts';
 
@@ -66,7 +67,7 @@ export class AdventureHud extends WalkHud {
       g.clear().fillStyle(C.plum, 0.2).fillEllipse(0, y0 + 22, R * 2.4, R * 2.35).fillStyle(0x8d95a8, 1).fillCircle(0, y0, R + 20).lineStyle(6, C.plum, 1).strokeCircle(0, y0, R + 20).fillStyle(col.GetColor(c.r, c.g, c.b), 1).fillCircle(0, y0, R).lineStyle(4, C.plum, 0.6).strokeCircle(0, y0, R).lineStyle(5, 0xffffff, 0.45);
       for (const o of [0, 2.1, 4.2]) g.beginPath().arc(0, y0, R * 0.62, spin + o, spin + o + 1.1).strokePath();
       bar.clear().lineStyle(20, C.plum, 1).lineBetween(X, Y, X + 50, Y - 74).lineStyle(12, 0xd9a066, 1).lineBetween(X, Y, X + 50, Y - 74).fillStyle(0xd9a066, 1).fillEllipse(X, Y, 44, 34).lineStyle(4, C.plum, 1).strokeEllipse(X, Y, 44, 34);
-      bar.fillStyle(0xffffff, 1).fillRoundedRect(-200, 146, 400, 26, 13).fillStyle(0x7fcf74, 1).fillRoundedRect(-200, 146, Math.max(26, 400 * f), 26, 13).lineStyle(4, C.plum, 1).strokeRoundedRect(-200, 146, 400, 26, 13);
+      jellyBar(bar, -200, 146, 400, 26, f, 0x7fcf74);
       art.forEach((a, i) => { const q = spin * 0.8 + i * TAU / art.length + 1.4; a.setPosition(Math.cos(q) * R * 0.45, y0 + Math.sin(q) * R * 0.45).setAlpha(1 - 0.65 * f); });
     };
     const add = (a: number) => { if (done >= need) return; done += a; if (done >= need) { say('Mmm, that smells good!'); this.won(); } };
@@ -87,7 +88,7 @@ export class AdventureHud extends WalkHud {
     this.home = () => { this.home = undefined; this.tap(); this.close(); void this.adv.leave(); };
     box.add(fitText(this.txt(0, -H / 2 + 104, `${this.adv.title} is happy again.`, 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 44 }));
     list.forEach((l, i) => {
-      const y = -H / 2 + 186 + i * 96, g = this.add.graphics(); g.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 42, 500, 84, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 42, 500, 84, 24);
+      const y = -H / 2 + 186 + i * 96, g = this.prize(-250, y - 42, 500, 84);
       const im = this.add.image(-196, y, this.textures.exists(l.key) ? l.key : advKey('gem'), l.frame), s = l.size / Math.max(im.width, im.height); im.setScale(calm ? s : 0);
       box.add([g, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 60, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: s, delay: 180 + i * 160, duration: 320, ease: 'Back.Out' });
     });

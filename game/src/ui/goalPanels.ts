@@ -9,7 +9,7 @@ import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import type { Goal, Result } from '../game/economy.ts';
 import {
-  awards, claimable, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, freeSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
+  awards, claimable, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorNews, decorSlots, freeSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
   goalReward, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
 } from '../game/goals.ts';
 import { DECOR, GIFTS } from '../data/goals.ts';
@@ -18,6 +18,7 @@ import { shopStage } from '../game/decorShop.ts';
 import { shopSheet } from '../world/decorShop.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
+import { tapOf, TAPS, tapSfx } from '../core/sfx.ts';
 import { BAND, BAND_NAME, bandKey, CONCERT_EVERY, MEMBERS, outfitOf, ROLES, type Role } from '../data/concert.ts';
 import { concertWait, retime } from '../game/concert.ts';
 import { isWide } from '../game/town.ts';
@@ -32,7 +33,8 @@ import { sizeSliders, soundSliders } from './slider.ts';
 import { onPC } from '../core/keys.ts';
 import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import type { KitchenSel } from './kitchenPanels.ts';
-import { C, CSS, FONT, makeButton } from './theme.ts';
+import { C, card, chip, CSS, FONT, makeButton, paper, paperDim } from './theme.ts';
+import { deep, jelly, jellyBar, mix } from './jelly.ts';
 
 export type Rows = { h: number; draw: (y: number) => void; /** Called instead of draw when a scrolling list leaves the row out: removes what was made ahead of time. */ drop?: () => void }[];
 import { landKey } from '../data/lands.ts';
@@ -47,7 +49,7 @@ export type PanelSel = { kind: 'goals' } | { kind: 'awards'; page: number } | { 
 export interface Kit {
   scene: Phaser.Scene; width: number;
   line(rows: Rows, text: string | (() => string), size?: number, color?: string, live?: (() => void)[]): void;
-  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg' }[]): void;
+  buttons(rows: Rows, defs: { label: string; fn: () => void; enabled?: boolean; primary?: boolean; short?: boolean; /** Glows and shakes: something waits there. */ call?: boolean; /** The money symbol of the top bar before the label. */ icon?: 'coin' | 'crystal' | 'egg'; /** It makes a sound of its own: no tap sound. */ mute?: boolean }[]): void;
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
@@ -81,18 +83,19 @@ function progressRow(k: Kit, rows: Rows, o: { title: string; sub: string; frac: 
     const x = -k.width / 2 + 36, w = k.width - 72 - 176;
     k.put(fitText(k.txt(x, y, o.title, 23), { w, h: 32 }));
     k.put(fitText(k.txt(x, y + 32, o.sub, 18, CSS.shadow), { w, h: 26 }));
-    k.put(k.scene.add.graphics().fillStyle(C.plumDeep, 0.2).fillRoundedRect(x, y + 62, w, 10, 5)
-      .fillStyle(C.honey, 1).fillRoundedRect(x, y + 62, Math.max(10, w * Math.min(1, o.frac)), 10, 5));
+    const bar = k.scene.add.graphics(); jellyBar(bar, x, y + 62, w, 10, o.frac, C.honey); k.put(bar);
     const b = makeButton(k.scene, k.width / 2 - 36 - 80, y + 37, 160, 64, o.label, () => { k.tap(); o.fn(); }, o.enabled, 24);
     b.setEnabled(o.enabled); k.put(b);
   } });
 }
-/** Grid of tappable cards. */
+/** Grid of tappable cards: pieces of jelly. The rim of a card says what it is: a rarity, gold for the chosen one, red for too dear (plum = nothing special: the jelly's own rim).
+ *  A card that cannot be had now (`on` false) lies flat and pale, without its shine. */
 export function cards<T>(k: Kit, rows: Rows, list: T[], cols: number, h: number, draw: (item: T, x: number, y: number, w: number) => void, tap: (item: T) => void, edge: (item: T) => { color: number; on: boolean }): void {
   const gap = 8, w = (k.width - 56 - (cols - 1) * gap) / cols;
   for (let r = 0; r * cols < list.length; r++) rows.push({ h: h + gap, draw: y => list.slice(r * cols, (r + 1) * cols).forEach((item, i) => {
-    const x = -k.width / 2 + 28 + i * (w + gap), e = edge(item), g = k.scene.add.graphics();
-    g.fillStyle(e.on ? 0xffffff : C.creamDim, e.on ? 0.9 : 0.7).fillRoundedRect(x, y, w, h, 16).lineStyle(4, e.color, e.on ? 1 : 0.45).strokeRoundedRect(x, y, w, h, 16);
+    const x = -k.width / 2 + 28 + i * (w + gap), e = edge(item), g = k.scene.add.graphics(), own = e.color === C.plum;
+    if (e.on) card(g, x, y, w, h, 16, undefined, own ? {} : { edge: e.color, rim: 4 });
+    else card(g, x, y, w, h, 16, mix(paper(), paperDim(), 0.5), { shine: 0, edge: mix(own ? deep(paperDim()) : e.color, paper(), 0.5) });
     markFrame(g, x, y, w, h, 2); k.put(g);
     draw(item, x + w / 2, y, w);
     const hit = k.scene.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true });
@@ -162,7 +165,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   if (sel.kind === 'decor') {
     const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = freeSlots(s, game.biome).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
     if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return 'Decorate'; }
-    k.line(rows, 'Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this biome.', 20, CSS.shadow);
+    k.line(rows, 'Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this town.', 20, CSS.shadow);
     if (lands.length > 1) for (let i = 0; i < lands.length; i += 2) k.buttons(rows, lands.slice(i, i + 2).map(t => ({ label: t.name, fn: () => k.open({ kind: 'decor', land: t.id }), primary: t === land })));
     k.line(rows, `${land.name}: ${full} of ${spots.length} spots decorated`, 22, CSS.plum);
     cards(k, rows, spots, 6, 104, (x, cx, y, w) => {
@@ -180,9 +183,12 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= sale(s, decorCost(game.biome, id));
     // what was bought at the Decoration shop of this biome comes first
     const sold = k.scene.textures.exists(shopSheet(game.biome)) ? shopList(game.biome).filter(x => d.owned.includes(x.id)) : [];
+    // a decoration that was bought and not looked at yet wears a little "New" tag (owner, 2026-12-22); leaving the Decorate menu takes the tags off
+    const news = new Set(decorNews(s, game.biome));
     cards<{ id: string; name: string; prop?: string; cell?: number }>(k, rows, [...sold, ...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
       if (x.cell !== undefined) k.put(k.scene.add.image(cx, y + 54, shopSheet(game.biome), x.cell).setScale(92 / SHOP_CELL)); else k.put(k.scene.add.image(cx, y + 52, x.prop!).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
+      if (news.has(x.id)) { const tag = k.scene.add.graphics(); chip(tag, cx + w / 2 - 52, y + 6, 46, 22, 0xd55f73, { rim: 2, edge: 0xfff6e4 }); k.put(tag); k.put(fitText(k.txt(cx + w / 2 - 29, y + 17, 'New', 14, '#ffffff').setOrigin(0.5), { w: 40, h: 18 })); }
       k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, afford(x.id) ? CSS.mochi : CSS.short).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },
     x => ({ color: here === x.id ? C.honey : C.plum, on: afford(x.id) }));
@@ -195,20 +201,20 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     const st0 = loadSettings(), wish = { on: st0.concerts, every: st0.concertEvery }, played = s.concert?.played ?? 0, keys = ROLES.map(r => bandKey(r, outfitOf(r, played)));
     const w = k.width - 56, x0 = -w / 2, ready = k.need('band', keys);
     rows.push({ h: 104, draw: y => {
-      const g = k.scene.add.graphics(); g.fillStyle(C.plumDeep, 1).fillRoundedRect(x0, y, w, 96, 18).lineStyle(4, C.honey, 1).strokeRoundedRect(x0 + 5, y + 5, w - 10, 86, 14); k.put(g);
+      const g = k.scene.add.graphics(); jelly(g, x0, y, w, 96, 18, C.plumDeep, { body: 0.94, rim: 0, shine: 0.5, drop: 0 }); g.lineStyle(4, C.honey, 1).strokeRoundedRect(x0 + 5, y + 5, w - 10, 86, 14); k.put(g);
       k.put(fitText(k.scene.add.text(0, y + 38, BAND_NAME, { fontFamily: FONT.display, fontSize: '30px', fontStyle: 'bold', color: CSS.gold }).setOrigin(0.5), { w: w - 36, h: 40 }));
       k.put(fitText(k.txt(0, y + 72, 'Live on the Concert Stage', 19, CSS.cream).setOrigin(0.5), { w: w - 36, h: 22 }));
     } });
     if (!ready) k.line(rows, 'Hanging up the poster…', 24, CSS.shadow);
     else {
       const face = (r: Role, cx: number, feet: number, size: number) => { const key = bandKey(r, outfitOf(r, played)); k.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); k.put(k.scene.add.image(cx, feet, key, 0).setOrigin(0.5, BAND[r].feet / 128).setScale(size)); };
-      const card = (r: Role, cx: number, y: number, cw: number, pic: number, h: number) => {
+      const member = (r: Role, cx: number, y: number, cw: number, pic: number, h: number) => {
         face(r, cx, y + 12 + 118 * pic, pic);
         k.put(fitText(k.txt(cx, y + h - 46, MEMBERS[r].name, r === 'singer' ? 26 : 20).setOrigin(0.5), { w: cw - 12, h: 30 }));
         k.put(fitText(k.txt(cx, y + h - 19, MEMBERS[r].plays, 17, CSS.mochi).setOrigin(0.5), { w: cw - 12, h: 22 }));
       };
-      cards(k, rows, ['singer'] as Role[], 1, 206, (r, cx, y, cw) => card(r, cx, y, cw, 1.15, 206), () => {}, () => ({ color: C.honey, on: true }));
-      cards(k, rows, ROLES.filter(r => r !== 'singer'), 4, 150, (r, cx, y, cw) => card(r, cx, y, cw, Math.min(0.7, (cw - 6) / 110), 150), () => {}, () => ({ color: C.plum, on: true }));
+      cards(k, rows, ['singer'] as Role[], 1, 206, (r, cx, y, cw) => member(r, cx, y, cw, 1.15, 206), () => {}, () => ({ color: C.honey, on: true }));
+      cards(k, rows, ROLES.filter(r => r !== 'singer'), 4, 150, (r, cx, y, cw) => member(r, cx, y, cw, Math.min(0.7, (cw - 6) / 110), 150), () => {}, () => ({ color: C.plum, on: true }));
     }
     k.line(rows, () => { const wait = concertWait(game.state, wish); return wait === null ? 'Concerts are switched off.' : wait < 1 ? 'The next concert: any moment now!' : `Next concert in ${duration(wait)}`; }, 24, CSS.mochi, live);
     k.buttons(rows, [{ label: 'Concert settings', fn: () => k.open({ kind: 'settings' }) }]);
@@ -218,6 +224,10 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: `Less motion: ${st.reduceMotion ? 'on' : 'off'}`, fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: `Battery saver: ${st.saver ? 'on' : 'off'}`, fn: () => flip('saver'), primary: st.saver }]);
+  // The sound of a tap (owner, 2026-12-22): the sounds the owner chose, and the tap of before. The chosen one is played at once.
+  const tapNow = tapOf(st.tap), setTap = (i: number) => { const n = loadSettings(); n.tap = i; saveSettings(n); tapSfx(k.scene); k.redraw(); };
+  k.line(rows, 'Selection sound', 22, CSS.plum);
+  for (let at = 0; at < TAPS.length; at += 3) k.buttons(rows, TAPS.slice(at, at + 3).map((t, i) => ({ label: t.name, fn: () => setTap(at + i), primary: tapNow === t, mute: true })));
   // Concerts (owner, 2026-12-21): off, or every 2 hours, every 4 hours, or every 2 hours at night only
   const concerts = (on: boolean, every = st.concertEvery) => { const n = loadSettings(); n.concerts = on; n.concertEvery = every; saveSettings(n); retime(game.state, { on, every }); game.commit(); k.redraw(); };
   k.buttons(rows, [{ label: `Concerts: ${st.concerts ? 'on' : 'off'}`, fn: () => concerts(!st.concerts), primary: st.concerts }]);
@@ -231,7 +241,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   k.buttons(rows, [{ label: 'Rearrange buttons on screen', fn: () => k.rearrange(), primary: false }]);
   k.buttons(rows, [{ label: 'Move the joystick', fn: () => k.moveStick(), primary: false }]);
   if (canTurn()) k.buttons(rows, [{ label: turnLabel(), fn: () => { nextTurn(); k.redraw(); }, primary: false }]);
-  if (onPC()) k.line(rows, 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 5 open the menu, Esc closes a window.', 20, CSS.shadow);
+  if (onPC()) k.line(rows, 'Keys: arrows or W A S D move the map, + and - zoom, 1 to 7 open Mochi, Mochi Cards, Goals, Mochi Towns, Decorate, Adventure and the Menu, Esc closes a window.', 20, CSS.shadow);
   const cloud = game.cloud, redraw = () => { if (k.scene.sys.isActive()) k.redraw(); };
   if (cloud?.kind === 'apple') {
     // iCloud has no sign-in inside the game, and it cannot tell the game whether the device is signed in
@@ -251,7 +261,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     else k.buttons(rows, [cloud.state === 'ask' ? { label: 'Choose a save', fn: () => k.askCloud() } : { label: 'Save to the cloud now', fn: () => { void game.syncCloud().then(redraw); }, primary: false }]);
   }
   k.buttons(rows, [{ label: 'Show all tips again', fn: () => { resetTips(game.state); game.commit(); game.save(); k.toast('Every tip will come once more.', '#4d7a45'); }, primary: false }]);
-  k.line(rows, 'Less motion applies fully the next time you enter a biome.', 20, CSS.shadow);
+  k.line(rows, 'Less motion applies fully the next time you enter a town.', 20, CSS.shadow);
   k.buttons(rows, [{ label: 'Back to menu', fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return 'Settings';
 }

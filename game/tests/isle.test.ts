@@ -5,7 +5,7 @@ import { ASKS, BEACH, COCO, FISH, ISLE, ISLE_ART, shoreY } from '../src/data/isl
 import { existsSync } from 'node:fs';
 import { newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { DAY, dayOf } from '../src/game/goals.ts';
-import { askReady, askToday, askWaiting, canFish, castLine, did, finds, finishAsk, fishKinds, friendHearts, isleLines, isleOpen, landFish, loseFish, luckyFloat, mendPier, pickUp, shellSpots, stepOf, storyDone, takeAsk, talked } from '../src/game/isle.ts';
+import { askReady, askToday, askWaiting, canFish, castLine, did, finds, finishAsk, fishKinds, friendHearts, isleLines, isleOpen, landFish, loseFish, luckyFloat, mendPier, pickUp, shellSpots, shyCast, stepOf, storyDone, takeAsk, talked } from '../src/game/isle.ts';
 import { reach, reached } from '../src/game/advMap.ts';
 import { beachNav } from '../src/game/beach.ts';
 import { migrate, validate } from '../src/game/save.ts';
@@ -42,10 +42,11 @@ test('island: a different favor every day, paid once, and five friendship hearts
   assert.equal(kinds.size, 2); assert.ok(luckyFloat(s)); assert.equal(friendHearts(s), 5);
   assert.ok(takeAsk(s)); s.clock.simNow += DAY; assert.equal(askToday(s), null); assert.ok(askWaiting(s), 'a favor that was not finished makes room for a new one');
 });
-test('island: fish come by their odds, two kinds only at night, and reloading never changes a bite', () => {
+// Since 2026-12-22 (owner: players could not catch the last two fish) a kind of the night that was never met takes every third cast at any hour: tests/fishing.test.ts.
+test('island: fish come by their odds, by day a night kind bites only as a first meeting, and reloading never changes a bite', () => {
   const s = fresh(4); while (!canFish(s)) step(s); const seen: Record<string, number> = {};
   const f = castLine(s, false)!; assert.equal(castLine(again(s), true)!.id, f.id); loseFish(s); assert.equal(landFish(s), null);
-  for (let i = 0; i < 4000; i++) { castLine(s, i % 2 === 1); const id = s.isle.line!; if (i % 2 === 0) assert.ok(!FISH.find(x => x.id === id)!.night); seen[id] = (seen[id] ?? 0) + 1; landFish(s); }
+  for (let i = 0; i < 4000; i++) { const met = { ...s.isle.fish }, shy = shyCast(s); castLine(s, i % 2 === 1); const id = s.isle.line!; if (i % 2 === 0 && FISH.find(x => x.id === id)!.night) assert.ok(shy && !met[id], 'by day a night kind bites only on a shy cast, and only while it was never met'); seen[id] = (seen[id] ?? 0) + 1; landFish(s); }
   assert.equal(fishKinds(s), FISH.length); assert.ok(seen.sardine > seen.golden * 4); assert.ok(seen.golden > 40);
 });
 test('island: everything on the beach can be walked to, and only the mended pier leads over the water', () => {

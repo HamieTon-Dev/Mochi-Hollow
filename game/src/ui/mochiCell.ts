@@ -4,7 +4,7 @@ import { petFitScale, petOriginY, petReady, portraitKey } from '../core/pixelMoc
 import { speciesFor } from '../data/roster.ts';
 import type { Mochi } from '../game/economy.ts';
 import { fitText } from './fit.ts';
-import { C, CSS } from './theme.ts';
+import { C, card, CSS } from './theme.ts';
 
 export const CELL = { w: 136, h: 138, dx: 142, dy: 146, cols: 4, rows: 3 };
 type Txt = (x: number, y: number, s: string, size: number, color?: string) => Phaser.GameObjects.Text;
@@ -14,7 +14,7 @@ export const cellAt = (i: number, n: number): { x: number; y: number } => { cons
 export function mochiCell(scene: Phaser.Scene, txt: Txt, x: number, y: number, m: Mochi, line: string, on: boolean, tap: () => boolean): Phaser.GameObjects.GameObject[] {
   const g = scene.add.graphics({ x, y }), { w, h } = CELL, art = speciesFor(m.biome, m.tier, m.index).art;
   const draw = (chosen: boolean) => {
-    g.clear().fillStyle(chosen ? C.mint : 0xffffff, chosen ? 0.75 : 0.7).fillRoundedRect(-w / 2, -h / 2, w, h, 22).lineStyle(chosen ? 5 : 3, chosen ? C.plum : C.honey, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 22);
+    g.clear(); if (chosen) card(g, -w / 2, -h / 2, w, h, 22, C.mint, { rim: 5, edge: C.plum }); else card(g, -w / 2, -h / 2, w, h, 22, undefined, { edge: C.honey });
     g.fillStyle(chosen ? C.leaf : 0xffffff, 1).fillCircle(w / 2 - 22, -h / 2 + 22, 13).lineStyle(3, C.plum, 1).strokeCircle(w / 2 - 22, -h / 2 + 22, 13);
     if (chosen) g.lineStyle(4, C.plum, 1).beginPath().moveTo(w / 2 - 28, -h / 2 + 22).lineTo(w / 2 - 23, -h / 2 + 28).lineTo(w / 2 - 15, -h / 2 + 16).strokePath();
   };

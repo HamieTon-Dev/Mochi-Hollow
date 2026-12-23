@@ -1,6 +1,8 @@
 // The Decoration shop on the map (the owner's design, 2026-12-22): its hut, the Decorator who sells there, and the decorations bought from him.
 // Pure presentation: the rules are in game/decorShop.ts, the drawings and their frames in data/decorShop.ts (made by tools/make_decor_shop.py).
+import { hourAt } from '../game/daytime.ts';
 import { HUT_COUNTER, HUT_STAND, shopSide } from '../game/goals.ts';
+import { game } from '../game/service.ts';
 import Phaser from 'phaser';
 import { DECORATOR_ART, SHOP_CELL, SHOP_DECOR, shopDecor, type ShopDecor } from '../data/decorShop.ts';
 import { CSS, FONT } from '../ui/theme.ts';
@@ -85,9 +87,11 @@ export class ShopDecorView {
     }
     this.frame(a.seq[Math.floor((time / 1000 + this.phase) * a.fps) % a.seq.length], day);
   }
-  /** The Daisy Clock shows the time of the player's own clock. */
+  /** The Daisy Clock shows the time of the game's clock, like the clock at the top of the screen and the sky: the player's own time.
+   *  Until 2026-12-22 it read the device's clock by itself, and the two clocks on the screen told different times whenever the game's clock ran ahead of the device's
+   *  (the owner saw it in a test copy after time skips; in a released game it happens after a phone's clock was set forward and back, because the game's clock never goes back). */
   private clock(): void {
-    const now = new Date(), min = now.getMinutes(), at = now.getHours() % 12 * 60 + min, key = `c${at}`; if (key === this.shown || !this.hands) return; this.shown = key;
+    const at = Math.floor(hourAt(game.state.clock.simNow) * 60 + 1e-6) % 720, min = at % 60, key = `c${at}`; if (key === this.shown || !this.hands) return; this.shown = key;
     const g = this.hands.clear(), k = this.k, hand = (turn: number, len: number) => { const r = turn * Math.PI * 2 - Math.PI / 2; g.lineBetween(0, 0, Math.cos(r) * len * k, Math.sin(r) * len * k * 0.76); };
     g.lineStyle(k * 1.6, INK, 1); hand(at / 720, 10); g.lineStyle(k, INK, 1); hand(min / 60, 17); g.fillStyle(INK, 1).fillCircle(0, 0, k * 1.2);
   }

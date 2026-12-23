@@ -14,7 +14,7 @@ import { eggKeyForTier, winterEggKey } from '../world/views.ts';
 import { num as fmt, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
 import { iconKey } from './kitchenArt.ts';
-import { C, CSS, makeButton } from './theme.ts';
+import { C, card, CSS, makeButton } from './theme.ts';
 import { cards, rarityHex, type Kit, type Rows } from './goalPanels.ts';
 
 export type ShopTab = 'crystals' | 'coins' | 'eggs';
@@ -65,7 +65,7 @@ export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
     const left = -k.width / 2 + 28, w = k.width - 56;
     for (const p of shelf().filter(x => x.kind === 'once')) { const eggs = owns(s, p.id) ? '' : eggLine(p), h = eggs ? 102 : 76; rows.push({ h: h + 10, draw: y => {
       const mine = owns(s, p.id), g = k.scene.add.graphics();
-      g.fillStyle(0xfffbef, 1).fillRoundedRect(left, y, w, h, 18).lineStyle(3, C.honey, 1).strokeRoundedRect(left, y, w, h, 18); markFrame(g, left, y, w, h, 2); k.put(g);
+      card(g, left, y, w, h, 18, undefined, { edge: C.honey }); markFrame(g, left, y, w, h, 2); k.put(g);
       k.put(fitText(k.txt(left + 20, y + 25, p.name, 24).setOrigin(0, 0.5), { w: w - 220, h: 34 }));
       k.put(fitText(k.txt(left + 20, y + 55, inside(p), 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
       if (eggs) k.put(fitText(k.txt(left + 20, y + 81, eggs, 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));

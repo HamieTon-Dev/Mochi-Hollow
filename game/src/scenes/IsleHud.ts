@@ -114,7 +114,7 @@ export class IsleHud extends WalkHud {
     const H = 360 + list.length * 94, p = this.window(600, H, title), calm = loadSettings().reduceMotion; sfx(this, 'mh_sfx_discover', 0.7);
     p.add(fitText(this.txt(0, -H / 2 + 122, line, 25, CSS.shadow).setOrigin(0.5), { w: 520, h: 72, wrap: true }));
     list.forEach((l, i) => {
-      const y = -H / 2 + 216 + i * 94, b = this.add.graphics(); b.fillStyle(0xffffff, 0.75).fillRoundedRect(-250, y - 41, 500, 82, 24).lineStyle(3, C.honey, 1).strokeRoundedRect(-250, y - 41, 500, 82, 24);
+      const y = -H / 2 + 216 + i * 94, b = this.prize(-250, y - 41, 500, 82);
       const im = this.add.image(-196, y, l.key, l.frame), z = l.size / Math.max(im.width, im.height); im.setScale(calm ? z : 0); p.add([b, im, fitText(this.txt(-136, y, l.text, 28).setOrigin(0, 0.5), { w: 366, h: 60, wrap: true })]); if (!calm) this.tweens.add({ targets: im, scale: z, delay: 160 + i * 150, duration: 320, ease: 'Back.Out' });
     });
     p.add(makeButton(this, 0, H / 2 - 76, 300, 86, 'Lovely!', () => { this.tap(); this.close(); }, true, 34)); this.audit('island gift');

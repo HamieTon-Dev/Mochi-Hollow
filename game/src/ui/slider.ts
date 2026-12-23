@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { loadSettings, saveSettings, SIZE_MAX, SIZE_MIN, view } from '../core/settings.ts';
 import { music } from '../core/music.ts';
-import { sfx } from '../core/sfx.ts';
+import { sfx, tapSfx } from '../core/sfx.ts';
 import { fitText, setFitted } from './fit.ts';
 import { C, CSS, FONT } from './theme.ts';
 
@@ -34,7 +34,7 @@ const LEVELS = [['music', 'Music'], ['sound', 'Sounds'], ['gather', 'Gathering a
 export function soundSliders(scene: Phaser.Scene, x: number, y: number, w: number): Phaser.GameObjects.Container[] {
   return LEVELS.map(([key, label], i) => makeSlider(scene, x, y + i * 84, w, label, loadSettings()[key],
     v => { const s = loadSettings(); s[key] = v; saveSettings(s); if (key === 'music') music.apply(); },
-    () => { if (key === 'sound') sfx(scene, 'mh_sfx_ui_tap', 0.5); else if (key === 'gather') sfx(scene, 'mh_k_coin', 0.16, 'gather'); }));
+    () => { if (key === 'sound') tapSfx(scene); else if (key === 'gather') sfx(scene, 'mh_k_coin', 0.16, 'gather'); }));
 }
 
 const SIZES = [['ui', 'Button size'], ['text', 'Text size']] as const, SPAN = SIZE_MAX - SIZE_MIN;
@@ -43,6 +43,6 @@ export function sizeSliders(scene: Phaser.Scene, x: number, y: number, w: number
   return SIZES.map(([key, label], i) => {
     let now = loadSettings()[key];
     return makeSlider(scene, x, y + i * 84, w, label, (now - SIZE_MIN) / SPAN, v => { now = SIZE_MIN + v * SPAN; },
-      () => { const s = loadSettings(); s[key] = Math.round(now * 100) / 100; saveSettings(s); sfx(scene, 'mh_sfx_ui_tap', 0.5); changed(); }, 12, v => `${Math.round((SIZE_MIN + v * SPAN) * 100)}%`);
+      () => { const s = loadSettings(); s[key] = Math.round(now * 100) / 100; saveSettings(s); tapSfx(scene); changed(); }, 12, v => `${Math.round((SIZE_MIN + v * SPAN) * 100)}%`);
   });
 }

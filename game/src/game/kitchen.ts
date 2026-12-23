@@ -15,7 +15,7 @@ export function cartStage(s: GameState, biome: string): CartStage {
 export const cartCost = (biome: string) => CART.cost * biomeScale(biome);
 export function buildCart(s: GameState, biome: string): Result {
   const at = cartStage(s, biome);
-  if (at === 'locked') return fail(`Needs biome level ${CART.level}`);
+  if (at === 'locked') return fail(`Needs town level ${CART.level}`);
   if (at !== 'open') return fail('Already built');
   if (!debit(s.ledger, 'coins', sale(s, cartCost(biome)))) return fail('Not enough coins');
   s.kitchen.carts[biome] = s.clock.simNow + CART.buildSec;
@@ -40,7 +40,7 @@ export function startCook(s: GameState, recipe: string, cook: string): Result {
   if (!r) return fail('Unknown recipe');
   if (cartStage(s, r.biome) !== 'ready') return fail('Build the food cart first');
   if (s.kitchen.cooking) return fail('Something is already cooking');
-  if (!recipeOpen(s, r)) return fail(`Needs biome level ${r.level}`);
+  if (!recipeOpen(s, r)) return fail(`Needs town level ${r.level}`);
   if (!m || m.biome !== r.biome || isAway(s, cook)) return fail('Choose a Mochi to cook');
   if (stock(s, r.id) >= CART.shelf) return fail('The shelf is full. Sell some first');
   if (!hasNeeds(s, r)) return fail('Not enough ingredients');

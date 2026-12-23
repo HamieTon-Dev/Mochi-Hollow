@@ -21,7 +21,7 @@ export class TownSign extends Phaser.GameObjects.Container {
     this.setScale(TOWN_SIGN_SCALE).setDepth(LAND_CLOUD_DEPTH + 40).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-90, -145, 180, 225), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(ready: boolean, level: number, still: boolean): void {
-    const key = `${ready}`; if (key === this.key) return; this.key = key; this.note.setText(ready ? 'Ready to expand!' : `Biome Lv ${level}`); this.scene.tweens.killTweensOf([this.halo, this.note]); this.halo.setAlpha(ready ? 0.55 : 0); this.note.setScale(1);
+    const key = `${ready}`; if (key === this.key) return; this.key = key; this.note.setText(ready ? 'Ready to expand!' : `Town Lv ${level}`); this.scene.tweens.killTweensOf([this.halo, this.note]); this.halo.setAlpha(ready ? 0.55 : 0); this.note.setScale(1);
     if (ready && !still) { this.scene.tweens.add({ targets: this.halo, alpha: 0.2, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); this.scene.tweens.add({ targets: this.note, scale: 1.1, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); }
   }
 }
