@@ -63,7 +63,7 @@ import { machineArt } from '../world/views.ts';
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
-import { decorDef, type Reward, landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
+import { decorDef, decorNews, seenDecor, type Reward, landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
 import type { TipId } from '../data/tips.ts';
 import { markTip, stopTips, tipDue, tipNews } from '../game/tips.ts';
@@ -75,6 +75,9 @@ import { MACHINES, MACHINE_KINDS, type MachineKind } from '../data/machines.ts';
 import { eggName } from '../game/eggShop.ts';
 import { EGG_KINDS, FAMILIES } from '../data/families.ts';
 import { drawEggShop, eggShopSig } from '../ui/eggShopPanel.ts';
+import { decorShopSig, drawDecorShop } from '../ui/decorShopPanel.ts';
+import { dressDecorate } from '../ui/decorateButton.ts';
+import { shopStage } from '../game/decorShop.ts';
 import { machinesOpen, machineUses, mochiCount } from '../game/machines.ts';
 import { VENDING_WINDOW_H, VENDING_WINDOW_W, VendingWindow } from '../ui/vendingWindow.ts';
 import { CAPSULE_WINDOW_H, CAPSULE_WINDOW_W, CapsuleWindow } from '../ui/capsuleWindow.ts';
@@ -99,6 +102,8 @@ import { queueKeys } from '../core/assets.ts';
 import { safeInsets } from '../core/device.ts';
 
 const PANELS = new Set(['goals', 'awards', 'pedia', 'friend', 'decor', 'decorSpot', 'settings', 'poster']);
+/** The label of the Decorate button in the bottom bar. */
+const DECORATE = 'Decorate';
 const isPanel = (sel: Sheet['sel']): sel is PanelSel => PANELS.has(sel.kind);
 const SHEET_W = 680;
 const anEgg = (tier: number): string => `${/^[AEIOU]/.test(eggName(tier)) ? 'An' : 'A'} ${eggName(tier)}`;
@@ -239,7 +244,7 @@ export class HudScene extends Phaser.Scene {
     cg.setInteractive(new Phaser.Geom.Rectangle(-88, CLOCK_Y, 176, 40), Phaser.Geom.Rectangle.Contains);
     // Friends, top left beside the clock (owner's place for it, 2026-12-22). Only in a build that knows a friends server.
     if (friendsOn()) { const open = () => { if (this.travelling) return; this.tap(); if (this.sheet?.sel.kind === 'friends') this.closeSheet(); else this.openFriends(); }; this.mail = new FriendMail(this, -124, CLOCK_Y + 20, open); this.top.add([makeButton(this, -250, CLOCK_Y + 20, 180, 40, 'Friends', open, false, 22), this.mail]); this.watchFriends(); }
-    this.expand = new ExpandButton(this, 122 + EXPAND_H / 2, () => { if (this.travelling) return; this.tap(); this.openTown(); }); this.top.add(this.expand); this.expand.setVisible(false);
+    this.expand = new ExpandButton(this, 122 + EXPAND_H / 2, () => { if (this.travelling) return; if (this.expandDue()) { this.tap(); this.openTown(); } else if (this.shopDue()) this.world.select({ kind: 'decorShop' }); }); this.top.add(this.expand); this.expand.setVisible(false);
     this.gig = new ExpandButton(this, 122 + EXPAND_H / 2, () => { const sh = this.world.show; if (this.travelling || !sh) return; this.tap(); this.closeSheet(); this.world.focusOn(sh.centre.x, sh.centre.y, 0.85); this.gig.setVisible(false); }, true); this.gig.say('♪ Concert! Go to the stage ♪'); this.top.add(this.gig); this.gig.setVisible(false);
     this.fitTop();
     for (const g of [g1, g2, g3]) g.setInteractive(new Phaser.Geom.Rectangle(-340, 0, 680, 64), Phaser.Geom.Rectangle.Contains);
@@ -287,6 +292,7 @@ export class HudScene extends Phaser.Scene {
       ['Mochi', () => { this.rosterPage = 0; this.openSheet({ kind: 'roster' }); }, open.mochi],
       ['Mochi\nCards', () => this.openCards(), open.mochi],
       ['Goals', () => this.openSheet({ kind: 'goals' }), open.goals],
+      [DECORATE, () => this.openSheet({ kind: 'decor' }), open.goals],   // its own button with its own look (owner, 2026-12-22); the other buttons are narrower for it
       ['Map', () => this.openSheet({ kind: 'biomes' })],
       ['Menu', () => this.openSheet({ kind: 'menu' })],
     ];
@@ -301,6 +307,7 @@ export class HudScene extends Phaser.Scene {
       const off = (i - (btns.length - 1) / 2) * at.step, x = at.row ? off : 0, y = at.row ? 0 : off;
       const b = makeButton(this, x, y, w, 66 * tall, label, () => { if (!this.travelling) { this.tap(); fn(); } }, false, size / view.text); this.bottom.add(b);
       if (label === 'Goals') this.goalCall = callButton(this, b, w, 66 * tall);
+      if (label === DECORATE) dressDecorate(this, b, w, 66 * tall);
       const dot = this.add.circle(x + w / 2 - 12, y - 30 * tall, 10, 0xe0566b).setStrokeStyle(3, C.cream).setVisible(false);
       this.bottom.add(dot); this.dots.set(label, dot);
     });
@@ -321,7 +328,7 @@ export class HudScene extends Phaser.Scene {
     }, () => this.tap());
   }
   /** Buttons in the menu bar right now. */
-  private menuCount(): number { return 2 + (['mochi', 'mochi', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }
+  private menuCount(): number { return 2 + (['mochi', 'mochi', 'goals', 'goals'] as const).filter(x => featureOpen(game.state, x)).length; }   // Mochi, Mochi Cards, Goals, Decorate; Map and Menu are always there
   private usual(): { menu: Dock; side: Dock } { return { menu: { edge: 'bottom', along: this.frame().side ? 0 : 0.5, gap: 0.1 }, side: { edge: 'right', along: 1, gap: 0.1 } }; }
   /** Works out both groups. A wish that does not fit this screen (the phone was turned, say) falls back to the usual place. */
   private planDocks(wish: { menu?: Dock; side?: Dock } = loadSettings().docks, strict = false): Pair {
@@ -379,10 +386,12 @@ export class HudScene extends Phaser.Scene {
   private refit(): void { this.top.destroy(); this.buildTop(); this.barKey = ''; this.buildSide(); this.coachStep = -1; this.refreshCoach(); this.layout(); }
 
   /** Height of everything at the top of the screen. */
-  private topRoom(): number { return this.coach ? 224 : this.expandDue() || this.gig?.visible ? 190 : 112; }
+  private topRoom(): number { return this.coach ? 224 : this.expandDue() || this.shopDue() || this.gig?.visible ? 190 : 112; }
   private gig!: ExpandButton; private clockParty = false;
   /** The biome on screen can become a larger town now. The first steps of the tutorial go first. */
   private expandDue(): boolean { return !this.coach && townStage(game.state, game.biome) === 'ready'; }
+  /** In the larger town the same button says "Build the Decoration shop", until the hut stands (the owner: it is built from the Expand button's place). */
+  private shopDue(): boolean { return !this.coach && shopStage(game.state, game.biome) === 'ready'; }
   private topY(): number { return 12 + this.edge.top - CLOCK_Y * this.frame().k; }
   private sheetY(): number { const f = this.frame(); return this.scale.height - this.edge.bottom - (f.side || !this.docks.menu.row || this.docks.menu.y < this.scale.height / 2 ? 16 : this.scale.height - this.edge.bottom - this.docks.menu.rect.y0 + 15); }
   private coachY(): number { return this.topY() + 166 * this.frame().k; }
@@ -436,6 +445,7 @@ export class HudScene extends Phaser.Scene {
     const ready = (b: typeof s.biomes[string]) => b.unlocked && b.hatchery.slots.some(x => x && x.readyAt <= now);
     this.dots.get('Goals')?.setVisible(c.goals + c.awards > 0); this.goalCall?.set(c.goals + c.awards > 0);
     this.dots.get('Mochi\nCards')?.setVisible(s.cards.packs.length > 0);
+    this.dots.get(DECORATE)?.setVisible(decorNews(s, game.biome).length > 0);   // a decoration was bought and not looked at yet
     this.dots.get('Map')?.setVisible(Object.values(s.biomes).some(b => b.id !== game.biome && (ready(b) || journeyStage(s, b.id) === 'back')));
   }
   private onPurchased(id: string): void { const p = productDef(id); if (!p) return; sfx(this, 'mh_sfx_discover', 0.6); this.toast(`Thank you! ${p.name} is yours.${p.eggs ? ` Your ${p.eggs.n} eggs are in the egg bag of ${biomeDef(packEggTown(game.state, game.biome)).name}.` : ''}`, '#4d7a45'); }
@@ -459,7 +469,7 @@ export class HudScene extends Phaser.Scene {
     line: (...a) => this.line(...a), buttons: (...a) => this.buttons(...a),
     txt: (x, y, s, size, color) => this.txt(x, y, s, size, color),
     put: o => { this.sheet!.root.add(o); },
-    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), moveStick: () => this.moveStick(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
+    open: sel => this.openSheet(sel), go: sel => sel.kind === 'hatchery' || sel.kind === 'eggs' || sel.kind === 'decorShop' ? this.world.select(sel) : this.openSheet(sel), rearrange: () => this.rearrange(), moveStick: () => this.moveStick(), askCloud: () => this.askCloud(), welcome: () => this.welcomeTeam(), ad: kind => void this.watchShortcut(kind), redraw: () => { if (this.sheet) this.renderSheet(true); },
     toast: (m, c) => this.toast(m, c), act: (r, ok) => this.act(r, ok), tap: () => this.tap(),
     cardArt: () => this.withCards(() => { if (this.sheet) this.renderSheet(true); }), packs: () => this.openCards({ biome: PACK_BOOK }), gift: r => this.goalGift(r),
     chime: key => { sfx(this, key, 0.6); }, refit: () => this.refit(),
@@ -554,7 +564,7 @@ export class HudScene extends Phaser.Scene {
       const st = this.world?.stats;
       this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.id}` : '');
     }
-    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.refreshCoach(); this.side.refresh(); const due = this.expandDue(); this.expand.setVisible(due); if (due) this.expand.show(game.biome); this.placeDocks(); this.refreshDots(); }
+    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.refreshCoach(); this.side.refresh(); const due = this.expandDue(), shop = !due && this.shopDue(); this.expand.setVisible(due || shop); if (due) this.expand.show(game.biome); else if (shop) this.expand.say('Build the Decoration shop'); this.placeDocks(); this.refreshDots(); }
     this.expand.live(time, loadSettings().reduceMotion);
     this.side.setVisible(!this.sheet); this.side.live(time, loadSettings().reduceMotion);
     this.bottom.setVisible(!this.sheet || !this.sheetBox || !touch(this.sheetBox, this.docks.menu.rect));   // a sheet never lies over the menu
@@ -565,11 +575,17 @@ export class HudScene extends Phaser.Scene {
   private closeSheet(): void {
     if (!this.sheet) return;
     closeAsk();
-    const r = this.sheet.root; this.sheet = undefined; this.confirmSkip = null;
+    const r = this.sheet.root, was = this.sheet.sel.kind; this.sheet = undefined; this.confirmSkip = null;
     if (this.world?.sys.isActive()) this.world.showSpot(null);
+    this.leftDecor(was);
     this.tweens.add({ targets: r, y: r.y + 60, alpha: 0, duration: 140, onComplete: () => r.destroy() });
   }
 
+  /** The Decorate menu (its list and a spot's list) was open and is left now: what was marked "New" there has been seen. */
+  private leftDecor(was: string | undefined, now?: string): void {
+    const menu = (k?: string) => k === 'decor' || k === 'decorSpot';
+    if (menu(was) && !menu(now) && seenDecor(game.state, game.biome)) { game.commit(); game.save(); }
+  }
   private openSheet(sel: Sheet['sel']): void {
     if (this.travelling) return;
     const card = SHEET_TIPS[sel.kind]; if (card && !this.modal && tipDue(game.state, card)) { this.closeSheet(); this.openTip(card, () => this.openSheet(sel)); return; }
@@ -580,10 +596,11 @@ export class HudScene extends Phaser.Scene {
     const box = MACHINE_KINDS.find(k => k === sel.kind);
     if (box && machinesOpen(game.state)) { this.closeSheet(); this.openMachine(box); return; }
     if (sel.kind === 'cart' && cartStage(game.state, game.biome) === 'ready') { this.closeSheet(); this.openCart(); return; }
-    this.sheet?.root.destroy();
+    const was = this.sheet?.sel.kind; this.sheet?.root.destroy();
     this.confirmSkip = null;
     const root = this.add.container(this.frame().sheet, this.sheetY()).setDepth(20);
     this.sheet = { sel, root, sig: '', live: [] };
+    this.leftDecor(was, sel.kind);
     this.renderSheet(true);
     root.setAlpha(0).setY(root.y + 40);
     this.tweens.add({ targets: root, y: root.y - 40, alpha: 1, duration: 180, ease: 'Back.Out' });
@@ -623,7 +640,7 @@ export class HudScene extends Phaser.Scene {
     const rows: Rows = [];
     const title = this.sheetContent(sh.sel, rows, sh.live);
     // The bag is one long list: when it is higher than the screen it scrolls, row by row, in a window that keeps its size.
-    const bag = sh.sel.kind === 'items', long = bag || sh.sel.kind === 'friends', full = rows.reduce((a, r) => a + r.h, 0), room = Math.floor((this.sheetY() - this.edge.top - 12) / this.frame().k) - 110, scrolls = long && full > room;
+    const bag = sh.sel.kind === 'items', long = bag || sh.sel.kind === 'friends' || sh.sel.kind === 'decor', full = rows.reduce((a, r) => a + r.h, 0), room = Math.floor((this.sheetY() - this.edge.top - 12) / this.frame().k) - 110, scrolls = long && full > room;
     let shown = rows, first = 0; sh.scroll = undefined;
     if (scrolls) {
       let last = rows.length, sum = 0; while (last > 0 && sum + rows[last - 1].h <= room) sum += rows[--last].h;
@@ -683,6 +700,7 @@ export class HudScene extends Phaser.Scene {
       case 'shop': { const shop = shopSig(sel), r = adReward(s); return `${shop}:${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
       case 'eggs': return eggShopSig();
+      case 'decorShop': return decorShopSig();
       case 'fest': return festSig(sel.page);
       case 'capsule': case 'mart': case 'claw': case 'pusher': return `${mochiCount(s)}`;
       case 'land': return `${b.territories.join()}:${coinsBucket}`;
@@ -821,8 +839,10 @@ export class HudScene extends Phaser.Scene {
     }
     if (sel.kind === 'menu') {
       if (owns(s, 'supporter_pack')) this.line(rows, '♥ Mochi Hollow Supporter. Thank you!', 24, CSS.hollow);
-      this.buttons(rows, [{ label: 'Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }, { label: 'Decorate', fn: () => this.openSheet({ kind: 'decor' }), primary: true }]);
-      this.buttons(rows, [{ label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false }, { label: 'Settings', fn: () => this.openSheet({ kind: 'settings' }) }]);
+      // Decorate has its own button in the bar; only a save that has no Goals yet (nothing hatched) finds it here
+      const bar = featureOpen(s, 'goals');
+      this.buttons(rows, [{ label: 'Mochipedia', fn: () => this.openSheet({ kind: 'pedia', biome: game.biome }) }, bar ? { label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false } : { label: 'Decorate', fn: () => this.openSheet({ kind: 'decor' }), primary: true }]);
+      this.buttons(rows, bar ? [{ label: 'Settings', fn: () => this.openSheet({ kind: 'settings' }), primary: false }] : [{ label: 'Shop', fn: () => this.openSheet({ kind: 'shop' }), primary: false }, { label: 'Settings', fn: () => this.openSheet({ kind: 'settings' }) }]);
       if (import.meta.env.DEV) this.buttons(rows, [{ label: 'Dev tools', fn: () => this.openSheet({ kind: 'dev' }), primary: false }]);
       this.buttons(rows, [{ label: 'Back to title', fn: () => { this.scene.stop(); this.scene.stop('World'); this.scene.start('Title'); }, primary: false }]);
       return 'Menu';
@@ -963,6 +983,7 @@ export class HudScene extends Phaser.Scene {
     if (sel.kind === 'builds') return drawBuilds(this.kit, rows, live, sel, plot => this.world.select(plot === null ? { kind: 'hatchery' } : { kind: 'station', plot }));
     if (sel.kind === 'fest') return drawFest(this.kit, rows, live, sel.page);
     if (sel.kind === 'eggs') return drawEggShop(this.kit, rows, live);
+    if (sel.kind === 'decorShop') return drawDecorShop(this.kit, rows, live);
     if (sel.kind === 'capsule' || sel.kind === 'mart' || sel.kind === 'claw' || sel.kind === 'pusher') {
       for (const t of MACHINES.tips[sel.kind]) this.line(rows, t);
       this.line(rows, `The machines open when you have ${MACHINES.needMochi} Mochi. You have ${mochiCount(s)}.`, 24, CSS.shadow);

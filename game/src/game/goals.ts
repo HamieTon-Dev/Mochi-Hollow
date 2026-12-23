@@ -3,9 +3,10 @@
 import type { Family } from '../data/families.ts';
 import { festGiftReady } from './winter.ts';
 import { PRODUCTS } from '../data/products.ts';
+import { shopDecor } from '../data/decorShop.ts';
 import { owns } from './purchases.ts';
-import { festSpot } from '../world/layout.ts';
-import { concertPoints, type Places, placesOf } from '../data/places.ts';
+import { festSpot, STATUS_BOX, STATUS_Y } from '../world/layout.ts';
+import { concertPoints, type Places, placesOf, reaches } from '../data/places.ts';
 import { CONCERT } from '../data/venues.ts';
 import { isWide } from './town.ts';
 import { AWARDS, AWARD_DECOR, DECOR, PACK_DECOR, DECOR_GAP, DECOR_PER_LAND, DECOR_SMALL, GIFTS, GOALS, MIN_COINS_PER_MINUTE, TUTORIAL, TUTORIAL_REWARD, type Award, type AwardMetric, type Metric, type Prize } from '../data/goals.ts';
@@ -268,14 +269,73 @@ const isPack = (id: string) => PACK_DECOR.some(x => x.id === id) || AWARD_DECOR.
 /** Decorations from claimed awards and from bought packs, usable in every biome. */
 export const packDecor = (s: GameState): { id: string; name: string; prop: string; scale: number }[] => [...AWARD_DECOR.filter(x => AWARDS.some(a => a.decor === x.id && s.goals.awards.includes(a.id))), ...PACK_DECOR.filter(x => PRODUCTS.some(p => p.decor.includes(x.id) && owns(s, p.id)))];
 const book = (s: GameState, biome: string) => s.goals.decor[biome] ??= { owned: [], placed: {} };
+export const decorBook = book;
+/** Where the Decoration shop stands in a larger town (game/decorShop.ts): one of the decoration spots of the first land, so no other spot moves. Of those, the one nearest the hatchery
+ * - that has no other spot right below it (a tall decoration there would stand in front of the hut's name),
+ * - where the hut touches no building, machine, name or the Winter tree,
+ * - and where the Decorator has a free corner to stand at.
+ * The first two spots are left alone, because most towns have something standing there. Once the hut is built nothing else can stand on its spot. */
+type Ground = { x0: number; y0: number; x1: number; y1: number };
+/** Around the hut's spot, in map pixels: what the roads keep off (the hut, its name and the Decorator at a corner), and where the Decorator's feet are: `x` to one side, `y` down. */
+export const HUT_REACH = { l: 205, t: 130, r: 205, b: 86 } as const, HUT_STAND = { x: 150, y: 16 } as const;
+/** On which side of each hut's picture the counter is: 1 right, -1 left. The Decorator stands at that corner when it is free. */
+export const HUT_COUNTER: Record<string, 1 | -1> = { sprout_meadow: 1, petal_creek: -1, honey_orchard: -1, tide_lagoon: -1, starlight_grotto: 1 };
+/** The ground the hut's place is rated on, for tests: every fixed thing with its name, the Winter tree, and every line of words that can stand above a building. */
+export function hutGround(biome: string): Ground[] {
+  const l = placesOf(biome, true), { w: W, h: H } = l.field, d = l.def;
+  const around = (p: { u: number; v: number }, a: number, t: number, r: number, b: number): Ground => ({ x0: p.u * W - a, y0: p.v * H - t, x1: p.u * W + r, y1: p.v * H + b });
+  const words = (p: { u: number; v: number }, y: number) => around(p, -STATUS_BOX.x0 + 6, -(y + STATUS_BOX.y0) + 6, STATUS_BOX.x1 + 6, y + STATUS_BOX.y1 + 6);   // a progress bar with its words
+  return [...reaches(l).map(k => around(k.at, k.l, k.t, k.r, k.b)), around(festSpot(biome, true), 190, 330, 190, 45),
+    around(d.hatchery, 150, 300, 150, -175),   // "12 ready to hatch!" and the hatchery's name, which stand above it
+    words(d.hatchery, STATUS_Y.hatchery), ...d.territories.flatMap(t => t.plots.map(p => words(p, STATUS_Y.station))), ...(l.cart ? [words(l.cart, STATUS_Y.cart)] : [])];
+}
+/** What the hut takes around its spot: its walls with the two lines of words under them, its roof, and the Decorator at one of its front corners. */
+export const hutBoxes = (p: { x: number; y: number }): { walls: Ground; roof: Ground; side: (k: 1 | -1) => Ground } => ({
+  walls: { x0: p.x - 150, y0: p.y - 190, x1: p.x + 150, y1: p.y + 80 }, roof: { x0: p.x - 95, y0: p.y - 270, x1: p.x + 95, y1: p.y - 190 },   // the roof's tip is thin and counts for nothing
+  side: k => ({ x0: p.x + k * HUT_STAND.x - 46, y0: p.y + HUT_STAND.y - 100, x1: p.x + k * HUT_STAND.x + 46, y1: p.y + HUT_STAND.y + 14 }) });
+const siteCache = new Map<string, { at: DecorSlot | undefined; sides: (1 | -1)[] }>();
+function hutSite(biome: string): { at: DecorSlot | undefined; sides: (1 | -1)[] } {
+  const hit = siteCache.get(biome); if (hit) return hit;
+  const l = placesOf(biome, true), first = l.def.territories[0].id, all = decorSlots(biome, true), { w: W, h: H } = l.field, mine = all.filter(x => x.land === first), hub = l.def.hatchery;
+  const px = (p: { u: number; v: number }) => ({ x: p.u * W, y: p.v * H }), touch = (a: Ground, b: Ground) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const things = hutGround(biome);
+  const rate = (s: DecorSlot) => {
+    // another decoration spot takes room too: a decoration can be 200 wide and 200 tall
+    const others = all.filter(x => x !== s), p = px(s), box = hutBoxes(p), free = (g: Ground) => !things.some(k => touch(k, g)) && !others.some(x => { const q = px(x); return touch({ x0: q.x - 100, y0: q.y - 200, x1: q.x + 100, y1: q.y + 30 }, g); });
+    return { s, far: Math.hypot(p.x - hub.u * W, p.y - hub.v * H),
+      name: !others.some(x => Math.abs(x.u - s.u) * W < 250 && (x.v - s.v) * H > 0 && (x.v - s.v) * H < 340),
+      room: free(box.walls) && free(box.roof), sides: ([1, -1] as const).filter(k => free(box.side(k))) };
+  };
+  const rated = mine.slice(2).map(rate), near = (list: typeof rated) => list.length ? list.reduce((a, b) => b.far < a.far ? b : a) : undefined;
+  const best = near(rated.filter(r => r.name && r.room && r.sides.length)) ?? near(rated.filter(r => r.name && r.room)) ?? near(rated.filter(r => r.name)) ?? (mine.length ? rate(mine[mine.length - 1]) : undefined);
+  const out = { at: best?.s, sides: best?.sides ?? [] }; siteCache.set(biome, out); return out;
+}
+export const shopSite = (biome: string): DecorSlot | undefined => hutSite(biome).at;
+/** The corners of the hut where the Decorator can stand without touching anything: 1 is the right one, -1 the left one. */
+export const shopSides = (biome: string): (1 | -1)[] => hutSite(biome).sides;
+/** The corner he stands at: the counter's if it is free, else the free one. */
+export const shopSide = (biome: string): 1 | -1 => { const free = shopSides(biome), own = HUT_COUNTER[biome] ?? 1; return free.includes(own) || !free.length ? own : free[0]; };
+export const shopBuilt = (s: GameState, biome: string): boolean => !!s.goals.decor[biome]?.shop;
+/** The spots a decoration can stand on now: all of them, less the one the Decoration shop took. */
+export const freeSlots = (s: GameState, biome: string): DecorSlot[] => { const all = decorSlots(biome, isWide(s, biome)), hut = shopBuilt(s, biome) ? shopSite(biome)?.id : undefined; return hut ? all.filter(x => x.id !== hut) : all; };
 export const decorIn = (s: GameState, biome: string) => s.goals.decor[biome] ?? { owned: [], placed: {} };
+/** Decorations bought at the Decoration shop that were not looked at in the Decorate menu yet: they carry "New" there, and the Decorate button shows a red marker (owner, 2026-12-22). */
+export const decorNews = (s: GameState, biome: string): string[] => s.goals.decor[biome]?.fresh ?? [];
+/** The player looked at the Decorate menu and left it: nothing is new any more. True when that changed something. */
+export function seenDecor(s: GameState, biome: string): boolean { const d = s.goals.decor[biome]; if (!d?.fresh) return false; delete d.fresh; return true; }
 /** Put a decoration in a spot, buying it first if this biome does not own it. null clears the spot. */
 export function placeDecor(s: GameState, biome: string, slot: string, id: string | null): Result {
   const b = s.biomes[biome], at = b?.unlocked ? decorSlots(biome, isWide(s, biome)).find(x => x.id === slot) : undefined;
   if (!at || !b.territories.includes(at.land)) return fail('Unlock this land first');
   if (id === null) { delete book(s, biome).placed[slot]; return OK; }
+  if (shopBuilt(s, biome) && shopSite(biome)?.id === slot) return fail('The Decoration shop stands here');
+  const d = book(s, biome), fromShop = shopDecor(id);
+  if (fromShop) {   // sold by the Decorator, in its own biome only; bought once, then free to place
+    if (fromShop.biome !== biome) return fail('This decoration belongs to another biome');
+    if (!d.owned.includes(id)) return fail('Comes from the Decoration shop');
+    d.placed[slot] = id; return OK;
+  }
   if (!decorDef(id)) return fail('Unknown decoration');
-  const d = book(s, biome);
   if (isPack(id)) { if (!packDecor(s).some(x => x.id === id)) return fail(AWARD_DECOR.some(x => x.id === id) ? 'Comes from an award' : 'Comes with a shop pack'); d.placed[slot] = id; return OK; }
   if (!d.owned.includes(id)) { if (!debit(s.ledger, 'coins', sale(s, decorCost(biome, id)))) return fail('Not enough coins'); d.owned.push(id); }
   d.placed[slot] = id;

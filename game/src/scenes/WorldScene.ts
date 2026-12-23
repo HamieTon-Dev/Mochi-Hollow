@@ -53,13 +53,17 @@ import { num, withCoin } from '../ui/format.ts';
 import { fitText } from '../ui/fit.ts';
 import { C, CSS, FONT } from '../ui/theme.ts';
 import { heldKeys } from '../core/keys.ts';
-import { decorDef, decorIn, decorSlots, petMochi } from '../game/goals.ts';
+import { decorDef, decorIn, decorSlots, petMochi, shopBuilt, shopSite } from '../game/goals.ts';
+import { shopDecor } from '../data/decorShop.ts';
+import { restock } from '../game/decorShop.ts';
+import { crispDecorShop, DecorHutView, DecoratorView, dropOtherDecorShop, hutKey, queueDecorShop, shopArtReady, ShopDecorView } from '../world/decorShop.ts';
+import { duration } from '../ui/format.ts';
 
 const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'poster' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'decorShop' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'poster' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -81,7 +85,9 @@ export class WorldScene extends Phaser.Scene {
   private lastTick = 0;
   private lastRefresh = 0;
   private navDebug?: Phaser.GameObjects.Graphics;
-  private decor = new Map<string, { id: string; im: Phaser.GameObjects.Image; water: Phaser.GameObjects.Sprite | null }>();
+  private decor = new Map<string, { id: string; im: Phaser.GameObjects.Image; water: Phaser.GameObjects.Sprite | null; half: number; piece?: ShopDecorView }>();
+  /** The Decoration shop (world/decorShop.ts): its hut and the Decorator. */
+  private hut?: DecorHutView; decorator?: DecoratorView; private shopLooked = false; private shopGone = false;
   private marker?: Phaser.GameObjects.Graphics;
   // camera gesture state
   private drag = { down: false, moved: 0, vx: 0, vy: 0, startT: 0, pinch: 0, uiCapture: false };
@@ -122,6 +128,7 @@ export class WorldScene extends Phaser.Scene {
     dropOtherGround(this, this.biome.tiles);
     for (const t of tileKeys(this.biome.tiles)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.url);
     queueWinterArt(this); queueLandEggs(this); queueWater(this); queueAdvArt(this);
+    dropOtherDecorShop(this, this.biome.id); if (this.places.wide) queueDecorShop(this, this.biome.id, Object.values(decorIn(game.state, this.biome.id).placed));
     const art = this.stationArt();
     for (const k of Object.keys(PIXEL_STATION_ART)) if (!art.has(k) && this.textures.exists(k)) { this.anims.remove(`a_${k}`); this.textures.remove(k); }   // another biome's stations
     for (const [k, a] of art) if (!this.textures.exists(k)) {
@@ -147,7 +154,8 @@ export class WorldScene extends Phaser.Scene {
     this.show = null; this.stageView = undefined; this.stageAt = null; this.showComing = false; this.showNight = 0; this.bornAt = this.time.now;
     this.cardArt = false;
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
-    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this);
+    preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this); crispDecorShop(this);
+    this.hut = undefined; this.decorator = undefined; this.shopLooked = false; this.shopGone = false;
     setSnowy(this, fest(game.state) !== null);
     for (const [k, a] of this.stationArt()) {
       this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -173,9 +181,10 @@ export class WorldScene extends Phaser.Scene {
     // keep decoration spots free of random scenery
     this.decor.clear(); this.marker = undefined;
     const clearings = [...decorSlots(this.biome.id, this.places.wide), ...more, ...(tree ? [tree] : [])].map(d => this.toWorld(d.u, d.v));
-    const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120) || (!!stage && Math.abs(x - stage.x) < CONCERT.w / 2 + 60 && y > stage.y - CONCERT.h / 2 && y < stage.y + CONCERT.h / 2 + 130);
+    const hutSpot = this.places.wide ? shopSite(this.biome.id) : undefined, hutAt = hutSpot ? this.toWorld(hutSpot.u, hutSpot.v) : null;   // the Decoration shop's place: kept free whether it is built yet or not
+    const inClearing = (x: number, y: number) => clearings.some(c => Math.hypot(c.x - x, (c.y - y) * 1.4) < 120) || (!!hutAt && Math.abs(x - hutAt.x) < 240 && y > hutAt.y - 175 && y < hutAt.y + 100) || (!!stage && Math.abs(x - stage.x) < CONCERT.w / 2 + 60 && y > stage.y - CONCERT.h / 2 && y < stage.y + CONCERT.h / 2 + 130);
     // and off the names under stations, carts and machines
-    const names = [...plots, ...more].map(d => this.toWorld(d.u, d.v)), gone: Pt[] = [];
+    const names = [...[...plots, ...more].map(d => this.toWorld(d.u, d.v)), ...(hutAt ? [hutAt] : [])], gone: Pt[] = [];
     const onName = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return names.some(n => r.right > n.x - 130 && r.x < n.x + 130 && r.bottom > n.y + 24 && r.y < n.y + 84); };
     // and away from the warming eggs
     const onEggs = (o: Phaser.GameObjects.Image) => { const r = o.getBounds(); return boxesTouch({ x0: r.x, y0: r.y, x1: r.right, y1: r.bottom }, { x0: hub.x + EGG_ZONE.x0, y0: hub.y + EGG_ZONE.y0, x1: hub.x + EGG_ZONE.x1, y1: hub.y + EGG_ZONE.y1 }); };
@@ -495,7 +504,8 @@ export class WorldScene extends Phaser.Scene {
     for (const sp of this.spots) if (sp.kind === 'rest') out.push({ x: sp.x + 30, y: sp.y - 70, r: 230 }, ...lightsOf('mh_b2_prop_hot_spring_pool', sp.x, sp.y, 0.85 * WORLD_SCALE));
     for (const m of this.machines) out.push(...m.lamps());
     for (const v of this.shows) out.push(...v.lamps());
-    for (const d of this.decor.values()) if (LAMP_PROP.test(d.im.texture.key)) out.push(...orPlain(lightsOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX), { x: d.im.x, y: d.im.y - 70, r: 200 }));
+    if (this.hut) out.push(...this.hut.lamps());
+    for (const d of this.decor.values()) if (d.piece) out.push(...d.piece.lamps()); else if (LAMP_PROP.test(d.im.texture.key)) out.push(...orPlain(lightsOf(d.im.texture.key, d.im.x, d.im.y, d.im.scaleX), { x: d.im.x, y: d.im.y - 70, r: 200 }));
     if (this.corner) out.push({ x: this.corner.x, y: this.corner.y - 165, r: 250, day: 0.12, night: 0.9, sway: 0.1 });
     return [...out, ...this.sceneLamps].filter(l => this.landOpen(l.x, l.y));
   }
@@ -526,6 +536,7 @@ export class WorldScene extends Phaser.Scene {
     // only a larger town has a stage, so only there a concert ever begins (owner)
     if (this.stageAt && this.places.wide && !this.show && !this.showComing && this.time.now - this.bornAt > CONCERT_PLAN.settle * 1000 && concertDue(s, this.biome.id, concertWish())) this.startConcert();
     this.refreshVisitor();
+    if (this.refreshShop()) full = true;
     if (full) {
       this.refreshGround();
       this.refreshDecor();
@@ -572,19 +583,75 @@ export class WorldScene extends Phaser.Scene {
     if (m.active) m.destroy();
   }
 
+  // ---------------------------------------------------------------- the Decoration shop
+  /** Fetches shop pictures that are not here yet; the map is drawn again when they have come. */
+  private shopAsked = new Set<string>();
+  private shopArt(ids: string[]): void {
+    const key = ids.join(); if (this.shopAsked.has(key)) return; this.shopAsked.add(key);   // asked once: a picture that cannot come is not asked for again and again
+    if (!queueDecorShop(this, this.biome.id, ids)) return;
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => { crispDecorShop(this); this.refreshViews(true); }); if (!this.load.isLoading()) this.load.start();
+  }
+  /** The road the Decorator takes: from the edge of the map along the nearest open road, then over to his place at the hut. */
+  private shopWay(to: Pt): Pt[] {
+    const all = roadsOf(this.biome.id, this.size), open = all.filter(r => r.way.slice(1).every(p => this.landOpen(p.x, p.y))), far = (p: Pt) => Math.hypot(p.x - to.x, p.y - to.y);
+    let best: { way: Pt[]; i: number } | undefined;
+    for (const r of open.length ? open : all) for (let i = 1; i < r.way.length; i++) if (!best || far(r.way[i]) < far(best.way[best.i])) best = { way: r.way, i };
+    if (!best) return [{ x: -140, y: to.y }, to];
+    const off = this.nav.nearestOpen(best.way[best.i]), end = this.nav.nearestOpen(to);
+    return [...best.way.slice(0, best.i + 1), off, ...this.nav.find(off, end), end];
+  }
+  /** The hut stands once it is built. The Decorator is there as long as he has something to sell: sold out, he walks home and a sign hangs at the hut;
+   * with new things he walks in again. True when the hut was put up just now, so the map around it has to be drawn again. */
+  private refreshShop(): boolean {
+    const s = game.state, at = this.biome.id, live = this.shopLooked; this.shopLooked = true;
+    const site = this.places.wide && shopBuilt(s, at) ? shopSite(at) : undefined; if (!site) return false;
+    if (!this.textures.exists(hutKey(at))) { this.shopLooked = live; this.shopArt([]); return false; }
+    const slots = restock(s, at), left = slots.filter(x => 'id' in x).length, due = slots.flatMap(x => 'until' in x && x.until > s.clock.simNow ? [x.until] : []), gone = left === 0;
+    const note = left ? `${left} for sale` : due.length ? `New in ${duration(Math.min(...due) - s.clock.simNow)}` : 'Every decoration found!';
+    let built = false;
+    if (!this.hut) {
+      const p = this.toWorld(site.u, site.v), hut = this.hut = new DecorHutView(this, p.x, p.y, at), who = this.decorator = new DecoratorView(this, this.reduce); built = true;
+      this.nav.mark(footprint(p.x, p.y, DecorHutView.half));
+      hut.on('pointerup', () => this.wasTap() && this.select({ kind: 'decorShop' })); who.on('pointerup', () => this.wasTap() && this.select({ kind: 'decorShop' }));
+      const stand = this.nav.nearestOpen(hut.stand);
+      if (!gone) { if (live) { const way = this.shopWay(stand); who.come(way, Math.max(85, paceOn(way))); } else who.stand(stand); }
+      hut.refresh(gone, note, false, this.reduce); this.shopGone = gone;
+      if (live) { sfx(this, 'mh_sfx_place_decor', 0.6); this.fx('mh_fx_sparkle', p.x, p.y - 150, { scale: 1.6 }); }
+      return built;
+    }
+    const who = this.decorator!, stand = this.nav.nearestOpen(this.hut.stand);
+    if (gone !== this.shopGone) {
+      this.shopGone = gone; const way = this.shopWay(stand), pace = this.reduce ? 60 : Math.max(85, paceOn(way));
+      if (gone) who.leave([...way].reverse(), pace); else who.come(way, pace);
+    }
+    this.hut.refresh(gone, note, live, this.reduce);
+    return false;
+  }
+
   // ---------------------------------------------------------------- decorations
   /** Match the world to the saved decorations. Mochi walk around them. */
   private refreshDecor(): void {
-    const want = decorIn(game.state, this.biome.id).placed;
+    const want = decorIn(game.state, this.biome.id).placed, hutSpot = shopBuilt(game.state, this.biome.id) ? shopSite(this.biome.id)?.id : undefined;
     for (const slot of decorSlots(this.biome.id, this.places.wide)) {
-      const have = this.decor.get(slot.id), id = want[slot.id], def = id ? decorDef(id) : undefined;
+      const have = this.decor.get(slot.id), id = slot.id === hutSpot ? undefined : want[slot.id], def = id ? decorDef(id) : undefined, sold = id ? shopDecor(id) : undefined;
       if (have?.id === id) continue;
-      const p = this.toWorld(slot.u, slot.v), size = (d?: { scale: number }) => footprint(p.x, p.y, PROP_BASE * (d?.scale ?? 0) * WORLD_SCALE);
-      if (have) { this.culler.remove(have.im); if (have.water) this.culler.remove(have.water); have.im.destroy(); this.decor.delete(slot.id); this.nav.unmark(size(decorDef(have.id))); }
+      const p = this.toWorld(slot.u, slot.v);
+      if (have) {
+        if (have.piece) { for (const o of have.piece.parts) this.culler.remove(o as Phaser.GameObjects.Image); have.piece.destroy(); } else { this.culler.remove(have.im); if (have.water) { this.culler.remove(have.water); have.water.destroy(); } have.im.destroy(); }
+        this.decor.delete(slot.id); this.nav.unmark(footprint(p.x, p.y, have.half));
+      }
+      if (sold) {   // from the Decoration shop: drawn from its own sheets, and many of them move or glow
+        if (sold.biome !== this.biome.id) continue;
+        if (!shopArtReady(this, sold)) { this.shopArt([sold.id]); continue; }
+        const piece = new ShopDecorView(this, p.x, p.y, sold, this.reduce).setDepth(p.y);
+        for (const o of piece.parts) this.culler.add({ obj: o as Phaser.GameObjects.Image, x: p.x, y: p.y - 60, r: 170, detail: false });
+        this.nav.mark(footprint(p.x, p.y, piece.half)); this.decor.set(slot.id, { id: id!, im: piece.im, water: null, half: piece.half, piece });
+        continue;
+      }
       if (!def || !this.textures.exists(def.prop)) continue;
-      const im = this.add.image(p.x, p.y, snowed(this, def.prop)).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y), water = addWater(this, im, def.prop, this.reduce);
+      const im = this.add.image(p.x, p.y, snowed(this, def.prop)).setOrigin(0.5, 232 / 256).setScale(def.scale * WORLD_SCALE).setDepth(p.y), water = addWater(this, im, def.prop, this.reduce), half = PROP_BASE * def.scale * WORLD_SCALE;
       for (const obj of water ? [im, water] : [im]) this.culler.add({ obj, x: p.x, y: p.y - 60, r: 160, detail: false });
-      this.nav.mark(size(def)); this.decor.set(slot.id, { id: id!, im, water });
+      this.nav.mark(footprint(p.x, p.y, half)); this.decor.set(slot.id, { id: id!, im, water, half });
     }
   }
   /** Ring around the spot being decorated (null hides it). */
@@ -727,6 +794,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel.kind === 'town' && this.sign) this.focusOn(this.sign.x, this.sign.y - 60);
     if (sel.kind === 'display') { const v = this.shows[sel.no]; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
+    if (sel.kind === 'decorShop') { const site = this.places.wide ? shopSite(this.biome.id) : undefined, p = this.hut ?? (site ? this.toWorld(site.u, site.v) : undefined); if (p) this.focusOn(p.x, p.y + 120); }   // lower than the others: the hut and the Decorator stay in view above the panel
     if (sel.kind === 'visitor' && this.visitor) this.focusOn(this.visitor.x, this.visitor.y - 40);
     if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
@@ -757,8 +825,9 @@ export class WorldScene extends Phaser.Scene {
       if (a.view.visible !== on) a.view.setVisible(on);
     }
     this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
+    this.decorator?.tick(delta); for (const d of this.decor.values()) d.piece?.tick(time, this.sky.dark);
     this.sky.update(time, cam.worldView); for (const m of this.machines) m.shine(this.sky.dark, time, this.reduce); for (const v of this.shows) v.shine(this.sky.dark, time, this.reduce);
-    const c = this.culler.update(cam, cam.zoom < 0.42);
+    const c = this.culler.update(cam, false);   // plants and flowers stay at every zoom: the owner did not like them vanishing when zoomed out (2026-12-22)
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }
 

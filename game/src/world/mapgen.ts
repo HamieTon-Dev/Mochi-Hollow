@@ -129,7 +129,7 @@ export function buildWorld(
   return { placed, obstacles };
 }
 
-/** Culler: hides props outside the camera view (+margin); drops detail when zoomed far out. */
+/** Culler: hides props outside the camera view (+margin). It can also drop the small plants (`lowDetail`), which the map no longer asks for: they stay at every zoom. */
 export class Culler {
   private all: Placed[] = [];
   add(p: Placed): void { this.all.push(p); }

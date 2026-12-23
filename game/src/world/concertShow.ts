@@ -8,6 +8,7 @@ import { glitchPet } from '../ui/cardHolo.ts';
 import type { MochiAgent } from './agent.ts';
 import type { NavGrid, Pt } from './nav.ts';
 import { STAGE, stageKey } from './stage.ts';
+import { brighten } from './sky.ts';
 
 const LIT = 1.5e6 + 6, K = STAGE.scale, sKey = (n: string) => `mh_show_${n}`, propKey = (p: string) => `mh_show_prop_${p}`;
 /** Per stage picture, in its own pixels (x from its middle, heights above its lower edge): the row of lights (height in the middle, half its width, how much lower its ends hang), the floor (where the front row stands, half its width) and the tops of the speaker towers, where the lasers sit. */
@@ -15,7 +16,12 @@ const LIT = 1.5e6 + 6, K = STAGE.scale, sKey = (n: string) => `mh_show_${n}`, pr
  * two speakers, widening towards the back, nothing beside the stage): the first row, the gap between rows and between neighbours, how
  * far beyond the stage floor the first row reaches to each side, how much wider a row gets per step back, and the widest row. During a
  * concert the crowd may stand on the words "Concert Stage", and is drawn in front of the stage. */
-export const CROWD = { first: 24, row: 42, slot: 58, side: -8, spread: 0.8, max: 640, /** Whoever stands this near the stage's foot is drawn over the stage. */ over: 64 };
+export const CROWD = { first: 24, row: 42, slot: 58, side: -8, spread: 0.8, max: 640, /** A band member this near the stage's foot stands before its picture. */ over: 64 };
+/** The lowest part of the stage's picture, where the first rows of the crowd stand in front of it: so far up from the stage's foot the lit copy of the stage is left out, and over so
+ * many more pixels it fades in. There the stage, the first rows and the ground are lit by the light that falls from the stage instead (SPILL: a warm light that takes the night away
+ * again, strongest along the stage's foot). Nobody of the crowd has to be lifted above the night for it, so everybody is drawn in the usual order, front rows over back rows, and no
+ * feet and no rarity ring are drawn over the Mochi standing in front (owner, 2026-12-22: "the circles around their feet that is drawing through other characters"). */
+const FRONT = { gone: 105, fade: 34 }, SPILL = { /** Warm, and no blue at all: the night is blue enough. With this power the two layers bring back about three quarters of the day's brightness, so pale ground (sand, snow) does not turn white. */ color: 0xffb000, power: 0.45, wide: 240, tall: 460, down: 40 };
 const RIG: Record<string, { top: number; half: number; sag: number; floor: number; wide: number; tx: number; ty: number }> = {
   sprout_meadow: { top: 244, half: 72, sag: 8, floor: 58, wide: 140, tx: 230, ty: 335 }, petal_creek: { top: 318, half: 150, sag: 90, floor: 62, wide: 150, tx: 215, ty: 335 },
   honey_orchard: { top: 215, half: 80, sag: 25, floor: 48, wide: 122, tx: 215, ty: 305 }, tide_lagoon: { top: 380, half: 130, sag: 85, floor: 98, wide: 160, tx: 235, ty: 335 }, starlight_grotto: { top: 322, half: 120, sag: 40, floor: 70, wide: 140, tx: 215, ty: 335 },
@@ -51,6 +57,20 @@ export function queueShow(scene: Phaser.Scene, played: number): boolean {
 function tex(scene: Phaser.Scene, key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): string {
   if (!scene.textures.exists(key)) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); scene.textures.addCanvas(key, c); } return key;
 }
+/** The lit copy of a stage: its picture without the lowest part, which fades out softly. */
+function litTex(scene: Phaser.Scene, biome: string): string {
+  const from = scene.textures.get(stageKey(biome)).getSourceImage() as HTMLImageElement | HTMLCanvasElement, w = from.width, h = from.height, gone = Math.round(FRONT.gone / K), fade = Math.round(FRONT.fade / K);
+  return tex(scene, sKey(`lit_${biome}`), w, h, g => {
+    g.drawImage(from, 0, 0); const q = g.createLinearGradient(0, h - gone - fade, 0, h - gone); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = q; g.fillRect(0, h - gone - fade, w, fade); g.fillStyle = '#000'; g.fillRect(0, h - gone, w, gone);
+  });
+}
+/** The stage's light on its own front, on the first rows and on the ground: even along the stage, soft at every edge. */
+const spillTex = (scene: Phaser.Scene) => tex(scene, sKey('spill'), 256, 128, g => {
+  const im = g.createImageData(256, 128), soft = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) { const u = x / 255, v = y / 127, i = (y * 256 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.round(255 * soft(0, 0.2, u) * soft(1, 0.8, u) * soft(0, 0.34, v) * soft(1, 0.52, v)); }
+  g.putImageData(im, 0, 0);
+});
 const heartTex = (scene: Phaser.Scene) => tex(scene, sKey('heart'), 22, 20, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(11, 19); g.bezierCurveTo(-4, 8, 3, -3, 11, 5); g.bezierCurveTo(19, -3, 26, 8, 11, 19); g.fill(); });
 /** A beam of light with soft edges: narrow and bright at the lamp, wide and gentle far away (owner: no hard triangles). */
 const beamTex = (scene: Phaser.Scene) => tex(scene, sKey('beam'), 128, 256, g => {
@@ -98,14 +118,16 @@ class Member extends Phaser.GameObjects.Container {
 
 export class ConcertShow {
   private steps: Step[]; private at = -1; private t = 0; private fired = 0; private band: Member[] = []; private props: Phaser.GameObjects.Image[] = []; private onStage = false;
-  private gfx: Phaser.GameObjects.Graphics; private lit: Phaser.GameObjects.Image; private fog: Phaser.GameObjects.Image[] = []; private glow: Phaser.GameObjects.Image[] = []; private beams: Phaser.GameObjects.Image[] = []; private rays: Phaser.GameObjects.Image[] = []; private cores: Phaser.GameObjects.Image[] = []; private pools: Phaser.GameObjects.Image[] = []; private fogLit: Phaser.GameObjects.Image[] = []; private aim: number[] = []; private air: Phaser.GameObjects.Image;
+  private gfx: Phaser.GameObjects.Graphics; private lit: Phaser.GameObjects.Image; private fog: Phaser.GameObjects.Image[] = []; private glow: Phaser.GameObjects.Image[] = []; private beams: Phaser.GameObjects.Image[] = []; private rays: Phaser.GameObjects.Image[] = []; private cores: Phaser.GameObjects.Image[] = []; private pools: Phaser.GameObjects.Image[] = []; private fogLit: Phaser.GameObjects.Image[] = []; private aim: number[] = []; private air: Phaser.GameObjects.Image; private spill: Phaser.GameObjects.Image[] = [];
   private sticks = new Map<MochiAgent, Phaser.GameObjects.Image>(); private song: { time(): number; stop(): void } | null = null; private songNo = -1; private songT = 0; private songs: Songs;
   private light = 0; private night = 0; private wantNight = 0; private taps = 0; private encore = false; private playing: Role | null = null; private clock = 0; private nextHeart = 0; private over = false; private slot = -1; private strokes = 0; private drumAt = 0; private kick = 0; private mouth = 0; private mouthWait = 0; private heard = 0; private rig: typeof RIG[string];
   private fx: Phaser.GameObjects.GameObject[] = []; private scene: Phaser.Scene; private host: ShowHost; private x: number; private y: number; private played: number; private done: () => void;
   /** x, y: where the stage stands on the ground (the middle of its lower edge). */
   constructor(scene: Phaser.Scene, host: ShowHost, biome: string, x: number, y: number, played: number, script: Step[], done: () => void) {
     this.scene = scene; this.host = host; this.x = x; this.y = y; this.played = played; this.done = done; this.steps = [...script]; this.songs = scene.cache.json.get(sKey('songs')) as Songs; this.rig = RIG[biome] ?? RIG.sprout_meadow; heartTex(scene); stickTex(scene);
-    this.lit = scene.add.image(x, y, stageKey(biome)).setOrigin(0.5, 1).setScale(K).setDepth(LIT - 4).setAlpha(0);
+    this.lit = scene.add.image(x, y, litTex(scene, biome)).setOrigin(0.5, 1).setScale(K).setDepth(LIT - 4).setAlpha(0); scene.textures.get(this.lit.texture.key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    // two layers, each takes a part of the night away again
+    for (let i = 0; i < 2; i++) this.spill.push(scene.add.image(x, y + SPILL.down, spillTex(scene)).setDisplaySize(this.lit.displayWidth + SPILL.wide, SPILL.tall).setTint(SPILL.color).setBlendMode(brighten(scene)).setDepth(LIT - 5).setAlpha(0));
     this.gfx = scene.add.graphics().setDepth(LIT + 3).setBlendMode(Phaser.BlendModes.ADD);
     for (let i = 0; i < 20; i++) { this.fog.push(scene.add.image(x, y, 'mh_soft_glow').setDepth(LIT + (i % 2 ? 2 : -1)).setAlpha(0).setData('s', Math.random() * 9)); this.fogLit.push(scene.add.image(x, y, 'mh_soft_glow').setDepth(LIT + (i % 2 ? 2.5 : -0.5)).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0)); }
     // the air itself glows around a lit stage
@@ -190,7 +212,7 @@ export class ConcertShow {
   }
   private finish(): void {
     if (this.over) return; this.over = true; this.song?.stop(); music.show(1); this.release(); this.host.night(0); this.host.phase(null);
-    for (const o of [...this.band, ...this.props, ...this.fog, ...this.glow, ...this.beams, ...this.rays, ...this.cores, ...this.pools, ...this.fogLit, ...this.fx, this.gfx, this.lit, this.air]) o.destroy(); this.done();
+    for (const o of [...this.band, ...this.props, ...this.fog, ...this.glow, ...this.beams, ...this.rays, ...this.cores, ...this.pools, ...this.fogLit, ...this.fx, ...this.spill, this.gfx, this.lit, this.air]) o.destroy(); this.done();
   }
   /** The world closes, or the player leaves: everything stops at once. */
   destroy(): void { if (this.over) return; this.over = true; this.order(true); this.song?.stop(); music.show(1); this.host.phase(null); this.done(); }
@@ -218,15 +240,11 @@ export class ConcertShow {
   private comeClose(): void { if (this.close) return; this.close = true; this.callCrowd(); }
   /** A Mochi that hatches or comes home while the concert is on joins the crowd too. */
   join(a: MochiAgent): void { if (this.crowd && this.at >= 0) this.seat(a); }
-  /** During the show a lit copy of the stage lies above the night, and with it above every Mochi. Whoever stands right at the stage's
-   * foot is lifted above that copy, so the front of the crowd is drawn over the stage and never under it (owner, 2026-12-21: "I need
-   * the Mochi to be drawn over it and not under it"). `off`: the show is over, everybody back to the usual order. */
+  /** During the show a lit copy of the stage lies above the night, and with it above every Mochi. It ends above the heads of the crowd
+   * (FRONT), so the front of the crowd is drawn over the stage and never under it (owner, 2026-12-21: "I need the Mochi to be drawn over
+   * it and not under it"), and everybody keeps the usual order among themselves. `off`: the show is over. */
   private order(off = false): void {
-    const lo = LIT - 3.8, hi = LIT - 3.2, half = this.lit.displayWidth / 2 + 70;
-    for (const a of this.host.agents()) {
-      const v = a.view, d = v.y - this.y, near = !off && d >= -6 && d < CROWD.over && Math.abs(v.x - this.x) < half;
-      if (near) v.depthOverride = lo + 0.1 + d / 1000; else if (v.depthOverride !== null && v.depthOverride > lo && v.depthOverride < hi) v.depthOverride = null;
-    }
+    const lo = LIT - 3.8, half = this.lit.displayWidth / 2 + 70;
     // the band too, on its way in and out: as long as a member walks where the stage's picture is, it is drawn over the stage
     // (owner: "make sure band is drawn over the concert stage and not under it when they leave")
     if (!off && !this.onStage) for (const m of this.band) { const d = m.y - this.y; if (!m.jumping && d < CROWD.over + 90 && d > -this.lit.displayHeight && Math.abs(m.x - this.x) < half + 60) m.setDepth(lo + 0.3 + d / 1000); }
@@ -261,6 +279,7 @@ export class ConcertShow {
     this.mouthWait -= dt; if (want !== this.mouth && this.mouthWait <= 0) { this.mouth += Math.sign(want - this.mouth); this.mouthWait = 0.05; }   // Japanese lyrics: quick, even syllables
     this.light += ((song ? 1 : s.kind === 'pause' || s.kind === 'applause' || s.kind === 'wave' ? 0.35 : s.kind === 'check' || s.kind === 'greet' || s.kind === 'setup' ? 0.2 : 0) - this.light) * Math.min(1, dt * 2.2);
     this.lit.setAlpha(Math.min(0.92, this.light * 0.75 + (this.onStage ? 0.25 : 0)) * Math.min(1, this.night * 1.6 + 0.25));
+    for (const p of this.spill) p.setAlpha(this.lit.alpha / 0.92 * SPILL.power);
     const beat = this.songT * (env?.bpm ?? 100) / 60;
     this.drawLights(song, bass, beat); this.moveFog(dt, song); this.moveBand(dt, s, beat, bass); this.moveCrowd(dt, s, beat, bass);
   }

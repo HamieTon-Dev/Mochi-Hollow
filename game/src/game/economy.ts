@@ -81,7 +81,8 @@ export type GoalState = {
   daily: { period: number; list: Goal[] }; weekly: { period: number; list: Goal[] };
   awards: string[];
   tutorial: { step: number; seen: string[] };
-  decor: Record<string, { owned: string[]; placed: Record<string, string> }>;
+  /** shop: the Decoration shop of this biome, once built (game/decorShop.ts). Older saves do not have it. */
+  decor: Record<string, { owned: string[]; placed: Record<string, string>; shop?: import('./decorShop.ts').DecorShopState; /** Bought at the Decoration shop and not yet looked at in the Decorate menu: they carry "New" there. */ fresh?: string[] }>;
 };
 export const newGoals = (): GoalState => ({ gift: { day: -1, count: 0 }, daily: { period: -1, list: [] }, weekly: { period: -1, list: [] },
   awards: [], tutorial: { step: 0, seen: [] }, decor: {} });

@@ -1,8 +1,8 @@
 // Four or five roads from the edges of every map to its middle, for visitors (owner, 2026-12-20). Worked out from the layout, so they never run
 // through a building, a machine, a cart or a name on the ground. No engine here: tests/roads.test.ts checks every biome.
-import { placesOf } from '../data/places.ts';
-import { CONCERT, LARGE } from '../data/venues.ts';
-import { decorSlots } from '../game/goals.ts';
+import { placesOf, reaches } from '../data/places.ts';
+import { LARGE } from '../data/venues.ts';
+import { decorSlots, HUT_REACH, shopSite } from '../game/goals.ts';
 import { type Box, festSpot, worldPoint } from './layout.ts';
 import type { Pt } from './nav.ts';
 
@@ -13,9 +13,10 @@ const CELL = 40, HALF = 62;
 const isLarge = (size: { w: number }) => size.w === LARGE.w;
 /** Ground that roads keep off, with the names under things. */
 export function kept(biome: string, size: { w: number; h: number }): Box[] {
-  const l = placesOf(biome, isLarge(size)), d = l.def, at = (p: { u: number; v: number }, l: number, t: number, r: number, b: number): Box => { const q = worldPoint(size, p.u, p.v); return { x0: q.x - l, y0: q.y - t, x1: q.x + r, y1: q.y + b }; };
-  return [at(d.hatchery, 120, 180, 120, 190), ...(l.concert ? [at(l.concert, CONCERT.w / 2, CONCERT.h / 2, CONCERT.w / 2, CONCERT.h / 2)] : []), ...l.displays.map(p => at(p, 158, 290, 158, 92)), ...(l.sign ? [at(l.sign, 95, 150, 95, 88)] : []), ...d.territories.flatMap(t => [...t.plots.map(p => at(p, 118, 125, 118, 92)), ...t.spots.map(p => at(p, p.prop.includes('hot_spring') ? 135 : 85, 70, p.prop.includes('hot_spring') ? 135 : 85, 45))]),
-    ...Object.values(l.machine).map(p => at(p, 105, 120, 105, 98)), ...[...(l.cart ? [l.cart] : []), l.shop].map(p => at(p, 118, 120, 118, 92)), at(festSpot(biome, l.wide), 150, 90, 180, 40)];
+  const l = placesOf(biome, isLarge(size)), at = (p: { u: number; v: number }, l: number, t: number, r: number, b: number): Box => { const q = worldPoint(size, p.u, p.v); return { x0: q.x - l, y0: q.y - t, x1: q.x + r, y1: q.y + b }; };
+  // in a larger town also the place of the Decoration shop, built or not: the hut, its name and the Decorator at one of its corners
+  const hut = l.wide ? shopSite(biome) : undefined;
+  return [...reaches(l).map(k => at(k.at, k.l, k.t, k.r, k.b)), at(festSpot(biome, l.wide), 150, 90, 180, 40), ...(hut ? [at(hut, HUT_REACH.l, HUT_REACH.t, HUT_REACH.r, HUT_REACH.b)] : [])];
 }
 
 /** Decoration spots: in a large town no road runs through one, in a small one it goes round them where it can. */

@@ -9,10 +9,13 @@ import Phaser from 'phaser';
 import { game } from '../game/service.ts';
 import type { Goal, Result } from '../game/economy.ts';
 import {
-  awards, claimable, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
+  awards, claimable, claimAward, claimGift, claimGoal, decorCost, decorDef, decorIn, decorSlots, freeSlots, packDecor, giftReady, giftReward, giftStep, goalProgress, goalReady,
   goalReward, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
 } from '../game/goals.ts';
 import { DECOR, GIFTS } from '../data/goals.ts';
+import { SHOP_CELL, shopDecor, shopList } from '../data/decorShop.ts';
+import { shopStage } from '../game/decorShop.ts';
+import { shopSheet } from '../world/decorShop.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { loadSettings, saveSettings } from '../core/settings.ts';
 import { BAND, BAND_NAME, bandKey, CONCERT_EVERY, MEMBERS, outfitOf, ROLES, type Role } from '../data/concert.ts';
@@ -48,7 +51,7 @@ export interface Kit {
   txt(x: number, y: number, s: string, size?: number, color?: string): Phaser.GameObjects.Text;
   put(o: Phaser.GameObjects.GameObject): void;
   open(sel: PanelSel | { kind: 'menu' }): void;
-  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' } | { kind: 'shop'; tab?: ShopTab } | { kind: 'fest'; page?: number }): void;
+  /** Other places: the kitchen panels and the hatchery. */ go(sel: KitchenSel | { kind: 'hatchery' } | { kind: 'eggs' } | { kind: 'decorShop' } | { kind: 'shop'; tab?: ShopTab } | { kind: 'fest'; page?: number }): void;
   /** Hands out what a journey brought. */ welcome(): void; /** Plays an optional ad: home = end the journey now, rest = travellers ready again. */ ad(kind: 'home' | 'rest'): void;
   /** Opens the window to choose between two saves. */ askCloud(): void;
   redraw(): void; /** Opens the screen where the button groups can be moved. */ rearrange(): void; /** Opens the screen where the joystick can be moved. */ moveStick(): void; toast(msg: string, color?: string): void; act(r: Result, ok?: string): boolean; chime(key: string): void; tap(): void; /** Button or text size changed. */ refit(): void;
@@ -157,15 +160,17 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return 'Awards';
   }
   if (sel.kind === 'decor') {
-    const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = decorSlots(game.biome, isWide(s, game.biome)).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
+    const d = decorIn(s, game.biome), lands = biomeDef(game.biome).territories.filter(t => s.biomes[game.biome].territories.includes(t.id)), land = lands.find(t => t.id === sel.land) ?? lands[0], spots = freeSlots(s, game.biome).filter(x => x.land === land.id), full = spots.filter(x => d.placed[x.id]).length;
     if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return 'Decorate'; }
     k.line(rows, 'Pick a spot. Fill as many or as few as you like; buy a decoration once and use it all over this biome.', 20, CSS.shadow);
     if (lands.length > 1) for (let i = 0; i < lands.length; i += 2) k.buttons(rows, lands.slice(i, i + 2).map(t => ({ label: t.name, fn: () => k.open({ kind: 'decor', land: t.id }), primary: t === land })));
     k.line(rows, `${land.name}: ${full} of ${spots.length} spots decorated`, 22, CSS.plum);
     cards(k, rows, spots, 6, 104, (x, cx, y, w) => {
-      const at = decorDef(d.placed[x.id] ?? ''); if (at) k.put(k.scene.add.image(cx, y + 44, at.prop).setScale(74 / 256)); else k.put(k.txt(cx, y + 42, '+', 40, CSS.shadow).setOrigin(0.5));
-      k.put(fitText(k.txt(cx, y + 89, at?.name ?? `Spot ${spots.indexOf(x) + 1}`, 14, CSS.shadow).setOrigin(0.5), { w: w - 10, h: 19 }));
+      const at = decorDef(d.placed[x.id] ?? ''), sold = shopDecor(d.placed[x.id] ?? ''), fromShop = sold && k.scene.textures.exists(shopSheet(sold.biome)) ? sold : undefined;
+      if (fromShop) k.put(k.scene.add.image(cx, y + 44, shopSheet(fromShop.biome), fromShop.cell).setScale(74 / SHOP_CELL)); else if (at) k.put(k.scene.add.image(cx, y + 44, at.prop).setScale(74 / 256)); else k.put(k.txt(cx, y + 42, '+', 40, CSS.shadow).setOrigin(0.5));
+      k.put(fitText(k.txt(cx, y + 89, at?.name ?? sold?.name ?? `Spot ${spots.indexOf(x) + 1}`, 14, CSS.shadow).setOrigin(0.5), { w: w - 10, h: 19 }));
     }, x => k.open({ kind: 'decorSpot', slot: x.id }), x => ({ color: d.placed[x.id] ? C.honey : C.plum, on: true }));
+    const shop = shopStage(s, game.biome); if (shop !== 'none') k.buttons(rows, [{ label: shop === 'built' ? 'Decoration shop' : 'Build the Decoration shop', fn: () => k.go({ kind: 'decorShop' }), primary: false }]);
     if (lands.length < biomeDef(game.biome).territories.length) k.line(rows, 'New lands bring more spots.', 20, CSS.shadow);
     return 'Decorate';
   }
@@ -173,8 +178,10 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     const d = decorIn(s, game.biome), here = d.placed[sel.slot], slot = decorSlots(game.biome, isWide(s, game.biome)).find(x => x.id === sel.slot)!;
     if (!k.need('props', [...DECOR, ...packDecor(s)].map(x => x.prop))) { k.line(rows, 'Opening the shed…', 24, CSS.shadow); return slot.name; }
     const mine = packDecor(s), free = (id: string) => d.owned.includes(id) || mine.some(x => x.id === id), afford = (id: string) => free(id) || s.ledger.wallet.coins >= sale(s, decorCost(game.biome, id));
-    cards(k, rows, [...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
-      k.put(k.scene.add.image(cx, y + 52, x.prop).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
+    // what was bought at the Decoration shop of this biome comes first
+    const sold = k.scene.textures.exists(shopSheet(game.biome)) ? shopList(game.biome).filter(x => d.owned.includes(x.id)) : [];
+    cards<{ id: string; name: string; prop?: string; cell?: number }>(k, rows, [...sold, ...mine, ...DECOR], 5, 148, (x, cx, y, w) => {
+      if (x.cell !== undefined) k.put(k.scene.add.image(cx, y + 54, shopSheet(game.biome), x.cell).setScale(92 / SHOP_CELL)); else k.put(k.scene.add.image(cx, y + 52, x.prop!).setScale(88 / 256).setAlpha(afford(x.id) ? 1 : 0.45));
       k.put(fitText(k.txt(cx, y + 110, x.name, 15).setOrigin(0.5), { w: w - 10, h: 20 }));
       k.put(fitText(k.txt(cx, y + 131, here === x.id ? 'Here' : free(x.id) ? 'Owned' : withCoin(sale(s, decorCost(game.biome, x.id))), 16, afford(x.id) ? CSS.mochi : CSS.short).setOrigin(0.5), { w: w - 10, h: 20 }));
     }, x => { if (here !== x.id && k.act(placeDecor(s, game.biome, sel.slot, x.id), `${x.name} placed`)) k.chime('mh_sfx_place_decor'); },

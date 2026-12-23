@@ -18,6 +18,7 @@ import { festKey, roofLights, snowed } from './winter.ts';
 import { bees, bubbles, lightsOf } from './life.ts';
 import { brighten, type Lamp } from './sky.ts';
 import { addWater } from './water.ts';
+import { soldOutSign } from './decorShop.ts';
 import { MACHINE_KINDS, MACHINES, type MachineKind } from '../data/machines.ts';
 
 // World-space views for workstations and the hatchery. Pure presentation:
@@ -368,18 +369,6 @@ export class EggCartView extends Phaser.GameObjects.Container {
     this.key = key; this.scene.tweens.killTweensOf(this.note); this.note.setScale(1).setText(gone ? 'Every Mochi found!' : best ? `${best} for sale!` : '');
     if (best && !gone && !reduceMotion) this.scene.tweens.add({ targets: this.note, scale: 1.12, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
   }
-  /** A wooden sign on two ropes: drops in, then sways in the wind. */
-  private hang(drop: boolean, reduceMotion: boolean): void {
-    const s = this.scene, g = s.add.graphics(), W = 124, H = 54, top = 16, words = s.add.text(0, top + H / 2 - 1, 'SOLD OUT', { fontFamily: FONT.display, fontSize: '23px', fontStyle: 'bold', color: '#fff5df', stroke: '#5a3a2c', strokeThickness: 4 }).setOrigin(0.5);
-    g.lineStyle(4, 0x8a6a45, 1).lineBetween(-44, -6, -44, top + 4).lineBetween(44, -6, 44, top + 4);
-    g.fillStyle(0x5a3a2c, 1).fillRoundedRect(-W / 2, top, W, H, 8).fillStyle(0xb07a4c, 1).fillRoundedRect(-W / 2 + 4, top + 4, W - 8, H - 8, 6);
-    g.lineStyle(2, 0x93613a, 1).lineBetween(-W / 2 + 8, top + 19, W / 2 - 8, top + 19).lineBetween(-W / 2 + 8, top + 36, W / 2 - 8, top + 36);
-    g.fillStyle(0xffd24a, 1).fillCircle(-44, top + 8, 3).fillCircle(44, top + 8, 3);
-    const sign = this.sign = s.add.container(12, -156, [g, words]); this.add(sign);
-    if (reduceMotion) return;
-    const sway = () => { if (sign.active) s.tweens.add({ targets: sign, angle: { from: -3.5, to: 3.5 }, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut' }); };
-    if (!drop) { sway(); return; }
-    sign.setScale(1, 0); s.tweens.add({ targets: sign, scaleY: 1, duration: 700, ease: 'Bounce.Out' });
-    s.tweens.chain({ targets: sign, tweens: [{ angle: 13, duration: 260, ease: 'Sine.Out' }, { angle: -10, duration: 420, ease: 'Sine.InOut' }, { angle: 7, duration: 420, ease: 'Sine.InOut' }, { angle: -3.5, duration: 480, ease: 'Sine.InOut' }], onComplete: sway });
-  }
+  /** The wooden sign on two ropes (the same one hangs at the Decoration shop). */
+  private hang(drop: boolean, reduceMotion: boolean): void { this.sign = soldOutSign(this.scene, 12, -156, drop, reduceMotion); this.add(this.sign); }
 }

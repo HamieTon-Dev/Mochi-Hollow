@@ -231,6 +231,8 @@ export function validate(s: GameState): string[] {
   if (!Array.isArray(g?.awards)) errs.push('goals.awards');
   if (!count(g?.tutorial?.step) || !Array.isArray(g?.tutorial?.seen)) errs.push('goals.tutorial');
   if (!g?.decor || typeof g.decor !== 'object') errs.push('goals.decor');
+  else for (const [biome, d] of Object.entries(g.decor)) { const sh = d?.shop; if (sh !== undefined && !(sh && amount(sh.built) && Array.isArray(sh.slots) && sh.slots.length <= 8 && sh.slots.every(x => x && (typeof (x as { id?: unknown }).id === 'string' || amount((x as { until?: unknown }).until))))) errs.push(`decoration shop ${biome}`);
+    const fr = d?.fresh; if (fr !== undefined && !(Array.isArray(fr) && fr.length <= 400 && fr.every(x => typeof x === 'string'))) errs.push(`new decorations ${biome}`); }
   if (!s.biomes || typeof s.biomes !== 'object') errs.push('biomes');
   for (const b of Object.values(s.biomes ?? {})) { num(b.hatchery?.pity?.rare, `${b.id} pity.rare`); num(b.hatchery?.pity?.high, `${b.id} pity.high`); }
   if (!s.mochi || typeof s.mochi !== 'object') errs.push('mochi');
