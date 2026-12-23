@@ -43,10 +43,10 @@ def feature(f):
 
 def biome(b, first):
     o = [head(b['name'], 2, new_page=True)]; add = o.append; u = b['unlock']
-    add(para(f'{b["blurb"]} {f"Opens when {u["biome"]} reaches level {u["level"]}." if u else "The first biome, open from the start."} Home of {len(b["mochi"])} Mochi and {len(b["winter"])} Winter Mochi.'))
+    add(para(f'{b["blurb"]} {f"Opens when {u["biome"]} reaches level {u["level"]}." if u else "The first town, open from the start."} Home of {len(b["mochi"])} Mochi and {len(b["winter"])} Winter Mochi.'))
     add(table([1, 1], [[shot('map_' + b['id'], 2.75, 'The whole map'), shot('near_' + b['id'], 2.26, 'Around the hatchery')]], header=False, lines=False))
     add(head('Lands', 3))
-    add(table([18, 13, 13, 13, 43], [['Land', 'Price', 'Biome level', 'Homes', 'Buildings'], *[[bold(l['name']), l['cost'], str(l['level']), str(b['people']) if i == 0 else f'+{l["people"]}', ', '.join(l['buildings'])] for i, l in enumerate(b['lands'])]]))
+    add(table([18, 13, 13, 13, 43], [['Land', 'Price', 'Town level', 'Homes', 'Buildings'], *[[bold(l['name']), l['cost'], str(l['level']), str(b['people']) if i == 0 else f'+{l["people"]}', ', '.join(l['buildings'])] for i, l in enumerate(b['lands'])]]))
     add(head('Buildings', 3)); rows = [['', 'Building', 'Land', 'Opens at level', 'Price and time', 'Pay per job', 'Workers']]
     for s in b['stations']:
         rows.append([icon(s['looks'][-1], 0.54, s['name']), [bold(s['name']), soft('Homes for your Mochi' if s['home'] else s['job'])] + ([run(f'Gives {s["gives"].lower()}', color=GREEN, size=9)] if s['gives'] else []), s['land'], str(s['opens']),
@@ -56,8 +56,8 @@ def biome(b, first):
     add(head('Trees, plants and places to rest', 3))
     add(grid([(a, a['name'].capitalize(), False, '') for a in b['scenery']] + [(a, a['name'].capitalize(), False, {'play': 'to play', 'rest': 'to bathe', 'sleep': 'to nap'}[a['kind']]) for a in b['spots']]))
     add(head('Music', 3)); day, night = [[song(m['id']) for m in D['music'] if m.get('when') == w] for w in ('day', 'night')]; own = [song(x) for x in b['songs']]; free = [song(m['id']) for m in D['music'] if not m.get('when') and not m.get('biome')]
-    any_hour = 'None. The song of this biome plays by day and by night.'
-    add(table([30, 70], [['Music', 'Songs'], [bold('Own song of this biome'), ', '.join(own) or f'None yet. {b["name"]} has only the shared songs.'], [bold('Own day music'), any_hour if own else 'None. The shared day songs play.'], [bold('Own night music'), any_hour if own else 'None. The shared night songs play.'],
+    any_hour = 'None. The song of this town plays by day and by night.'
+    add(table([30, 70], [['Music', 'Songs'], [bold('Own song of this town'), ', '.join(own) or f'None yet. {b["name"]} has only the shared songs.'], [bold('Own day music'), any_hour if own else 'None. The shared day songs play.'], [bold('Own night music'), any_hour if own else 'None. The shared night songs play.'],
         [bold('Plays by day'), ', '.join(own + day + free)], [bold('Plays at night'), ', '.join(own + night + free)]]))
     return ''.join(o)
 
@@ -66,41 +66,45 @@ def body():
     total, snow = sum(len(b['mochi']) for b in B), sum(len(b['winter']) for b in B)
 
     add(head('The game in short'))
-    add(para('Mochi Hollow is a cozy single-player idle game made by Melissa Hamilton. You hatch eggs, the Mochi inside find work by themselves, and the coins they earn pay for better buildings, new lands and new biomes.'))
-    add(table([32, 68], [['In the game now', 'Count'], *[[bold(a), c] for a, c in [('Biomes', f'{len(B)}: {", ".join(bn)}'), ('Mochi', f'{total:,}, plus {snow} Winter Mochi'), ('Rarities', str(len(R))), ('Kinds of buildings', f'{sum(len(b["stations"]) for b in B)}: {len(B[0]["stations"])} in {bn[0]} and {len(B[1]["stations"])} in each other biome'),
+    add(para('Mochi Hollow is a cozy single-player idle game made by Melissa Hamilton. You hatch eggs, the Mochi inside find work by themselves, and the coins they earn pay for better buildings, new lands and new towns.'))
+    add(table([32, 68], [['In the game now', 'Count'], *[[bold(a), c] for a, c in [('Towns', f'{len(B)}: {", ".join(bn)}'), ('Mochi', f'{total:,}, plus {snow} Winter Mochi'), ('Rarities', str(len(R))), ('Kinds of buildings', f'{sum(len(b["stations"]) for b in B)}: {len(B[0]["stations"])} in {bn[0]} and {len(B[1]["stations"])} in each other town'),
         ('Recipes', str(sum(len(b['recipes']) for b in B))), ('Ingredients', str(sum(len(b['ingredients']) for b in B))), ('Decorations', f'{len(D["decor"]) + len(D["awardDecor"])}, {len(D["awardDecor"])} of them only from awards'), ('Awards', str(len(D['awards']))), ('Star Mochi', f'{len(D["stars"])}, only from Star eggs'), ('Mochi Cards', f'{D["cards"]["all"]:,}'), ('Songs', str(len(D['music']))), ('Runs on', 'Android test builds. An iPhone and iPad version is prepared but not released.')]]]))
     add(head('How the numbers work', 2))
-    for t in ['Coins are written in full up to 999, then with K, M, B and T. From 1,000T on the game writes them like 1.00e15, a 1 with 15 zeros.', 'Prices and pay in each biome are 1,000 times as high as in the biome before it.',
+    for t in ['Coins are written in full up to 999, then with K, M, B and T. From 1,000T on the game writes them like 1.00e15, a 1 with 15 zeros.', 'Prices and pay in each town are 1,000 times as high as in the town before it.',
               f'Prices in this guide are the normal ones. During the Winter Mochi Fest everything bought with coins costs {pct(D["winter"]["coinsOff"])} less.', 'Building times are without helpers. Mochi without a job make them shorter.']: add(bullet(t))
 
-    add(head('Global features')); add(para('These features work the same way in every biome.'))
+    add(head('Global features')); add(para('These features work the same way in every town.'))
     for f in chapters.features(D): add(feature(f))
 
-    add(head('Biomes')); add(para('Each biome has its own map, Mochi, buildings, ingredients and recipes. The hatchery, Egg Merchant, food cart, three machines and decorations are in all of them.'))
-    add(table([22, 33, 13, 14, 18], [['Biome', 'Opens when', 'Mochi', 'Most homes', 'Prices'], *[[bold(b['name']), f'{b["unlock"]["biome"]} reaches level {b["unlock"]["level"]}' if b['unlock'] else 'Open from the start', str(len(b['mochi'])), str(b['most']), '1x' if b['scale'] == 1 else word_scale(b['scale'])] for b in B]]))
+    add(head('Towns')); add(para('Each town has its own map, Mochi, buildings, ingredients and recipes. The hatchery, Egg Merchant, food cart, three machines and decorations are in all of them.'))
+    add(table([22, 33, 13, 14, 18], [['Town', 'Opens when', 'Mochi', 'Most homes', 'Prices'], *[[bold(b['name']), f'{b["unlock"]["biome"]} reaches level {b["unlock"]["level"]}' if b['unlock'] else 'Open from the start', str(len(b['mochi'])), str(b['most']), '1x' if b['scale'] == 1 else word_scale(b['scale'])] for b in B]]))
     for n, b in enumerate(B): add(biome(b, n == 0))
 
     add(head('Music, day and night')); add(para('Music follows the real clock of the player. Day music plays from 6:00 in the morning to 20:00 (8 PM). Night music plays from 20:00 to 6:00.'))
-    for t in ['Shared songs belong to the day or to the night. They can play in every biome, on the opening and in the menu.', 'A biome with its own song plays that song first when you arrive. After that it takes turns with the shared songs for the time of day.',
-              'The song of a biome has no day or night version. It plays at any hour.', 'The same song never plays twice in a row when there is another one to choose. Songs fade into each other.']: add(bullet(t))
-    add(table([34, 22, 44], [['Song', 'When', 'Where'], *[[bold(song(m['id'])), {'day': 'Day', 'night': 'Night'}.get(m.get('when'), 'Day and night'), f'Only in {next(b["name"] for b in B if b["id"] == m["biome"])}' if m.get('biome') else 'Every biome, the opening and the menu'] for m in D['music']]]))
-    add(head('Which biome has its own music', 2)); add(table([26, 34, 20, 20], [['Biome', 'Own song', 'Own day music', 'Own night music'], *[[bold(b['name']), ', '.join(song(x) for x in b['songs']) or 'None', 'None', 'None'] for b in B]]))
+    for t in ['Shared songs belong to the day or to the night. They can play in every town, on the opening and in the menu.', 'A town with its own song plays that song first when you arrive. After that it takes turns with the shared songs for the time of day.',
+              'The song of a town has no day or night version. It plays at any hour.', 'The same song never plays twice in a row when there is another one to choose. Songs fade into each other.']: add(bullet(t))
+    add(table([34, 22, 44], [['Song', 'When', 'Where'], *[[bold(song(m['id'])), {'day': 'Day', 'night': 'Night'}.get(m.get('when'), 'Day and night'), f'Only in {next(b["name"] for b in B if b["id"] == m["biome"])}' if m.get('biome') else 'Every town, the opening and the menu'] for m in D['music']]]))
+    add(head('Which town has its own music', 2)); add(table([26, 34, 20, 20], [['Town', 'Own song', 'Own day music', 'Own night music'], *[[bold(b['name']), ', '.join(song(x) for x in b['songs']) or 'None', 'None', 'None'] for b in B]]))
 
     add(head('Decorations'))
-    add(para(f'Decorations are only for looks. Each biome has {B[0]["decorSpots"]} spots, {D["decorPerLand"]} in every land. You buy a decoration once per biome and can then put it in any spot there, as often as you like. The same ones are sold in every biome, at the prices of that biome.', keep=True))
+    add(para(f'Decorations are only for looks. Each town has {B[0]["decorSpots"]} spots, {D["decorPerLand"]} in every land. You buy a decoration once per town and can then put it in any spot there, as often as you like. The same ones are sold in every town, at the prices of that town.', keep=True))
     add(table([11, 24, 13, 13, 13, 13, 13], [['', 'Decoration', *bn], *[[icon(x, 0.42, x['name']), bold(x['name']), *x['costs']] for x in D['decor'] if x['costs']]]))
-    add(head('From shop packs', 2)); add(para('These come with a pack from the Crystal Shop and are free to place in every biome.', keep=True))
+    add(head('From shop packs', 2)); add(para('These come with a pack from the Crystal Shop and are free to place in every town.', keep=True))
     add(table([11, 45, 44], [['', 'Decoration', 'Comes with'], *[[icon(x, 0.42, x['name']), bold(x['name']), x['pack']] for x in D['decor'] if not x['costs']]], keep=True))
 
-    add(head('From awards', 2)); add(para('These come with an award and are then free to place in every biome.', keep=True)); add(award_decor(True))
+    add(head('From awards', 2)); add(para('These come with an award and are then free to place in every town.', keep=True)); add(award_decor(True))
+
+    DS = D['decorShop']; add(head('From the Decoration shop', 2))
+    add(para(f'Sold only by the Decorator, at his hut in the larger town. Each town has {len(DS["towns"][0]["names"])} decorations of its own, and its shop sells only those. {DS["slots"]} stand at the stand at a time. A bought place says Sold out, and {DS["restockSec"] // 3600} hours later something new stands there. Each one costs what all your Mochi earn in {DS["priceHours"]} hour{"" if DS["priceHours"] == 1 else "s"}, is bought once, and can then be placed in that town as often as you like.', keep=True))
+    add(table([22, 78], [['Town', 'Only at its Decoration shop'], *[[bold(t['town']), ', '.join(t['names'])] for t in DS['towns']]]))
 
     first = B[0]['stations'][0]; add(head('Buildings and upgrades'))
-    for t in ['A workplace goes up to level 50 and a cottage to level 30.', 'Each level raises the pay by 20%, or 22% for the last and most expensive building of a biome. Ingredients are gathered 6% faster. More seats open along the way.', 'Each cottage level adds 4 homes. Above level 10 every level adds one home more than the level before: level 20 has 135 homes, level 30 has 330.',
+    for t in ['A workplace goes up to level 50 and a cottage to level 30.', 'Each level raises the pay by 20%, or 22% for the last and most expensive building of a town. Ingredients are gathered 6% faster. More seats open along the way.', 'Each cottage level adds 4 homes. Above level 10 every level adds one home more than the level before: level 20 has 135 homes, level 30 has 330.',
               'The look changes at level ' + ', '.join(f'{s["level"]} ({s["label"]})' for s in D['stages'][1:]) + '. Between two drawings a building grows a little and gets small extras.']: add(bullet(t))
     add(para(bold('Please check: ') + run(f'upgrade times grow very fast. The step to level 30 of the {first["name"]} takes {first["levels"][4]["time"]}, level 40 takes {first["levels"][5]["time"]} and level 50 takes {first["levels"][6]["time"]}. The Master and Legendary looks cannot be reached in normal play.')))
     add(head('How buildings look', 2)); add(para('Only buildings with more than one drawing are shown. The others keep one drawing and grow a little.', keep=True))
     looks = [(s, b) for b in B for s in b['stations'] if len(s['looks']) > 1 and (not s['home'] or b is B[0])]
-    add(table([28, 24, 24, 24], [['Building', 'First look', 'Second look', 'Third look'], *[[[bold(s['name']), soft('Cottages in every biome' if s['home'] else b['name'])], *[icon(x, 0.95, f'{s["name"]}, {x["label"]}') + para(soft(f'from level {x["from"]}'), 'Cell', 'center') for x in s['looks']], *[''] * (3 - len(s['looks']))] for s, b in looks]]))
+    add(table([28, 24, 24, 24], [['Building', 'First look', 'Second look', 'Third look'], *[[[bold(s['name']), soft('Cottages in every town' if s['home'] else b['name'])], *[icon(x, 0.95, f'{s["name"]}, {x["label"]}') + para(soft(f'from level {x["from"]}'), 'Cell', 'center') for x in s['looks']], *[''] * (3 - len(s['looks']))] for s, b in looks]]))
     for b in B:
         add(head(f'Upgrades in {b["name"]}', 2, new_page=True)); add(para('Each box shows the price and time of the step to that level, then the pay per job at that level.', keep=True))
         rows = [['Building', *[f'Level {l}' for l in D['LV']]]]
@@ -110,17 +114,17 @@ def body():
         add(table([19.5, *[11.5] * 7], rows))
     add(head('Hatchery levels', 2, new_page=True)); add(para(f'Prices and times for {bn[0]}. Each level also improves the odds.', keep=True))
     add(table([10, 12, 16, 18, 20, 24], [['Level', 'Egg slots', 'Price', 'Upgrade time', 'A Common egg takes', 'New rarity'], *[[str(h['level']), str(h['slots']), h['cost'], h['time'], h['common'], h['opens']] for h in D['hatchery']]]))
-    add(head('Hatchery in the later biomes', 2))
-    add(table([24, 12, 16, 16, 16, 16], [['Biome', 'Level', 'Price', 'Upgrade time', 'Common egg', f'{R[4]["name"]} egg'], *[[bold(b['name']), str(h['level']), h['cost'], h['time'], h['common'], h['legendary']] for b in B[1:] for h in b['hatchery'] if h['level'] in (5, 10, 20)]]))
+    add(head('Hatchery in the later towns', 2))
+    add(table([24, 12, 16, 16, 16, 16], [['Town', 'Level', 'Price', 'Upgrade time', 'Common egg', f'{R[4]["name"]} egg'], *[[bold(b['name']), str(h['level']), h['cost'], h['time'], h['common'], h['legendary']] for b in B[1:] for h in b['hatchery'] if h['level'] in (5, 10, 20)]]))
 
     c = D['cart']; add(head('Cooking mini game'))
-    add(para(f'The food cart opens at biome level {c["level"]}. It costs {c["cost"]} coins in {bn[0]}, 1,000 times as much in each next biome, and is built in {c["buildSec"]} seconds. A dish can never fail.'))
+    add(para(f'The food cart opens at town level {c["level"]}. It costs {c["cost"]} coins in {bn[0]}, 1,000 times as much in each next town, and is built in {c["buildSec"]} seconds. A dish can never fail.'))
     add(shots(['cook_menu', 'cook_pot', 'cook_stir'], 2.0, ['1. Choose a cook and a recipe', '2. Drag or tap everything into the pot', '3. Draw circles to stir'])); add(shots(['cook_bake', 'cook_done'], 2.0, ['4. Take it out while the light is gold', '5. Sell it, or keep it for a bigger recipe']))
     for t in [f'Good timing adds up to {pct(c["skillBonus"])} to the price. Stirring quickly counts for 40% of the score, taking the dish out in the gold for 60%. One to three stars show the result.', f'The cook adds {pct(c["perTier"])} for each rarity step, and {pct(c["lovesBaking"])} more when it loves to bake.',
               f'Mochi gather the ingredients while they work, also while you are away: one per {D["gather"]["sec"]} seconds of work at level 1. Higher levels and rarer Mochi gather faster.', 'Some dishes are an ingredient of a bigger recipe.', f'The pantry holds up to {c["shelf"]} dishes of one kind.', 'Closing the game while cooking never loses the dish.']: add(bullet(t))
     for b in B:
         add(head(f'Recipes of {b["name"]}', 2, new_page=True)); add(table([13, 87], [[icon(b['cart']['pic'], 0.76, f'Food cart of {b["name"]}'), [bold('Ingredients: ') + run(', '.join(f'{i["name"]} ({i["from"]})' for i in b['ingredients']) + '.'), soft(f'The cart costs {b["cart"]["cost"]} coins here.', 10)]]], header=False))
-        add(table([9, 25, 11, 12, 15, 28], [['', 'Dish', 'Biome level', 'Sells for', 'Cooked perfectly', 'Needs'], *[[icon(r['pic'], 0.42, r['name']), bold(r['name']), str(r['level']), r['price'], r['best'], r['needs']] for r in b['recipes']]]))
+        add(table([9, 25, 11, 12, 15, 28], [['', 'Dish', 'Town level', 'Sells for', 'Cooked perfectly', 'Needs'], *[[icon(r['pic'], 0.42, r['name']), bold(r['name']), str(r['level']), r['price'], r['best'], r['needs']] for r in b['recipes']]]))
 
     add(head('Eggs, odds and prices')); add(head('Rarities', 2))
     add(table([30, 14, 18, 18, 20], [['Rarity', 'Pay', 'Helping to build', 'Hatching time', 'Hatchery level'], *[[bold(r['name']), f'{r["coins"]}x', f'{r["build"]:g}x', r['hatch'], str(r['from'])] for r in R]])); add(para(f'Hatching times are for {bn[0]} at hatchery level 1.'))
@@ -138,13 +142,13 @@ def body():
 
     add(head('Crystal Shop')); add(para('These are the prices planned for the app store. Players see the price in their own money.'))
     add(table([32, 18, 50], [['Pack', 'Price', 'Inside'], *[[bold(p['name']), p['price'], ', '.join(([f'{p["crystals"]:,} Crystals'] if p['crystals'] else []) + ([p['eggs']] if p['eggs'] else []) + p['decor'])] for p in D['products']]]))
-    add(head('Coin packs', 2)); add(table([28, 16, 56], [['Pack', 'Crystals', 'Inside'], *[[bold(p['name']), str(p['crystals']), f'{p["hours"]} hours of your income, at least {p["least"]:,} coins (more in later biomes)'] for p in D['coinPacks']]]))
-    ep = D['eggPack']; add(head('Egg packs', 2)); add(para(f'{ep["eggs"]} eggs of exactly the rarity shown, for the biome you are in. The hatchery must be able to hatch that rarity. During the Winter Mochi Fest there is also a pack of {ep["winter"]["eggs"]} Winter eggs, each {R[ep["winter"]["atLeast"]]["name"]} or better, for {ep["winter"]["crystals"]} Crystals.'))
+    add(head('Coin packs', 2)); add(table([28, 16, 56], [['Pack', 'Crystals', 'Inside'], *[[bold(p['name']), str(p['crystals']), f'{p["hours"]} hours of your income, at least {p["least"]:,} coins (more in later towns)'] for p in D['coinPacks']]]))
+    ep = D['eggPack']; add(head('Egg packs', 2)); add(para(f'{ep["eggs"]} eggs of exactly the rarity shown, for the town you are in. The hatchery must be able to hatch that rarity. During the Winter Mochi Fest there is also a pack of {ep["winter"]["eggs"]} Winter eggs, each {R[ep["winter"]["atLeast"]]["name"]} or better, for {ep["winter"]["crystals"]} Crystals.'))
     add(table([1, 1, 1, 1], [['Rarity', 'Crystals', 'Rarity', 'Crystals'], *[[bold(R[i]['name']), f'{ep["crystals"][i]:,}', bold(R[i + 6]['name']), f'{ep["crystals"][i + 6]:,}'] for i in range(6)]]))
 
-    w = D['winter']; add(head('Winter Mochi Fest')); add(para('Every year from November 30 to January 31, by the clock of the player. All biomes get snow, garlands with blinking lights, a Christmas tree, presents and a snowman.')); add(shots(['winter', 'fest', 'winter_mochi'], 2.0))
+    w = D['winter']; add(head('Winter Mochi Fest')); add(para('Every year from November 30 to January 31, by the clock of the player. All towns get snow, garlands with blinking lights, a Christmas tree, presents and a snowman.')); add(shots(['winter', 'fest', 'winter_mochi'], 2.0))
     for t in [f'Everything bought with coins costs {pct(w["coinsOff"])} less.', 'Crystal packs cost the same all year.',f'A visit gift: one Winter egg, {R[w["gift"]["atLeast"]]["name"]} or better, once every winter.',
-              f'A Winter egg costs {w["egg"]["price"]} times a normal egg. In each biome a new one is out {round(w["egg"]["restockSec"] / 60)} minutes after you buy one.', f'{snow} Winter Mochi, {len(B[0]["winter"])} in each biome, hatch only from Winter eggs. They stay and work for good.', 'A Winter egg left in the bag sleeps until the next fest.']: add(bullet(t))
+              f'A Winter egg costs {w["egg"]["price"]} times a normal egg. In each town a new one is out {round(w["egg"]["restockSec"] / 60)} minutes after you buy one.', f'{snow} Winter Mochi, {len(B[0]["winter"])} in each town, hatch only from Winter eggs. They stay and work for good.', 'A Winter egg left in the bag sleeps until the next fest.']: add(bullet(t))
     for b in B: add(head(f'Winter Mochi of {b["name"]}', 2, new_page=True)); add(grid([(x['pic'], x['name'], False, R[x['tier']]['name']) for x in b['winter']]))
 
     add(head('All Mochi by rarity')); add(para(f'All {total:,} Mochi in the game now, from the most common to the rarest. Names in italics are special versions: a Mochi in new colors with a moving texture. The special versions of the Angel, Fairy and Elemental families are painted by the game itself, so they stand here by name only. Winter Mochi are in the chapter Winter Mochi Fest.'))
@@ -178,7 +182,7 @@ def news(version):
         return ''.join(o)
     o = [head('What is new, at a glance')]; add = o.append; L = D['lands']['list']; fam = [x for b in B for x in b['mochi'] if x.get('family')]
     for t in [f'Paradise Island is complete: Palm Village, Lagoon, Jungle and Volcano Hot Spring join the Beach.', 'Five new lands on the Adventure map: Mystical Forest, Snowglobe Valley, Sugarplum Fair, Cloudsong Heights and Coral Deep.', 'Nine new mini games with 10 levels each, 18 new friends, 27 story chapters and daily wishes.',
-              f'{len(L) * 4} Mochi that hatch only from the eggs of these lands.', f'{len(fam):,} new Angel, Fairy and Elemental Mochi, about 20 of each family in every rarity of every biome. All of them move.', 'Snow no longer jumps when you drag against the edge of the map.', 'Mochi Push shows its own gold coin symbol wherever its coins are meant.', 'Cottages above level 10 give more homes, so the new Mochi have room.']: add(bullet(t))
+              f'{len(L) * 4} Mochi that hatch only from the eggs of these lands.', f'{len(fam):,} new Angel, Fairy and Elemental Mochi, about 20 of each family in every rarity of every town. All of them move.', 'Snow no longer jumps when you drag against the edge of the map.', 'Mochi Push shows its own gold coin symbol wherever its coins are meant.', 'Cottages above level 10 give more homes, so the new Mochi have room.']: add(bullet(t))
     add(head('Numbers to check', 2)); add(para('I chose these myself while you were asleep. They work, and all of them are easy to change.'))
     add(table([30, 16, 54], [['Place', 'Opens at', 'Mini game'], *[[bold(a['name']), f'{a["hearts"] or l["hearts"]} Hearts', a['game']] for l in L for a in l['areas']]]))
     for t in [x for x in chapters.WAITING if 'lands' in x or 'Cottages' in x]: add(bullet(t))
@@ -194,7 +198,7 @@ def news(version):
         for k in ('angel', 'fairy', 'elemental'): add(head(f'{b["name"]}: {k.capitalize()} Mochi', 2, new_page=True)); add(grid([(x['pic'], x['name'], False, '') for x in b['mochi'] if x.get('family') == k and x['pic']], 7))
     return ''.join(o)
 
-COVER = {'1.9.2': 'adventure_map.jpg', '1.9.4': 'concert_lights.jpg', '1.9.5': 'concert_lights.jpg'}
+COVER = {'1.9.2': 'adventure_map.jpg', '1.9.4': 'concert_lights.jpg', '1.9.5': 'concert_lights.jpg', '1.9.7': 'look_words.jpg'}
 def word_scale(n):
     e = len(str(n)) - 1; return {3: '1 thousand', 6: '1 million', 9: '1 billion', 12: '1 trillion'}.get(e, f'{n:,}') + ' x'
 

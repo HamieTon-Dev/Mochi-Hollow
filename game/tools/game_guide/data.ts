@@ -37,7 +37,12 @@ import { WINTER } from '../../src/data/winter.ts';
 import { eggOdds, eggSlots, hatcheryUpgradeCost, hatcheryUpgradeSec, housingOf, incubationTime, jobIncome, scoreForLevel, SAVE_VERSION, stationUpgradeCost, stationUpgradeSec, stationWorkers } from '../../src/game/economy.ts';
 import { decorCost, decorSlots } from '../../src/game/goals.ts';
 import { duration, num } from '../../src/ui/format.ts';
+import { DECOR_SHOP } from '../../src/game/decorShop.ts';
+import { SHOP_DECOR } from '../../src/data/decorShop.ts';
+import { TAPS } from '../../src/core/sfx.ts';
 
+/** The text of a source file: for the few values that live in a file Node cannot load, because it draws with Phaser. */
+const src = (p: string) => readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8');
 const ROOT = new URL('../../public/', import.meta.url), PACK = 'assets/mochi_expansion/', OWN = 'assets/mochi_hollow/';
 const raw = JSON.parse(readFileSync(new URL(PACK + 'data/assets.json', ROOT), 'utf8')), files = new Map<string, string>((Array.isArray(raw) ? raw : raw.assets).map((a: { key: string; path: string }) => [a.key, PACK + a.path]));
 /** Picture of a prop or station look: path, and how many frames the strip has. */
@@ -91,9 +96,11 @@ const out = {
   stars: STAR_SPECIES.map(x => ({ name: x.name, tier: x.tier, pic: `${OWN}pets/lands/star/${x.id}/front_128px.png` })), starEgg: `${OWN}world/lands/egg_star.png`, gifts: GIFTS, goals: GOALS, tutorial: TUTORIAL.map(x => x.text), tutorialCrystals: TUTORIAL_REWARD.crystals, decorPerLand: DECOR_PER_LAND,
   shop: EGG_SHOP.tiers.map((x, i) => ({ name: RARITIES[i].name, chance: x.chance, price: x.price, again: t(x.restockSec) })), shopSpots: EGG_SHOP.spots, rotate: t(EGG_SHOP.rotateSec), adventures: { ...ADV, visitors: VISITORS.length, villages: VILLAGES, kinds: Object.values(TASKS).map(x => x.make ?? x.find) }, isle: { ...ISLE, places: PLACES, fish: FISH, storyHearts: COCO.reduce((a, s) => a + (s.hearts ?? 0), 0), chapters: Math.max(...COCO.map(s => s.ch)) }, machines: { needMochi: MACHINES.needMochi, names: MACHINES.names, capsules: CAPSULES, claw: CLAW, pusher: PUSHER, vending: VENDING.items.map(i => ({ name: i.name, gives: vendGives(i), minutes: i.minutes, crystals: i.crystals, stock: i.stock, again: t(i.restockSec) })) },
   lands: { ...LAND, tiers: LAND_TIERS, goals: eggGoals(newGame(0, 1), 'forest').map(g => g.text), list: LANDS.map(l => ({ id: l.id, name: l.name, hearts: l.hearts, egg: l.egg, home: BIOMES.find(b => b.id === l.home)?.name ?? '', mochi: LAND_SPECIES[l.id].map(mochi), areas: AREAS.filter(a => a.land === l.id).map(a => ({ id: a.id, name: a.name, hearts: a.hearts ?? 0, game: a.gameName, people: a.people.map(p => ({ name: p.name, gift: p.gift, say: p.giftSay })), sides: (a.sides ?? []).map(p => p.person.name), chapters: a.steps.filter(x => x.do === 'talk' && !x.ends).map(x => x.list) })) })) },
-  coinPacks: COIN_PACKS, eggPack: EGG_PACK, products: PRODUCTS.filter(p => !p.hidden).map(p => ({ name: p.name, note: p.note, crystals: p.crystals, price: p.guide, eggs: p.eggs ? `${p.eggs.n} eggs (${RARITIES[p.eggs.atLeast].name} or better, for the biome you are in)` : '', decor: p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name) })),
+  coinPacks: COIN_PACKS, eggPack: EGG_PACK, products: PRODUCTS.filter(p => !p.hidden).map(p => ({ name: p.name, note: p.note, crystals: p.crystals, price: p.guide, eggs: p.eggs ? `${p.eggs.n} eggs (${RARITIES[p.eggs.atLeast].name} or better, for the town you are in)` : '', decor: p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name) })),
   fruit: Object.entries(FRUIT).map(([id, f]) => ({ ...f, pic: `${OWN}world/kitchen/fruit_${id}.png` })), journey: JOURNEY, gather: GATHER, cart: CART, gold: GOLD, winter: WINTER, pity: PITY, eggs: EGGS, repeat: REPEAT_CHANCE, build: BUILD, attrs: MOCHI_ATTRS, ads: ADS, crystal: CRYSTAL, offline: OFFLINE, start: START, levelMax: BIOME_LEVEL.maxLevel, score: BIOME_LEVEL.score, level20: scoreForLevel(20),
   music: MUSIC,
+  ui: { tints: [...src('ui/theme.ts').match(/export const TINTS = \[([\s\S]*?)\] as const/)![1].matchAll(/name: '([^']+)'/g)].map(m => m[1]), taps: TAPS.map(x => x.name), wordsSec: Number(/export const WORDS_MS = (\d+)/.exec(src('ui/nav.ts'))![1]) / 1000 },
+  decorShop: { ...DECOR_SHOP, towns: BIOMES.map(b => ({ town: b.name, names: (SHOP_DECOR[b.id]?.list ?? []).map(x => x.name) })) },
   town: { ...TOWN, small: SMALL.w, large: LARGE.w }, display: { level: DISPLAY.level, slots: DISPLAY.slots }, tips: Object.keys(TIPS).length,
   cards: { total: Object.values(CARDS).reduce((a, l) => a + l.length, 0), all: CARD_COUNT, star: PRIZE_CARDS.length, starName: STAR_NAME, starEgg: cardOf(STAR_EGG_CARD)!.name, starEggTier: cardOf(STAR_EGG_CARD)!.tier, pack: CARD_PACK.cards, below: CARD_PACK.below, pushEvery: PUSHER.packEvery },
   concert: { band: BAND_NAME, members: Object.values(MEMBERS), every: CONCERT_EVERY.map(x => x.label), night: [NIGHT.from, NIGHT.to], songs: SONGS.map(x => x.name) },

@@ -32,7 +32,7 @@ async function play(biome, { winter = false, hour = 12, locked = false, w = 390,
   const settings = { sound: 0, music: 0, gather: 0, reduceMotion: false, saver: false, worldSize: 'expanded', biome, ui: 1, text: 1, turn: 'auto' };
   await js(`localStorage.setItem('mh_save_main',${JSON.stringify(SAVE)});localStorage.setItem('mh_settings_v1',${JSON.stringify(JSON.stringify(settings))})`);
   await send('Page.navigate', { url: URL_ + '?guide' }); await until(`game.scene.getScene('Title')?.sys.isActive()&&mh.state`); await zz(400);
-  await js(`(()=>{const s=mh.state,i=${BIOMES.indexOf(biome)};devHour(${hour});s.pendingOffline=null;s.ledger.wallet.coins=48250*1000**i;s.ledger.wallet.crystals=1250;for(const [k,m] of Object.entries(s.mochi))if(m.biome!==${JSON.stringify(biome)}||m.tier>6)delete s.mochi[k];
+  await js(`(()=>{const s=mh.state,i=${BIOMES.indexOf(biome)};devHour(${hour});s.pendingOffline=null;if(!s.goals.tutorial.seen.includes('tip_off'))s.goals.tutorial.seen.push('tip_off');s.ledger.wallet.coins=48250*1000**i;s.ledger.wallet.crystals=1250;for(const [k,m] of Object.entries(s.mochi))if(m.biome!==${JSON.stringify(biome)}||m.tier>6)delete s.mochi[k];
     for(const k of Object.keys(s.kitchen.pantry))s.kitchen.pantry[k]=640;if(${locked}){const t=s.biomes[${JSON.stringify(biome)}];t.territories=t.territories.slice(0,2)}
     const d={};${JSON.stringify(BIOMES)}.forEach((b,n)=>{const lands=s.biomes[b].territories,ids=['lantern','planter','gazebo','picnic','arch','mailbox','cat_fountain','fireflies'];d[b]={owned:ids.slice(),placed:{}};lands.forEach((l,j)=>{d[b].placed[l+':1']=ids[j*2%8];d[b].placed[l+':2']=ids[(j*2+1)%8]})});s.goals.decor=d;
     const kinds=t=>eco.kindsOf(${JSON.stringify(biome)},t);let t=0;for(const m of Object.values(s.mochi).filter(m=>m.biome===${JSON.stringify(biome)})){m.seed=m.seed*7919+t*104729;t++}
@@ -42,7 +42,7 @@ async function play(biome, { winter = false, hour = 12, locked = false, w = 390,
   await until(`game.scene.getScene('Hud').side?.shown>2&&game.scene.getScene('World').agents.size>3`); await zz(800);
   await js(`(()=>{window.H=game.scene.getScene('Hud');window.V=game.scene.getScene('World');H.closeModal();H.openSheet({kind:'dev'});return 1})()`); await zz(500);
   await tapText(winter ? 'Winter on' : 'Winter off'); await zz(2500);
-  await until(`game.scene.getScene('World').agents.size>3`); await js(`(()=>{H=game.scene.getScene('Hud');V=game.scene.getScene('World');H.closeModal();H.closeSheet();H.devText?.setVisible(false);return 1})()`); await zz(6500);
+  await until(`game.scene.getScene('World').agents.size>3`); await js(`(()=>{H=game.scene.getScene('Hud');V=game.scene.getScene('World');H.closeModal();H.closeSheet();H.devText?.setAlpha(0);return 1})()`); await zz(6500);
 }
 const look = (u, v, zoom) => js(`(()=>{const c=V.cameras.main,W=V.size?.w??2160,HH=V.size?.h??3840;c.setZoom(${zoom});c.centerOn(330+1500*${u},500+3040*${v});return [W,HH,c.width,c.height,c.zoom]})()`);
 const sheet = async (n, sel, ms = 1600) => { if (!want(n)) return; await js(`(H.openSheet(${JSON.stringify(sel)}),1)`); await zz(ms); await shot(n); if (await js(`!!H.book`)) { await js(`(H.closeModal(),1)`); await zz(300); } };
@@ -97,7 +97,28 @@ if (some(panels)) {
     await zz(BAKE_WAIT); await shot('cook_bake'); await tap(0, 400); await zz(5200); await shot('cook_done'); }
   if (want('journey')) { await js(`(H.closeModal(),1)`); await zz(600); await sheet('journey', { kind: 'journey' }, 2600); }
 }
+// 1.9.7, the new interface: the bottom bar with its words and squished down to its symbols, the Menu, "Mochi on map"
+if (some(['look_words', 'look_symbols', 'menu', 'roster'])) {
+  await play('sprout_meadow'); await look(0.5, 0.45, 0.9);
+  await js(`(()=>{const s=mh.state,m=Object.values(s.mochi)[0],b=H.bottom;for(let i=0;i<8;i++)s.mochi['zy_'+i]={...m,uid:'zy_'+i,home:null,pinned:false};H.side.refresh();b.wordy=true;b.shown=0;b.made='';H.layout();return 1})()`); await zz(900); await shot('look_words');
+  await until(`!H.bottom.words`, 12000); await zz(1500); await shot('look_symbols');
+  await js(`(()=>{for(let i=0;i<8;i++)delete mh.state.mochi['zy_'+i];return 1})()`);
+  if (want('menu')) { await js(`(H.openSheet({kind:'menu'}),1)`); await zz(1600);
+    await js(`(()=>{let dev=null,back=null;const w=o=>o.list?.forEach(c=>{if(c.setLabel){const t=c.list.filter(t=>t.text).map(t=>t.text).join('');if(t==='Dev tools')dev=c;if(t==='Back to title')back=c}w(c)});w(H.sheet.root);if(dev&&back){back.y=dev.y;dev.setVisible(false)}return !!dev})()`); await zz(300); await shot('menu'); }
+  await sheet('roster', { kind: 'roster' }, 2200); await js(`(H.closeSheet(),1)`);
+}
+// 1.9.7, the Decoration shop: the hut with the Decorator in the larger town, his stand with one place sold out, and the bought one marked New
+if (some(['decor_shop_hut', 'decor_shop', 'decor_new'])) {
+  await play('sprout_meadow');
+  await js(`(()=>{const s=mh.state,d=s.goals.decor.sprout_meadow;s.ledger.wallet.coins=2.5e8;s.biomes.sprout_meadow.wide=true;d.shop={built:s.clock.simNow-3600,slots:[]};mh.visit('sprout_meadow');V.scene.restart();return 1})()`);
+  await until(`game.scene.getScene('World').decorator?.where==='shop'&&game.scene.getScene('World').agents.size>3`, 30000); await zz(2500);
+  await js(`(()=>{H=game.scene.getScene('Hud');V=game.scene.getScene('World');H.closeModal();H.closeSheet();H.devText?.setAlpha(0);H.cameras.main.setVisible(false);const c=V.cameras.main;c.stopFollow();c.setZoom(1.15);c.centerOn(V.hut.x,V.hut.y-70);return 1})()`); await zz(2500); await shot('decor_shop_hut');
+  // one place is bought, as game/decorShop.ts does it: owned, new, and sold out for 12 hours
+  await js(`(()=>{const s=mh.state,d=s.goals.decor.sprout_meadow,at=d.shop.slots[0];if(at&&at.id){d.owned.push(at.id);(d.fresh??=[]).push(at.id);d.shop.slots[0]={until:s.clock.simNow+12*3600}}H.cameras.main.setVisible(true);V.select({kind:'decorShop'});return 1})()`); await zz(3000); await shot('decor_shop');
+  await js(`(H.closeModal(),H.closeSheet(),1)`); await zz(500); await sheet('decor_new', { kind: 'decorSpot', slot: 'core:3' }, 2600); await js(`(H.closeSheet(),1)`);
+}
 if (want('land')) { await play('petal_creek', { locked: true }); await look(0.5, 0.66, 0.62); await zz(1500); await js(`(H.openSheet({kind:'land',id:'land2'}),1)`); await zz(1600); await shot('land'); }
+if (want('pc')) { await play('sprout_meadow', { w: 960, h: 540 }); await look(0.5, 0.45, 0.9); await zz(1500); await shot('pc'); }
 if (want('night')) { await play('tide_lagoon', { hour: 23 }); await look(0.5, 0.46, 0.8); await zz(1500); await shot('night'); }
 if (some(['winter', 'fest', 'winter_mochi'])) { await play('sprout_meadow', { winter: true }); await look(0.5, 0.45, 0.8); await zz(1500); await shot('winter'); await sheet('fest', { kind: 'fest' }, 2600); await sheet('winter_mochi', { kind: 'pedia', biome: 'sprout_meadow', winter: true }, 3000); }
 if (want('title')) { await size(390, 844); await send('Page.navigate', { url: URL_ + '?t' }); await until(`game.scene.getScene('Title')?.sys.isActive()`); await zz(6500); await shot('title'); }
