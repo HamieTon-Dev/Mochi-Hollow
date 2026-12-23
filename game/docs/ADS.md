@@ -18,7 +18,7 @@ Only reward ads: a player taps Watch for a gift. Three places (Shop, Mochi Push,
 - Where the law wants it, Settings has "Ad privacy choices".
 
 ## Before `REAL_ADS` becomes true
-1. The owner approves what an ad pays (now 5 minutes of income, at least 50 coins, and 1 Crystal).
+1. ~~The owner approves what an ad pays.~~ Approved 2026-12-23 ("Approve the rewards"): Shop 5 minutes of all towns' income, at least 50 coins, and 1 Crystal; Mochi Push 100 machine coins; journeys end the journey or the rest.
 2. The privacy policy names ads (draft: `store-listing/privacy-page-ads-text.txt` beside the repository).
 3. AdMob › Privacy & messaging: European and US state messages published for both apps. Without the European one, players there get no ads.
 4. App Store Connect › App Privacy, and the Play Console's Data safety, "Contains ads" and Advertising ID answers (`docs/store_guides/admob.html`, Part H). App Store Connect must not say "Data Not Collected" for a version with ads.

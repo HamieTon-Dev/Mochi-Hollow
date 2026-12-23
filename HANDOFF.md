@@ -42,7 +42,7 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
    **New interface: built** (tracker 94). Open picks of the owner: paintbrush 1 to 12, Mochi symbol 1 or 2, gem 1 to 4, name plates on the map, and the right "Bamboo calm" file. Fishing: every kind bites at any hour now (owner); the Golden Wishfish stays rare (one cast in 40), so one player in ten needs more than 100 casts for all eight kinds: a help for kinds never met would be the owner's to decide. The game guide is not remade for any of this yet.
 3. **ReaderGecko: built** (tracker 99): the last Glitched Encrypted Mochi of every town (own egg number per town, counts in the town's Mochipedia totals, sets and awards: the owner's order of 2026-12-23); hatch reveal (stands about a second, sits, reads, turns a page); reads beside water decorations and wind chimes, earns no coins, builds only when nobody else is free and then far faster than anyone (owner 2026-12-23; 5 times is a stand-in). Released in 1.9.8 with the stand-ins (share one in ten Glitched Encrypted hatches, building 5 times as fast): ask the owner before changing them. Still the owner's: whether he gets a Mochi Card.
 4. **400 new Mochi** (tracker 81): join the roster (append only); the Halloween and Easter ones stay out; home capacity numbers.
-5. **Real ads: built, switched off** (tracker 105, `game/docs/ADS.md`): the reward numbers need the owner's approval, then the privacy policy, the AdMob messages and both stores' data forms, then `REAL_ADS`.
+5. **Real ads: built, switched off** (tracker 105, `game/docs/ADS.md`): the owner approved the rewards on 2026-12-23; still needed: the privacy policy, the AdMob messages and both stores' data forms, then `REAL_ADS`.
 6. **Owner decisions owed, to ask again with pictures:** tutorial wording, fruit trees design, Egg Merchant odds.
 7. **Translation: built, 26 languages** (tracker 96, `game/docs/TRANSLATION.md`; the owner left Traditional Chinese out). Machine-written, no native speaker has read them.
 8. **iCloud saving** (tracker 84): never compiled; its first real test is the first TestFlight build.
@@ -60,7 +60,7 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
 
 **Earlier order: no release build until these are in: coin pusher machine (item 8, done), Adventures (item 9, built, waits for the owner's play test), then angel Mochi (item 8b) with its roads, visiting Mochi and the other mechanics. The owner gives input at every design step.** All four machines are on the map (tracker sections 39 and 41). The coin pusher is done; Adventures is next (owner, 2026-12-20).
 
-1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`) and the ad reward (`ADS` in `game/src/data/economy.ts`).
+1. Owner: approve or change the Phase 6 numbers (`game/src/data/goals.ts`); the ad reward is approved.
 2. Test the latest build on a phone (checklist in `game/docs/ANDROID.md`). The Android SDK is not installed on the owner's computer; GitHub does the building.
 3. Late game: incomes pass 1e15 around day 60. Decide whether ordinary numbers are enough or a big-number library is needed.
 4. (Done 2026-12-19: new splash and main menu, see tracker section 14.)
@@ -125,7 +125,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 - Travel: clouds rise, cover the screen, then float away to show the new map.
 - Ads: 3, then a 25-minute countdown on the game clock.
 
-**Not approved yet:** each ad pays 5 minutes of income (at least 50 coins) plus 1 Crystal. These are placeholders in `ADS`, `src/data/economy.ts`.
+**Approved 2026-12-23:** each Shop ad pays 5 minutes of income (at least 50 coins) plus 1 Crystal. The numbers are in `ADS`, `src/data/economy.ts`.
 
 **UI:** text must never touch or overlap any UI element, on any screen. Numbers: plain to 999, K/M/B/T to 999T, then scientific. Use the helpers in `src/ui/fit.ts` and `src/ui/format.ts`.
 
