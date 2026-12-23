@@ -55,12 +55,12 @@ test('ads: the countdown follows the game clock: offline time counts, a rewound 
   syncToWall(state, T0 + ADS.waitSec, true); assert.equal(adStatus(state).left, 3);
 });
 
-test('ads: the reward is 5 minutes of total income with a floor', () => {
+test('ads: the reward is 10 minutes of total income with a floor', () => {
   const s = withMochi();
   assert.equal(adReward(fresh()).coins, ADS.minCoins);
   for (const st of Object.values(s.biomes[B].stations)) if (st.level) st.level = 40;
-  assert.ok(incomePerHour(s) / 12 > ADS.minCoins);
-  assert.equal(adReward(s).coins, Math.round(incomePerHour(s) / 12)); assert.equal(adReward(s).crystals, 1);
+  assert.ok(incomePerHour(s) / 6 > ADS.minCoins);
+  assert.equal(adReward(s).coins, Math.round(incomePerHour(s) / 6)); assert.equal(adReward(s).crystals, 1);
 });
 
 test('ads: one offer pays once, also when two were opened together', () => {

@@ -87,6 +87,6 @@ export const CRYSTAL = { secondsPerCrystal: 300, minCost: 1 } as const;
  * Reward ads. Limit and wait are the owner's numbers (3 ads, then 25 minutes).
  * The wait starts when the THIRD ad is rewarded and runs on the game clock, so time away counts;
  * when it ends all three are available again.
- * PROVISIONAL, pending owner approval: incomeMinutes, minCoins and crystals.
+ * Approved by the owner on 2026-12-23, then doubled on their word ("Ads give double the amount of coins"): incomeMinutes was 5, minCoins 50.
  */
-export const ADS = { perRound: 3, waitSec: 25 * 60, incomeMinutes: 5, minCoins: 50, crystals: 1 } as const;
+export const ADS = { perRound: 3, waitSec: 25 * 60, incomeMinutes: 10, minCoins: 100, crystals: 1 } as const;

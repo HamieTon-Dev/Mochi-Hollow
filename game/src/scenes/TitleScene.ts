@@ -60,8 +60,8 @@ export class TitleScene extends Phaser.Scene {
     const play = makeButton(this, 0, 1104, 420, 104, tr('Play'), () => this.startGame(), true, 44);
     const settingsBtn = makeButton(this, -112, 1202, 208, 68, tr('Settings'), () => this.openSettings(), false);
     const credits = makeButton(this, 112, 1202, 208, 68, tr('Credits'), () => this.openCredits(), false);
-    const footer = this.add.text(0, 1257, `${VERSION}  ·  © 2026 Melissa Hamilton`, {
-      fontFamily: FONT.body, fontSize: '19px', color: CSS.cream, fontStyle: 'bold', stroke: CSS.plum, strokeThickness: 5,
+    const footer = this.add.text(0, 1261, `${VERSION}  ·  © 2026 Melissa Hamilton`, {
+      fontFamily: FONT.body, fontSize: '25px', color: CSS.cream, fontStyle: 'bold', stroke: CSS.plum, strokeThickness: 6,
     }).setOrigin(0.5);
     this.menu.add([play, settingsBtn, credits, footer]);
     this.root.add([this.logo, this.menu]);

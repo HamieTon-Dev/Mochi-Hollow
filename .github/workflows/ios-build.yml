@@ -17,15 +17,16 @@ permissions:
   contents: read
 jobs:
   upload:
-    # The owner's rule (2026-12-23): every upload is built with Xcode 27 (the iOS 27 SDK; Apple's warning 90725). GitHub has it only on
-    # "xcode-27" (Apple-chip Macs). Never go back to "macos-26-intel" for an upload: its newest Xcode is 26.6.
-    runs-on: xcode-27
+    # Xcode 26 on GitHub's Intel Mac (owner, 2026-12-23: "Maybe we should build on Xcode 26.5 or 26"). The one "xcode-27" Mac built the app and then
+    # lost its connection, and there are few of them. Apple takes Xcode 26 uploads until April 2027 (warning 90725): go back to "xcode-27" before then.
+    # Starting the app in a simulator is left to ios-check.yml, so that a simulator that hangs never holds back an upload.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     outputs: { started: '${{ steps.mac.outputs.started }}' }
     defaults: { run: { working-directory: game } }
     steps:
       - uses: actions/checkout@v4
-      - name: This Mac has Xcode 27
+      - name: This Mac has Xcode 26 or 27
         id: mac
         working-directory: ${{ github.workspace }}
         run: |
@@ -33,7 +34,7 @@ jobs:
           sw_vers; uname -m; xcode-select -p; xcodebuild -version; xcodebuild -showsdks; df -h /
           XCODE=$(xcodebuild -version | awk 'NR==1 {print $2}'); SDK=$(xcrun --sdk iphoneos --show-sdk-version)
           echo "Xcode $XCODE, iOS $SDK SDK, $(uname -m), macOS $(sw_vers -productVersion)" | tee -a "$GITHUB_STEP_SUMMARY"
-          case "$XCODE/$SDK" in 27.*/27.*) ;; *) echo "::error title=Wrong Xcode::This Mac uses Xcode $XCODE with the iOS $SDK SDK. The owner wants Xcode 27."; exit 1 ;; esac
+          case "$XCODE/$SDK" in 26.*/26.*|27.*/27.*) ;; *) echo "::error title=Wrong Xcode::This Mac uses Xcode $XCODE with the iOS $SDK SDK. Xcode 26 or 27 is needed."; exit 1 ;; esac
       - name: The four secrets are there and look right
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -82,7 +83,7 @@ jobs:
           BUILD=$(date -u +%Y%m%d%H%M)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"; echo "BUILD=$BUILD" >> "$GITHUB_ENV"
           echo "Mochi Hollow $VERSION, build $BUILD" >> "$GITHUB_STEP_SUMMARY"
-      - name: Build the archive with Xcode 27
+      - name: Build the archive
         run: |
           # no signing here: Apple signs the finished app in the next step, so no certificate is ever made or stored on this machine
           if ! xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
@@ -99,26 +100,6 @@ jobs:
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION" ]
           # the app icon: right in the project, compiled into the app, and named where App Store Connect and TestFlight look for it
           node tools/check_ios_icon.ts "$APP"
-      - name: Start it in the simulator
-        run: |
-          # the first look at the app under iOS 27: one that closes by itself must not reach TestFlight.
-          # Only that stops the build. Trouble with the simulator itself is a warning.
-          skip() { echo "::warning title=Simulator::$1. The app was not started before the upload."; exit 0; }
-          within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }   # seconds, then the command: a simulator that hangs is given up
-          CODE=0; within 1200 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-              -derivedDataPath "$RUNNER_TEMP/sim" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO > sim.log 2>&1 || CODE=$?
-          [ "$CODE" != 142 ] || skip "The simulator build took over 20 minutes"
-          if [ "$CODE" != 0 ]; then
-            echo "::error title=Simulator build::$(grep -E 'error:' sim.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 sim.log; exit 1
-          fi
-          APP=$(find "$RUNNER_TEMP/sim" -name App.app -path '*Products*' | head -1)
-          ID=$(within 180 xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}') || skip "No iPhone simulator on this Mac"
-          within 120 xcrun simctl boot "$ID" && within 300 xcrun simctl bootstatus "$ID" && within 180 xcrun simctl install "$ID" "$APP" || skip "The simulator did not start"
-          PID=$(within 120 xcrun simctl launch "$ID" dev.hamieton.mochihollow | awk '{print $2}'); [ -n "$PID" ] || skip "The simulator did not launch the app"
-          sleep 30
-          kill -0 "$PID" || { echo "::error title=Start::The app closed by itself in the iOS simulator"; exit 1; }
-          echo "The app started in the simulator and stayed open." >> "$GITHUB_STEP_SUMMARY"
-          within 60 xcrun simctl shutdown "$ID" || true
       - name: Give the app its iCloud permission
         run: |
           # The app was built without signing, so the permissions in ios/App/App/App.entitlements are not in it yet.

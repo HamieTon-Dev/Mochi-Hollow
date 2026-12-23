@@ -235,14 +235,14 @@ export class HudScene extends Phaser.Scene {
   private buildTop(): void {
     this.top = this.add.container(0, 0).setDepth(10);
     // the plate of glass with all that is no button
-    const P = NUM.panel, x0 = -NUM.half, x1 = x0 + P.w, y0 = CLOCK_Y, [r1, r2] = NUM.rows, ya = y0 + r1, yb = ya + r2, xk = x0 + NUM.coins, pc = x0 + P.w / 2, fine = deep(tint().fill);
+    const P = NUM.panel, x0 = -NUM.half, x1 = x0 + P.w, y0 = CLOCK_Y, [r1, r2] = NUM.rows, ya = y0 + r1, yb = ya + r2, xk = x0 + NUM.coins, fine = deep(tint().fill);
     const plate = this.add.graphics(); glass(plate, x0, y0, P.w, P.h, 24, tint().fill); markFrame(plate, x0 + 4, y0, P.w - 8, P.h);
     plate.fillStyle(fine, 0.2).fillRoundedRect(x0 + 14, ya - 1, P.w - 28, 2, 1).fillRoundedRect(x0 + 14, yb - 1, P.w - 28, 2, 1).fillRoundedRect(xk - 1, ya + 9, 2, r2 - 18, 1);   // the fine lines between its parts
     plate.setInteractive(new Phaser.Geom.Rectangle(x0, y0, P.w, P.h), Phaser.Geom.Rectangle.Contains);   // a tap on the numbers is no tap on the town
-    // row one: the clock, and the version small in the corner (some phones draw their home button over the bottom of the screen)
-    this.clockFace = this.add.graphics({ x: pc - 58, y: y0 + r1 / 2 + 1 }); this.clockShown = '';
-    this.clockLabel = this.txt(pc + 16, y0 + r1 / 2 + 1, '', 25).setOrigin(0.5);
-    const version = fitText(this.txt(x1 - 10, y0 + 13, VERSION_LABEL, 12, CSS.plum).setOrigin(1, 0.5).setAlpha(0.75), { w: 44, h: 16, min: 8 });
+    // row one: the clock, and the version at the right, large enough to read on a phone (owner, 2026-12-23; some phones draw their home button over the bottom of the screen)
+    this.clockFace = this.add.graphics({ x: x0 + 29, y: y0 + r1 / 2 + 1 }); this.clockShown = '';
+    this.clockLabel = this.txt(x0 + 100, y0 + r1 / 2 + 1, '', 25).setOrigin(0.5);
+    const version = fitText(this.txt(x1 - 14, y0 + r1 / 2 + 1, VERSION_LABEL, 21, CSS.plum).setOrigin(1, 0.5), { w: 84, h: 28 });
     // row two: coins | Crystals
     const my = ya + r2 / 2;
     jellyDisc(plate, x0 + 28, my, 14, C.honey, { rim: 2.5 });
@@ -274,7 +274,7 @@ export class HudScene extends Phaser.Scene {
   private drawClock(hour: number, party: number | null = null): void {
     const text = clockText(hour), was = this.clockParty; this.clockParty = party !== null;
     if (text === this.clockShown && party === null && !was) return;
-    if (text !== this.clockShown) { this.clockShown = text; setFitted(this.clockLabel, text, { w: 112, h: 32 }); }
+    if (text !== this.clockShown) { this.clockShown = text; setFitted(this.clockLabel, text, { w: 104, h: 32 }); }
     const g = this.clockFace.clear(), hand = (turn: number, len: number, w: number) => { const a = (turn - 0.25) * Math.PI * 2; g.lineStyle(w, C.plum, 1).lineBetween(0, 0, Math.cos(a) * len, Math.sin(a) * len); };
     if (party !== null) {   // a concert: the face turns through the rainbow and the hands spin; the time beside it stays right (owner)
       const hue = (n: number) => Phaser.Display.Color.HSVToRGB(((n % 1) + 1) % 1, 0.75, 1).color, turn = loadSettings().reduceMotion ? 0 : party / 1400;

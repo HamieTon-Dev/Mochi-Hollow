@@ -1,7 +1,7 @@
 # Mochi Hollow™ development handoff
 
 HamieTon.dev · updated 2026-12-23 for 1.9.8 (tracker sections 96 to 102).
-**The owner approved the Mochi Arcade on 2026-12-23 ("Approve, push 1.9.9"): version 1.9.9 goes out for Android and iPhone (tracker 103 and 104). iPhone uploads are built with Xcode 27 or later only.**
+**The owner approved the Mochi Arcade on 2026-12-23 ("Approve, push 1.9.9"): version 1.9.9 goes out for Android and iPhone (tracker 103 and 104). iPhone uploads: Xcode 26 again since 1.9.11 on the owner's suggestion, Xcode 27 before April 2027 (tracker 105).**
 **1.9.8 was released on 2026-12-23 on the owner's order ("build the andoird and iphone updates"; tracker 102): 26 languages, the larger bottom bar and shorter Settings page (with the switch "Button Labels"), dish prices that follow town income, Mochi Mart coin prices a tenth, ReaderGecko (the last Glitched Encrypted Mochi of every town), builds that finish even while the game clock waits, and no shadow under the Decoration shop. Android: tag `v1.9.8` on `ec206eae`; the owner signed the Google Play bundle that day. iPhone: tag `ios-v1.9.8` on `0fe7d313` (the same game; only the iPhone workflows differ); **the build passed in 11 minutes and version 1.9.8, build `202612231526`, is in App Store Connect.** GitHub did not hand out its Xcode 27 Mac (`xcode-27`, an Apple-chip Mac), so both iPhone workflows ask for `macos-26-intel` again (Xcode 26.6): Apple's warning 90725 (uploads from April 2027 need Xcode 27) is still open. **Owner's rule, 2026-12-23: "Next version must be built with IOS 27 included in xcode 27 or later": the next iPhone build has to come from a Mac with Xcode 27. Do not tag an iPhone build on the Intel Mac again and do not fall back to it quietly (tracker 102).** ReaderGecko's share of hatches (one in ten Glitched Encrypted) and his building numbers (5 times as fast) went out as stand-ins the owner was told about (tracker 99): ask before changing them.**
 **The interface changed on 2026-12-22 (tracker 94): a jelly theme in the player's colour on every window, a plate of glass with the numbers at the top left, a bar of places at the top right and one at the bottom. For players "Biomes" are "Towns" and the Map is "Mochi Towns"; ids and code names kept the old words.**
 Cozy single-player idle game: hatch eggs, the Mochi work by themselves, earn coins, upgrade, open new biomes.
@@ -42,7 +42,7 @@ Saves are version 24 (22 shipped in 1.9.1). Cooking, ingredients, journeys, hatc
    **New interface: built** (tracker 94). Open picks of the owner: paintbrush 1 to 12, Mochi symbol 1 or 2, gem 1 to 4, name plates on the map, and the right "Bamboo calm" file. Fishing: every kind bites at any hour now (owner); the Golden Wishfish stays rare (one cast in 40), so one player in ten needs more than 100 casts for all eight kinds: a help for kinds never met would be the owner's to decide. The game guide is not remade for any of this yet.
 3. **ReaderGecko: built** (tracker 99): the last Glitched Encrypted Mochi of every town (own egg number per town, counts in the town's Mochipedia totals, sets and awards: the owner's order of 2026-12-23); hatch reveal (stands about a second, sits, reads, turns a page); reads beside water decorations and wind chimes, earns no coins, builds only when nobody else is free and then far faster than anyone (owner 2026-12-23; 5 times is a stand-in). Released in 1.9.8 with the stand-ins (share one in ten Glitched Encrypted hatches, building 5 times as fast): ask the owner before changing them. Still the owner's: whether he gets a Mochi Card.
 4. **400 new Mochi** (tracker 81): join the roster (append only); the Halloween and Easter ones stay out; home capacity numbers.
-5. **Real ads: built, switched off** (tracker 105, `game/docs/ADS.md`): the owner approved the rewards on 2026-12-23; still needed: the privacy policy, the AdMob messages and both stores' data forms, then `REAL_ADS`.
+5. **Real ads: built, switched on since 1.9.11** (tracker 105, `game/docs/ADS.md`): the owner approved the rewards on 2026-12-23; still needed: the privacy policy, the AdMob messages and both stores' data forms, then `REAL_ADS`.
 6. **Owner decisions owed, to ask again with pictures:** tutorial wording, fruit trees design, Egg Merchant odds.
 7. **Translation: built, 26 languages** (tracker 96, `game/docs/TRANSLATION.md`; the owner left Traditional Chinese out). Machine-written, no native speaker has read them.
 8. **iCloud saving** (tracker 84): never compiled; its first real test is the first TestFlight build.
@@ -125,7 +125,7 @@ No other PixelLab drawing is outstanding. Do not redraw finished art or spend ge
 - Travel: clouds rise, cover the screen, then float away to show the new map.
 - Ads: 3, then a 25-minute countdown on the game clock.
 
-**Approved 2026-12-23:** each Shop ad pays 5 minutes of income (at least 50 coins) plus 1 Crystal. The numbers are in `ADS`, `src/data/economy.ts`.
+**Approved 2026-12-23:** each Shop ad pays 10 minutes of income (at least 100 coins) plus 1 Crystal. The numbers are in `ADS`, `src/data/economy.ts`.
 
 **UI:** text must never touch or overlap any UI element, on any screen. Numbers: plain to 999, K/M/B/T to 999T, then scientific. Use the helpers in `src/ui/fit.ts` and `src/ui/format.ts`.
 

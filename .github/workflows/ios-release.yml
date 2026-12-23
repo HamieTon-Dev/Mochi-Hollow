@@ -19,9 +19,9 @@ on:
         required: false
 permissions:
   contents: read
-concurrency: { group: ios-release, cancel-in-progress: false }
+concurrency: { group: 'ios-release-${{ github.ref }}', cancel-in-progress: false }
 jobs:
-  # GitHub is short of Apple-chip Macs: a job nobody takes is cancelled after 15 minutes ("The job was not acquired by Runner of type hosted",
+  # GitHub is short of Macs: a job nobody takes is cancelled after 15 minutes ("The job was not acquired by Runner of type hosted",
   # github.com/actions/runner-images/issues/15291; no step has run and nothing was used). So the build asks again, up to eight times in two hours.
   # Once a Mac took a try, no other try starts, whatever its result: a real mistake is never repeated and nothing is uploaded twice.
   # A run whose first try got no Mac stays red on GitHub even when a later try uploaded the game: look at the last try.
