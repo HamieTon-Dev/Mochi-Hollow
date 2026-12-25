@@ -1,0 +1,148 @@
+[
+ {
+  "n": 1,
+  "file": "s1_00.png",
+  "name": "Honey Dipper Lamp",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ {
+  "n": 22,
+  "file": "s2_05.png",
+  "name": "Honeycomb Lantern",
+  "kind": "both",
+  "play": "all",
+  "does": "glows, three bees circle it",
+  "folder": "bees_night",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23
+  ]
+ },
+ {
+  "n": 38,
+  "file": "s3_05.png",
+  "name": "Beeswax Candles",
+  "kind": "both",
+  "play": "loop",
+  "does": "flames flicker and glow",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 47,
+  "file": "s3_14.png",
+  "name": "Firefly Jar Stump",
+  "kind": "both",
+  "play": "pp",
+  "does": "fireflies move, jar glows",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 48,
+  "file": "s3_15.png",
+  "name": "Honey Jar House",
+  "kind": "glow",
+  "play": "pp",
+  "does": "whole house lit up",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3
+  ]
+ },
+ {
+  "n": 31,
+  "file": "s2_14.png",
+  "name": "Bee Pinwheel",
+  "kind": "move",
+  "play": "loop",
+  "does": "spins slowly, bees fly around",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "n": 33,
+  "file": "s3_00.png",
+  "name": "Maple Syrup Tap",
+  "kind": "move",
+  "play": "loop",
+  "does": "thin line of syrup from the tap",
+  "folder": "",
+  "frames": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ }
+]

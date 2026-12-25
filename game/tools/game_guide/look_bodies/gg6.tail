@@ -1,0 +1,6 @@
+await setup('tide_lagoon');
+await js(`(()=>{const s=mh.state;s.goals.tutorial.seen.push('tip_off');s.biomes.tide_lagoon.bestScore=1e40;s.ledger.wallet.crystals=1200;return 1})()`);await zz(800);
+await js(`(${HS}.openTown(),1)`);await zz(3000);await shot('i_r_town_expand');
+await js(`(()=>{const h=${HS};h.expandTown('tide_lagoon','crystals');return 1})()`);await zz(2300);await shot('i_r_town_cloud');await zz(700);await shot('i_r_town_cloud2');
+await zz(7000);
+console.log('errs',await js(`JSON.stringify(errs)`));

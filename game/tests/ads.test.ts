@@ -1,11 +1,12 @@
 // Reward ads: limits, countdown, once-only rewards, save migration.
 import { test } from 'node:test';
+import { warm } from './helpers.ts';
 import assert from 'node:assert/strict';
 import {
-  adReward, adStatus, advance, beginAd, claim, grantAd, incomePerHour, incubate, newGame, syncToWall, SAVE_VERSION, type GameState,
+  adReward, adStatus, advance, beginAd, claim, grantAd, incomePerHour, newGame, syncToWall, SAVE_VERSION, type GameState,
 } from '../src/game/economy.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
-import { ADS } from '../src/data/economy.ts';
+import { ADS, START } from '../src/data/economy.ts';
 import { speciesFor } from '../src/data/roster.ts';
 import { AdRunner, countdown, type AdResult } from '../src/core/ads.ts';
 
@@ -15,7 +16,7 @@ const watch = (s: GameState) => { const o = beginAd(s); return !!o && grantAd(s,
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 function withMochi(): GameState {
   const s = fresh();
-  incubate(s, B, 0); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0);
+  warm(s, B, 0); advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0);
   return s;
 }
 
@@ -27,7 +28,7 @@ test('ads: three pay out, the fourth is refused and changes nothing', () => {
   const s = fresh(), coins = s.ledger.wallet.coins;
   for (const left of [3, 2, 1]) { assert.deepEqual(adStatus(s), { left, wait: 0 }); assert.equal(watch(s), true); }
   assert.deepEqual(adStatus(s), { left: 0, wait: ADS.waitSec });
-  assert.equal(s.ledger.wallet.coins, coins + 3 * ADS.minCoins); assert.equal(s.ledger.wallet.crystals, 3 * ADS.crystals);
+  assert.equal(s.ledger.wallet.coins, coins + 3 * ADS.minCoins); assert.equal(s.ledger.wallet.crystals, START.crystals + 3 * ADS.crystals);
   const before = copy(s);
   assert.equal(beginAd(s), null);
   assert.equal(grantAd(s, { txn: `ad_${s.createdAt}_4`, coins: 1, crystals: 1 }).ok, false);
@@ -54,12 +55,12 @@ test('ads: the countdown follows the game clock: offline time counts, a rewound 
   syncToWall(state, T0 + ADS.waitSec, true); assert.equal(adStatus(state).left, 3);
 });
 
-test('ads: the reward is 5 minutes of total income with a floor', () => {
+test('ads: the reward is 10 minutes of total income with a floor', () => {
   const s = withMochi();
   assert.equal(adReward(fresh()).coins, ADS.minCoins);
   for (const st of Object.values(s.biomes[B].stations)) if (st.level) st.level = 40;
-  assert.ok(incomePerHour(s) / 12 > ADS.minCoins);
-  assert.equal(adReward(s).coins, Math.round(incomePerHour(s) / 12)); assert.equal(adReward(s).crystals, 1);
+  assert.ok(incomePerHour(s) / 6 > ADS.minCoins);
+  assert.equal(adReward(s).coins, Math.round(incomePerHour(s) / 6)); assert.equal(adReward(s).crystals, 1);
 });
 
 test('ads: one offer pays once, also when two were opened together', () => {
@@ -84,15 +85,15 @@ test('ads: a double tap starts one ad and nothing is paid before it finishes', a
   const s = fresh(), run = new AdRunner(); let shown = 0, end!: (r: AdResult) => void;
   const go = () => run.run({ show: () => { shown++; return new Promise<AdResult>(r => { end = r; }); } }, () => beginAd(s), o => grantAd(s, o).ok);
   const first = go(), second = go();
-  assert.equal((await second).result, 'busy'); assert.equal(shown, 1); assert.equal(s.ledger.wallet.crystals, 0);
+  assert.equal((await second).result, 'busy'); assert.equal(shown, 1); assert.equal(s.ledger.wallet.crystals, START.crystals);
   end('finished'); end('finished');
-  assert.equal((await first).result, 'granted'); assert.equal(s.ledger.wallet.crystals, 1);
+  assert.equal((await first).result, 'granted'); assert.equal(s.ledger.wallet.crystals, START.crystals + 1);
 });
 
 test('ads: availability is checked again when the ad ends', async () => {
   const s = fresh(), run = new AdRunner();
   const out = await run.run({ show: async () => { for (let i = 0; i < 3; i++) watch(s); return 'finished'; } }, () => beginAd(s), o => grantAd(s, o).ok);
-  assert.equal(out.result, 'unavailable'); assert.equal(s.ledger.wallet.crystals, 3);
+  assert.equal(out.result, 'unavailable'); assert.equal(s.ledger.wallet.crystals, START.crystals + 3);
 });
 
 test('ads: countdown text', () => {
@@ -101,7 +102,7 @@ test('ads: countdown text', () => {
 
 test('migration v6 -> v7 adds ads, redraws stand-ins and keeps everything else', () => {
   const s = withMochi();
-  incubate(s, B, 0);
+  warm(s, B, 0);
   // a Mochi and an egg in Petal Creek too: whatever its roster holds today, the result must match speciesFor
   const m0 = Object.values(s.mochi)[0], sp = speciesFor('petal_creek', 0, 4);
   s.biomes.petal_creek.unlocked = true;

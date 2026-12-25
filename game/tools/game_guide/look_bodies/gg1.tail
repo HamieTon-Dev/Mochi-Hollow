@@ -1,0 +1,16 @@
+await setup('sprout_meadow');
+console.log('state',await js(`(()=>{const s=mh.state;
+s.eggs.push({id:'st1',biome:'sprout_meadow',source:'gift',at:0,prize:{tier:8,index:390000}});
+for(const [b,k,n] of [['sprout_meadow',0,3],['sprout_meadow',4,1],['sprout_meadow',12,2],['honey_orchard',5,1]])for(let i=0;i<n;i++)s.cards.packs.push({id:'p'+b+k+i,biome:b,kind:k});
+s.stats.eggsHatched=1000;s.stats.pets=250;
+return JSON.stringify([s.eggs.length,Object.keys(s.kitchen),Object.keys(s.cards)])})()`));
+await js(`(${HS}.openSheet({kind:'items'}),1)`);await zz(3000);await shot('i_n_bag');
+console.log('scroll',await js(`JSON.stringify([${HS}.sheet.top,${HS}.sheet.scroll])`));
+await js(`(()=>{const h=${HS};h.sheet.top=5;h.renderSheet(true);return 1})()`);await zz(1200);await shot('i_n_bag2');
+await js(`(()=>{const h=${HS};h.sheet.top=99;h.renderSheet(true);return 1})()`);await zz(1200);await shot('i_n_bag3');
+await js(`(${HS}.openSheet({kind:'awards',page:0}),1)`);await zz(1800);await shot('i_n_awards');
+await js(`(${HS}.openSheet({kind:'awards',page:1}),1)`);await zz(1500);await shot('i_n_awards2');
+await js(`(${HS}.openSheet({kind:'awards',page:0}),1)`);await zz(1200);
+await js(`(${HS}.goalGift({coins:0,crystals:5,decor:'award_podium',pack:8,fruit:['gold',3],egg:11}),1)`);await zz(2500);await shot('i_n_gift');
+await js(`(()=>{const h=${HS};h.closeModal();h.goalGift({coins:0,crystals:0,star:1,pack:6,egg:11,fruit:['gold',3]});return 1})()`);await zz(2200);await shot('i_n_gift2');
+console.log('errs',await js(`JSON.stringify(errs)`));

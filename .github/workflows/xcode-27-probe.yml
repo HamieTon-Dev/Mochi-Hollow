@@ -1,0 +1,18 @@
+# Asks GitHub for a Mac and prints what is on it. It builds nothing, uses no secrets and publishes nothing.
+# It shows whether GitHub hands out Xcode 27 Macs at the moment, and whether other Apple-chip Macs come when that one does not.
+name: Xcode 27 probe
+on:
+  push:
+    branches: ['codex/phase5-stability']
+    paths: ['.github/workflows/xcode-27-probe.yml']
+permissions:
+  contents: read
+jobs:
+  look:
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 5
+    steps:
+      - run: |
+          sw_vers; uname -m; xcode-select -p; xcodebuild -version; xcodebuild -showsdks; xcrun --sdk iphoneos --show-sdk-version; df -h /; node -v
+          echo "::notice title=${{ matrix.mac }}::$(xcodebuild -version | tr '\n' ' '), iOS $(xcrun --sdk iphoneos --show-sdk-version) SDK, $(uname -m)"

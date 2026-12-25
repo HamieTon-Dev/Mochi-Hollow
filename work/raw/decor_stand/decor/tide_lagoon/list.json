@@ -1,0 +1,290 @@
+[
+ {
+  "file": "s1_00",
+  "name": "Wave Pearl Lamp",
+  "n": 1,
+  "spare": false
+ },
+ {
+  "file": "s1_01",
+  "name": "Clam Shell Bench",
+  "n": 2,
+  "spare": false
+ },
+ {
+  "file": "s1_02",
+  "name": "Little Lighthouse",
+  "n": 3,
+  "spare": false
+ },
+ {
+  "file": "s1_03",
+  "name": "Fish Mailbox",
+  "n": 4,
+  "spare": false
+ },
+ {
+  "file": "s1_04",
+  "name": "Sandcastle",
+  "n": 5,
+  "spare": false
+ },
+ {
+  "file": "s1_05",
+  "name": "Beach Umbrella Chair",
+  "n": 6,
+  "spare": false
+ },
+ {
+  "file": "s1_06",
+  "name": "Flower Rowboat Planter",
+  "n": 7,
+  "spare": false
+ },
+ {
+  "file": "s1_07",
+  "name": "Treasure Chest",
+  "n": 8,
+  "spare": false
+ },
+ {
+  "file": "s1_08",
+  "name": "Starfish Signpost",
+  "n": 9,
+  "spare": false
+ },
+ {
+  "file": "s1_09",
+  "name": "Tiki Torches",
+  "n": 10,
+  "spare": false
+ },
+ {
+  "file": "s1_10",
+  "name": "Surfboard Rack",
+  "n": 11,
+  "spare": false
+ },
+ {
+  "file": "s1_11",
+  "name": "Tide Pool",
+  "n": 12,
+  "spare": false
+ },
+ {
+  "file": "s1_12",
+  "name": "Anchor Statue",
+  "n": 13,
+  "spare": false
+ },
+ {
+  "file": "s1_13",
+  "name": "Palm Hammock",
+  "n": 14,
+  "spare": true
+ },
+ {
+  "file": "s1_14",
+  "name": "Seashell Fountain",
+  "n": 15,
+  "spare": false
+ },
+ {
+  "file": "s1_15",
+  "name": "Life Ring Post",
+  "n": 16,
+  "spare": false
+ },
+ {
+  "file": "s2_00",
+  "name": "Coral Garden",
+  "n": 17,
+  "spare": false
+ },
+ {
+  "file": "s2_01",
+  "name": "Jellyfish Lantern",
+  "n": 18,
+  "spare": false
+ },
+ {
+  "file": "s2_02",
+  "name": "Net Drying Rack",
+  "n": 19,
+  "spare": false
+ },
+ {
+  "file": "s2_03",
+  "name": "Pier End",
+  "n": 20,
+  "spare": false
+ },
+ {
+  "file": "s2_04",
+  "name": "Beach Campfire",
+  "n": 21,
+  "spare": false
+ },
+ {
+  "file": "s2_05",
+  "name": "Coconut Drink Stand",
+  "n": 22,
+  "spare": false
+ },
+ {
+  "file": "s2_06",
+  "name": "Giant Bottle Note",
+  "n": 23,
+  "spare": false
+ },
+ {
+  "file": "s2_07",
+  "name": "Ship Wheel",
+  "n": 24,
+  "spare": false
+ },
+ {
+  "file": "s2_08",
+  "name": "Coconut Palm Planter",
+  "n": 25,
+  "spare": false
+ },
+ {
+  "file": "s2_09",
+  "name": "Dolphin Statue",
+  "n": 26,
+  "spare": false
+ },
+ {
+  "file": "s2_10",
+  "name": "Fishing Barrel",
+  "n": 27,
+  "spare": false
+ },
+ {
+  "file": "s2_11",
+  "name": "Shell Wind Chime",
+  "n": 28,
+  "spare": false
+ },
+ {
+  "file": "s2_12",
+  "name": "Lagoon Waterfall",
+  "n": 29,
+  "spare": false
+ },
+ {
+  "file": "s2_13",
+  "name": "Beach Toys Towel",
+  "n": 30,
+  "spare": true
+ },
+ {
+  "file": "s2_14",
+  "name": "Sea Glass Lamps",
+  "n": 31,
+  "spare": false
+ },
+ {
+  "file": "s2_15",
+  "name": "Hibiscus Arch",
+  "n": 32,
+  "spare": false
+ },
+ {
+  "file": "s3_00",
+  "name": "Golden Seahorse Statue",
+  "n": 33,
+  "spare": false
+ },
+ {
+  "file": "s3_01",
+  "name": "Glowing Pearl Oyster",
+  "n": 34,
+  "spare": false
+ },
+ {
+  "file": "s3_02",
+  "name": "Sailboat Pond",
+  "n": 35,
+  "spare": false
+ },
+ {
+  "file": "s3_03",
+  "name": "Lobster Pots",
+  "n": 36,
+  "spare": false
+ },
+ {
+  "file": "s3_04",
+  "name": "Driftwood Shell Fence",
+  "n": 37,
+  "spare": false
+ },
+ {
+  "file": "s3_05",
+  "name": "Tropical Fruit Stand",
+  "n": 38,
+  "spare": false
+ },
+ {
+  "file": "s3_06",
+  "name": "Harbor Bell Buoy",
+  "n": 39,
+  "spare": false
+ },
+ {
+  "file": "s3_07",
+  "name": "Whale Topiary",
+  "n": 40,
+  "spare": false
+ },
+ {
+  "file": "s3_08",
+  "name": "Flower Turtle Statue",
+  "n": 41,
+  "spare": false
+ },
+ {
+  "file": "s3_09",
+  "name": "Flag Bunting",
+  "n": 42,
+  "spare": true
+ },
+ {
+  "file": "s3_10",
+  "name": "Beach Hut",
+  "n": 43,
+  "spare": false
+ },
+ {
+  "file": "s3_11",
+  "name": "Seashell Wishing Well",
+  "n": 44,
+  "spare": false
+ },
+ {
+  "file": "s3_12",
+  "name": "Hibiscus Boat Box",
+  "n": 45,
+  "spare": false
+ },
+ {
+  "file": "s3_13",
+  "name": "Glass Float Lantern",
+  "n": 46,
+  "spare": false
+ },
+ {
+  "file": "s3_14",
+  "name": "Seagull Weather Vane",
+  "n": 47,
+  "spare": false
+ },
+ {
+  "file": "s3_15",
+  "name": "Bubble Fountain",
+  "n": 48,
+  "spare": false
+ }
+]

@@ -1,16 +1,23 @@
 // Mochi Hollow idle economy: pure, deterministic, engine-free.
 // The game, offline catch-up, tests and the simulator all run these exact rules.
 // Rewards never depend on animations. All times are seconds.
+import { tr } from '../core/i18n.ts';
+import type { CardState } from './cards.ts';
+import { newStore, type StoreState } from './purchases.ts';
 import { RARITIES, TIER_COUNT } from '../data/rarity.ts';
 import { BIOMES, biomeDef, type Plot } from '../data/biomes.ts';
-import { biomeScale } from '../data/biome_scale.ts';
+import { biomeBuildSec, biomeHatchSec, biomeScale } from '../data/biome_scale.ts';
 import { workstationDef, type JobAction, type WorkstationDef } from '../data/workstations.ts';
-import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, START } from '../data/economy.ts';
-import { indicesFor, speciesFor } from '../data/roster.ts';
+import { ACTIVITY, ADS, BIOME_LEVEL, BUILD, CRYSTAL, EGGS, HATCHERY, MOCHI_ATTRS, OFFLINE, PITY, READER_GECKO_BUILD, READER_GECKO_SHARE, REPEAT_CHANCE, START } from '../data/economy.ts';
+import { familyOf, indicesFor, isReader, isStar, isWinter, READER_GECKO, readerIndex, readerLives, speciesFor, winterIndices } from '../data/roster.ts';
+import { starCard } from '../data/goals.ts';
+import { FAMILIES, FAMILY_EGG_WIN, eggOfFamily, familyOfEgg, type Family } from '../data/families.ts';
+import { WINTER, winterAt } from '../data/winter.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
+import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 26;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -20,7 +27,8 @@ export type Mochi = {
   uid: string; index: number; speciesId: string; name: string; biome: string; tier: number; seed: number;
   attrs: Attrs; specialty: JobAction; home: string | null; pinned: boolean; bornAt: number; jobs: number;
 };
-export type Incubation = { id: string; tier: number; index: number; speciesId: string; seed: number; startedAt: number; readyAt: number };
+export type Incubation = { id: string; tier: number; index: number; speciesId: string; seed: number; startedAt: number; readyAt: number;
+  /** Fruit eaten (one per egg). prize: its Mochi was known before warming, so fruit never changes it. */ fed?: FruitId; prize?: true };
 export type StationState = { id: string; plot: string; type: string; level: number; timer: Timer | null };
 export type Pity = { rare: number; high: number };
 export type HatcheryState = { id: string; level: number; timer: Timer | null; slots: (Incubation | null)[];
@@ -30,23 +38,109 @@ export type BiomeState = {
   id: string; unlocked: boolean; unlockedAt: number | null;
   /** Permanent progression (high-water mark): never decreases. */
   bestScore: number;
-  lifetimeIncome: number; territories: string[];
+  lifetimeIncome: number; territories: string[]; /** Grown into a large town (game/town.ts). */ wide?: boolean;
   stations: Record<string, StationState>; hatchery: HatcheryState;
 };
-export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift'; at: number };
+/** prize: an egg whose Mochi is already known (from the old slot machine). Every other egg is a surprise decided when it is warmed. */
+export type EggItem = { id: string; biome: string; source: 'starter' | 'drop' | 'gift' | 'machine' | 'shop' | 'winter' | 'pack' | 'combine' | 'land'; /** The land of Adventure Mode it comes from (data/lands.ts); such an egg always has a prize. */ land?: string; /** Holds a Winter Mochi; warms only during the fest. */ winter?: true; at: number; /** Lowest rarity tier inside (better eggs from the merchant). */ atLeast?: number; /** An Angel, Fairy or Elemental egg: holds only Mochi of that family. */ family?: Family; prize?: { tier: number; index: number } };
+/** Ingredients in fractions, foods as the sale price of each dish. cooking: paid for, not served yet. carts: biome -> when its food cart is built. */
+export type KitchenState = { pantry: Record<string, number>; foods: Record<string, number[]>; carts: Record<string, number>; cooking: { recipe: string; cook: string } | null;
+  cooked: Record<string, number>; earned: number; lastCook: string | null };
+export const newKitchen = (): KitchenState => ({ pantry: {}, foods: {}, carts: {}, cooking: null, cooked: {}, earned: 0, lastCook: null });
+/** pins: jobs the player had chosen, given back on return. The gift is fixed at departure. day/resets: ad resets used. */
+export type Trip = { uids: string[]; pins: Record<string, string>; startedAt: number; endsAt: number; coins: number; crystals: number; fruit: Record<FruitId, number>; /** Found a treasure chest: what was in it, on top of the rest. */ chest?: Chest };
+export type Chest = { coins: number; fruit: Record<FruitId, number>; items: Record<string, number> };
+/** rest: when each Mochi that travelled may go again. */
+export type JourneyBook = { trip: Trip | null; rest?: Record<string, number> };
+export const newFruit = (): Record<FruitId, number> => ({ common: 0, gold: 0, glitched: 0 });
+/** One prize in the Bunny Claw pit: an egg of a rarity, a coin bag, or a pack of Mochi fruit (n pieces). x runs 0..1 across the pit, z 0..1 from the front glass to the back wall.
+ * The pit is a pile: prizes lie in stacks (col across, row deep), lvl 0 at the bottom, and only the top one of a stack can be grabbed. */
+export type ClawEgg = { id: number; kind: 'egg' | 'coins' | 'fruit' | 'gold'; tier: number; n: number; x: number; z: number; col: number; row: number; lvl: number };
+/** A prize already won: coins holds the amount paid, fruit the pieces. */
+export type ClawWin = { kind: ClawEgg['kind']; tier: number; n: number };
+export type ClawPlay = { biome: string; eggs: ClawEgg[]; left: number; won: ClawWin[] };
+export type ClawState = { day: number; used: number; bought: number; plays: number; play: ClawPlay | null };
+/** Mochi Vending. lanes: `biome:item` -> n sold since the lane was last full, and when a sold-out lane is full again (0 = not sold out). day/used: the free pack of the day. */
+export type VendState = { day: number; used: number; buys: number; /** c: packs of a card lane paid with coins since it was filled. */ lanes: Record<string, { n: number; at: number; c?: number }>; /** When the next free card pack is ready (missing: now). */ packAt?: number };
+/** Mochi Capsules. used: free turns taken, all back at freeAt. dry: turns since the last Forged or rarer egg; due: the turn that brings one for sure (0 = not drawn yet). */
+export type CapsState = { used: number; freeAt: number; turns: number; dry: number; due: number };
+/** Mochi Push. full: when all coin plays are back; coins: bought and not dropped yet; dropped: ever, for the next prize; pile: what lies in the machine (kind, x, z, height, egg rarity), null = never opened. */
+export type PushState = { full: number; coins: number; dropped: number; plays: number; pile: number[][] | null; /** Free stacks won and not dropped yet, and the game time from which quick coins count again. */ stacks?: number; stackAt?: number };
+export const newPush = (): PushState => ({ full: 0, coins: 0, dropped: 0, plays: 0, pile: null });
+export const newCaps = (): CapsState => ({ used: 0, freeAt: 0, turns: 0, dry: 0, due: 0 });
+export const newVend = (): VendState => ({ day: -1, used: 0, buys: 0, lanes: {} });
+export const newClaw = (): ClawState => ({ day: -1, used: 0, bought: 0, plays: 0, play: null });
 export type OfflineReport = { id: string; away: number; credited: number; coins: number; jobs: number; eggsReady: number; finished: string[] };
 /** used: ads rewarded this round. readyAt: game time the next round opens (null = round open). watched: all-time count. */
 export type AdState = { used: number; readyAt: number | null; watched: number };
 export const newAds = (): AdState => ({ used: 0, readyAt: null, watched: 0 });
+/** One daily or weekly goal: progress is the counter now minus `base`. */
+export type Goal = { metric: 'jobs' | 'earned' | 'hatch' | 'upgrades' | 'pets'; target: number; base: number; claimed: boolean };
+/** Phase 6 state; the rules live in goals.ts. `day` and `period` are the last one handled (-1 = none yet). */
+export type GoalState = {
+  gift: { day: number; count: number };
+  daily: { period: number; list: Goal[] }; weekly: { period: number; list: Goal[] };
+  awards: string[];
+  tutorial: { step: number; seen: string[] };
+  /** shop: the Decoration shop of this biome, once built (game/decorShop.ts). Older saves do not have it. */
+  decor: Record<string, { owned: string[]; placed: Record<string, string>; shop?: import('./decorShop.ts').DecorShopState; /** Bought at the Decoration shop and not yet looked at in the Decorate menu: they carry "New" there. */ fresh?: string[] }>;
+};
+export const newGoals = (): GoalState => ({ gift: { day: -1, count: 0 }, daily: { period: -1, list: [] }, weekly: { period: -1, list: [] },
+  awards: [], tutorial: { step: 0, seen: [] }, decor: {} });
 export type GameState = {
-  version: number; createdAt: number; clock: ClockState; ledger: LedgerState; rng: number; nextId: number;
+  version: number; createdAt: number; clock: ClockState; ledger: LedgerState; store: StoreState; rng: number; nextId: number;
   biomes: Record<string, BiomeState>; mochi: Record<string, Mochi>; eggs: EggItem[];
   pedia: Record<string, { first: number; count: number }>;
   drops: { day: number; count: number };
-  stats: { jobs: number; eggsHatched: number };
+  stats: { jobs: number; eggsHatched: number; upgrades: number; pets: number };
   pendingOffline: OfflineReport | null;
+  /** Friends (core/friendsApi.ts): who this save is to the friends server, its friend code, and the nicknames the player gave their friends (kept only here). Made when the Friends page is first opened. */
+  social?: { id: string; key: string; code?: string; names: Record<string, string>;
+    /** Trades that wait (game/friendTrades.ts), by the trade's id: the friend's code, whether I asked, and what I set aside for it. Those Mochi and card copies are out of the town and the card book until the trade ends. */
+    trades?: Record<string, { with: string; mine: boolean; at: number; mochi: Mochi[]; cards: string[] }> };
   ads: AdState;
+  goals: GoalState;
+  claw: ClawState;
+  vend: VendState;
+  caps: CapsState;
+  push: PushState;
+  adv: AdvState;
+  isle: IsleState;
+  /** Places of Adventure Mode after the Beach (game/lands.ts), friendship points of their people, and eggs laid per land. */
+  lands: Record<string, LandState>; friends: Record<string, number>; landEggs: Record<string, number>;
+  kitchen: KitchenState;
+  journeys: Record<string, JourneyBook>;
+  fruit: Record<FruitId, number>;
+  /** Egg merchant, per biome and spot: eggs sold there so far, and when the next one is out. */
+  shop: Record<string, Record<number, { sold: number; readyAt: number }>>;
+  winter: WinterState;
+  /** Trading cards and unopened packs (game/cards.ts). */
+  cards: CardState;
+  /** The next concert (game/concert.ts). Missing until there is a larger town. */
+  concert?: { next: number; played: number; soon?: boolean };
 };
+export const newCards = (): CardState => ({ own: {}, fresh: [], packs: [], opened: 0 });
+export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
+export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
+/** Adventures (game/adventures.ts). npc and village are places in the lists of data/adventures.ts; seed draws the village and its tasks. */
+export type AdvVisit = { npc: number; village: number; seed: number; /** Which road, taken modulo the roads there are. */ road: number; until: number };
+export type AdvTrip = { biome: string; npc: number; village: number; seed: number; /** uid of the Mochi that leads. */ lead: string; at: number; pos: [number, number] | null;
+  /** Per task: things found, one bit each, and whether the final job is done. */ got: number[]; made: boolean[] };
+export type AdvState = { /** Per biome: when the next visitor comes, and who is there. */ next: Record<string, number>; here: Record<string, AdvVisit>; visits: number; done: number; trip: AdvTrip | null; };
+export const newAdv = (): AdvState => ({ next: {}, here: {}, visits: 0, done: 0, trip: null });
+/** Paradise Island (game/isle.ts). Nothing here is ever taken away. */
+export type IsleState = { hearts: number; /** Friendship with Captain Coco. */ points: number; /** Step of the story, and what was found in it (bits, or a number for fish). */ step: number; got: number;
+  /** Fish caught per kind, casts so far, and what is on the line. */ fish: Record<string, number>; casts: number; line: string | null; ask: { day: number; kind: 'shells' | 'fish'; got: number; done: boolean } | null;
+  /** The Mochi that goes, and where it was left. */ lead: string | null; pos: [number, number] | null;
+  /** Captain Coco's errand that is done again now, and how many were. */ again?: { k: number; step: number; got: number } | null; agains?: number;
+  /** Eggs from errands done again, in every land: chances drawn so far, and how many eggs came today. */ reEggs?: { rolls: number; day: number; today: number } };
+export const newIsle = (): IsleState => ({ hearts: 0, points: 0, step: 0, got: 0, fish: {}, casts: 0, line: null, ask: null, lead: null, pos: null });
+/** One place: step of its story and what was found in it (bits, or a number), best game level and games won, the wish of the day and wishes granted, neighbors hatched, eggs picked up (bits), and where the Mochi was left. */
+export type LandState = { step: number; got: number; best: number; plays: number; wish: { day: number; i: number; got: number; done: boolean } | null; wishes: number; pop: number; eggs: number; pos: [number, number] | null; /** The others who live there (Area.sides), by the id of the person: step of their story, what was gathered, best level of their game, games played. */ sides?: Record<string, SideState>; /** The errand that is done again now, and how many were done again for each person. */ again?: Again | null; agains?: Record<string, number> };
+export type SideState = { step: number; got: number; best: number; plays: number };
+/** An errand that is done again: whose (id of the person), which of theirs (counts up for ever), how far. */
+export type Again = { who: string; k: number; step: number; got: number };
+export const newLand = (): LandState => ({ step: 0, got: 0, best: 0, plays: 0, wish: null, wishes: 0, pop: 0, eggs: 0, pos: null });
 export type Result = { ok: true } | { ok: false; why: string };
 const fail = (why: string): Result => ({ ok: false, why });
 const OK: Result = { ok: true };
@@ -58,8 +152,9 @@ const mulberry = (a: number) => {
   return out;
 };
 /** Draw from the saved RNG stream (so results never re-roll on reload). */
-function rand(s: GameState): number { const r = mulberry(s.rng)(); s.rng = (s.rng + 0x9e3779b9) >>> 0; return r; }
-const id = (s: GameState, prefix: string) => `${prefix}_${(s.nextId++).toString(36).padStart(6, '0')}`;
+export function rand(s: GameState): number { const r = mulberry(s.rng)(); s.rng = (s.rng + 0x9e3779b9) >>> 0; return r; }
+export const newId = (s: GameState, prefix: string) => `${prefix}_${(s.nextId++).toString(36).padStart(6, '0')}`;
+const id = newId;
 const byLevel = (arr: readonly number[], level: number) => arr[Math.min(arr.length, Math.max(1, level)) - 1];
 const lerp = (r: readonly number[], t: number) => r[0] + (r[1] - r[0]) * t;
 
@@ -67,21 +162,33 @@ const lerp = (r: readonly number[], t: number) => r[0] + (r[1] - r[0]) * t;
 export const plotsOf = (b: BiomeState): Plot[] =>
   biomeDef(b.id).territories.filter(t => b.territories.includes(t.id)).flatMap(t => t.plots);
 export const residents = (s: GameState, biome: string) => Object.values(s.mochi).filter(m => m.biome === biome);
+/** Out on a journey: no job, no building, not on the map. */
+export const isAway = (s: GameState, uid: string) => Object.values(s.journeys).some(j => j.trip?.uids.includes(uid));
 export const incubating = (b: BiomeState) => b.hatchery.slots.filter(Boolean).length;
 export const housingOf = (type: string, level: number) => {
   const h = workstationDef(type).housing;
-  return h && level > 0 ? h.base + h.perLevel * (level - 1) : 0;
+  const k = Math.max(0, level - (h?.more ?? 0)); return h && level > 0 ? h.base + h.perLevel * (level - 1) + k * (k + 1) / 2 : 0;
 };
 export const capacity = (b: BiomeState) =>
   biomeDef(b.id).population + biomeDef(b.id).territories.filter(t => b.territories.includes(t.id)).reduce((a, t) => a + t.population, 0)
   + Object.values(b.stations).reduce((a, st) => a + housingOf(st.type, st.level), 0);
 
+// ------------------------------------------------------------------ Winter Mochi Fest
+/** The fest year while it runs, else null. */
+export const fest = (s: GameState): number | null => winterAt(s.clock.simNow);
+/** What something costs in coins today: less during the fest. Every coin price shown or paid goes through here once. */
+export const sale = (s: GameState, coins: number): number => fest(s) === null ? coins : Math.ceil(coins * (1 - WINTER.coinsOff));
+/** Mochi that make normal eggs dearer. Winter Mochi never do. */
+const counted = (s: GameState, biome: string) => residents(s, biome).filter(m => !isWinter(m.index)).length + s.biomes[biome].hatchery.slots.filter(x => x && !isWinter(x.index)).length;
+
 // ------------------------------------------------------------------ eggs & hatchery
 export const eggSlots = (level: number) => byLevel(HATCHERY.slotsByLevel, level);
+/** The lowest rarity a normal egg can still hold here. */
+export const lowestTier = (s: GameState, biome: string): number => { const done = finishedTiers(s, biome); let t = 0; while (t < TIER_COUNT - 1 && done.has(t)) t++; return t; };
 export const eggPrice = (s: GameState, biome: string) =>
-  Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.costGrowth, residents(s, biome).length + incubating(s.biomes[biome])));
-export const incubationTime = (tier: number, hatcheryLevel: number) =>
-  Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1)));
+  sale(s, Math.round(biomeScale(biome) * EGGS.cost * Math.pow(EGGS.pricePerTier, lowestTier(s, biome)) * Math.pow(1 + Math.min(EGGS.priceMaxCount, counted(s, biome) + s.eggs.filter(x => x.biome === biome && x.source === 'shop').length) / EGGS.priceStep, EGGS.pricePow)));
+export const incubationTime = (tier: number, hatcheryLevel: number, biome: string) => biomeHatchSec(biome,
+  Math.round(RARITIES[tier].incubationSec * Math.max(HATCHERY.minTimeFactor, 1 - HATCHERY.speedPerLevel * (hatcheryLevel - 1))), tier, TIER_COUNT);
 
 export function eggOdds(hatcheryLevel: number): number[] {
   const luck = 1 + EGGS.luckPerLevel * (hatcheryLevel - 1);
@@ -90,7 +197,7 @@ export function eggOdds(hatcheryLevel: number): number[] {
   return w.map(x => x / sum);
 }
 export const hatcheryUpgradeCost = (level: number, biome: string) => Math.round(biomeScale(biome) * HATCHERY.upgrade.costBase * Math.pow(HATCHERY.upgrade.costGrowth, level - 1));
-export const hatcheryUpgradeSec = (level: number) => Math.round(HATCHERY.upgrade.secBase * Math.pow(HATCHERY.upgrade.secGrowth, level - 1));
+export const hatcheryUpgradeSec = (level: number, biome: string) => biomeBuildSec(biome, Math.round(HATCHERY.upgrade.secBase * Math.pow(HATCHERY.upgrade.secGrowth, level - 1)));
 
 // ------------------------------------------------------------------ stations
 export const stationWorkers = (d: WorkstationDef, level: number) => level <= 0 ? 0 : byLevel(d.workersByLevel, level);
@@ -98,8 +205,11 @@ export const jobIncome = (d: WorkstationDef, level: number) => d.baseIncome * Ma
 export const stationUpgradeCost = (d: WorkstationDef, level: number) =>
   level === 0 ? d.build.cost : Math.round(d.upgrade.costBase * Math.pow(d.upgrade.costGrowth, level));
 export const stationUpgradeSec = (d: WorkstationDef, level: number) =>
-  level === 0 ? d.build.sec : Math.round(d.upgrade.secBase * Math.pow(d.upgrade.secGrowth, level));
+  biomeBuildSec(d.biomes[0], level === 0 ? d.build.sec : Math.round(d.upgrade.secBase * Math.pow(d.upgrade.secGrowth, level)));
 export const visualStage = (d: WorkstationDef, level: number) => [...d.stages].reverse().find(st => level >= st.minLevel) ?? d.stages[0];
+/** What finishing a timer costs now. The player's very first egg always costs the minimum, so the starting Crystal covers it. */
+export const skipCost = (s: GameState, timer: Timer, egg = false) =>
+  egg && s.stats.eggsHatched === 0 ? CRYSTAL.minCost : crystalSkipCost(timer.endsAt - s.clock.simNow);
 export const crystalSkipCost = (secondsLeft: number) => Math.max(CRYSTAL.minCost, Math.ceil(Math.max(0, secondsLeft) / CRYSTAL.secondsPerCrystal));
 
 // ------------------------------------------------------------------ biome progression
@@ -120,7 +230,7 @@ export function biomeLevel(s: GameState, biome: string) {
   while (level < BIOME_LEVEL.maxLevel && score >= scoreForLevel(level + 1)) level++;
   return { level, score, prev: scoreForLevel(level), next: scoreForLevel(level + 1) };
 }
-function refreshProgress(s: GameState): string[] {
+export function refreshProgress(s: GameState): string[] {
   for (const b of Object.values(s.biomes)) if (b.unlocked) b.bestScore = Math.max(b.bestScore, liveScore(s, b.id));
   const opened: string[] = [];
   for (const d of BIOMES) {
@@ -184,13 +294,16 @@ export function attrsFromSeed(seed: number): { attrs: Attrs; specialty: JobActio
   };
 }
 
-/** Auto-employment (D2): pinned Mochi keep their seat; everyone else best-tier-to-best-pay. */
+/** Auto-employment (D2): pinned Mochi keep their seat; everyone else best-tier-to-best-pay. ReaderGecko never takes a seat: he reads, and earns no coins (owner, 2026-12-22). */
 export function assignHomes(s: GameState, biome: string): void {
   const b = s.biomes[biome];
   const seats = new Map<string, number>();
   const open = Object.values(b.stations).filter(st => st.level > 0);
   for (const st of open) seats.set(st.id, stationWorkers(workstationDef(st.type), st.level));
-  const crew = residents(s, biome);
+  const out = new Set(s.journeys[biome]?.trip?.uids);
+  for (const u of out) if (s.mochi[u]) { s.mochi[u].home = null; s.mochi[u].pinned = false; }
+  for (const m of residents(s, biome)) if (isReader(m.index)) { m.home = null; m.pinned = false; }
+  const crew = residents(s, biome).filter(m => !out.has(m.uid) && !isReader(m.index));
   for (const m of crew) {
     if (m.pinned && m.home && (seats.get(m.home) ?? 0) > 0) seats.set(m.home, seats.get(m.home)! - 1);
     else { m.pinned = m.pinned && !!m.home && seats.has(m.home); if (!m.pinned) m.home = null; }
@@ -210,12 +323,13 @@ export function assignHomes(s: GameState, biome: string): void {
 /** Optional manual override: pin a Mochi to a station (or unpin with null). */
 export function pinMochi(s: GameState, uid: string, stationId: string | null): Result {
   const m = s.mochi[uid];
-  if (!m) return fail('Unknown Mochi');
+  if (!m) return fail(tr('Unknown Mochi'));
+  if (isAway(s, uid)) return fail(tr('Away on a journey'));
   if (stationId === null) { m.pinned = false; assignHomes(s, m.biome); return OK; }
   const st = s.biomes[m.biome].stations[stationId.split(':')[1]];
-  if (!st || st.level <= 0) return fail('Station not built');
+  if (!st || st.level <= 0) return fail(tr('Station not built'));
   const taken = residents(s, m.biome).filter(x => x.pinned && x.home === st.id && x.uid !== uid).length;
-  if (taken >= stationWorkers(workstationDef(st.type), st.level)) return fail('Station full');
+  if (taken >= stationWorkers(workstationDef(st.type), st.level)) return fail(tr('Station full'));
   m.home = st.id; m.pinned = true; assignHomes(s, m.biome);
   return OK;
 }
@@ -238,6 +352,12 @@ export function workRate(s: GameState, m: Mochi, crews: Map<string, number> = cr
   const spec = m.specialty === d.action ? 1 + d.specialtyBonus : 1;
   return jobIncome(d, st.level) * RARITIES[m.tier].production * m.attrs.productivity * spec * team / d.jobSec;
 }
+/** Ingredients per second of work for this Mochi, or null where nothing grows. Higher levels and rarities gather more. */
+export function gatherRate(s: GameState, m: Mochi): { item: string; perSec: number } | null {
+  const st = m.home ? s.biomes[m.biome].stations[m.home.split(':')[1]] : undefined, item = st && workstationDef(st.type).yields;
+  if (!st || !item || st.level <= 0) return null;
+  return { item, perSec: (1 + GATHER.perLevel * (st.level - 1)) * (1 + GATHER.perTier * m.tier) / GATHER.sec };
+}
 /** All biomes together, or just one. */
 export const incomePerHour = (s: GameState, biome?: string) => {
   const crews = crewCounts(s);
@@ -258,8 +378,8 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   for (const d of BIOMES) biomes[d.id] = freshBiome(d);
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
-  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0 }, pendingOffline: null, ads: newAds() };
+  const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), cards: newCards(), adv: newAdv(), isle: newIsle(), lands: {}, friends: {}, landEggs: {}, kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;
@@ -268,12 +388,14 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
 // ------------------------------------------------------------------ time
 export type AdvanceReport = { coins: number; jobs: number; finished: string[]; unlocked: string[]; drops: number };
 
-/** Move to time t: income integrates exactly, timers finish in order. `incomeUntil` caps earning (offline cap). */
+/** Move to time t: income integrates exactly, timers finish in order. `incomeUntil` caps earning (offline cap).
+ *  A timer that is due finishes even when the clock does not move: the game clock waits while the device clock is behind it (clock.ts),
+ *  and a build finished with Crystals must not stay at "0s left" for that long (the owner met this on 2026-12-23). */
 export function advance(s: GameState, t: number, incomeUntil = Infinity): AdvanceReport {
   const rep: AdvanceReport = { coins: 0, jobs: 0, finished: [], unlocked: [], drops: 0 };
   let guard = 0;
-  while (s.clock.simNow < t && guard++ < 10000) {
-    let next = t, done: (() => void) | null = null;
+  while (guard++ < 10000) {
+    let next = Math.max(t, s.clock.simNow), done: (() => void) | null = null;
     for (const b of Object.values(s.biomes)) {
       const h = b.hatchery;
       if (h.timer && h.timer.endsAt <= next) {
@@ -285,6 +407,7 @@ export function advance(s: GameState, t: number, incomeUntil = Infinity): Advanc
         done = () => { st.level++; st.timer = null; assignHomes(s, b.id); rep.finished.push(st.id); };
       }
     }
+    if (!done && s.clock.simNow >= t) break;   // nothing is due, and the clock is where it should be
     const t0 = s.clock.simNow, t1 = Math.min(next, Math.max(t0, incomeUntil));
     const crews = crewCounts(s);
     for (const m of Object.values(s.mochi)) {
@@ -296,6 +419,7 @@ export function advance(s: GameState, t: number, incomeUntil = Infinity): Advanc
       const coins = sec * rate;
       credit(s.ledger, 'coins', coins);
       s.biomes[m.biome].lifetimeIncome += coins; rep.coins += coins; rep.jobs += jobs; s.stats.jobs += jobs;
+      const got = gatherRate(s, m); if (got) s.kitchen.pantry[got.item] = (s.kitchen.pantry[got.item] ?? 0) + got.perSec * sec;
       for (let j = 0; j < jobs; j++) rep.drops += rollDrop(s, m, t0 + (t1 - t0) * (j + 1) / (jobs + 1)) ? 1 : 0;
     }
     s.clock.simNow = next;
@@ -310,6 +434,7 @@ function rollDrop(s: GameState, m: Mochi, at: number): boolean {
   if (s.drops.day !== day) s.drops = { day, count: 0 };
   if (s.drops.count >= EGGS.dropCapPerDay) return false;
   if (rand(s) >= EGGS.dropChancePerJob * (1 + m.attrs.luck)) return false;
+  if (!eggsLeft(s, m.biome)) return false;   // nothing new to find here
   s.drops.count++;
   s.eggs.push({ id: id(s, 'egg'), biome: m.biome, source: 'drop', at });
   return true;
@@ -335,38 +460,144 @@ export function pityLeft(b: BiomeState): { rare: number | null; high: number | n
   const left = (at: number, n: number, tier: number) => at > 0 && tierOpen(b, tier) ? Math.max(1, at - n) : null;
   return { rare: left(PITY.rareAt, b.hatchery.pity.rare, PITY.rareTier), high: left(PITY.highAt, b.hatchery.pity.high, PITY.highTier) };
 }
-/** Real odds of the next egg, guarantees included. */
-export function nextEggOdds(b: BiomeState): number[] {
-  const odds = eggOdds(b.hatchery.level), left = pityLeft(b);
-  const min = left.high === 1 ? PITY.highTier : left.rare === 1 ? PITY.rareTier : 0;
-  if (!min) return odds;
+// ------------------------------------------------------------------ finished rarities (owner, 2026-12-19)
+const kindsCache = new Map<string, string[]>();
+/** Every Mochi (species id) of one rarity in a biome that normal eggs hold, or with `family` those of that family's egg. */
+export function kindsOf(biome: string, tier: number, family: Family | null = null): string[] {
+  const key = `${biome}:${tier}:${family}`, hit = kindsCache.get(key); if (hit) return hit;
+  const list = [...new Set(indicesFor(biome, tier).filter(i => familyOf(i) === family).map(i => speciesFor(biome, tier, i).id))]; kindsCache.set(key, list); return list;
+}
+/** Rarities with nothing new left here: every one lives with the player, is warming, or waits in a prize egg. Eggs no longer hold them. */
+export function finishedTiers(s: GameState, biome: string, family: Family | null = null): Set<number> {
+  const own = ownedSpecies(s, biome); return new Set(RARITIES.map((_, t) => t).filter(t => kindsOf(biome, t, family).every(k => own.has(k))));
+}
+/** All of this rarity from the normal eggs (or of one family) live in the biome: time to celebrate. */
+export function tierComplete(s: GameState, biome: string, tier: number, family: Family | null = null): boolean {
+  const here = new Set(residents(s, biome).map(m => m.speciesId)); return kindsOf(biome, tier, family).every(k => here.has(k));
+}
+/** A finished rarity hands its chance to the next rarer one that is still open, so the rarest stay as rare as they were. With nothing rarer open it goes down. */
+export const without = (odds: readonly number[], done: Set<number>): number[] => {
+  const left = odds.map((x, t) => done.has(t) ? 0 : x), open = (t: number) => left[t] > 0;
+  odds.forEach((x, t) => {
+    if (!done.has(t) || x <= 0) return;
+    let to = t + 1; while (to < odds.length && !open(to)) to++;
+    if (to === odds.length) { to = t - 1; while (to >= 0 && !open(to)) to--; }
+    if (to >= 0) left[to] += x;
+  });
+  return left;
+};
+/** What a surprise egg can still hold here. All zero: nothing new for this hatchery level. */
+export const openOdds = (s: GameState, biome: string): number[] => without(eggOdds(s.biomes[biome].hatchery.level), finishedTiers(s, biome));
+export const eggsLeft = (s: GameState, biome: string): boolean => openOdds(s, biome).some(x => x > 0);
+// ------------------------------------------------------------------ Angel, Fairy and Elemental eggs (owner, 2026-12-21)
+/** Chances of a family egg: those of a normal egg at this hatchery level, without the rarities of the family that are complete. All zero: nothing new in it. */
+export const familyOdds = (s: GameState, biome: string, family: Family): number[] => without(eggOdds(s.biomes[biome].hatchery.level), finishedTiers(s, biome, family));
+/** Families that still have a Mochi to find that this hatchery can hatch. */
+export const familiesOpen = (s: GameState, biome: string): Family[] => FAMILIES.filter(f => familyOdds(s, biome, f).some(x => x > 0));
+export const familiesDone = (s: GameState, biome: string): boolean => FAMILIES.every(f => finishedTiers(s, biome, f).size === RARITIES.length);
+/** An egg won at a machine: now and then it is a family egg instead of the rarity drawn. */
+export function machineEgg(s: GameState, biome: string, tier: number): number {
+  if (rand(s) >= FAMILY_EGG_WIN) return tier;
+  const open = familiesOpen(s, biome); return open.length ? eggOfFamily(open[Math.floor(rand(s) * open.length)]) : tier;
+}
+/** What an egg with this number (families.ts) carries in the bag. */
+export const eggInside = (egg: number): Pick<EggItem, 'atLeast' | 'family'> => { const family = familyOfEgg(egg); return family ? { family } : egg > 0 ? { atLeast: egg } : {}; };
+export const noEggsWhy = (s: GameState, biome: string): string => RARITIES.every((_, t) => finishedTiers(s, biome).has(t)) ? familiesDone(s, biome) ? tr('You have every Mochi of this town!') : tr('Normal eggs hold nothing new here. Angel, Fairy and Elemental eggs still do!') : tr('You have every Mochi this hatchery can hatch. Upgrade it for rarer ones!');
+/** Keep only rarities from `min` up, if any are left. */
+const atLeast = (odds: number[], min: number): number[] => {
   const sum = odds.slice(min).reduce((a, x) => a + x, 0);
-  return odds.map((x, t) => t < min ? 0 : x / sum);
+  return sum > 0 ? odds.map((x, t) => t < min ? 0 : x / sum) : odds;
+};
+/** One rarity out of these odds. */
+export const drawTier = (odds: number[], roll: number): number => {
+  let t = 0, last = 0;
+  for (; t < odds.length; t++) { if (odds[t] <= 0) continue; last = t; if (roll < odds[t]) return t; roll -= odds[t]; }
+  return last;
+};
+/** Real odds of the next egg, guarantees included and finished rarities left out. */
+export function nextEggOdds(b: BiomeState, done: Set<number> = new Set()): number[] {
+  const left = pityLeft(b);
+  return atLeast(without(eggOdds(b.hatchery.level), done), left.high === 1 ? PITY.highTier : left.rare === 1 ? PITY.rareTier : 0);
 }
 export const isQuickHatch = (s: GameState, inc: Incubation) => PITY.quickBonus > 0 && s.clock.simNow - inc.readyAt <= PITY.quickSec;
 
-/** Start incubating: uses an inventory egg for this biome if present, else buys one. Commits the outcome. */
-export function incubate(s: GameState, biome: string, slot: number): Result {
+/** Every Mochi the player has here: living in the biome, warming in a slot, or waiting in a prize egg. */
+export const ownedSpecies = (s: GameState, biome: string): Set<string> => new Set([...residents(s, biome), ...s.biomes[biome].hatchery.slots.filter(x => x !== null)].map(x => x.speciesId)
+  .concat(s.eggs.flatMap(e => e.biome === biome && e.prize ? [speciesFor(biome, e.prize.tier, e.prize.index).id] : [])));
+/** One of a Mochi's egg numbers, unseen ones first. */
+export function eggNumberFor(s: GameState, biome: string, tier: number, species: string): number {
+  const all = indicesFor(biome, tier).filter(i => speciesFor(biome, tier, i).id === species), unseen = all.filter(i => !s.pedia[i]), pick = unseen.length ? unseen : all;
+  return pick[Math.floor(rand(s) * pick.length)];
+}
+/** Does this Glitched Encrypted egg hold ReaderGecko (`gecko`: his kind in this town)? His share of them, in every town alike; where one already lives or is warming, only as a repeat.
+ *  He is one of the town's Glitched Encrypted Mochi, and never the one a player waits for longest: with one of the others left to find (or none), the egg holds him for sure. */
+function readerInside(s: GameState, biome: string, gecko: string): boolean {
+  const own = ownedSpecies(s, biome), here = own.has(gecko), others = kindsOf(biome, READER_GECKO.tier).filter(k => k !== gecko);
+  if (!here && others.filter(k => !own.has(k)).length <= 1) return true;
+  return rand(s) < READER_GECKO_SHARE * (here ? REPEAT_CHANCE : 1);
+}
+/** Which Mochi of this rarity the egg holds. Picks the Mochi first, then its egg number, so all are equally likely. ReaderGecko is asked first: he has a share of his own and is not drawn with the others. */
+export function pickIndex(s: GameState, biome: string, tier: number, family: Family | null = null): number {
+  const gecko = tier === READER_GECKO.tier && family === null && readerLives(biome) ? speciesFor(biome, tier, readerIndex(biome)).id : null;
+  if (gecko && readerInside(s, biome, gecko)) return readerIndex(biome);
+  const kinds = kindsOf(biome, tier, family).filter(k => k !== gecko), owned = ownedSpecies(s, biome);
+  const fresh = kinds.filter(k => !owned.has(k)), repeat = kinds.filter(k => owned.has(k));
+  const from = !fresh.length ? repeat : !repeat.length ? fresh : rand(s) < REPEAT_CHANCE ? repeat : fresh;
+  return eggNumberFor(s, biome, tier, from[Math.floor(rand(s) * from.length)]);
+}
+
+/** Eggs in the bag that can be warmed in this biome now. Winter eggs sleep outside the fest. */
+export const bagFor = (s: GameState, biome: string): EggItem[] => s.eggs.filter(e => e.biome === biome && (!e.winter || fest(s) !== null));
+
+// Winter Mochi: same rarities and chances as normal eggs, but their own Mochi.
+export const winterKinds = (biome: string, tier: number): string[] => winterIndices(biome, tier).map(i => speciesFor(biome, tier, i).id);
+/** Chances of a Winter egg. A rarity whose three Winter Mochi are home makes way; once all are home, repeats are welcome. */
+export function winterOdds(s: GameState, biome: string, min = 0): number[] {
+  const base = eggOdds(s.biomes[biome].hatchery.level), own = ownedSpecies(s, biome);
+  const done = new Set(RARITIES.map((_, t) => t).filter(t => winterKinds(biome, t).every(k => own.has(k)))), open = without(base, done), all = open.some(x => x > 0) ? open : base;
+  if (!min) return all;
+  // a better egg may hold more than this hatchery can normally hatch: then it is exactly its own rarity
+  return all.slice(min).some(x => x > 0) ? atLeast(all, min) : RARITIES.map((_, t) => t === min ? 1 : 0);
+}
+export function pickWinter(s: GameState, biome: string, tier: number): number {
+  const all = winterIndices(biome, tier), own = ownedSpecies(s, biome), fresh = all.filter(i => !own.has(speciesFor(biome, tier, i).id)), from = fresh.length ? fresh : all;
+  return from[Math.floor(rand(s) * from.length)];
+}
+
+/** Start incubating an egg from the bag. `choice` is its id; without it the first one is used. Eggs are sold by the merchant (eggShop.ts).
+ * Commits the outcome. A prize egg keeps its Mochi; it and better eggs leave the Rare/Legendary guarantees alone. */
+export function incubate(s: GameState, biome: string, slot: number, choice?: string): Result {
   const b = s.biomes[biome];
-  if (!b?.unlocked) return fail('Biome locked');
-  if (slot < 0 || slot >= eggSlots(b.hatchery.level) || b.hatchery.slots[slot]) return fail('Slot unavailable');
-  if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail('Biome is full');
-  const invIdx = s.eggs.findIndex(e => e.biome === biome);
-  if (invIdx >= 0) s.eggs.splice(invIdx, 1);
-  else if (!debit(s.ledger, 'coins', eggPrice(s, biome))) return fail('Not enough coins');
-  const odds = nextEggOdds(b);
-  let roll = rand(s), tier = 0;
-  while (tier < TIER_COUNT - 1 && roll >= odds[tier]) { roll -= odds[tier]; tier++; }
-  const pity = b.hatchery.pity;
-  pity.rare = tier >= PITY.rareTier ? 0 : pity.rare + 1;
-  pity.high = tier >= PITY.highTier ? 0 : pity.high + 1;
-  const pool = indicesFor(biome, tier);
-  const unseen = pool.filter(i => !s.pedia[i]);
-  const from = unseen.length ? unseen : pool;
-  const index = from[Math.floor(rand(s) * from.length)];
+  if (!b?.unlocked) return fail(tr('Town locked'));
+  if (slot < 0 || slot >= eggSlots(b.hatchery.level) || b.hatchery.slots[slot]) return fail(tr('Slot unavailable'));
+  if (residents(s, biome).length + incubating(b) >= capacity(b)) return fail(tr('Town is full'));
+  const egg = choice ? s.eggs.find(e => e.id === choice && e.biome === biome) : bagFor(s, biome)[0];
+  if (!egg) return fail(choice ? tr('That egg is gone') : tr('No egg in your bag'));
+  if (egg.winter && fest(s) === null) return fail(tr('This egg sleeps until the next Winter Mochi Fest'));
+  const done = egg.prize ? new Set<number>() : finishedTiers(s, biome);
+  if (!egg.prize && !egg.winter && !egg.family && !eggsLeft(s, biome)) return fail(noEggsWhy(s, biome));
+  s.eggs.splice(s.eggs.indexOf(egg), 1);
+  let tier = 0, index = 0;
+  if (egg.prize) ({ tier, index } = egg.prize);
+  else if (egg.winter) { tier = drawTier(winterOdds(s, biome, egg.atLeast), rand(s)); index = pickWinter(s, biome, tier); }
+  else if (egg.family) {   // once a whole family is home, repeats are welcome
+    const open = familyOdds(s, biome, egg.family); tier = drawTier(open.some(x => x > 0) ? open : eggOdds(b.hatchery.level), rand(s)); index = pickIndex(s, biome, tier, egg.family);
+  }
+  else if (egg.atLeast) {
+    // the egg keeps its promise: when this hatchery hatches nothing that good by itself, or all of it is home, it is exactly the egg's own rarity
+    const odds = without(eggOdds(b.hatchery.level), done), min = egg.atLeast; tier = odds.slice(min).some(x => x > 0) ? drawTier(atLeast(odds, min), rand(s)) : min;
+    index = pickIndex(s, biome, tier);
+  }
+  else {
+    const pity = b.hatchery.pity;
+    tier = drawTier(nextEggOdds(b, done), rand(s));
+    pity.rare = tier >= PITY.rareTier ? 0 : pity.rare + 1;
+    pity.high = tier >= PITY.highTier ? 0 : pity.high + 1;
+    index = pickIndex(s, biome, tier);
+  }
   const now = s.clock.simNow;
   b.hatchery.slots[slot] = { id: id(s, 'inc'), tier, index, speciesId: speciesFor(biome, tier, index).id,
-    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level) };
+    seed: (rand(s) * 2 ** 32) >>> 0, startedAt: now, readyAt: now + incubationTime(tier, b.hatchery.level, biome), ...(egg.prize ? { prize: true as const } : {}) };
   return OK;
 }
 
@@ -383,26 +614,29 @@ export function claim(s: GameState, biome: string, slot: number): Mochi | null {
   s.mochi[m.uid] = m;
   const p = s.pedia[inc.index]; s.pedia[inc.index] = { first: p?.first ?? s.clock.simNow, count: (p?.count ?? 0) + 1 };
   s.stats.eggsHatched++;
+  if (isStar(inc.index)) { const c = starCard(sp.art); if (!s.cards.own[c]) { s.cards.own[c] = 1; s.cards.fresh.push(c); } }   // a star Mochi brings its own card: who is inside a star egg stays a surprise until it hatches (owner, 2026-12-22)
   assignHomes(s, biome);
   refreshProgress(s);
   return m;
 }
 
 // ------------------------------------------------------------------ builders (Phase 3)
-/** How much a Mochi speeds construction: trait x rarity construction power. */
-export const builderPower = (m: Mochi) => m.attrs.construction * RARITIES[m.tier].construction;
+/** How much a Mochi speeds construction: trait x rarity construction power. ReaderGecko builds far better than anyone (owner, 2026-12-23). */
+export const builderPower = (m: Mochi) => isReader(m.index) ? READER_GECKO_BUILD.power : m.attrs.construction * RARITIES[m.tier].construction;
 
-/** Mochi with no job seat who are not already building something in this biome, best first. */
+/** Mochi with no job seat who are not already building something in this biome, best first. ReaderGecko puts his book down only when no other Mochi is free (owner, 2026-12-22): then he builds, far faster than they would. */
 export function freeBuilders(s: GameState, biome: string): Mochi[] {
   const b = s.biomes[biome], busy = new Set<string>();
   for (const t of [b.hatchery.timer, ...Object.values(b.stations).map(st => st.timer)]) for (const u of t?.builders ?? []) busy.add(u);
-  return residents(s, biome).filter(m => !m.home && !busy.has(m.uid)).sort((x, y) => builderPower(y) - builderPower(x) || x.uid.localeCompare(y.uid));
+  const free = residents(s, biome).filter(m => !m.home && !busy.has(m.uid) && !isAway(s, m.uid)).sort((x, y) => builderPower(y) - builderPower(x) || x.uid.localeCompare(y.uid));
+  const others = free.filter(m => !isReader(m.index)); return others.length ? others : free;
 }
 
 /** Who would build and how long it would take if construction started now. */
 export function buildPlan(s: GameState, biome: string, baseSec: number) {
   const crew = freeBuilders(s, biome).slice(0, BUILD.maxBuilders);
-  const speed = Math.min(BUILD.maxSpeed, 1 + BUILD.perPower * crew.reduce((a, m) => a + builderPower(m), 0));
+  const top = crew.some(m => isReader(m.index)) ? READER_GECKO_BUILD.maxSpeed : BUILD.maxSpeed;
+  const speed = Math.min(top, 1 + BUILD.perPower * crew.reduce((a, m) => a + builderPower(m), 0));
   return { crew, speed, sec: Math.max(1, Math.round(baseSec / speed)) };
 }
 
@@ -413,12 +647,13 @@ function startTimer(s: GameState, biome: string, baseSec: number): Timer {
 
 export function upgradeStation(s: GameState, biome: string, plot: string): Result {
   const b = s.biomes[biome], st = b?.stations[plot];
-  if (!st || !b.unlocked) return fail('No such plot');
+  if (!st || !b.unlocked) return fail(tr('No such plot'));
   const d = workstationDef(st.type);
-  if (st.timer) return fail('Already in progress');
-  if (st.level >= d.maxLevel) return fail('Max level');
-  if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(`Needs biome level ${d.unlock.biomeLevel}`);
-  if (!debit(s.ledger, 'coins', stationUpgradeCost(d, st.level))) return fail('Not enough coins');
+  if (st.timer) return fail(tr('Already in progress'));
+  if (st.level >= d.maxLevel) return fail(tr('Max level'));
+  if (biomeLevel(s, biome).level < d.unlock.biomeLevel) return fail(tr`Needs town level ${d.unlock.biomeLevel}`);
+  if (!debit(s.ledger, 'coins', sale(s, stationUpgradeCost(d, st.level)))) return fail(tr('Not enough coins'));
+  s.stats.upgrades++;
   const sec = stationUpgradeSec(d, st.level);
   if (sec <= 0) { st.level++; assignHomes(s, biome); refreshProgress(s); }
   else st.timer = startTimer(s, biome, sec);
@@ -427,20 +662,21 @@ export function upgradeStation(s: GameState, biome: string, plot: string): Resul
 
 export function upgradeHatchery(s: GameState, biome: string): Result {
   const h = s.biomes[biome]?.hatchery;
-  if (!h || !s.biomes[biome].unlocked) return fail('No hatchery');
-  if (h.timer) return fail('Already upgrading');
-  if (h.level >= HATCHERY.maxLevel) return fail('Max level');
-  if (!debit(s.ledger, 'coins', hatcheryUpgradeCost(h.level, biome))) return fail('Not enough coins');
-  h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level));
+  if (!h || !s.biomes[biome].unlocked) return fail(tr('No hatchery'));
+  if (h.timer) return fail(tr('Already upgrading'));
+  if (h.level >= HATCHERY.maxLevel) return fail(tr('Max level'));
+  if (!debit(s.ledger, 'coins', sale(s, hatcheryUpgradeCost(h.level, biome)))) return fail(tr('Not enough coins'));
+  s.stats.upgrades++;
+  h.timer = startTimer(s, biome, hatcheryUpgradeSec(h.level, biome));
   return OK;
 }
 
 export function unlockTerritory(s: GameState, biome: string, territory: string): Result {
   const b = s.biomes[biome], t = biomeDef(biome).territories.find(x => x.id === territory);
-  if (!b?.unlocked || !t) return fail('Unknown land');
-  if (b.territories.includes(t.id)) return fail('Already unlocked');
-  if (biomeLevel(s, biome).level < t.biomeLevel) return fail(`Needs biome level ${t.biomeLevel}`);
-  if (!debit(s.ledger, 'coins', t.cost)) return fail('Not enough coins');
+  if (!b?.unlocked || !t) return fail(tr('Unknown land'));
+  if (b.territories.includes(t.id)) return fail(tr('Already unlocked'));
+  if (biomeLevel(s, biome).level < t.biomeLevel) return fail(tr`Needs town level ${t.biomeLevel}`);
+  if (!debit(s.ledger, 'coins', sale(s, t.cost))) return fail(tr('Not enough coins'));
   b.territories.push(t.id);
   for (const p of t.plots) b.stations[p.id] ??= { id: `${biome}:${p.id}`, plot: p.id, type: p.station, level: 0, timer: null };
   refreshProgress(s);
@@ -462,16 +698,22 @@ export const adReward = (s: GameState) =>
   ({ coins: Math.max(ADS.minCoins, Math.round(incomePerHour(s) * ADS.incomeMinutes / 60)), crystals: ADS.crystals });
 
 export type AdOffer = { txn: string; coins: number; crystals: number };
-const adTxn = (s: GameState) => `ad_${s.createdAt}_${s.ads.watched + 1}`;
+export const adTxn = (s: GameState) => `ad_${s.createdAt}_${s.ads.watched + 1}`;
 /** Fix the reward when the ad starts, so the player gets the amount shown. Changes nothing; null if no ad is left. */
 export const beginAd = (s: GameState): AdOffer | null => adStatus(s).left > 0 ? { txn: adTxn(s), ...adReward(s) } : null;
 
 /** Pay a finished ad exactly once and use it up. Availability is checked again here. */
 export function grantAd(s: GameState, offer: AdOffer): Result {
-  if (offer.txn !== adTxn(s)) return fail('Already rewarded');
-  if (adStatus(s).left <= 0) return fail('No ads left right now');
-  if (!credit(s.ledger, 'coins', offer.coins, `${offer.txn}:coins`)) return fail('Already rewarded');
+  const r = useAd(s, offer.txn);
+  if (!r.ok) return r;
+  if (!credit(s.ledger, 'coins', offer.coins, `${offer.txn}:coins`)) return fail(tr('Already rewarded'));
   credit(s.ledger, 'crystals', offer.crystals, `${offer.txn}:crystals`);
+  return OK;
+}
+/** Counts one finished ad, whatever it pays for. Every reward shares the same ads: 3, then the wait. Once only: the next ad has another number. */
+export function useAd(s: GameState, txn: string): Result {
+  if (txn !== adTxn(s)) return fail(tr('Already rewarded'));
+  if (adStatus(s).left <= 0) return fail(tr('No ads left right now'));
   const a = s.ads;
   if (a.readyAt !== null) { a.used = 0; a.readyAt = null; }   // the wait is over: new round
   a.used++; a.watched++;
@@ -480,11 +722,11 @@ export function grantAd(s: GameState, offer: AdOffer): Result {
 }
 
 /** Spend Crystals to finish a timer. Only called from an explicit, confirmed player action. */
-export function skipWithCrystals(s: GameState, timer: Timer | null, expectedCost: number): Result {
-  if (!timer) return fail('Nothing to skip');
-  const cost = crystalSkipCost(timer.endsAt - s.clock.simNow);
-  if (cost !== expectedCost) return fail('Price changed, please confirm again');
-  if (!debit(s.ledger, 'crystals', cost)) return fail('Not enough Crystals');
+export function skipWithCrystals(s: GameState, timer: Timer | null, expectedCost: number, egg = false): Result {
+  if (!timer) return fail(tr('Nothing to skip'));
+  const cost = skipCost(s, timer, egg);
+  if (cost !== expectedCost) return fail(tr('Price changed, please confirm again'));
+  if (!debit(s.ledger, 'crystals', cost)) return fail(tr('Not enough Crystals'));
   timer.endsAt = s.clock.simNow;
   return OK;
 }

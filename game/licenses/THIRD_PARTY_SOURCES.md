@@ -20,3 +20,6 @@ All archive license text explicitly says CC0 and was copied unchanged under publ
 - Legal code for CC0: https://creativecommons.org/publicdomain/zero/1.0/
 
 Recheck each downloaded asset's actual license and art suitability. Not all free assets permit redistribution. The Mochi-specific original artwork is kept separate and is not relicensed by inclusion. Nunito uses its own SIL OFL included in fonts/.
+
+## Tabler Icons (MIT)
+Added December 22, 2026. Five line symbols of the navigation (cards, target-arrow, map, menu-2, lock) are from Tabler Icons, https://tabler.io/icons, copyright (c) 2020-2026 Paweł Kuna, MIT licence. The MIT licence asks that its copyright and permission notice go along with every copy: the text is kept unchanged in `tools/nav_icons/tabler/LICENSE` and ships inside the game as `public/assets/mochi_hollow/world/ui/TABLER_LICENSE.txt` (`tools/stage.ts` puts it into every release). The symbols are packed, as white drawings, into `public/assets/mochi_hollow/world/ui/nav.png` by `tools/nav_icons/make.py`. The other symbols of that sheet (paintbrush, Mochi face, signpost, gem) are our own drawings.

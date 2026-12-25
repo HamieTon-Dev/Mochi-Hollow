@@ -1,0 +1,673 @@
+[
+ {
+  "name": "Petalsqueak",
+  "art": "petalsqueak",
+  "tier": 0,
+  "winter": false,
+  "idea": "tiny cream field mouse with one pink petal on its head",
+  "skip": []
+ },
+ {
+  "name": "Tadpuddle",
+  "art": "tadpuddle",
+  "tier": 0,
+  "winter": false,
+  "idea": "blue-grey tadpole with a round belly, tiny legs and a small tail",
+  "skip": []
+ },
+ {
+  "name": "Budsnail",
+  "art": "budsnail",
+  "tier": 0,
+  "winter": false,
+  "idea": "pale green snail whose shell is a pink rosebud",
+  "skip": []
+ },
+ {
+  "name": "Daisywren",
+  "art": "daisywren",
+  "tier": 0,
+  "winter": false,
+  "idea": "small brown wren songbird with a white daisy behind one ear",
+  "skip": []
+ },
+ {
+  "name": "Mintminnow",
+  "art": "mintminnow",
+  "tier": 0,
+  "winter": false,
+  "idea": "small silver-green minnow fish with mint leaf fins",
+  "skip": []
+ },
+ {
+  "name": "Blossotter",
+  "art": "blossotter",
+  "tier": 1,
+  "winter": false,
+  "idea": "brown river otter hugging a pink cherry blossom",
+  "skip": []
+ },
+ {
+  "name": "Brookfisher",
+  "art": "brookfisher",
+  "tier": 1,
+  "winter": false,
+  "idea": "teal and orange kingfisher bird with a small crest",
+  "skip": []
+ },
+ {
+  "name": "Clovernewt",
+  "art": "clovernewt",
+  "tier": 1,
+  "winter": false,
+  "idea": "orange newt with a clover leaf on its head and a curled tail",
+  "skip": [
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "name": "Cherrychip",
+  "art": "cherrychip",
+  "tier": 1,
+  "winter": false,
+  "idea": "striped chipmunk with a fluffy tail and cherry blossoms on its cheeks",
+  "skip": []
+ },
+ {
+  "name": "Bloomcrawl",
+  "art": "bloomcrawl",
+  "tier": 1,
+  "winter": false,
+  "idea": "chubby green caterpillar with tiny flowers along its back",
+  "skip": []
+ },
+ {
+  "name": "Capylily",
+  "art": "capylily",
+  "tier": 2,
+  "winter": false,
+  "idea": "brown capybara wearing a lily pad hat with a white water lily",
+  "skip": []
+ },
+ {
+  "name": "Skywarble",
+  "art": "skywarble",
+  "tier": 2,
+  "winter": false,
+  "idea": "sky blue songbird with small blue forget-me-not flowers on its chest",
+  "skip": []
+ },
+ {
+  "name": "Petalclaw",
+  "art": "petalclaw",
+  "tier": 2,
+  "winter": false,
+  "idea": "pink creek crayfish whose claws are flower petals",
+  "skip": []
+ },
+ {
+  "name": "Camelliapaw",
+  "art": "camelliapaw",
+  "tier": 2,
+  "winter": false,
+  "idea": "red panda with a striped tail and a red camellia flower by its ear",
+  "skip": []
+ },
+ {
+  "name": "Glowpetal",
+  "art": "glowpetal",
+  "tier": 2,
+  "winter": false,
+  "idea": "dark firefly carrying a glowing bellflower lantern",
+  "skip": [],
+  "night_glow": "its bellflower lamp glows at night (owner 2026-12-22); night frames in night/glowpetal_0..7.png (0 = the still)"
+ },
+ {
+  "name": "Rosemingo",
+  "art": "rosemingo",
+  "tier": 3,
+  "winter": false,
+  "idea": "pink flamingo whose feathers are rose petals",
+  "skip": []
+ },
+ {
+  "name": "Wistail",
+  "art": "wistail",
+  "tier": 3,
+  "winter": false,
+  "idea": "lilac squirrel whose big tail is a hanging bunch of purple wisteria flowers",
+  "skip": []
+ },
+ {
+  "name": "Blossompanda",
+  "art": "blossompanda",
+  "tier": 3,
+  "winter": false,
+  "idea": "panda with pink ears and cherry blossom branches on its head",
+  "skip": []
+ },
+ {
+  "name": "Peonystoat",
+  "art": "peonystoat",
+  "tier": 3,
+  "winter": false,
+  "idea": "white stoat wearing a big pink peony flower as a collar",
+  "skip": []
+ },
+ {
+  "name": "Dahliagator",
+  "art": "dahliagator",
+  "tier": 3,
+  "winter": false,
+  "idea": "baby green alligator with a magenta dahlia flower frill round its neck",
+  "skip": []
+ },
+ {
+  "name": "Gildfinch",
+  "art": "gildfinch",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden finch songbird with a ruby crest, a tiny gold crown and long gold tail feathers",
+  "skip": []
+ },
+ {
+  "name": "Marigoldmane",
+  "art": "marigoldmane",
+  "tier": 4,
+  "winter": false,
+  "idea": "cream pony with a golden marigold flower mane and gold hooves",
+  "skip": []
+ },
+ {
+  "name": "Ambermink",
+  "art": "ambermink",
+  "tier": 4,
+  "winter": false,
+  "idea": "slim amber orange mink with a white belly and a long tail, wearing a gold laurel crown and a golden lotus necklace",
+  "skip": []
+ },
+ {
+  "name": "Goldgecko",
+  "art": "goldgecko",
+  "tier": 4,
+  "winter": false,
+  "idea": "shiny gold gecko with jewels along its back and a gold blossom on its tail",
+  "skip": [],
+  "fixed": "crown added (owner 2026-12-22); old art in first_try/"
+ },
+ {
+  "name": "Crowncrab",
+  "art": "crowncrab",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden creek crab wearing a jewelled crown, its shell set with a pink gem",
+  "skip": []
+ },
+ {
+  "name": "Errorwren",
+  "art": "errorwren",
+  "tier": 5,
+  "winter": false,
+  "idea": "purple wren songbird breaking into pixel glitch blocks with cyan and magenta offset edges",
+  "skip": []
+ },
+ {
+  "name": "Pixelotter",
+  "art": "pixelotter",
+  "tier": 5,
+  "winter": false,
+  "idea": "teal otter with glitch scanlines, parts of it shifted sideways in pixel blocks",
+  "skip": []
+ },
+ {
+  "name": "Lagsnail",
+  "art": "lagsnail",
+  "tier": 5,
+  "winter": false,
+  "idea": "violet snail whose shell is a glitching pixel spiral leaving a trail of square pixels",
+  "skip": []
+ },
+ {
+  "name": "Fragmouse",
+  "art": "fragmouse",
+  "tier": 5,
+  "winter": false,
+  "idea": "lavender mouse with cyan and magenta glitch outlines and missing pixel squares in one ear",
+  "skip": []
+ },
+ {
+  "name": "Jitterfin",
+  "art": "jitterfin",
+  "tier": 5,
+  "winter": false,
+  "idea": "blue minnow fish with pixel glitch stripes and scattered square pixels",
+  "skip": []
+ },
+ {
+  "name": "Rivetcrab",
+  "art": "rivetcrab",
+  "tier": 6,
+  "winter": false,
+  "idea": "steel plated crab with rivets and claws glowing orange like hot metal",
+  "skip": []
+ },
+ {
+  "name": "Cindernewt",
+  "art": "cindernewt",
+  "tier": 6,
+  "winter": false,
+  "idea": "black fire salamander with bright orange spots wearing a small iron blacksmith helmet, holding tiny tongs with a glowing ember",
+  "skip": []
+ },
+ {
+  "name": "Brassfinch",
+  "art": "brassfinch",
+  "tier": 6,
+  "winter": false,
+  "idea": "brass clockwork songbird with rivets, a gear on its chest and a flame crest",
+  "skip": []
+ },
+ {
+  "name": "Ingotsnail",
+  "art": "ingotsnail",
+  "tier": 6,
+  "winter": false,
+  "idea": "iron snail whose shell is a small furnace glowing orange inside with a tiny chimney",
+  "skip": [],
+  "was": "Smeltsnail"
+ },
+ {
+  "name": "Ironmole",
+  "art": "ironmole",
+  "tier": 6,
+  "winter": false,
+  "idea": "mole in dark iron armour holding a red-hot glowing iron rose",
+  "skip": [
+   3
+  ]
+ },
+ {
+  "name": "Boltfisher",
+  "art": "boltfisher",
+  "tier": 7,
+  "winter": false,
+  "idea": "electric blue kingfisher bird with lightning bolt shaped feathers and sparks",
+  "skip": []
+ },
+ {
+  "name": "Ampeel",
+  "art": "ampeel",
+  "tier": 7,
+  "winter": false,
+  "idea": "chubby dark blue electric eel with glowing yellow spots and crackling sparks",
+  "skip": []
+ },
+ {
+  "name": "Boltmole",
+  "art": "boltmole",
+  "tier": 7,
+  "winter": false,
+  "idea": "grey-violet mole wearing a copper lightning rod helmet with crackling electric arcs",
+  "skip": []
+ },
+ {
+  "name": "Shockshrimp",
+  "art": "shockshrimp",
+  "tier": 7,
+  "winter": false,
+  "idea": "neon blue creek shrimp with glowing cyan antennae crackling with electricity",
+  "skip": []
+ },
+ {
+  "name": "Wattfly",
+  "art": "wattfly",
+  "tier": 7,
+  "winter": false,
+  "idea": "firefly whose tail is a glowing light bulb with little electric arcs",
+  "skip": []
+ },
+ {
+  "name": "Moonmouse",
+  "art": "moonmouse",
+  "tier": 8,
+  "winter": false,
+  "idea": "white mouse with a crescent moon on its forehead wearing a starry night blue cape",
+  "skip": []
+ },
+ {
+  "name": "Nebulark",
+  "art": "nebulark",
+  "tier": 8,
+  "winter": false,
+  "idea": "lark songbird in purple and blue nebula colours with tiny stars and a star tipped tail",
+  "skip": []
+ },
+ {
+  "name": "Orbitsnail",
+  "art": "orbitsnail",
+  "tier": 8,
+  "winter": false,
+  "idea": "snail whose shell is a ringed planet with a tiny moon orbiting it",
+  "skip": []
+ },
+ {
+  "name": "Astrotter",
+  "art": "astrotter",
+  "tier": 8,
+  "winter": false,
+  "idea": "deep night blue otter covered in tiny stars hugging a glowing gold star",
+  "skip": []
+ },
+ {
+  "name": "Galaxgecko",
+  "art": "galaxgecko",
+  "tier": 8,
+  "winter": false,
+  "idea": "gecko with swirling galaxy skin in indigo and pink with star freckles",
+  "skip": []
+ },
+ {
+  "name": "Murkwhisker",
+  "art": "murkwhisker",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark navy catfish with long whiskers and a dim glowing lure, shadowy mist",
+  "skip": []
+ },
+ {
+  "name": "Rookrose",
+  "art": "rookrose",
+  "tier": 9,
+  "winter": false,
+  "idea": "black raven with purple sheen holding a wilted black rose",
+  "skip": []
+ },
+ {
+  "name": "Umbranewt",
+  "art": "umbranewt",
+  "tier": 9,
+  "winter": false,
+  "idea": "pitch black newt with glowing violet spots and a dark smoky aura",
+  "skip": []
+ },
+ {
+  "name": "Wiltmouse",
+  "art": "wiltmouse",
+  "tier": 9,
+  "winter": false,
+  "idea": "ghostly dark grey mouse with pale glowing eyes and a wilted flower on its head",
+  "skip": []
+ },
+ {
+  "name": "Lanternpike",
+  "art": "lanternpike",
+  "tier": 9,
+  "winter": false,
+  "idea": "deep dark teal pike fish with a glowing lantern light and tiny fangs, deep water gloom",
+  "skip": []
+ },
+ {
+  "name": "Hashwren",
+  "art": "hashwren",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark teal wren songbird whose feathers are streams of glowing green code digits",
+  "skip": [
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "name": "Bytecrab",
+  "art": "bytecrab",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark green crab with a circuit board shell and a glowing green keyhole",
+  "skip": []
+ },
+ {
+  "name": "Ciphersnail",
+  "art": "ciphersnail",
+  "tier": 10,
+  "winter": false,
+  "idea": "snail whose shell is a spiral of glowing green matrix code",
+  "skip": []
+ },
+ {
+  "name": "Keymouse",
+  "art": "keymouse",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark teal mouse with glowing green circuit lines and a tail ending in a glowing key",
+  "skip": []
+ },
+ {
+  "name": "Datacapy",
+  "art": "datacapy",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark green capybara facing the viewer, green code rain falling down its fur, a glowing green padlock on its collar",
+  "skip": [
+   4,
+   5
+  ]
+ },
+ {
+  "name": "Prismotter",
+  "art": "prismotter",
+  "tier": 11,
+  "winter": false,
+  "idea": "rainbow holographic otter with pixel glitch blocks and faint green code",
+  "skip": []
+ },
+ {
+  "name": "Holofisher",
+  "art": "holofisher",
+  "tier": 11,
+  "winter": false,
+  "idea": "iridescent rainbow kingfisher bird with glitch pixel trails and neon outline",
+  "skip": []
+ },
+ {
+  "name": "Chromanewt",
+  "art": "chromanewt",
+  "tier": 11,
+  "winter": false,
+  "idea": "pastel rainbow axolotl-like newt with frilly gills and sparkles",
+  "skip": []
+ },
+ {
+  "name": "Iridicrab",
+  "art": "iridicrab",
+  "tier": 11,
+  "winter": false,
+  "idea": "opal rainbow holographic crab with neon pink glitch edges and code symbols on the shell",
+  "skip": []
+ },
+ {
+  "name": "Opalgator",
+  "art": "opalgator",
+  "tier": 11,
+  "winter": false,
+  "idea": "baby alligator of shimmering opal rainbow scales with glitch pixels and neon glow",
+  "skip": []
+ },
+ {
+  "name": "Cocoamouse",
+  "art": "cocoamouse",
+  "tier": 0,
+  "winter": true,
+  "idea": "cream field mouse in a red knitted scarf holding a mug of hot cocoa",
+  "skip": []
+ },
+ {
+  "name": "Beaniewren",
+  "art": "beaniewren",
+  "tier": 0,
+  "winter": true,
+  "idea": "small brown wren songbird in a green knitted bobble hat with snow on its head",
+  "skip": []
+ },
+ {
+  "name": "Mittennewt",
+  "art": "mittennewt",
+  "tier": 1,
+  "winter": true,
+  "idea": "orange newt wearing red mittens and a white bobble hat",
+  "skip": []
+ },
+ {
+  "name": "Hollywing",
+  "art": "hollywing",
+  "tier": 1,
+  "winter": true,
+  "idea": "teal and orange kingfisher bird in a striped scarf with a sprig of holly",
+  "skip": []
+ },
+ {
+  "name": "Mikancapy",
+  "art": "mikancapy",
+  "tier": 2,
+  "winter": true,
+  "idea": "brown capybara with a yuzu orange on its head, a little snow cap and a cosy towel scarf",
+  "skip": [],
+  "was": "Yuzucapy"
+ },
+ {
+  "name": "Globesnail",
+  "art": "globesnail",
+  "tier": 2,
+  "winter": true,
+  "idea": "snail whose shell is a glass snow globe with a tiny pine tree and falling snow inside",
+  "skip": []
+ },
+ {
+  "name": "Tinselpanda",
+  "art": "tinselpanda",
+  "tier": 3,
+  "winter": true,
+  "idea": "red panda wrapped in silver tinsel and small coloured christmas lights",
+  "skip": []
+ },
+ {
+  "name": "Garlandgator",
+  "art": "garlandgator",
+  "tier": 3,
+  "winter": true,
+  "idea": "baby green alligator wearing a pine garland with red baubles and a red bow",
+  "skip": []
+ },
+ {
+  "name": "Yulecardinal",
+  "art": "yulecardinal",
+  "tier": 4,
+  "winter": true,
+  "idea": "bright red cardinal bird with a tiny gold crown and a gold holly collar",
+  "skip": []
+ },
+ {
+  "name": "Goldacorn",
+  "art": "goldacorn",
+  "tier": 4,
+  "winter": true,
+  "idea": "golden squirrel with a fluffy tail holding a gold pinecone, gold star on its head",
+  "skip": []
+ },
+ {
+  "name": "Lagstoat",
+  "art": "lagstoat",
+  "tier": 5,
+  "winter": true,
+  "idea": "white winter stoat in a blue scarf breaking into pixel glitch blocks with cyan and magenta edges",
+  "skip": []
+ },
+ {
+  "name": "Bugpine",
+  "art": "bugpine",
+  "tier": 5,
+  "winter": true,
+  "idea": "purple crab carrying a tiny glitching pixel christmas tree on its back",
+  "skip": []
+ },
+ {
+  "name": "Chimneymole",
+  "art": "chimneymole",
+  "tier": 6,
+  "winter": true,
+  "idea": "mole in a santa hat peeking out of an iron chimney pot glowing with warm fire",
+  "skip": []
+ },
+ {
+  "name": "Lanterncrab",
+  "art": "lanterncrab",
+  "tier": 6,
+  "winter": true,
+  "idea": "dark iron crab in a red scarf holding a glowing hot iron lantern, snow on its shell",
+  "skip": []
+ },
+ {
+  "name": "Bulbfinch",
+  "art": "bulbfinch",
+  "tier": 7,
+  "winter": true,
+  "idea": "round white songbird wrapped in a string of glowing coloured fairy lights with sparks",
+  "skip": []
+ },
+ {
+  "name": "Twinklesnail",
+  "art": "twinklesnail",
+  "tier": 7,
+  "winter": true,
+  "idea": "snail whose shell is covered in glowing electric christmas light bulbs with little sparks",
+  "skip": []
+ },
+ {
+  "name": "Aurorotter",
+  "art": "aurorotter",
+  "tier": 8,
+  "winter": true,
+  "idea": "night blue starry otter wearing a glowing green and pink aurora scarf holding a snowflake",
+  "skip": []
+ },
+ {
+  "name": "Coalrook",
+  "art": "coalrook",
+  "tier": 9,
+  "winter": true,
+  "idea": "black raven in a dark purple winter hat holding a lump of coal, dark frost mist",
+  "skip": []
+ },
+ {
+  "name": "Bytescarf",
+  "art": "bytescarf",
+  "tier": 10,
+  "winter": true,
+  "idea": "dark teal red panda in a scarf of glowing green code with code snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Hologecko",
+  "art": "hologecko",
+  "tier": 11,
+  "winter": true,
+  "idea": "rainbow holographic gecko with glitch pixel snowflakes holding a candy cane",
+  "skip": [
+   2,
+   3
+  ],
+  "idle_frames": 16,
+  "fixed": "snow drifts down in a closed loop, one blink per loop (owner 2026-12-22); 16 idle frames; old in first_try/"
+ },
+ {
+  "name": "Yuzucapy",
+  "art": "yuzucapy",
+  "tier": 2,
+  "winter": true,
+  "idea": "capybara with a yellow yuzu fruit on its head and a small towel, snow on its back, cozy",
+  "skip": [],
+  "moved_from": "sprout_meadow (owner 2026-12-22)"
+ }
+]

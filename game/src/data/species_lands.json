@@ -1,0 +1,38 @@
+{
+ "isle": [
+  {"id": "cocopup", "name": "Cocopup", "concept": "L0", "tier": 4, "front": {"feet": 119, "height": 101, "scale": 0.92, "blink": 1, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "pinehog", "name": "Pinehog", "concept": "L1", "tier": 5, "front": {"feet": 119, "height": 115, "scale": 0.84, "blink": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "tidemingo", "name": "Tidemingo", "concept": "L2", "tier": 6, "front": {"feet": 112, "height": 92, "scale": 0.9, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "pearlwyrm", "name": "Pearlwyrm", "concept": "L3", "tier": 7, "front": {"feet": 112, "height": 100, "scale": 0.85, "blink": 7, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}}
+ ],
+ "forest": [
+  {"id": "mosskit", "name": "Mosskit", "concept": "L0", "tier": 4, "front": {"feet": 111, "height": 87, "scale": 0.97, "blink": 2, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "glowcap", "name": "Glowcap", "concept": "L1", "tier": 5, "front": {"feet": 113, "height": 102, "scale": 0.88, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},
+  {"id": "spiritowl", "name": "Spiritowl", "concept": "L2", "tier": 6, "front": {"feet": 108, "height": 81, "scale": 1, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "moonstag", "name": "Moonstag", "concept": "L3", "tier": 7, "front": {"feet": 108, "height": 99, "scale": 0.94, "blink": 1, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}}
+ ],
+ "frost": [
+  {"id": "icewal", "name": "Icewal", "concept": "L0", "tier": 4, "front": {"feet": 113, "height": 98, "scale": 0.94, "blink": 5, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},
+  {"id": "domebun", "name": "Domebun", "concept": "L1", "tier": 5, "front": {"feet": 115, "height": 105, "scale": 0.95, "blink": 5, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},
+  {"id": "diamondpard", "name": "Diamondpard", "concept": "L2", "tier": 6, "front": {"feet": 108, "height": 83, "scale": 0.98, "blink": 5, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}},
+  {"id": "aurorawoof", "name": "Aurorawoof", "concept": "L3", "tier": 7, "front": {"feet": 107, "height": 91, "scale": 1, "blink": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}}
+ ],
+ "candy": [
+  {"id": "macamouse", "name": "Macamouse", "concept": "L0", "tier": 4, "front": {"feet": 114, "height": 97, "scale": 0.91, "blink": 4, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "gumfrog", "name": "Gumfrog", "concept": "L1", "tier": 5, "front": {"feet": 113, "height": 93, "scale": 0.97, "blink": 2, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "licorikit", "name": "Licorikit", "concept": "L2", "tier": 6, "front": {"feet": 113, "height": 90, "scale": 0.94, "blink": 1, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "lollicorn", "name": "Lollicorn", "concept": "L3", "tier": 7, "front": {"feet": 113, "height": 99, "scale": 0.89, "blink": 2, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}}
+ ],
+ "sky": [
+  {"id": "cloudbun", "name": "Cloudbun", "concept": "L0", "tier": 4, "front": {"feet": 115, "height": 103, "scale": 0.9, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "thunderpup", "name": "Thunderpup", "concept": "L1", "tier": 5, "front": {"feet": 114, "height": 85, "scale": 1.0, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "dawnix", "name": "Dawnix", "concept": "L2", "tier": 6, "front": {"feet": 115, "height": 97, "scale": 0.89, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "constellabear", "name": "Constellabear", "concept": "L3", "tier": 7, "front": {"feet": 114, "height": 93, "scale": 1, "blink": 7, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}}
+ ],
+ "deep": [
+  {"id": "coralcrab", "name": "Coralcrab", "concept": "L0", "tier": 4, "front": {"feet": 110, "height": 99, "scale": 0.97, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "glimmerjelly", "name": "Glimmerjelly", "concept": "L1", "tier": 5, "front": {"feet": 108, "height": 91, "scale": 0.96, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "lanternfin", "name": "Lanternfin", "concept": "L2", "tier": 6, "front": {"feet": 110, "height": 92, "scale": 0.94, "blink": 3, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": false}},
+  {"id": "treasurewyrm", "name": "Treasurewyrm", "concept": "L3", "tier": 7, "front": {"feet": 110, "height": 94, "scale": 0.91, "blink": 2, "frames": [0, 1, 2, 3, 4, 5, 6, 7], "left": true}}
+ ]
+}

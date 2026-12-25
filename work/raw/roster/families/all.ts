@@ -1,0 +1,2 @@
+import { SPECIES } from '../../../../game/src/data/species.ts'; import { readFileSync } from 'node:fs';
+const have = new Set(Object.values(SPECIES).flat().flatMap(x => [x.name.toLowerCase(), x.id])); for (const l of readFileSync('plan_names.txt', 'utf8').split('\n')) { const [g, r] = l.split(':'); const c = (r ?? '').trim().split(/\s+/).filter(n => have.has(n.toLowerCase())); if (c.length) console.log(g, c.join()); }

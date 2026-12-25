@@ -1,0 +1,10 @@
+await setup('sprout_meadow');
+await js(`(()=>{const s=mh.state,pool=["sproutbun","clovermoo","tutuleaf","acornwing","sparkfox","twinklemouse","balloonpup","starmane"];s.goals.tutorial.seen.push('tip_off');for(const x of pool)s.cards.own['sprout_meadow.'+x]=1;s.cards.shows={sprout_meadow:[pool.map(x=>'sprout_meadow.'+x),null]};s.biomes.sprout_meadow.wide=true;mh.visit('sprout_meadow');${WS}.scene.restart();return 1})()`);await zz(3500);
+console.log('places',await js(`(()=>{const w=${WS};${HS}.devText?.setVisible(false);return JSON.stringify([Object.keys(w.places),w.places.displays??w.places.display??null,w.places.concert])})()`));
+await js(`(${HS}.openDisplay(0),1)`);await zz(4500);await shot('i_r_card_display');
+await js(`(()=>{const h=${HS},w=${WS},c=w.cameras.main;h.closeModal();const L=w.places,d=(L.displays??L.display),p0=Array.isArray(d)?d[0]:d,p=w.toWorld(p0.u,p0.v);c.stopFollow();c.setZoom(1.0);c.centerOn(p.x,p.y-40);return 1})()`);await zz(2000);await shot('i_r_card_stand');
+await big(900,620);await zz(1500);
+await js(`(()=>{const w=${WS},c=w.cameras.main,p=w.places.concert,q=w.toWorld(p.u,p.v);game.scene.getScene('Hud').scene.setVisible(false);c.setZoom(0.75);c.centerOn(q.x,q.y);return 1})()`);await zz(1500);await shot('i_r_concert_stage');
+await big(1350,960);await zz(1500);
+await js(`(()=>{const w=${WS},c=w.cameras.main;c.setZoom(c.height/3840);c.centerOn(2700,1920);return 1})()`);await zz(1500);await shot('i_r_town_large');
+console.log('errs',await js(`JSON.stringify([errs,game.canvas.width,game.canvas.height])`));

@@ -28,13 +28,16 @@ export type RarityDef = {
 const PROD_BASE = 2.0;          // 2x per tier -> top tier 2,048x (simulation example, not final)
 const INCUBATION_BASE = 60;     // seconds for Common
 const INCUBATION_GROWTH = 2.2;  // exponential per tier
+// Owner, 2026-12-21: Petal Creek after about 18 hours of play (it had become 9), later biomes slower. Hatching sets that pace, prices hardly do.
+// Common eggs keep their minute, so the first hour is as before. Checked with tools/sim.ts and tools/biomes.ts.
+const INCUBATION_PACE = [1, 1.5, 2.2, 2.8, 3.2, 3.4, 3.2, 2.8, 2.3, 1.9, 1.5, 1.3];
 
 const row = (i: number, id: string, name: string, color: string, weight: number, unlock: number,
   fx: RarityDef['fx'], egg: string): RarityDef => ({
   id, name, color, weight,
   production: Math.pow(PROD_BASE, i),
   construction: 1 + i * 0.25,
-  incubationSec: Math.round(INCUBATION_BASE * Math.pow(INCUBATION_GROWTH, i)),
+  incubationSec: Math.round(INCUBATION_BASE * Math.pow(INCUBATION_GROWTH, i) * INCUBATION_PACE[i]),
   unlockHatcheryLevel: unlock, fx, egg,
 });
 

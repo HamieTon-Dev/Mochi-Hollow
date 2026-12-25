@@ -1,0 +1,146 @@
+[
+ {
+  "file": "s1_00",
+  "n": 1,
+  "name": "Sprout Lamp",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows"
+ },
+ {
+  "file": "s1_08",
+  "n": 9,
+  "name": "Pumpkin Lantern House",
+  "kind": "glow",
+  "play": "pp",
+  "does": "windows flicker"
+ },
+ {
+  "file": "s2_00",
+  "n": 17,
+  "name": "Dandelion Lamp",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows"
+ },
+ {
+  "file": "s3_03",
+  "n": 36,
+  "name": "Tulip Lamp",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows"
+ },
+ {
+  "file": "s3_13",
+  "n": 46,
+  "name": "Firefly Lantern",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows"
+ },
+ {
+  "file": "s3_15",
+  "n": 48,
+  "name": "Dewdrop Ball",
+  "kind": "glow",
+  "play": "pp",
+  "does": "glows, twinkles"
+ },
+ {
+  "file": "s1_02",
+  "n": 3,
+  "name": "Radish Mailbox",
+  "kind": "move",
+  "play": "pp",
+  "does": "door flaps"
+ },
+ {
+  "file": "s1_03",
+  "n": 4,
+  "name": "Daisy Wheelbarrow",
+  "kind": "move",
+  "play": "pp",
+  "does": "daisies sway"
+ },
+ {
+  "file": "s1_04",
+  "n": 5,
+  "name": "Friendly Scarecrow",
+  "kind": "move",
+  "play": "pp",
+  "does": "wobbles, blinks"
+ },
+ {
+  "file": "s1_07",
+  "n": 8,
+  "name": "Sunflower Windmill",
+  "kind": "move",
+  "play": "loop",
+  "does": "sunflower turns"
+ },
+ {
+  "file": "s1_12",
+  "n": 13,
+  "name": "Leaf Birdbath",
+  "kind": "move",
+  "play": "once",
+  "does": "bird flies in, bathes, flies back"
+ },
+ {
+  "file": "s2_03",
+  "n": 20,
+  "name": "Picket Gate",
+  "kind": "move",
+  "play": "all",
+  "does": "3 butterflies, each its own circle"
+ },
+ {
+  "file": "s2_09",
+  "n": 26,
+  "name": "Daisy Kite",
+  "kind": "move",
+  "play": "pp",
+  "does": "kite bobs"
+ },
+ {
+  "file": "s2_11",
+  "n": 28,
+  "name": "Frog Pond",
+  "kind": "move",
+  "play": "loop",
+  "does": "water ripples one way"
+ },
+ {
+  "file": "s2_14",
+  "n": 31,
+  "name": "Daisy Clock",
+  "kind": "clock",
+  "play": "code",
+  "does": "real time (sped up here)"
+ },
+ {
+  "file": "s3_08",
+  "n": 41,
+  "name": "Daisy Bunting",
+  "kind": "move",
+  "play": "pp",
+  "does": "flags sway"
+ },
+ {
+  "file": "s3_14",
+  "n": 47,
+  "name": "Kettle Fountain",
+  "kind": "move",
+  "play": "loop",
+  "does": "water pours"
+ },
+ {
+  "file": "s1_05",
+  "n": 6,
+  "name": "Watering Can Fountain",
+  "kind": "move",
+  "play": "loop",
+  "does": "water pours, the bowl ripples, drops splash (made by tools/make_watering_can.py, no PixelLab)"
+ }
+]

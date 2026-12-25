@@ -1,0 +1,695 @@
+{
+ "honey_orchard 00": {
+  "id": "0abf7cae-91cf-4f99-99c3-2e6acfed0634",
+  "names": [
+   "Quincemouse",
+   "Crabapig",
+   "Barleybun",
+   "Turnipup"
+  ]
+ },
+ "honey_orchard 01": {
+  "id": "8bc0f89b-6ecc-4328-a263-a6a70dfc8bff",
+  "names": [
+   "Parsnipkit",
+   "Muffinch",
+   "Chestnotter",
+   "Cobblercub"
+  ]
+ },
+ "honey_orchard 02": {
+  "id": "8c098dc7-4885-4be3-96bd-aef808fe6b14",
+  "names": [
+   "Figbat",
+   "Pretzelpup",
+   "Maplemoose",
+   "Combwing"
+  ]
+ },
+ "honey_orchard 03": {
+  "id": "b9f746a6-0bfe-492a-9d6b-1e11b9b00ebc",
+  "names": [
+   "Truffleboar",
+   "Cranberret",
+   "Persimonk",
+   "Croissnail"
+  ]
+ },
+ "honey_orchard 04": {
+  "id": "2d6f14b7-a6a9-488f-9ea3-6ededbe648dc",
+  "names": [
+   "Breadantler",
+   "Pomegranowl",
+   "Chaiyak",
+   "Ginkgoat"
+  ]
+ },
+ "honey_orchard 05": {
+  "id": "1f7c27ec-2889-49f5-97c8-1eecc819d50f",
+  "names": [
+   "Goldenapple",
+   "Queenbeara",
+   "Royalbuzz",
+   "Gildsquirrel"
+  ]
+ },
+ "honey_orchard 06": {
+  "id": "00466589-0b61-4857-8d9d-97aa460c5d9d",
+  "names": [
+   "Amberlion",
+   "Glitchpie",
+   "Pixelacorn",
+   "Buggybee"
+  ]
+ },
+ "honey_orchard 07": {
+  "id": "72f4281b-8ce4-4d6d-95e7-1af7e0acb51c",
+  "names": [
+   "Bitpumpkin",
+   "Lagleaf",
+   "Ironacorn",
+   "Stovebadger"
+  ]
+ },
+ "honey_orchard 08": {
+  "id": "6bb57629-b76f-4bbe-b856-2159c4c28ba8",
+  "names": [
+   "Copperpot",
+   "Forgehorn",
+   "Gearbuzz",
+   "Dynamobee"
+  ]
+ },
+ "honey_orchard 09": {
+  "id": "83ec9c90-72f5-4193-a65f-3543b731e3d7",
+  "names": [
+   "Sparknut",
+   "Thunderbear",
+   "Zapapple",
+   "Staticsheep"
+  ]
+ },
+ "honey_orchard 10": {
+  "id": "ed812f7e-f377-4e4c-87e3-43a13866f6bc",
+  "names": [
+   "Harvestmoon",
+   "Starbear",
+   "Sunmaple",
+   "Orionelk"
+  ]
+ },
+ "honey_orchard 11": {
+  "id": "07bbae64-8243-4a7b-b16d-32186f40825f",
+  "names": [
+   "Comethoney",
+   "Nightowlet",
+   "Shadowfox",
+   "Gloomcap"
+  ]
+ },
+ "honey_orchard 12": {
+  "id": "9a5837aa-8437-4461-88d5-0e7dd86ba3a8",
+  "names": [
+   "Blackhoney",
+   "Cobwebkit",
+   "Cipherbear",
+   "Runeacorn"
+  ]
+ },
+ "honey_orchard 13": {
+  "id": "92aecaa4-cd76-4846-a01c-565ceaf3d6ba",
+  "names": [
+   "Hexcomb",
+   "Lockowl",
+   "Codemaple",
+   "Prismbee"
+  ]
+ },
+ "honey_orchard 14": {
+  "id": "de273da2-52aa-486a-8a76-cb8db9c13227",
+  "names": [
+   "Holobear",
+   "Neonapple",
+   "Rainbowelk",
+   "Glitchhive"
+  ]
+ },
+ "honey_orchard 90": {
+  "id": "035c311c-0de3-491c-8cd5-ce319c8ef202",
+  "names": [
+   "Caramelynx",
+   "Blossomowl",
+   "Honeydrake",
+   "Scarfpanda"
+  ]
+ },
+ "petal_creek 00": {
+  "id": "0869e4a8-0b4c-451d-923e-9500b5effb22",
+  "names": [
+   "Pansypup",
+   "Duckweedle",
+   "Rhubarbun",
+   "Skipfrog"
+  ]
+ },
+ "petal_creek 01": {
+  "id": "7493fd8c-6acf-4b1f-9d9b-a5e723b93ec1",
+  "names": [
+   "Cressling",
+   "Irisheep",
+   "Beaverlily",
+   "Snapdrake"
+  ]
+ },
+ "petal_creek 02": {
+  "id": "67d68b15-4ee7-4b91-9aec-11983b5a7128",
+  "names": [
+   "Cattailkit",
+   "Peonypig",
+   "Magnoliowl",
+   "Koiblossom"
+  ]
+ },
+ "petal_creek 03": {
+  "id": "017e7ff3-fade-45c7-bd80-4c72b7c4ed9f",
+  "names": [
+   "Willowturt",
+   "Bellfinch",
+   "Hydrahog",
+   "Orchimantis"
+  ]
+ },
+ "petal_creek 04": {
+  "id": "41af04c1-5848-405e-8fcc-cab2631d38e9",
+  "names": [
+   "Wisterram",
+   "Lotuscrane",
+   "Fuchsiabird",
+   "Waterlynx"
+  ]
+ },
+ "petal_creek 05": {
+  "id": "47da10fc-08cb-4a42-8dc8-ff2397cebb29",
+  "names": [
+   "Goldenkoi",
+   "Crownfrog",
+   "Royalswan",
+   "Gildrose"
+  ]
+ },
+ "petal_creek 06": {
+  "id": "3745f417-2094-487a-bd7a-7e4f4b359e17",
+  "names": [
+   "Honeylotus",
+   "Glitchtulip",
+   "Pixelpond",
+   "Buggyfly"
+  ]
+ },
+ "petal_creek 07": {
+  "id": "3cdba1f1-fa18-49c6-95bf-f32e4551e560",
+  "names": [
+   "Statikoi",
+   "Laglily",
+   "Ironpetal",
+   "Kettlefrog"
+  ]
+ },
+ "petal_creek 08": {
+  "id": "fbb565ad-2433-4ae3-b5d3-472536d1816a",
+  "names": [
+   "Copperdrop",
+   "Anvilbeaver",
+   "Steelswan",
+   "Zapdragonfly"
+  ]
+ },
+ "petal_creek 09": {
+  "id": "208ce00f-3918-41c7-99ec-c54476f7558d",
+  "names": [
+   "Voltfrog",
+   "Sparktulip",
+   "Shockturtle",
+   "Ampbee"
+  ]
+ },
+ "petal_creek 10": {
+  "id": "559a1de1-53af-4d0c-ad56-278feaa136a7",
+  "names": [
+   "Moonlily",
+   "Starcrane",
+   "Sunpetal",
+   "Cometkoi"
+  ]
+ },
+ "petal_creek 11": {
+  "id": "d7721fda-ad55-4c34-8b90-7e223c26b158",
+  "names": [
+   "Nebuloris",
+   "Nightlotus",
+   "Shadowheron",
+   "Gloomtoad"
+  ]
+ },
+ "petal_creek 12": {
+  "id": "b737333d-1631-48ae-9c8b-cf94aa1e0e68",
+  "names": [
+   "Thornbat",
+   "Murkswan",
+   "Cipherkoi",
+   "Runerose"
+  ]
+ },
+ "petal_creek 13": {
+  "id": "897c338d-9d21-4191-b539-df4eb34af8a5",
+  "names": [
+   "Keylily",
+   "Codecrane",
+   "Lockpetal",
+   "Prismfrog"
+  ]
+ },
+ "petal_creek 14": {
+  "id": "416aeca0-1df4-4504-a86a-b88b431d3d5c",
+  "names": [
+   "Holokoi",
+   "Neonblossom",
+   "Rainbowmoth",
+   "Glitchlotus"
+  ]
+ },
+ "sprout_meadow 00": {
+  "id": "2425cb6f-2a59-4edd-b248-dc6bec1680e6",
+  "names": [
+   "Dandelamb",
+   "Peapup",
+   "Butterchick",
+   "Radimouse"
+  ]
+ },
+ "sprout_meadow 01": {
+  "id": "129cbecf-7152-4ab6-95b6-cdfa1d6fcda0",
+  "names": [
+   "Cloverpig",
+   "Carrotham",
+   "Ladykit",
+   "Broccolamb"
+  ]
+ },
+ "sprout_meadow 02": {
+  "id": "9532e80b-2238-4227-9c83-29fbe02e1d6c",
+  "names": [
+   "Berrymoo",
+   "Lavenferret",
+   "Sunprairie",
+   "Bumblecub"
+  ]
+ },
+ "sprout_meadow 03": {
+  "id": "0bc917f4-2b01-4cec-b9b9-9afa30e0a857",
+  "names": [
+   "Cloudpony",
+   "Sprinklephant",
+   "Picnicoon",
+   "Petaldillo"
+  ]
+ },
+ "sprout_meadow 04": {
+  "id": "cfaa9929-952e-4dc6-be70-311b8cc9f9c8",
+  "names": [
+   "Garlandfawn",
+   "Glorypea",
+   "Topialion",
+   "Blossomcorn"
+  ]
+ },
+ "sprout_meadow 05": {
+  "id": "13073539-43a9-4645-ad06-b46276857843",
+  "names": [
+   "Goldclover",
+   "Royalcorgi",
+   "Wheatfox",
+   "Coindrake"
+  ]
+ },
+ "sprout_meadow 06": {
+  "id": "61bb367b-7a70-4824-9a9a-1ce3f22f62f5",
+  "names": [
+   "Hamsterking",
+   "Glitchbun",
+   "Pixelpeep",
+   "Buggypillar"
+  ]
+ },
+ "sprout_meadow 07": {
+  "id": "1e665310-c6c3-4c8d-8578-0d18c1d53d2b",
+  "names": [
+   "Staticow",
+   "Lagmole",
+   "Ironbull",
+   "Copperduck"
+  ]
+ },
+ "sprout_meadow 08": {
+  "id": "3b482392-0641-4048-a36c-c3963083714f",
+  "names": [
+   "Emberpony",
+   "Gearlady",
+   "Smithgoat",
+   "Voltlamb"
+  ]
+ },
+ "sprout_meadow 09": {
+  "id": "32d7da2c-32ab-4a76-beea-68227b68bd98",
+  "names": [
+   "Boltcorgi",
+   "Thunderbun",
+   "Sparkhopper",
+   "Dynaham"
+  ]
+ },
+ "sprout_meadow 10": {
+  "id": "2b14fcb9-a3df-41ee-a3b4-5e9d4623bab1",
+  "names": [
+   "Mooncalf",
+   "Stardaisy",
+   "Galaxipillar",
+   "Sunpony"
+  ]
+ },
+ "sprout_meadow 11": {
+  "id": "7b513051-d0cf-401c-85a7-6ffdb7c0e1d9",
+  "names": [
+   "Ariesram",
+   "Shadowbun",
+   "Nightfawn",
+   "Gloomlamb"
+  ]
+ },
+ "sprout_meadow 12": {
+  "id": "7addfd66-45da-49be-94ca-674aa4816605",
+  "names": [
+   "Voidkit",
+   "Duskmoth",
+   "Ciphercow",
+   "Runeclover"
+  ]
+ },
+ "sprout_meadow 13": {
+  "id": "cb53042a-b096-4343-a8f7-5757d933aee0",
+  "names": [
+   "Circuitbug",
+   "Lockham",
+   "Codepony",
+   "Prismbun"
+  ]
+ },
+ "sprout_meadow 14": {
+  "id": "42087a55-81ed-4adb-a2e2-eedd50a37349",
+  "names": [
+   "Hololamb",
+   "Neonfly",
+   "Rainbowcorgi",
+   "Glitchicorn"
+  ]
+ },
+ "starlight_grotto 00": {
+  "id": "3d64c7f3-6ac4-4bd7-a988-3ab814f88341",
+  "names": [
+   "Cavemouse",
+   "Mossbat",
+   "Pebblepup",
+   "Lichenbun"
+  ]
+ },
+ "starlight_grotto 01": {
+  "id": "6cf6f86c-1b1e-44e8-8c09-ffd140d6bc3a",
+  "names": [
+   "Dripnewt",
+   "Fireflykit",
+   "Shovelmole",
+   "Quartzpig"
+  ]
+ },
+ "starlight_grotto 02": {
+  "id": "62ac2739-c7fa-4655-8a26-7f90358e04b6",
+  "names": [
+   "Chirplet",
+   "Geckoglow",
+   "Amethog",
+   "Moonmoth"
+  ]
+ },
+ "starlight_grotto 03": {
+  "id": "4fcf84a3-3c3b-46cc-994d-90c26a8261ab",
+  "names": [
+   "Glowsnail",
+   "Citrinecat",
+   "Lanternfrog",
+   "Opalfox"
+  ]
+ },
+ "starlight_grotto 04": {
+  "id": "9c487f66-335c-426f-aaf5-c4997daea10d",
+  "names": [
+   "Geodeturtle",
+   "Crystalbat",
+   "Mushdeer",
+   "Aquamarten"
+  ]
+ },
+ "starlight_grotto 05": {
+  "id": "3731b58d-3143-40b9-b17f-8a139bf0419a",
+  "names": [
+   "Goldenmole",
+   "Crystalking",
+   "Royalgecko",
+   "Diamondbun"
+  ]
+ },
+ "starlight_grotto 06": {
+  "id": "4c3ac0b7-cd4a-4b09-8bcd-b7b8af839106",
+  "names": [
+   "Topazowl",
+   "Glitchgem",
+   "Pixelmush",
+   "Buggybeetle"
+  ]
+ },
+ "starlight_grotto 07": {
+  "id": "e06edcde-65da-4a4a-9720-e5cad46ff8ef",
+  "names": [
+   "Statixolotl",
+   "Lagcrystal",
+   "Golemite",
+   "Pickaxolotl"
+  ]
+ },
+ "starlight_grotto 08": {
+  "id": "4c34eb25-27e2-459b-9279-ec39977709ce",
+  "names": [
+   "Carthamster",
+   "Lavatoad",
+   "Emberbat",
+   "Voltmoth"
+  ]
+ },
+ "starlight_grotto 09": {
+  "id": "04a5e74c-bb15-445b-84cc-3237e73155ae",
+  "names": [
+   "Sparkgeode",
+   "Boltnewt",
+   "Thundermole",
+   "Ampfirefly"
+  ]
+ },
+ "starlight_grotto 10": {
+  "id": "d985e91c-0aac-4420-b575-ee1f5a7509ae",
+  "names": [
+   "Stargazoon",
+   "Moonmush",
+   "Galaxibun",
+   "Auroralynx"
+  ]
+ },
+ "starlight_grotto 11": {
+  "id": "22fcdcc3-9184-47b8-833b-3b91a381ac53",
+  "names": [
+   "Meteorpup",
+   "Voidbat",
+   "Shadownewt",
+   "Nightcap"
+  ]
+ },
+ "starlight_grotto 12": {
+  "id": "16699168-779a-4c16-87be-111160071f24",
+  "names": [
+   "Echowisp",
+   "Obsidianpaw",
+   "Ciphermoth",
+   "Runegolem"
+  ]
+ },
+ "starlight_grotto 13": {
+  "id": "5f606229-0334-4ccf-ab12-631e560d1768",
+  "names": [
+   "Keybat",
+   "Codesnake",
+   "Lockgeode",
+   "Prismbat"
+  ]
+ },
+ "starlight_grotto 14": {
+  "id": "4c6f753b-ee89-4462-a30d-110ed3384521",
+  "names": [
+   "Holofox",
+   "Neonmush",
+   "Rainbowgecko",
+   "Crystaldrake"
+  ]
+ },
+ "tide_lagoon 00": {
+  "id": "321d46fc-fb64-443b-af0a-006c067f391f",
+  "names": [
+   "Sandpup",
+   "Limpetkit",
+   "Seagrabun",
+   "Perimouse"
+  ]
+ },
+ "tide_lagoon 01": {
+  "id": "bb569d78-f352-4e78-9efe-a71fb7b582ec",
+  "names": [
+   "Gullie",
+   "Shrimplet",
+   "Hermitpup",
+   "Coconub"
+  ]
+ },
+ "tide_lagoon 02": {
+  "id": "a899eac2-b929-4ff3-8386-2723e23b93fd",
+  "names": [
+   "Pufflet",
+   "Sardinkit",
+   "Blueray",
+   "Reefhorse"
+  ]
+ },
+ "tide_lagoon 03": {
+  "id": "af238ac4-a6e5-480e-b6f8-5c24f80ad43d",
+  "names": [
+   "Walruffle",
+   "Anemonkey",
+   "Dolphlip",
+   "Seabunny"
+  ]
+ },
+ "tide_lagoon 04": {
+  "id": "81c0ab4c-ec9f-473a-b079-f1b5d8fa579f",
+  "names": [
+   "Reeflion",
+   "Jellyparasol",
+   "Swordfin",
+   "Mercat"
+  ]
+ },
+ "tide_lagoon 05": {
+  "id": "ddbbd182-0c7e-40c3-8ad3-beb9a676105f",
+  "names": [
+   "Goldshell",
+   "Treasurecrab",
+   "Crowntopus",
+   "Pearlqueen"
+  ]
+ },
+ "tide_lagoon 06": {
+  "id": "2f53b484-9fe0-4c08-b20c-0225cd608124",
+  "names": [
+   "Admiralotter",
+   "Glitchfish",
+   "Pixelwhale",
+   "Buggycrab"
+  ]
+ },
+ "tide_lagoon 07": {
+  "id": "ad3a0ace-2ae6-424c-9935-9d913d75fc62",
+  "names": [
+   "Statisquid",
+   "Lagwave",
+   "Brasscrab",
+   "Ironwhale"
+  ]
+ },
+ "tide_lagoon 08": {
+  "id": "4e605456-04b7-4ef4-9626-80c5240e4756",
+  "names": [
+   "Subfish",
+   "Anchorhog",
+   "Copperpuff",
+   "Voltray"
+  ]
+ },
+ "tide_lagoon 09": {
+  "id": "713cc170-c1df-418e-8e09-ed2b42052207",
+  "names": [
+   "Zapeel",
+   "Sparkurchin",
+   "Thundershark",
+   "Ampjelly"
+  ]
+ },
+ "tide_lagoon 10": {
+  "id": "80e3b6a9-7bba-4c6f-a675-56f5598c521a",
+  "names": [
+   "Moonwhale",
+   "Constellray",
+   "Sunhorse",
+   "Cometdolphin"
+  ]
+ },
+ "tide_lagoon 11": {
+  "id": "3175bc1b-ac2e-4788-bb6d-4f8b6caf1c33",
+  "names": [
+   "Nebulasquid",
+   "Anglergloom",
+   "Shadowshark",
+   "Voidurchin"
+  ]
+ },
+ "tide_lagoon 12": {
+  "id": "c31d194d-4492-4b05-8ebb-ffe061529848",
+  "names": [
+   "Nightkraken",
+   "Trenchcrab",
+   "Cipherwhale",
+   "Runeshell"
+  ]
+ },
+ "tide_lagoon 13": {
+  "id": "d2d90dde-e021-4d51-8fc0-2b3ba42875c4",
+  "names": [
+   "Keycrab",
+   "Codejelly",
+   "Lockseal",
+   "Prismwhale"
+  ]
+ },
+ "tide_lagoon 14": {
+  "id": "2075c26e-a67a-43d8-ae47-7e671e87f31c",
+  "names": [
+   "Holojelly",
+   "Neonhorse",
+   "Rainbowray",
+   "Glitchserpent"
+  ]
+ },
+ "zretry 00": {
+  "id": "none",
+  "names": [
+   "Prismbat",
+   "Gloomtoad",
+   "Neonblossom",
+   "Echowisp"
+  ]
+ }
+}

@@ -1,35 +1,32 @@
 import Phaser from 'phaser';
 import { loadSettings } from '../core/settings';
-import { TITLE_KEYS, TITLE_PIXEL_PETS, queueKeys } from '../core/assets';
-import { queuePixelEggs, queuePixelPets } from '../core/pixelMochi';
-import { C, CSS, DESIGN_W, FONT, safeOrigin } from '../ui/theme';
-import { drawWordmark } from '../ui/wordmark';
+import { queueMeadow } from '../ui/meadow.ts';
+import { music } from '../core/music.ts';
+import { game as mochi } from '../game/service.ts';
+import { TITLE_KEYS, queueKeys } from '../core/assets';
+import { CSS, FONT, SPLASH_BLUE } from '../ui/theme';
 
-// HamieTon.dev studio card -> Mochi Hollow(TM) illustrated splash -> the real
-// Title scene is started underneath, then the splash melts away in liquid
-// scallops (crossfade when reduced motion is on). Tap/Space/Enter/Esc skips a
-// hold. Ported from the Godot startup module's timing and look.
-const T = { studioLead: 220, studioHold: 1200, studioFade: 250, gameFade: 340, gameHold: 2000, melt: 1150 };
+// Maker's card ("A game made by: Melissa Hamilton" on pastel blue) -> the painted meadow is started underneath -> the
+// card melts away in liquid scallops (a plain fade when reduced motion is on)
+// and the Title scene plays its opening. Tap/Space/Enter/Esc skips the hold.
+const T = { studioHold: 1300, melt: 1050 };
 const MELT_KEY = 'mh_splash_melt';
 
 export class SplashScene extends Phaser.Scene {
   private skip = false;
   private skippable = false;
   private titleReady = false;
-  private sparkles?: Phaser.GameObjects.Graphics;
-  private sparkleTime = 0;
 
   constructor() { super('Splash'); }
 
   create(): void {
     const { width: w, height: h } = this.scale;
-    const o = safeOrigin(this);
     this.skip = false; this.titleReady = false;
+    music.start(() => mochi.state.clock.simNow);
 
     // Start streaming title assets immediately; the studio card covers it.
     queueKeys(this, TITLE_KEYS);
-    queuePixelPets(this, TITLE_PIXEL_PETS);
-    queuePixelEggs(this);
+    queueMeadow(this);
     this.load.once(Phaser.Loader.Events.COMPLETE, () => { this.titleReady = true; });
     this.load.start();
 
@@ -39,29 +36,45 @@ export class SplashScene extends Phaser.Scene {
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') advance();
     });
 
-    // --- Studio card ---------------------------------------------------------
-    const studio = this.add.container(0, 0);
-    studio.add(this.add.rectangle(0, 0, w, h, C.night).setOrigin(0));
-    const mark = this.add.graphics({ x: o.x + 270, y: o.y + 414 });
-    mark.fillStyle(0x192932, 1).fillRoundedRect(0, 0, 180, 180, 44);
-    mark.lineStyle(3, 0x35574f, 1).strokeRoundedRect(0, 0, 180, 180, 44);
-    mark.lineStyle(11, C.mint, 1).beginPath();
-    mark.moveTo(47, 61); mark.lineTo(83, 90); mark.lineTo(47, 119); mark.strokePath();
-    mark.lineStyle(11, C.gold, 1).lineBetween(101, 119, 139, 119);
-    mark.fillStyle(C.gold, 1).fillCircle(139, 45, 5);
-    const word = this.add.text(o.x + DESIGN_W / 2, o.y + 668, 'HamieTon.dev', {
-      fontFamily: FONT.mono, fontSize: '56px', color: CSS.paper,
-    }).setOrigin(0.5);
-    const presents = this.add.text(o.x + DESIGN_W / 2, o.y + 748, 'P R E S E N T S', {
-      fontFamily: FONT.body, fontSize: '18px', color: CSS.mist, fontStyle: 'bold',
-    }).setOrigin(0.5);
-    const cursor = this.add.rectangle(o.x + 337, o.y + 795, 46, 4, 0x83d9b5).setOrigin(0);
-    studio.add([mark, word, presents, cursor]);
-    this.tweens.add({ targets: cursor, alpha: { from: 1, to: 0.3 }, duration: 600, yoyo: true, repeat: -1 });
-    studio.setAlpha(0);
-    this.tweens.add({ targets: studio, alpha: 1, duration: 200 });
+    const src = this.drawStudio(w, h);
+    if (this.textures.exists(MELT_KEY)) this.textures.remove(MELT_KEY);
+    const tex = this.textures.createCanvas(MELT_KEY, w, h)!;
+    tex.getContext().drawImage(src, 0, 0); tex.refresh();
+    const card = this.add.image(0, 0, MELT_KEY).setOrigin(0).setAlpha(0);
+    this.tweens.add({ targets: card, alpha: 1, duration: 200 });
+    const cover = () => { if (card.active) card.setDisplaySize(this.scale.width, this.scale.height); };
+    this.scale.on(Phaser.Scale.Events.RESIZE, cover);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, cover));
+    void this.run(card, tex, src);
+  }
 
-    void this.run(studio);
+  /** The maker's card as one picture, so it can melt: pastel sky blue, "A game made by:" and the name in the logo's style. */
+  private drawStudio(w: number, h: number): HTMLCanvasElement {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d')!, sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, SPLASH_BLUE.top); sky.addColorStop(1, SPLASH_BLUE.bottom); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    // soft light, a few pastel bubbles and sparkles, spread over any screen shape
+    const glow = c.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.45, Math.max(w, h) * 0.6);
+    glow.addColorStop(0, 'rgba(255,255,255,0.55)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = glow; c.fillRect(0, 0, w, h);
+    const r0 = Math.min(w, h) / 720, bubbles: [number, number, number][] = [[0.13, 0.2, 70], [0.86, 0.26, 46], [0.2, 0.76, 54], [0.82, 0.82, 84], [0.06, 0.5, 28], [0.94, 0.6, 34]];
+    for (const [x, y, r] of bubbles) { c.beginPath(); c.arc(w * x, h * y, r * r0, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,0.32)'; c.fill(); }
+    // the words: centred, a little larger where the screen has room
+    const k = Math.min(1.45, w / 620, h / 900);
+    c.translate(w / 2, h / 2); c.scale(k, k);
+    const spark = (x: number, y: number, r: number) => { c.save(); c.translate(x, y); c.fillStyle = '#ffffff'; c.beginPath();
+      for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4, d = n % 2 ? r * 0.28 : r; c.lineTo(Math.cos(a) * d, Math.sin(a) * d); } c.closePath(); c.fill(); c.restore(); };
+    spark(-220, -200, 16); spark(230, -150, 11); spark(-180, 230, 10); spark(210, 200, 18);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.font = `700 34px ${FONT.body}`; c.fillStyle = CSS.shadow; c.fillText('A game made by:', 0, -160);
+    // the name like the Mochi Hollow logo: warm letters, a cream outline and a soft drop shadow
+    for (const [line, y] of [['Melissa', -38], ['Hamilton', 82]] as const) {
+      c.font = `700 104px ${FONT.display}`;
+      c.lineWidth = 22; c.strokeStyle = 'rgba(83,68,86,0.35)'; c.strokeText(line, 0, y + 8);
+      c.lineWidth = 16; c.strokeStyle = CSS.cream; c.strokeText(line, 0, y);
+      c.fillStyle = CSS.hollow; c.fillText(line, 0, y);
+    }
+    c.beginPath(); c.moveTo(-90, 172); c.lineTo(90, 172); c.lineWidth = 5; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,0.85)'; c.stroke();
+    return cv;
   }
 
   private wait(ms: number): Promise<void> {
@@ -79,60 +92,23 @@ export class SplashScene extends Phaser.Scene {
     return new Promise(res => this.tweens.add({ targets: target, alpha: to, duration: ms, onComplete: () => res() }));
   }
 
-  /** Pre-composite the illustration + wordmark into one canvas (used by the melt). */
-  private buildSplashCanvas(): HTMLCanvasElement {
-    const { width: w, height: h } = this.scale;
-    const o = safeOrigin(this);
-    const cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
-    const ctx = cv.getContext('2d')!;
-    const art = this.textures.get('mh_intro_art').getSourceImage() as HTMLImageElement;
-    const s = Math.max(w / art.width, h / art.height);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(art, (w - art.width * s) / 2, (h - art.height * s) / 2, art.width * s, art.height * s);
-    drawWordmark(ctx, o.x, o.y + 148);
-    return cv;
-  }
-
-  private async run(studio: Phaser.GameObjects.Container): Promise<void> {
-    const settings = loadSettings();
-    const { width: w, height: h } = this.scale;
-    const o = safeOrigin(this);
-
-    await this.wait(T.studioLead);
+  private async run(card: Phaser.GameObjects.Image, tex: Phaser.Textures.CanvasTexture, src: HTMLCanvasElement): Promise<void> {
+    await this.wait(200);
     await this.hold(T.studioHold);
-    await this.fade(studio, 0, T.studioFade);
-    studio.destroy();
-
-    // --- Game splash -----------------------------------------------------------
-    const src = this.buildSplashCanvas();
-    if (this.textures.exists(MELT_KEY)) this.textures.remove(MELT_KEY);
-    const tex = this.textures.createCanvas(MELT_KEY, w, h)!;
-    tex.getContext().drawImage(src, 0, 0); tex.refresh();
-    const splash = this.add.image(0, 0, MELT_KEY).setOrigin(0).setAlpha(0);
-    this.sparkles = this.add.graphics({ x: o.x, y: o.y });
-    this.sparkles.setAlpha(0);
-    await Promise.all([this.fade(splash, 1, T.gameFade), this.fade(this.sparkles, 1, T.gameFade)]);
-    await this.hold(T.gameHold);
     while (!this.titleReady) await this.wait(50);   // never reveal a half-loaded title
 
-    // Real title enters the scene list *underneath* before the reveal begins.
-    this.scene.launch('Title');
+    // The title enters the scene list *underneath* before the reveal begins.
+    this.scene.launch('Title', { opening: true });
     this.scene.bringToTop();
     await this.wait(50);
     this.input.removeAllListeners();
-
-    this.tweens.add({ targets: this.sparkles, alpha: 0, duration: 300 });
-    if (settings.reduceMotion) {
-      await this.fade(splash, 0, 250);
-    } else {
-      await this.melt(tex, src);
-    }
+    if (loadSettings().reduceMotion) await this.fade(card, 0, 250); else await this.melt(tex, src);
+    card.destroy();
     this.textures.remove(MELT_KEY);
     this.scene.stop();
   }
 
-  /** Liquid-edge reveal: the splash recedes downward behind a wavy cream glaze. */
+  /** Liquid-edge reveal: the card recedes downward behind a wavy cream glaze. */
   private melt(tex: Phaser.Textures.CanvasTexture, src: HTMLCanvasElement): Promise<void> {
     const { width: w, height: h } = this.scale;
     const ctx = tex.getContext();
@@ -165,21 +141,4 @@ export class SplashScene extends Phaser.Scene {
       });
     });
   }
-
-  update(_t: number, dt: number): void {
-    if (!this.sparkles || !this.sparkles.active) return;
-    this.sparkleTime += dt / 1000;
-    const g = this.sparkles; const e = this.sparkleTime;
-    g.clear();
-    const pts = [[90, 474], [630, 491], [156, 716], [576, 682], [350, 839], [666, 975], [62, 939]];
-    pts.forEach(([x, y], i) => {
-      const a = 0.2 + 0.48 * Math.pow(Math.max(0, Math.sin(e * 2.6 + i * 1.7)), 2);
-      const py = y - 4 * Math.sin(e * 1.3 + i);
-      const s = 5 + a * 5;
-      g.lineStyle(2.5, 0xfffac7, a);
-      g.lineBetween(x - s, py, x + s, py);
-      g.lineBetween(x, py - s, x, py + s);
-    });
-  }
 }
-
