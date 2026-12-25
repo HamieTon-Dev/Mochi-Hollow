@@ -1085,3 +1085,4 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Left out:** "Storms Of The Infinite" lies in the PC project's folder `Rain`, but the PC game never plays it and it is not in the owner's folder.
 - **Rights:** the 11 songs that came as .wav are bought from SYNERGY Sounds; the licence allows the App Store and Google Play without credit (`docs/MUSIC_LICENSE.md`). The game's credits must never claim them as the owner's own work.
 - **Size:** the limit in `tests/stage.test.ts` went from 132 to 160 MB; Google Play allows 200 MB. Little room is left for further songs.
+- **iPhone build:** the first try of `ios-v1.9.12` stopped in the tests. The shuffle test in `tests/music.test.ts` drew 200 times and wanted every song at least once; with the longer lists it failed by chance (54 of 1,000 runs). It draws 2,000 times now. The tag was moved to the commit with this fix; the game is the same as in the Android tag `v1.9.12`.

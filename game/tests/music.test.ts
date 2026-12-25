@@ -14,7 +14,7 @@ test('music: biome songs stay home, day and night songs keep their time, the oth
       while (heard.length < all.length) { const t = nextTrack(heard, at, night); assert.ok(allowed(t, at, night)); assert.ok(!heard.includes(t.id), 'nothing twice in a round'); if (t.biome) assert.equal(t.biome, at); if (t.when) assert.equal(t.when, night ? 'night' : 'day'); heard.push(t.id); }
       assert.deepEqual([...heard].sort(), all); assert.notEqual(nextTrack(heard, at, night).id, heard[heard.length - 1]);
     }
-    assert.ok(new Set(Array.from({ length: 200 }, () => nextTrack([], at, night).id)).size === all.length, 'any song can be the first');
+    assert.ok(new Set(Array.from({ length: 2000 }, () => nextTrack([], at, night).id)).size === all.length, 'any song can be the first');
   }
 });
 
