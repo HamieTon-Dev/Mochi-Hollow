@@ -17,6 +17,9 @@ export const MUSIC: readonly Track[] = [
   { id: 'sprout_meadow_2', biome: 'sprout_meadow' }, { id: 'petal_creek', biome: 'petal_creek' }, { id: 'honey_orchard', biome: 'honey_orchard' },
   { id: 'tide_lagoon', biome: 'tide_lagoon' }, { id: 'starlight_grotto', biome: 'starlight_grotto' },
   { id: 'dreamy_calm' },
+  // owner, 2026-12-25: every song of the PC game's track list, by day and by night as there. The bought ones: docs/MUSIC_LICENSE.md.
+  ...['endless_wandering', 'starlight_path', 'long_dreaming_road', 'weight_of_dunes', 'veil_of_tomorrow', 'calming_mochi', 'mochi_meditation_time', 'mochi_reflections', 'mochis_first_light', 'sleepy_mochi_time', 'walking_around_mochi_town'].map(id => ({ id, when: 'day' as const })),
+  ...['drifting_beyond_time', 'fragments_of_dawn', 'lonely_whispers', 'lost_between_stars', 'silent_loom', 'through_silent_valleys', 'cozy_quiet', 'deep_space_meditation', 'drifting_through_the_fog', 'mochi_town_night'].map(id => ({ id, when: 'night' as const })),
 ];
 export const MUSIC_DIR = 'assets/mochi_hollow/music/';
 export const MUSIC_MIX = { volume: 0.45, fadeSec: 2.5 } as const;

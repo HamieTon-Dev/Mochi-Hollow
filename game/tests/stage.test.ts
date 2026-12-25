@@ -24,7 +24,8 @@ test('release assets: the development library stays out and the total stays smal
   // 96 MB until 1.9.3; the owner's eight any-time songs add 11.5 MB (2026-12-21). Google Play allows 200 MB
   // 104 MB until the concert; the band's four songs, its pictures and sounds add 8.5 MB (2026-12-21)
   // 120 MB until the new interface; the owner's six new songs (one for every town, one calm one for any town) add 10.9 MB (2026-12-22)
-  assert.ok(size < 132e6, `${(size / 1e6).toFixed(1)} MB`);
+  // 132 MB until 1.9.12; the 21 songs of the PC game's track list add 26.6 MB (owner, 2026-12-25)
+  assert.ok(size < 160e6, `${(size / 1e6).toFixed(1)} MB`);
   assert.ok(!p.files.some(f => /concept|preview|review|manifests|third_party|master|256px|\.jsonl$/.test(f)));
 });
 test('coin prices: no build, upgrade, egg, land or decoration cost is shown as a bare number', () => {

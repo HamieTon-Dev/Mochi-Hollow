@@ -38,6 +38,31 @@ SONGS = {
     'starlight_grotto': 'Starlight Grotto Mochi Hollow.mp3',
     'dreamy_calm': 'Dreamy calm.mp3',
 }
+# The track list of the PC game (owner, 2026-12-25), from the folder "Mochi Hollow Music". The .wav files are bought (SYNERGY Sounds, docs/MUSIC_LICENSE.md); the .mp3 files are the owner's.
+PC = {
+    'endless_wandering': 'Endless Wandering.wav',
+    'starlight_path': 'Starlight Path.wav',
+    'long_dreaming_road': 'The Long Dreaming Road.wav',
+    'weight_of_dunes': 'The Weight Of Dunes.wav',
+    'veil_of_tomorrow': 'Veil of Tomorrow.wav',
+    'calming_mochi': 'Calming Mochi.mp3',
+    'mochi_meditation_time': 'Mochi meditation time.mp3',
+    'mochi_reflections': 'Mochi reflections.mp3',
+    'mochis_first_light': "Mochi's First Light.mp3",
+    'sleepy_mochi_time': 'Sleepy Mochi time.mp3',
+    'walking_around_mochi_town': 'Walking around Mochi Town.mp3',
+    'drifting_beyond_time': 'Drifting Beyond Time.wav',
+    'fragments_of_dawn': 'Fragments of Dawn.wav',
+    'lonely_whispers': 'Lonely Whispers.wav',
+    'lost_between_stars': 'Lost Between Stars.wav',
+    'silent_loom': 'The Silent Loom.wav',
+    'through_silent_valleys': 'Through Silent Valleys.wav',
+    'cozy_quiet': 'Cozy Quiet.mp3',
+    'deep_space_meditation': 'Deep Space Meditation.mp3',
+    'drifting_through_the_fog': 'drifting through the fog.mp3',
+    'mochi_town_night': 'Mochi town night time vibe.mp3',
+}
+SONGS.update(PC)
 # Songs of the concert (owner, 2026-12-21): they play only during the concert, never in normal play. Kept outside the game's files until the concert is built, so that no release ships them unused.
 CONCERT_OUT = Path(__file__).resolve().parent.parent.parent / 'work/music/concert'
 CONCERT = {
@@ -46,7 +71,7 @@ CONCERT = {
     'hours_played_1508': '1508 Hours Played.mp3',
     'lost_my_gba': 'Lost my GBA (1).mp3',
 }
-ANY_TIME = ('link', 'starlight_remix_1', 'starlight_remix_2', 'starlight_remix_3', 'new_game_remix', 'mochi_2', 'mochi_3', 'mochi_4', 'dreamy_calm')
+ANY_TIME = ('link', 'starlight_remix_1', 'starlight_remix_2', 'starlight_remix_3', 'new_game_remix', 'mochi_2', 'mochi_3', 'mochi_4', 'dreamy_calm', *PC)
 # A long song gets a little less, so that no song is over 2 MB (tests/music.test.ts keeps watch).
 RATE = {'petal_creek': '60k'}
 TRIM = 'silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.2,areverse'
@@ -58,7 +83,7 @@ def make(ffmpeg, src, name, out=OUT, ios_only=False):
     dst = out / f'{name}.ogg'; m4a = IOS / f'{name}.m4a'
     # the iPhone copy: AAC, the same trimming and loudness (songs for any time a little smaller, as with Opus)
     if out == OUT or ios_only:
-        r = run('-i', str(src), '-map', '0:a', '-map_metadata', '-1', '-af', f'{TRIM},volume={TARGET - loud:.2f}dB', '-c:a', 'aac', '-b:a', '72k' if name in ANY_TIME else '96k', '-movflags', '+faststart', '-fflags', '+bitexact', str(m4a))
+        r = run('-i', str(src), '-map', '0:a', '-map_metadata', '-1', '-af', f'{TRIM},volume={TARGET - loud:.2f}dB', '-c:a', 'aac', '-ar', '48000', '-b:a', '72k' if name in ANY_TIME else '96k', '-movflags', '+faststart', '-fflags', '+bitexact', str(m4a))
         if r.returncode: raise SystemExit(r.stderr[-800:])
     if ios_only: return f'{name}: iPhone copy {m4a.stat().st_size / 1e6:.2f} MB'
     r = run('-i', str(src), '-map', '0:a', '-map_metadata', '-1', '-af', f'{TRIM},volume={TARGET - loud:.2f}dB', '-c:a', 'libopus', '-b:a', RATE.get(name, '48k' if name in ANY_TIME else '64k'), '-vbr', 'on', '-fflags', '+bitexact', str(dst))

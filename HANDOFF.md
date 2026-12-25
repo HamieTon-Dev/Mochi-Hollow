@@ -9,7 +9,11 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 
 **Start here:** run the checks in section 6, then read sections 2 and 4. `game/docs/DEVELOPMENT_TRACKER.md` is the long-form log.
 
-## 0. State on 2026-12-23, evening (newest; wins over older lines below)
+## 0. State on 2026-12-25 (newest)
+
+**Version 1.9.12 (tracker 106): 21 songs of the PC game's track list, on the owner's order for Android and the TestFlight group "Mochi testers" (8 people).** Bought songs: `game/docs/MUSIC_LICENSE.md`. The App Store page is still 1.9.11 and NOT submitted.
+
+## 0b. State on 2026-12-23, evening (still true where 0 says nothing)
 
 **Version 1.9.11 is the current release on both phones (tracker 105 and after). Real ads are in it (`REAL_ADS` true).**
 - **Android:** signed bundle checked, sent for review on Google Play at 6:09 PM, closed testing track "Alpha test", version code 34. Not production. The advertising ID error was passed with "Release without permission"; the old release of Dec 19 on internal testing is the likely cause. The declaration stays Yes. Target ages 13 and up; the game has no age question, so never add younger ages.
