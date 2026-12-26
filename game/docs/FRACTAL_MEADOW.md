@@ -12,7 +12,7 @@ Pictures: `fractal-meadow/` in the session folder, made by `work/fractal/*.py` (
 - **Eggs: C**, an egg inside an egg. **Holiday set: approved as shown.** **Mochi: B, lines of light.** **Movement: 1, Dream float** (the other three are not used).
 - **Meadow: C, the tiny planet, but larger**, so that everything the town needs has room.
 ## Waiting for the owner
-Hidden egg A/B/C (not picked), the eight machines (shown, no comment), the planet's layout.
+Hidden egg A/B/C (not picked; planned with B). Planet layout draft 2 approved by the owner 2026-12-26.
 ## Proposals, not approved
 Names Echo, Prism, Kaleido, Infinite, Paradox. Coin scale one more step of 1,000 after Starlight Grotto; prices, times and odds need a simulation first.
 ## Building notes
@@ -27,3 +27,12 @@ Planet 4,000 map pixels across (a small town is 2,160 x 3,840, a large one 5,400
 ## Layout draft 2 (owner, 2026-12-26: "not a fan of the roads", "very easy and peaceful on the eyes")
 - No roads. Barely visible wandering trails of stardust. Machines and homes stand loosely, not in exact rings.
 - Quiet ground without streaks or patterns, plain soft light under buildings, 40 plants instead of 90, 11 trees instead of 14, one pale colour family. The Mochi and the eggs are the brightest things.
+## Numbers, proposal 1 (2026-12-26; NOT approved)
+Tools: `node tools/fractal_anchor.ts active 1000 400` (the real rules: when level 25 of Starlight Grotto comes) and `node tools/fractal_sim.ts` (a separate model of the new town).
+- Starting point: simulated players reach level 25 on day 27 to 42, with 9e18 to 7e19 coins an hour in all towns together. They never use Crystals or ads. `docs/biome_pacing.md` is from before the faster hatching of 2026-12-21 and no longer fits.
+- Unlock: 48 hours of the player's own earnings.
+- Eggs, first to last of the rarity (price = first x (1 + found / 50)): Echo 1e19 to 6.5e19, Prism 3e20 to 1.8e21, Kaleido 8e21 to 4.4e22, Infinite 2e23 to 1.0e24, Paradox 5e24 to 2.5e25. Open at hatchery level 1, 4, 8, 12, 16 of 20.
+- Hatchery 1e20 x 1.75 per level, 2 to 6 eggs at once. Machines: the first 5e19, each next one 6 times dearer (the eighth 1.4e25) and 3 times better; levels cost x 1.7 and earn x 1.2. Rarities work 1, 3, 9, 27, 81 times as well.
+- Hours an egg in a full hatchery (twice as long at first): quick 4/7/11/18/30, middle 6/10/18/30/48, long 8/16/26/44/72.
+- Whole collection of 1,160: quick 5 months, middle 7, long 10 to 11. First Paradox egg hatched after 7 to 9 weeks in all three. For comparison: Starlight Grotto's hatchery alone needs about 9 months, long 8, middle 5.5, quick 3.5.
+- Not modelled: homes and room, food cart, arcade, journeys, holiday eggs, Crystals, ads, town levels.
