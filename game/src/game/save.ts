@@ -6,7 +6,7 @@ import { ADV } from '../data/adventures.ts';
 import { PILE_MAX } from '../data/pusher.ts';
 import { isleOk } from './isle.ts';
 import { landsOk } from './lands.ts';
-import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newIsle, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, type GameState, newCards } from './economy.ts';
+import { SAVE_VERSION, assignHomes, freshBiome, newAds, newAdv, newIsle, newCaps, newPush, newClaw, newFruit, newGame, newKitchen, newGoals, newVend, newWinter, newFractal, type GameState, newCards } from './economy.ts';
 import { CARDS, cardOf } from '../data/cards.ts';
 import { showsFine } from './displays.ts';
 import { concertFine } from './concert.ts';
@@ -160,6 +160,8 @@ const MIGRATIONS: Record<number, Migration> = {
   // v24 -> v25: family eggs (nothing to change, but older versions of the game would not know them). Boltcorgi became Neonpup: the same Mochi with a new look.
   24: old => { for (const m of Object.values((old as unknown as GameState).mochi)) if (m.name.endsWith('Boltcorgi')) m.name = m.name.replace('Boltcorgi', 'Neonpup'); return old; },
   // v25 -> v26: trading cards. Nobody has any yet. Eggs of the adventure lands still in the bag go to the home biome of their land (owner, 2026-12-21); eggs already warming and hatched Mochi stay where they are.
+  // v27 -> v28: Fractal Meadow. Nobody has found it yet.
+  27: old => { (old as unknown as GameState).fractal ??= newFractal(); return old; },
   // v26 -> v27: the tutorial learned to buy and hatch a second egg, as steps 8 and 9 before the goodbye. Anyone at the goodbye, or done, stays there.
   26: old => { const t = (old as unknown as GameState).goals.tutorial; if (t.step >= 8) t.step = Math.min(t.step + 2, TUTORIAL.length); return old; },
   25: old => { const s = old as unknown as GameState; s.cards ??= newCards(); for (const e of s.eggs ?? []) { const home = e.land ? LANDS.find(l => l.id === e.land)?.home : undefined; if (home) e.biome = home; } return old; },
@@ -209,6 +211,7 @@ export function validate(s: GameState): string[] {
   if (cp && !(typeof cp.biome === 'string' && count(cp.left) && Array.isArray(cp.won) && cp.won.every(w => kinds.includes(w.kind) && count(w.tier) && w.tier < EGG_KINDS && amount(w.n)) && Array.isArray(cp.eggs)
     && cp.eggs.every(e => count(e.id) && kinds.includes(e.kind) && count(e.n) && count(e.tier) && e.tier < EGG_KINDS && amount(e.x) && e.x <= 1.1 && amount(e.z) && e.z <= 1.1 && count(e.col) && count(e.row) && count(e.lvl)))) errs.push('claw play');
   if (!concertFine(s.concert)) errs.push('concert');
+  if (!s.fractal || ![s.fractal.price, s.fractal.openedAt].every(x => x === null || amount(x))) errs.push('fractal');
   const cs = s.cards; if (!cs || !count(cs.opened) || !showsFine(cs.shows) || ![cs.rolls ?? 0, cs.today ?? 0].every(count) || !Array.isArray(cs.packs) || !Array.isArray(cs.fresh) || Object.entries(cs.own ?? { x: -1 }).some(([k, n]) => !cardOf(k) || !count(n) || n < 1) || cs.packs.some(p => !CARDS[p.biome] || !count(p.kind) || p.kind >= EGG_KINDS)) errs.push('cards');
   for (const e of s.eggs ?? []) if (e.prize && !(count(e.prize.tier) && e.prize.tier < 12 && count(e.prize.index))) errs.push(`egg ${e.id} prize`); else if (e.atLeast !== undefined && !(count(e.atLeast) && e.atLeast < 12)) errs.push(`egg ${e.id} rarity`); else if (e.family !== undefined && !FAMILIES.includes(e.family)) errs.push(`egg ${e.id} family`);
   const k = s.kitchen;

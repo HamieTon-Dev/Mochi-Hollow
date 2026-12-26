@@ -17,7 +17,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -118,7 +118,11 @@ export type GameState = {
   cards: CardState;
   /** The next concert (game/concert.ts). Missing until there is a larger town. */
   concert?: { next: number; played: number; soon?: boolean };
+  /** The hidden town (game/fractal.ts): what was asked for it, and when it was opened. */
+  fractal: FractalState;
 };
+export type FractalState = { price: number | null; openedAt: number | null };
+export const newFractal = (): FractalState => ({ price: null, openedAt: null });
 export const newCards = (): CardState => ({ own: {}, fresh: [], packs: [], opened: 0 });
 export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
@@ -379,7 +383,7 @@ export function newGame(now: number, seed = (Math.random() * 2 ** 32) >>> 0): Ga
   const first = BIOMES[0].id;
   biomes[first].unlocked = true; biomes[first].unlockedAt = now;
   const s: GameState = { version: SAVE_VERSION, createdAt: now, clock: newClock(now), ledger: newLedger(START.coins, START.crystals), store: newStore(), rng: seed >>> 0,
-    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), cards: newCards(), adv: newAdv(), isle: newIsle(), lands: {}, friends: {}, landEggs: {}, kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter() };
+    nextId: 1, biomes, mochi: {}, eggs: [], pedia: {}, drops: { day: 0, count: 0 }, stats: { jobs: 0, eggsHatched: 0, upgrades: 0, pets: 0 }, pendingOffline: null, ads: newAds(), goals: newGoals(), claw: newClaw(), vend: newVend(), caps: newCaps(), push: newPush(), cards: newCards(), adv: newAdv(), isle: newIsle(), lands: {}, friends: {}, landEggs: {}, kitchen: newKitchen(), journeys: {}, fruit: newFruit(), shop: {}, winter: newWinter(), fractal: newFractal() };
   for (let i = 0; i < START.eggs; i++) s.eggs.push({ id: id(s, 'egg'), biome: first, source: 'starter', at: now });
   refreshProgress(s);
   return s;

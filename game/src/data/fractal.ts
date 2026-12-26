@@ -1,0 +1,48 @@
+// Fractal Meadow: the hidden town (docs/FRACTAL_MEADOW.md). Nothing in the game may hint at it before the player finds its egg.
+// The pictures and the places come from work/fractal/bake.py. Places are map pixels from the planet's middle.
+export const FRACTAL = {
+  id: 'fractal_meadow', name: 'Fractal Meadow',
+  /** The egg floats in this town from this level on (owner, 2026-12-26). */
+  egg: { biome: 'starlight_grotto', level: 25,
+    /** The middle of the floating egg, from the hatchery, in the small and in the larger town: free of everything there (tests/fractal.test.ts). */
+    at: { small: { x: 240, y: 20 }, large: { x: 240, y: 330 } } },
+  /** What it costs to open: so many hours of the player's own earnings, asked once when the egg is first touched, and never less than `least`. */
+  hours: 48, least: 1e18,
+  radius: 2000,
+} as const;
+export const FRACTAL_DIR = 'assets/mochi_hollow/world/fractal/';
+export const fracKey = (id: string): string => `frac_${id}`;
+export const TREES: readonly (readonly [number, number])[] = [[-1243, -1283], [466, -254], [1525, -259], [-366, -430], [-329, 1604], [-828, 1063], [-1536, 606], [805, 1146], [-374, -1655], [1208, -1361], [417, -1655]];
+/** x, y, which of the four plants. */
+export const PLANTS: readonly (readonly [number, number, number])[] = [[-1724, -429, 3], [-437, -167, 0], [1114, -55, 3], [-559, -363, 3], [-139, -1156, 0], [961, -284, 2], [523, -394, 3], [1484, 216, 0], [617, 724, 1], [-1738, 470, 1], [214, -1102, 1], [1543, -573, 1], [-1388, 434, 3], [-1307, 86, 0], [-912, -965, 3], [769, 347, 2], [900, 1587, 2], [-252, -1622, 0], [-1112, 1185, 3], [-113, 1145, 1], [1075, 987, 1], [-208, 1776, 3], [1196, 1257, 3], [-1519, 154, 0], [438, 585, 3], [-759, 427, 3], [16, 242, 2], [-1145, -1335, 2], [403, 1413, 2], [651, 1133, 0], [-855, -198, 1], [-568, 1510, 0], [1080, -1324, 3], [1282, -593, 0], [-277, 344, 2], [710, -988, 2], [-241, -551, 3], [326, 1702, 3], [-973, 782, 1], [1184, -349, 2]];
+/** Where Mochi will rest, sleep and play: picture, x, y, width. */
+export const RESTS: readonly { art: 'pool' | 'nest' | 'star'; x: number; y: number; w: number }[] = [
+  { art: 'pool', x: 810, y: -1403, w: 260 },
+  { art: 'pool', x: -820, y: 1420, w: 260 },
+  { art: 'nest', x: 820, y: 1420, w: 210 },
+  { art: 'nest', x: -820, y: -1420, w: 210 },
+  { art: 'star', x: -1640, y: 0, w: 200 },
+  { art: 'star', x: 1640, y: 0, w: 200 },
+];
+/** Where the hatchery, the machines and the homes will stand. Until they are built only a soft light lies there. */
+export const PLACES: readonly { id: string; x: number; y: number; w: number }[] = [
+  { id: 'hatchery', x: 0, y: 40, w: 330 },
+  { id: 'egg_merchant', x: -520, y: 250, w: 270 },
+  { id: 'food_cart', x: 520, y: 250, w: 300 },
+  { id: 'mochi_arcade', x: 0, y: 640, w: 330 },
+  { id: 'decoration_hut', x: 0, y: -560, w: 270 },
+  { id: 'prism_harvester', x: 443, y: -996, w: 290 },
+  { id: 'gravity_loom', x: 1060, y: -540, w: 290 },
+  { id: 'comet_engine', x: 1015, y: 473, w: 290 },
+  { id: 'echo_fountain', x: 414, y: 1137, w: 290 },
+  { id: 'quantum_mill', x: -456, y: 979, w: 290 },
+  { id: 'crystal_reactor', x: -1094, y: 442, w: 290 },
+  { id: 'orbit_swing', x: -1048, y: -423, w: 290 },
+  { id: 'memory_cube', x: -469, y: -1105, w: 290 },
+  { id: 'home', x: 56, y: -1599, w: 270 },
+  { id: 'home', x: 1375, y: -893, w: 270 },
+  { id: 'home', x: 1318, y: 889, w: 270 },
+  { id: 'home', x: 57, y: 1619, w: 270 },
+  { id: 'home', x: -1368, y: 923, w: 270 },
+  { id: 'home', x: -1342, y: -871, w: 270 },
+];

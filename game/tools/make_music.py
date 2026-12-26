@@ -37,6 +37,11 @@ SONGS = {
     'tide_lagoon': 'Tide Lagoon Mochi Hollow.mp3',
     'starlight_grotto': 'Starlight Grotto Mochi Hollow.mp3',
     'dreamy_calm': 'Dreamy calm.mp3',
+    # the four songs of Fractal Meadow (owner, 2026-12-26); they play there and nowhere else
+    'floating_through_space': 'Floating Through Space.mp3',
+    'mochi_in_space': 'Mochi in space.mp3',
+    'fractal_mochi_memories': 'Fractal Mochi memories.mp3',
+    'fractal_quiet_mochi_memories': 'Fractal Quiet mochi memories.mp3',
 }
 # The track list of the PC game (owner, 2026-12-25), from the folder "Mochi Hollow Music". The .wav files are bought (SYNERGY Sounds, docs/MUSIC_LICENSE.md); the .mp3 files are the owner's.
 PC = {
@@ -73,7 +78,7 @@ CONCERT = {
 }
 ANY_TIME = ('link', 'starlight_remix_1', 'starlight_remix_2', 'starlight_remix_3', 'new_game_remix', 'mochi_2', 'mochi_3', 'mochi_4', 'dreamy_calm', *PC)
 # A long song gets a little less, so that no song is over 2 MB (tests/music.test.ts keeps watch).
-RATE = {'petal_creek': '60k'}
+RATE = {'petal_creek': '60k', 'floating_through_space': '56k', 'mochi_in_space': '60k', 'fractal_mochi_memories': '52k'}
 TRIM = 'silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.2,areverse'
 
 def make(ffmpeg, src, name, out=OUT, ios_only=False):

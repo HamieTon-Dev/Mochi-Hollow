@@ -67,7 +67,9 @@ class Pic:
     def put(s, m, col, k=1.):
         t = clamp(np.asarray(m, float) * k); col = np.broadcast_to(col, s.c.shape); na = t + s.a * (1 - t); s.c = np.where(na[..., None] > 1e-4, (col * t[..., None] + s.c * (s.a * (1 - t))[..., None]) / np.maximum(na, 1e-4)[..., None], s.c); s.a = na
     def light(s, m, col, k=1.): s.g += np.asarray(m, float)[..., None] * np.broadcast_to(col, s.c.shape) * k
-    def dot(s, x, y, r, col, k=1.): s.light(np.exp(-((s.X - x) ** 2 + (s.Y - y) ** 2) / (r * r)), col, k)
+    def dot(s, x, y, r, col, k=1.):   # only the few pixels it reaches: large pictures have hundreds
+        q = 5 * r + 2; a, b = (slice(max(0, int((v - q) * s.ss)), max(0, int((v + q + 1) * s.ss))) for v in (y, x)); X, Y = s.X[a, b], s.Y[a, b]
+        if X.size: s.g[a, b] += np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (r * r))[..., None] * col * k
     def spark(s, x, y, r, col, k=1.):
         dx, dy = np.abs(s.X - x), np.abs(s.Y - y); s.light(np.exp(-dx / (r * .22) - dy / r) + np.exp(-dy / (r * .22) - dx / r), col, k)
     def line(s, pts, col, w=1., k=1., soft=2.2):

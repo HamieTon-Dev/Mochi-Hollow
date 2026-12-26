@@ -1,4 +1,4 @@
-# Fractal Meadow (design stage, 2026-12-26; nothing is in the game)
+# Fractal Meadow (part 1 is built, 2026-12-26; not released)
 Pictures: `fractal-meadow/` in the session folder, made by `work/fractal/*.py` (no PixelLab).
 ## Decided by the owner
 - Appears only when Starlight Grotto is level 25: a faint glowing fractured egg floats near the hatchery and blocks nothing. No hint, badge or goal ever mentions it.
@@ -37,3 +37,8 @@ Tools: `node tools/fractal_anchor.ts active 1000 400` (the real rules: when leve
 - Whole collection of 1,160: quick 5 months, middle 7, long 10 to 11. First Paradox egg hatched after 7 to 9 weeks in all three. For comparison: Starlight Grotto's hatchery alone needs about 9 months, long 8, middle 5.5, quick 3.5.
 - Not modelled: homes and room, food cart, arcade, journeys, holiday eggs, Crystals, ads, town levels.
 - **Owner, 2026-12-26: QUICK.** Hatch hours in a full hatchery 4 / 7 / 11 / 18 / 30, the whole collection in about 5 months. The prices above were shown with it; the go-ahead to build with them is asked for.
+- **Go-ahead to build, owner 2026-12-26 ("Start building")**, with the shown prices and the doorway egg (B), step by step: 1 hidden egg, unlock window, empty planet; 2 eggs, hatchery, first Mochi; 3 machines, homes, prices; 4 all Mochi and the holiday set; 5 languages, checks, numbers again.
+- **Songs (owner):** Floating Through Space, Mochi in space, Fractal Mochi memories, Fractal Quiet mochi memories. Built so that only these four play there and they play nowhere else.
+- **Mochipedia (owner, 2026-12-26): "there will need to be a fractal tab, this area of Mochipedia shows all the fractal rarity of Mochi".** Comes with part 2 (`CHAPTERS` in `ui/pediaBook.ts`): the five rarities and the holiday ones. The tab may only show once the meadow is open.
+## Part 1 as built
+`data/fractal.ts` (places, price rule), `game/fractal.ts` (rules), `world/echoEgg.ts`, `scenes/FractalScene.ts`, `scenes/FractalHud.ts`, `state.fractal` (save version 28), pictures from `work/fractal/bake.py`. The price is set at the first touch. After opening, the egg stays as the way in.

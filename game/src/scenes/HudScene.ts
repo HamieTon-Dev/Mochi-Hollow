@@ -24,6 +24,7 @@ import {
   hatcheryUpgradeSec, sale, incomePerHour, bagFor, builderPower, incubate, incubationTime, pinMochi, residents, rhythmOf, skipCost, skipWithCrystals,
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
   adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type GameState, type Mochi, type Result, type Incubation, type Timer,
+  fest, scoreForLevel,
 } from '../game/economy.ts';
 import { credit } from '../game/ledger.ts';
 import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
@@ -68,6 +69,8 @@ import { machineArt } from '../world/views.ts';
 import { ArcadeWindow, arcadeWide, layRoom, queueRoom } from '../ui/arcadeWindow.ts';
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
+import { FRACTAL } from '../data/fractal.ts';
+import { fractalOpen, fractalPrice, openFractal } from '../game/fractal.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
 import { decorDef, decorNews, seenDecor, type Reward, landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
@@ -748,7 +751,8 @@ export class HudScene extends Phaser.Scene {
       case 'station': { const st = b.stations[sel.plot]; return `${st.level}:${!!st.timer}:${coinsBucket}:${this.confirmSkip}:${s.ledger.wallet.crystals}`; }
       case 'hatchery': return `${b.hatchery.level}:${!!b.hatchery.timer}:${b.hatchery.slots.map(x => x ? `${x.id}${x.readyAt <= now}${x.fed}` : '-').join()}:${s.eggs.length}:${coinsBucket}:${residents(s, game.biome).length}:${this.confirmSkip}:${journeyStage(s, game.biome)}`;
       case 'roster': return `${residents(s, game.biome).map(m => m.uid + m.home + m.pinned).join()}:${this.rosterPage}`;
-      case 'biomes': return isleOpen(s) + BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
+      case 'biomes': return `${isleOpen(s)}${s.fractal.openedAt}` + BIOMES.map(d => { const x = s.biomes[d.id]; return `${x.unlocked}:${biomeLevel(s, d.id).level}:${residents(s, d.id).length}:${x.hatchery.slots.filter(i => i && i.readyAt <= now).length}`; }).join();
+      case 'echo': return `${s.fractal.openedAt}:${coinsBucket}:${s.fractal.price}:${fest(s) === null}`;
       case 'builds': return buildsSig(sel);
       case 'shop': { const shop = shopSig(sel), r = adReward(s); return `${shop}:${adStatus(s).left}:${fmt(r.coins)}:${game.adPlaying}`; }
       case 'bag': return `${s.eggs.map(e => e.id).join()}:${coinsBucket}`;
@@ -886,8 +890,16 @@ export class HudScene extends Phaser.Scene {
         this.buttons(rows, [{ label: tr`${here ? '● ' : ''}${d.name} · Lv ${biomeLevel(s, d.id).level} · ${residents(s, d.id).length}/${capacity(x)} Mochi · ${withCoin(incomePerHour(s, d.id))}/h${eggs ? tr` · ${eggs} ready` : ''}`,
           fn: () => this.travel(d.id), enabled: !here, primary: !here }]);
       }
+      if (fractalOpen(s)) { this.line(rows, tr('A quiet planet among the stars.'), 20, CSS.mochi); this.buttons(rows, [{ label: FRACTAL.name, fn: () => void this.enterFractal() }]); }
       this.buttons(rows, [{ label: tr`See all of ${biomeDef(game.biome).name}`, fn: () => { this.closeSheet(); this.world.overview(); }, primary: false }]);
       return tr('Mochi Towns');
+    }
+    if (sel.kind === 'echo') {   // the first word anybody hears of the hidden town
+      if (fractalOpen(s)) { this.line(rows, tr('The way between the stars stands open.'), 24, CSS.shadow); this.buttons(rows, [{ label: tr`Go to ${FRACTAL.name}`, fn: () => void this.enterFractal() }]); return FRACTAL.name; }
+      const cost = fractalPrice(s); this.line(rows, tr('It hums very softly. Between its shards shines a sky you have never seen.'), 24, CSS.shadow);
+      this.line(rows, tr`Do you want to unlock the ${FRACTAL.name}?`, 24, CSS.plum);
+      this.buttons(rows, [{ label: tr`Unlock · ${withCoin(cost)}`, fn: () => { if (this.act(openFractal(s))) { game.save(); this.closeSheet(); this.fractalNews(); } }, enabled: s.ledger.wallet.coins >= cost, short: true }]);
+      return tr('A faint echo');
     }
     if (sel.kind === 'menu') {
       if (owns(s, 'supporter_pack')) this.line(rows, tr('♥ Mochi Hollow Supporter. Thank you!'), 24, CSS.hollow);
@@ -1094,6 +1106,8 @@ export class HudScene extends Phaser.Scene {
         slots[free] = { id: `inc_dev${Date.now()}`, tier: READER_GECKO.tier, index: readerIndex(game.biome), speciesId: speciesFor(game.biome, READER_GECKO.tier, readerIndex(game.biome)).id, seed: Math.floor(Math.random() * 1e9), startedAt: now(), readyAt: now(), prize: true };
         game.commit(); this.closeSheet(); this.toast('A ReaderGecko egg is ready at the hatchery (dev)');
       } }]);
+      // the hidden egg: Starlight Grotto at level 25, coins for it, and a way to find it again for the first time
+      this.buttons(rows, [{ label: 'Hidden egg', fn: () => { const b = FRACTAL.egg.biome, x = s.biomes[b]; if (!x.unlocked) { x.unlocked = true; x.unlockedAt = now(); } x.bestScore = Math.max(x.bestScore, scoreForLevel(FRACTAL.egg.level)); s.fractal = { price: null, openedAt: null }; grant('coins', fractalPrice(s) * 1.5); game.visit(b); game.commit(); this.restartWorld(); } }]);
       this.buttons(rows, [{ label: 'Visitor now', fn: () => { s.adv.next[game.biome] = s.clock.simNow; s.adv.here = {}; this.closeSheet(); }, primary: false }]);
       this.buttons(rows, [{ label: 'Unlock next town', fn: () => {
         const d = BIOMES.find(x => !s.biomes[x.id].unlocked);
@@ -1374,6 +1388,20 @@ export class HudScene extends Phaser.Scene {
     this.travelling = true; this.closeSheet(); await CloudScene.of(this).cover(tr('Adventure map'));
     if (!this.sys.isActive()) { this.travelling = false; await CloudScene.of(this).reveal(); return; }
     this.scene.sleep('World'); this.scene.launch('AdvMap'); this.scene.sleep();
+  }
+  /** The hidden town was opened: said once, in the middle of the screen. */
+  private fractalNews(): void {
+    const p = this.openModal(440), m = this.modal, shut = () => { if (this.modal === m) this.closeModal(); }; sfx(this, 'mh_sfx_discover', 0.6);
+    p.add([fitText(this.txt(0, -146, tr`${FRACTAL.name} is open!`, 40, CSS.hollow, FONT.display).setOrigin(0.5), { w: 520, h: 58 }), fitText(this.txt(0, -36, tr('A new Mochi Town lies between the stars. You find it in your list of Mochi Towns from now on.'), 26).setOrigin(0.5).setAlign('center'), { w: 500, h: 130, wrap: true }),
+      makeButton(this, -132, 132, 230, 84, tr('Later'), () => { this.tap(); shut(); }, false, 30), makeButton(this, 132, 132, 230, 84, tr('Go there'), () => { this.tap(); shut(); void this.enterFractal(); }, true, 32)]);
+    this.time.delayedCall(400, () => { if (this.modal === m) this.devAudit('fractal news'); });
+  }
+  /** Through the clouds to Fractal Meadow. The town sleeps until the player is back. */
+  private async enterFractal(): Promise<void> {
+    if (this.travelling || !this.world.sys.isActive() || !fractalOpen(game.state)) return;
+    this.travelling = true; this.closeSheet(); await CloudScene.of(this).cover(FRACTAL.name);
+    if (!this.sys.isActive()) { this.travelling = false; await CloudScene.of(this).reveal(); return; }
+    this.scene.sleep('World'); this.scene.launch('Fractal'); this.scene.sleep();
   }
   private onAdventureOver(): void {
     this.layout(); this.world.refreshViews(true); this.onChanged();

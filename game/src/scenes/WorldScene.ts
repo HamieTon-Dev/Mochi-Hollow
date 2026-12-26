@@ -60,12 +60,15 @@ import { shopDecor } from '../data/decorShop.ts';
 import { restock } from '../game/decorShop.ts';
 import { crispDecorShop, DecorHutView, DecoratorView, dropOtherDecorShop, hutKey, queueDecorShop, shopArtReady, ShopDecorView } from '../world/decorShop.ts';
 import { duration } from '../ui/format.ts';
+import { FRACTAL } from '../data/fractal.ts';
+import { echoShows } from '../game/fractal.ts';
+import { EchoEgg, withEchoArt } from '../world/echoEgg.ts';
 
 const MOCHI_SCALE = 0.72;
 const MAX_ZOOM = 2.2;
 
 type Spot = { id: string; kind: Activity; x: number; y: number; taken: Set<string> };
-export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'arcade'; at?: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'decorShop' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'poster' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
+export type Selection = { kind: 'station'; plot: string } | { kind: 'hatchery' } | { kind: 'land'; id: string } | { kind: 'mochi'; uid: string } | { kind: 'arcade'; at?: MachineKind } | { kind: 'cart' } | { kind: 'eggs' } | { kind: 'decorShop' } | { kind: 'display'; no: number } | { kind: 'town' } | { kind: 'echo' } | { kind: 'poster' } | { kind: 'visitor' } | { kind: 'fest'; page?: number };
 
 /** Props that give light at night. */
 const LAMP_PROP = /lantern|lamp|firefly|glow|crystal|moon/;
@@ -119,6 +122,13 @@ export class WorldScene extends Phaser.Scene {
     return { ...r, y1: Math.min(r.y1, ...carts.map(p => p.y - CART_TOP - CLOUD_REACH)) };
   }
   visitor?: VisitorView;
+  private echo?: EchoEgg; private echoAsked = false;
+  /** The egg nobody speaks of (data/fractal.ts). It comes by itself, also while the player looks. */
+  private lookForEcho(): void {
+    if (this.echoAsked || !echoShows(game.state, this.biome.id)) return; this.echoAsked = true;
+    const d = FRACTAL.egg.at[this.places.wide ? 'large' : 'small'], born = this.bornAt;
+    withEchoArt(this, () => { if (this.echo || !this.sys.isActive() || this.bornAt !== born) return; this.echo = new EchoEgg(this, this.hatchery.x + d.x, this.hatchery.y + d.y, this.reduce); this.echo.on('pointerup', () => this.wasTap() && this.select({ kind: 'echo' })); });
+  }
   private landClouds: LandClouds[] = [];
   private turning = false;
   /** Locked land at the last build, as biome:land. Kept over a restart to know what was just bought. */
@@ -154,7 +164,7 @@ export class WorldScene extends Phaser.Scene {
   create(): void {
     this.size = { id: this.places.wide ? 'large' : 'small', ...this.places.size };
     this.show = null; this.stageView = undefined; this.stageAt = null; this.showComing = false; this.showNight = 0; this.bornAt = this.time.now;
-    this.cardArt = false;
+    this.cardArt = false; this.echo = undefined; this.echoAsked = false;
     this.turning = false; this.stations.clear(); this.agents.clear(); this.spots = []; this.rewarded.clear(); this.nextSound = { any: 0, coin: 0, gather: 0 };
     preparePixelArt(this, [...this.artAsked]); crispKitchenArt(this); crispWinterArt(this); crispLandEggs(this); crispAdvArt(this); crispDecorShop(this);
     this.hut = undefined; this.decorator = undefined; this.shopLooked = false; this.shopGone = false;
@@ -809,6 +819,7 @@ export class WorldScene extends Phaser.Scene {
     if (sel.kind === 'display') { const v = this.shows[sel.no]; this.focusOn(v.x, v.y - 60); }
     if (sel.kind === 'eggs') this.focusOn(this.merchant.x, this.merchant.y - 60);
     if (sel.kind === 'decorShop') { const site = this.places.wide ? shopSite(this.biome.id) : undefined, p = this.hut ?? (site ? this.toWorld(site.u, site.v) : undefined); if (p) this.focusOn(p.x, p.y + 120); }   // lower than the others: the hut and the Decorator stay in view above the panel
+    if (sel.kind === 'echo' && this.echo) this.focusOn(this.echo.x, this.echo.y);
     if (sel.kind === 'visitor' && this.visitor) this.focusOn(this.visitor.x, this.visitor.y - 40);
     if (sel.kind === 'cart' && this.cart) this.focusOn(this.cart.x, this.cart.y - 60);
     if (sel.kind === 'mochi') {
@@ -832,7 +843,7 @@ export class WorldScene extends Phaser.Scene {
       if (key.zoom) { cam.zoomEffect.reset(); this.zoomAt(cam.zoom * (1 + key.zoom * 1.2 * s), cam.width / 2, cam.height / 2); }
     }
     if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); }
-    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.rewards(); }
+    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.rewards(); this.lookForEcho(); }
     for (const a of this.agents.values()) {
       a.update(time);
       const v = cam.worldView, on = a.x > v.x - 120 && a.x < v.right + 120 && a.y > v.y - 160 && a.y < v.bottom + 80;

@@ -1116,3 +1116,12 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 
 ## 110. Fractal Meadow, design choices (2026-12-26)
 - Secret late-game town. Plan, decisions and open picks: `docs/FRACTAL_MEADOW.md`. Art engine: `work/fractal/`. 0 PixelLab generations. No game code changed.
+
+## 111. Fractal Meadow, part 1: the hidden egg, the unlock and the empty planet (2026-12-26, owner: "Start building")
+- **Egg:** floats beside the Starlight Grotto hatchery from town level 25 on (`world/echoEgg.ts`), with no message anywhere. Its picture is loaded only when it shows. Tests check that it covers nothing in the small and the larger town.
+- **Unlock:** a tap opens "A faint echo". Price: 48 hours of the player's own earnings, set at the first touch, 25% off during the winter fest like every coin price. Only after paying do the notice, the button in Mochi Towns and the way in exist. The egg stays as a second way in.
+- **Planet:** `scenes/FractalScene.ts` and `FractalHud.ts`: drag, pinch, wheel and keys; "Whole planet" and the way back. Soft light lies where the hatchery, machines and homes will stand. Pictures: `work/fractal/bake.py`, under 1 MB, on the packing list in `tools/stage.ts`. No PixelLab.
+- **Songs:** four of the owner's songs, only there; both phones' copies made.  The game is 164 MB now (Google allows 200).
+- **Save version 28** (`fractal: { price, openedAt }`). Ten new lines in all languages.
+- **Test copy:** Dev tools, "Hidden egg" makes the egg appear with enough coins, and closes the meadow again for the next try.
+- **Next, part 2:** eggs, hatchery, first Mochi with Dream float, and the Fractal tab in the Mochipedia (hidden until the meadow is open). Not pushed.

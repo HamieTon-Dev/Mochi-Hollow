@@ -17,8 +17,7 @@ ALL = CENTRE + RING1 + HOMES + REST
 def stick(im, q, a, b):   # paste, also half outside the picture
     x0, y0, x1, y1 = max(0, -a), max(0, -b), min(q.width, im.width - a), min(q.height, im.height - b)
     if x1 > x0 and y1 > y0: im.alpha_composite(q.crop((x0, y0, x1, y1)), (max(0, a), max(0, b)))
-def view(k, x0, y0, w, h, frames, texts=True):
-    """Draw the part of the map that starts at x0, y0; k = picture pixels per map pixel."""
+def ground(k, x0, y0, w, h):   # the planet itself, with nothing on it
     X, Y = (np.mgrid[0:h, 0:w][1] / k + x0), (np.mgrid[0:h, 0:w][0] / k + y0); r = np.hypot(X, Y); ins = (R - r) * k; u, v = X / R, Y / R; z = np.sqrt(clamp(1 - u * u - v * v)); base = Pic(w, h); base.X, base.Y = np.mgrid[0:h, 0:w][1].astype(float), np.mgrid[0:h, 0:w][0].astype(float)   # ground pattern keeps its size at any scale
     f = 1.15 / (z * .55 + .6); t, l = PATTERN['mandala'](u * f * 1.25, v * f * 1.25, 0, 8, 7); n = fbm(X / 330 + 40, Y / 330 + 40, 4); m = smooth(-.8, .8, ins)
     base.put(m, mix(mix(rgb('#232a5e'), rgb('#2b4a74'), n), rgb('#40397c'), .8 * smooth(.4, .8, fbm(X / 700 + 25, Y / 700 + 20, 14)))); base.light(m * l, ramp(t, CALM[0]), .045)
@@ -30,6 +29,10 @@ def view(k, x0, y0, w, h, frames, texts=True):
     base.light(m * np.asarray(im.filter(ImageFilter.GaussianBlur(26 * k)), float) / 255, rgb('#b4c4ff'), .085)
     for x, y in dust: base.dot((x + q0.uniform(-30, 30) - x0) * k, (y + q0.uniform(-30, 30) - y0) * k, 1.1 + 3 * k, rgb('#dfe6ff'), .22) if -9 < (x - x0) * k < w + 9 and -9 < (y - y0) * k < h + 9 else None
     base.light(np.exp(-((ins - 2) / 2) ** 2), rgb('#c4e4ff'), .4); base.light(np.exp(-((ins) / (150 * k)) ** 2) * m, rgb('#7f9cf0'), .2); base.light(np.exp(-np.maximum(-ins, 0) / (120 * k)) * (ins < 0), rgb('#8fb4f4'), .42); shade = clamp(.5 + .55 * z - .14 * u - .14 * v, 0, 1.08); base.c *= np.where(m > .5, shade, 1)[..., None]
+    return base, ins
+def view(k, x0, y0, w, h, frames, texts=True):
+    """Draw the part of the map that starts at x0, y0; k = picture pixels per map pixel."""
+    base, ins = ground(k, x0, y0, w, h)
     P0 = [(round((x - x0) * k), round((y - y0) * k)) for _, _, (x, y), _, _ in ALL]; pic = [glassy(a, max(8, round(s * k)), CALM[c], .1 * c, .42, max(3, round(40 * k))) if a else None for _, a, _, s, c in ALL]; g = np.random.default_rng(12); plants = []; foot = [(x, y, s) for _, _, (x, y), s, _ in ALL]
     free = lambda x, y, pad: math.hypot(x, y) < R - 170 and all(abs(x - a) > s / 2 + pad or not -s - pad < y - b < 110 + pad * .6 for a, b, s in foot)
     trees = [];
