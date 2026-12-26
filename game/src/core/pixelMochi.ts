@@ -1,4 +1,6 @@
 import { FAMILIES, type Family } from '../data/families.ts';
+import { FRACTAL_SPECIES } from '../data/fractal.ts';
+import { CELL, FRAMES, PAD } from './fractalPaint.ts';
 import Phaser from 'phaser';
 import { LAND_SPECIES, SPECIAL_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
 import { PaintedFile, type Painted } from './paintedPets.ts';
@@ -26,19 +28,27 @@ for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTE
   if (s.front) PIXEL_PETS[s.id] = { id: s.id, folder: `${biome}/${s.id}`, sheets: { south: ['idle'] }, front: s.front,
     ...(s.paint ? { painted: { url: `${ROOT}${biome}/${s.base}/idle_4x2_128px.png`, still: `px_${s.id}_south`, sheet: `px_${s.id}_south_idle`, look: s.paint.look, tier: s.tier, seed: s.paint.seed, blink: s.paint.blink } } : {}) };
 
+// the Mochi of Fractal Meadow: a drawn Mochi's shape, painted in lines of light
+FRACTAL_SPECIES.forEach((x, i) => { PIXEL_PETS[x.id] = { id: x.id, folder: `${x.town}/${x.body}`, sheets: { south: ['idle'] }, front: { feet: x.feet, height: x.height, scale: 1, blink: 0, frames: Array.from({ length: FRAMES }, (_, k) => k), left: x.left, cells: 16 },
+  painted: { url: `${ROOT}${x.town}/${x.body}/idle_4x2_128px.png`, still: `px_${x.id}_south`, sheet: `px_${x.id}_south_idle`, look: [], tier: x.tier, seed: i + 1, blink: 0, fractal: x.tier } }; });
+
 PIXEL_PETS.readergecko.more = [{ name: 'read', file: '8x5_128px' }];   // sitting down, the eyes on the page, a blink, the page turn (game/reading.ts)
 /** The texture of one of a Mochi's further sheets. */
 export const moreKey = (id: string, name: string) => `px_${id}_${name}`;
 
 /** Feet line as a 0..1 origin, and a still-image scale that fits the given height. */
-export const petOriginY = (id: string) => (PIXEL_PETS[id]?.front?.feet ?? 114) / 128;
+export const petOriginY = (id: string) => PIXEL_PETS[id]?.painted?.fractal !== undefined ? (PIXEL_PETS[id].front!.feet + PAD.y) / CELL : (PIXEL_PETS[id]?.front?.feet ?? 114) / 128;
 export const petFitScale = (id: string, maxH: number, max: number) => Math.min(max, maxH / (PIXEL_PETS[id]?.front?.height ?? 94));
 /** A name that is no Mochi's must never stop the game (a card that shows an egg did, 2026-12-22): it is passed over, and said aloud while developing. */
 const isPet = (id: string): boolean => { if (id in PIXEL_PETS) return true; if (import.meta.env.DEV) console.warn(`[art] no Mochi is called "${id}"`); return false; };
 
 /** Free the art of drawn species that this world does not show (call before it loads). */
 export function dropOtherPets(scene: Phaser.Scene, keep: readonly string[]): void {
-  for (const d of Object.values(PIXEL_PETS)) if (d.front && !keep.includes(d.id)) {
+  freePets(scene, Object.values(PIXEL_PETS).filter(d => d.front && !keep.includes(d.id)).map(d => d.id));
+}
+/** Takes these Mochi's pictures out of the memory. Nothing may be drawn with them any more. */
+export function freePets(scene: Phaser.Scene, ids: readonly string[]): void {
+  for (const d of ids.map(id => PIXEL_PETS[id])) {
     scene.anims.remove(sheetKey(d.id, 'south', 'idle')); scene.anims.remove(napKey(d.id));
     for (const k of [rotKey(d.id, 'south'), sheetKey(d.id, 'south', 'idle'), ...(d.more ?? []).map(m => moreKey(d.id, m.name))]) if (scene.textures.exists(k)) scene.textures.remove(k);
   }

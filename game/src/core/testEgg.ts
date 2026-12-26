@@ -5,11 +5,16 @@ import { FRACTAL } from '../data/fractal.ts';
 import { TUTORIAL } from '../data/goals.ts';
 import { speciesFor } from '../data/roster.ts';
 import { claim, newGame, scoreForLevel } from '../game/economy.ts';
-import { fractalPrice } from '../game/fractal.ts';
+import { fractalKinds, fractalPrice, settleFractal } from '../game/fractal.ts';
 import { credit } from '../game/ledger.ts';
 import { game } from '../game/service.ts';
 import { stopTips } from '../game/tips.ts';
 
+/** ?hatch: the meadow is open, its hatchery is good enough for all five eggs, two eggs are ready and a few Mochi live there. */
+export function readyForMeadow(): void {
+  readyForEgg(); const s = game.state, f = s.fractal, now = s.clock.simNow; f.price = 1; f.openedAt = now; f.level = 16; f.slots = [0, 4].map(t => ({ id: fractalKinds(t)[0].id, startedAt: now - 60, readyAt: now }));
+  for (let t = 0; t < 5; t++) for (const x of fractalKinds(t).slice(1, 3)) f.mochi[x.id] = { first: now, count: 1 }; settleFractal(s); credit(s.ledger, 'coins', 1e27, 'dev_hatch'); game.commit();
+}
 export function readyForEgg(): void {
   const now = game.state.clock.simNow, s = game.state = newGame(now, 25);
   for (const b of BIOMES) {

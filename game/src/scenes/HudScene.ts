@@ -25,6 +25,7 @@ import {
   stationUpgradeCost, stationUpgradeSec, stationWorkers, unlockTerritory, upgradeHatchery, upgradeStation, workRate,
   adReward, adStatus, buildPlan, gatherRate, housingOf, isAway, isQuickHatch, finishedTiers, nextEggOdds, noEggsWhy, openOdds, pityLeft, tierComplete, type GameState, type Mochi, type Result, type Incubation, type Timer,
   fest, scoreForLevel,
+  newFractal,
 } from '../game/economy.ts';
 import { credit } from '../game/ledger.ts';
 import { BIOME_BLURB, BIOMES, biomeDef } from '../data/biomes.ts';
@@ -70,7 +71,7 @@ import { ArcadeWindow, arcadeWide, layRoom, queueRoom } from '../ui/arcadeWindow
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
 import { FRACTAL } from '../data/fractal.ts';
-import { fractalOpen, fractalPrice, openFractal } from '../game/fractal.ts';
+import { fractalHome, fractalOpen, fractalPrice, fractalReady, openFractal, settleFractal } from '../game/fractal.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
 import { decorDef, decorNews, seenDecor, type Reward, landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
 import { TUTORIAL, TUTORIAL_REWARD } from '../data/goals.ts';
@@ -194,6 +195,7 @@ export class HudScene extends Phaser.Scene {
 
   create(): void {
     this.travelling = this.tripEnding = false;
+    if (import.meta.env.DEV && location.search === '?hatch') { const go = this.time.addEvent({ delay: 500, loop: true, callback: () => { if (this.world.sys.isActive()) { go.remove(); void this.enterFractal(); } } }); }
     this.sheet = this.modal = undefined; this.sheetScrolling();
     this.toasts = [];
     this.coach = undefined; this.coachStep = -1;
@@ -890,7 +892,7 @@ export class HudScene extends Phaser.Scene {
         this.buttons(rows, [{ label: tr`${here ? '● ' : ''}${d.name} · Lv ${biomeLevel(s, d.id).level} · ${residents(s, d.id).length}/${capacity(x)} Mochi · ${withCoin(incomePerHour(s, d.id))}/h${eggs ? tr` · ${eggs} ready` : ''}`,
           fn: () => this.travel(d.id), enabled: !here, primary: !here }]);
       }
-      if (fractalOpen(s)) { this.line(rows, tr('A quiet planet among the stars.'), 20, CSS.mochi); this.buttons(rows, [{ label: FRACTAL.name, fn: () => void this.enterFractal() }]); }
+      if (fractalOpen(s)) { settleFractal(s); this.line(rows, tr('A quiet planet among the stars.'), 20, CSS.mochi); this.buttons(rows, [{ label: tr`${FRACTAL.name} · Lv ${s.fractal.level} · ${fractalHome(s)} Mochi${fractalReady(s) ? tr` · ${fractalReady(s)} ready` : ''}`, fn: () => void this.enterFractal() }]); }
       this.buttons(rows, [{ label: tr`See all of ${biomeDef(game.biome).name}`, fn: () => { this.closeSheet(); this.world.overview(); }, primary: false }]);
       return tr('Mochi Towns');
     }
@@ -1107,7 +1109,7 @@ export class HudScene extends Phaser.Scene {
         game.commit(); this.closeSheet(); this.toast('A ReaderGecko egg is ready at the hatchery (dev)');
       } }]);
       // the hidden egg: Starlight Grotto at level 25, coins for it, and a way to find it again for the first time
-      this.buttons(rows, [{ label: 'Hidden egg', fn: () => { const b = FRACTAL.egg.biome, x = s.biomes[b]; if (!x.unlocked) { x.unlocked = true; x.unlockedAt = now(); } x.bestScore = Math.max(x.bestScore, scoreForLevel(FRACTAL.egg.level)); s.fractal = { price: null, openedAt: null }; grant('coins', fractalPrice(s) * 1.5); game.visit(b); game.commit(); this.restartWorld(); } }]);
+      this.buttons(rows, [{ label: 'Hidden egg', fn: () => { const b = FRACTAL.egg.biome, x = s.biomes[b]; if (!x.unlocked) { x.unlocked = true; x.unlockedAt = now(); } x.bestScore = Math.max(x.bestScore, scoreForLevel(FRACTAL.egg.level)); s.fractal = newFractal(); grant('coins', fractalPrice(s) * 1.5); game.visit(b); game.commit(); this.restartWorld(); } }]);
       this.buttons(rows, [{ label: 'Visitor now', fn: () => { s.adv.next[game.biome] = s.clock.simNow; s.adv.here = {}; this.closeSheet(); }, primary: false }]);
       this.buttons(rows, [{ label: 'Unlock next town', fn: () => {
         const d = BIOMES.find(x => !s.biomes[x.id].unlocked);

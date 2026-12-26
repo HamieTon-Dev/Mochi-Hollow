@@ -1,18 +1,23 @@
 // Fractal Meadow on screen: a small planet among the stars, seen like a town. Drag to look around, pinch or wheel to zoom.
-// The hatchery, the machines and the Mochi come later; until then a soft light lies where they will stand.
+// The hatchery stands in the middle and the Mochi float around it. The machines and homes come later; until then a soft light lies on their places.
 import Phaser from 'phaser';
 import { heldKeys } from '../core/keys.ts';
 import { music } from '../core/music.ts';
 import { loadSettings } from '../core/settings.ts';
 import { biomeDef } from '../data/biomes.ts';
 import { FRACTAL, FRACTAL_DIR, fracKey, PLACES, PLANTS, RESTS, TREES } from '../data/fractal.ts';
-import { fractalOpen } from '../game/fractal.ts';
+import { freePets, petReady, preparePixelArt, queuePixelPets } from '../core/pixelMochi.ts';
+import { sfx } from '../core/sfx.ts';
+import { fractalOpen, settleFractal } from '../game/fractal.ts';
+import { petMochi } from '../game/goals.ts';
+import { Floater, FractalHatchery, fractalSpots, fracEgg, loadFracEggs, nightText, SHOWN } from '../world/fractalMochi.ts';
+import { FRACTAL_SPECIES, fractalSpecies } from '../data/fractal.ts';
 import { game } from '../game/service.ts';
 import { CloudScene } from './CloudScene.ts';
 import type { FractalHud } from './FractalHud.ts';
 import { goHome } from './IsleScene.ts';
 
-const ART = ['ground', 'space', 'far_0', 'far_1', 'pool', 'nest', 'star', ...Array.from({ length: 6 }, (_, i) => `tree_${i}`), ...Array.from({ length: 4 }, (_, i) => `plant_${i}`)];
+const ART = ['basin', 'ground', 'space', 'far_0', 'far_1', 'pool', 'nest', 'star', ...Array.from({ length: 6 }, (_, i) => `tree_${i}`), ...Array.from({ length: 4 }, (_, i) => `plant_${i}`)];
 /** How far the middle of the screen may go from the planet's middle, the closest view, and the glow every light is made of. */
 const REACH = 2300, MAX_ZOOM = 2.2, GLOW = fracKey('glow'), ADD = Phaser.BlendModes.ADD;
 type Img = Phaser.GameObjects.Image;
@@ -20,17 +25,18 @@ type Img = Phaser.GameObjects.Image;
 export class FractalScene extends Phaser.Scene {
   ready = false; private leaving = false; private reduce = false; private lastTick = 0; private saveNo = 0;
   private sky!: Img; private stars: { im: Img; o: number; a: number }[] = []; private motes: { im: Img; x: number; y: number; v: number; o: number }[] = [];
-  private drag = { down: false, vx: 0, vy: 0, pinch: 0, onHud: false };
+  private drag = { down: false, vx: 0, vy: 0, pinch: 0, onHud: false }; private hatchery!: FractalHatchery; private pets: Floater[] = []; private waiting = false; private bubble?: Phaser.GameObjects.Text;
   constructor() { super('Fractal'); }
   private get hud(): FractalHud { return this.scene.get('FractalHud') as FractalHud; }
 
   preload(): void {
     this.ready = false; this.reduce = loadSettings().reduceMotion; this.saveNo = game.saveNo;
     for (const id of ART) if (!this.textures.exists(fracKey(id))) this.load.image(fracKey(id), `${FRACTAL_DIR}${id}.webp`);
+    loadFracEggs(this);
   }
 
   create(): void {
-    this.leaving = false; this.lastTick = 0; this.stars = []; this.motes = []; this.drag = { down: false, vx: 0, vy: 0, pinch: 0, onHud: false };
+    this.leaving = false; this.pets = []; this.waiting = false; this.bubble = undefined; this.lastTick = 0; this.stars = []; this.motes = []; this.drag = { down: false, vx: 0, vy: 0, pinch: 0, onHud: false };
     if (this.scene.isActive('Snow')) this.scene.sleep('Snow');   // there is no weather between the stars
     if (!this.textures.exists(GLOW)) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -52,14 +58,32 @@ export class FractalScene extends Phaser.Scene {
     }
     if (!this.reduce) for (let i = 0; i < 22; i++) this.motes.push({ im: glow(0, 0, 16, 16, rnd.pick([0xcfe0ff, 0xf3d3ff, 0xc8fff0]), 0, 1e6), x: rnd.frac(), y: rnd.frac(), v: rnd.realInRange(0.006, 0.014), o: rnd.realInRange(0, 6.3) });
 
+    this.hatchery = new FractalHatchery(this, () => { if (!this.hud.busy) this.hud.openHatchery(); }); settleFractal(game.state); this.sync();
+
     const cam = this.cameras.main; cam.setBackgroundColor('#0b0a22').setZoom(Math.max(1, this.minZoom())); cam.centerOn(0, 60); this.hold(); this.gestures();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.ready = false; this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
       // its large pictures leave the memory of the phone, once nothing is drawn with them any more
-      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => { if (!this.sys.isActive()) for (const id of ART) if (this.textures.exists(fracKey(id))) this.textures.remove(fracKey(id)); });
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => { if (!this.sys.isActive()) for (const id of ART) if (this.textures.exists(fracKey(id))) this.textures.remove(fracKey(id)); if (this.sys.isActive()) return; freePets(this, FRACTAL_SPECIES.map(x => x.id)); for (let t = 0; t < 5; t++) if (this.textures.exists(fracEgg(t))) { this.anims.remove(fracEgg(t)); this.textures.remove(fracEgg(t)); } });
     });
     music.place(FRACTAL.id); this.scene.launch('FractalHud'); this.ready = true; void CloudScene.of(this).reveal();
+  }
+
+  // ---------------------------------------------------------------- who lives here
+  /** Shows what the save says: the eggs, and the Mochi, the latest first. Pictures are painted beside the game and each Mochi appears when its own is done. */
+  sync(): void {
+    const s = game.state; this.hatchery.refresh(s); const want = Object.entries(s.fractal.mochi).sort((a, b) => b[1].first - a[1].first || (a[0] < b[0] ? 1 : -1)).slice(0, SHOWN).map(x => x[0]);
+    const miss = want.filter(id => !petReady(this, id));
+    const free = fractalSpots(SHOWN), taken = new Set(this.pets.map(p => p.no)); for (const p of this.pets) if (!want.includes(p.id)) { taken.delete(p.no); p.destroy(); }
+    this.pets = this.pets.filter(p => want.includes(p.id)); const ready = want.filter(id => !miss.includes(id)); preparePixelArt(this, ready);
+    for (const id of ready) if (!this.pets.some(p => p.id === id)) { const no = free.findIndex((_, i) => !taken.has(i)); if (no < 0) break; taken.add(no); this.pets.push(new Floater(this, id, free[no], no, f => this.greet(f))); }
+    if (miss.length && !this.waiting) { this.waiting = true; queuePixelPets(this, miss.slice(0, 4)); this.load.once(Phaser.Loader.Events.COMPLETE, () => { this.waiting = false; if (this.ready) this.sync(); }); if (!this.load.isLoading()) this.load.start(); }
+  }
+  /** A tap: it chimes and tells its name. */
+  private greet(f: Floater): void {
+    if (this.hud.busy) return; petMochi(game.state); sfx(this, 'mh_sfx_pet_affection', 0.5); this.bubble?.destroy();
+    const t = this.bubble = nightText(this, f.x, f.y + 30, fractalSpecies(f.id)!.name, 24).setDepth(2e5); this.tweens.add({ targets: t, alpha: 0, delay: 1900, duration: 500, onComplete: () => t.destroy() });
   }
 
   // ---------------------------------------------------------------- looking around
@@ -93,14 +117,15 @@ export class FractalScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     if (!this.ready) return;
-    if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); if (!this.leaving && (game.saveNo !== this.saveNo || !fractalOpen(game.state))) { void this.leave(); return; } }   // another device's save took over
+    if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); if (settleFractal(game.state)) { game.commit(); game.save(); } this.hatchery.refresh(game.state); if (!this.leaving && (game.saveNo !== this.saveNo || !fractalOpen(game.state))) { void this.leave(); return; } }   // another device's save took over
     const c = this.cameras.main, d = this.drag, key = heldKeys(), dt = Math.min(delta, 50) / 1000;
     if (!d.down && Math.abs(d.vx) + Math.abs(d.vy) > 0.05) { c.scrollX -= d.vx; c.scrollY -= d.vy; d.vx *= 0.9; d.vy *= 0.9; }
-    if (key.x || key.y || key.zoom) { this.still(); c.scrollX += key.x * 1100 * dt / c.zoom; c.scrollY += key.y * 1100 * dt / c.zoom; if (key.zoom) this.zoomAt(c.zoom * (1 + key.zoom * 1.2 * dt), c.width / 2, c.height / 2); }
+    if ((key.x || key.y || key.zoom) && !this.hud?.busy) { this.still(); c.scrollX += key.x * 1100 * dt / c.zoom; c.scrollY += key.y * 1100 * dt / c.zoom; if (key.zoom) this.zoomAt(c.zoom * (1 + key.zoom * 1.2 * dt), c.width / 2, c.height / 2); }
     this.hold();
     // the sky lies far behind: it fills the screen at every zoom and hardly moves
     const x = c.scrollX + c.width / 2, y = c.scrollY + c.height / 2; this.sky.setPosition(x * 0.97, y * 0.97).setScale(Math.max(c.width, c.height) * 1.25 / this.sky.width / c.zoom);
     if (this.reduce) return;
+    this.hatchery.float(time / 1000); for (const f of this.pets) f.float(this, time);
     const t = time / 1000; for (const s of this.stars) s.im.setAlpha(s.a * (0.78 + 0.22 * Math.sin(t * 0.7 + s.o)));
     for (const m of this.motes) { m.y = (m.y - m.v * dt + 1) % 1; const w = c.width / c.zoom, h = c.height / c.zoom, k = Math.sin(Math.PI * m.y); m.im.setPosition(x + (m.x - 0.5 + 0.02 * Math.sin(t * 0.4 + m.o)) * w, y + (m.y - 0.5) * h).setAlpha(0.5 * k).setDisplaySize(16 / c.zoom, 16 / c.zoom); }
   }
@@ -110,5 +135,5 @@ export class FractalScene extends Phaser.Scene {
     if (this.leaving) return; this.leaving = true; await CloudScene.of(this).cover(biomeDef(game.biome).name);
     this.scene.stop('FractalHud'); goHome(this); music.place(game.biome);
   }
-  handleBack(): boolean { if (this.ready) void this.leave(); return true; }
+  handleBack(): boolean { if (this.hud?.busy) this.hud.shut(); else if (this.ready) void this.leave(); return true; }
 }

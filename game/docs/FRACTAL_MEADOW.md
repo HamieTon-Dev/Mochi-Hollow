@@ -1,4 +1,4 @@
-# Fractal Meadow (part 1 is built, 2026-12-26; not released)
+# Fractal Meadow (parts 1 and 2 are built, 2026-12-26; not released)
 Pictures: `fractal-meadow/` in the session folder, made by `work/fractal/*.py` (no PixelLab).
 ## Decided by the owner
 - Appears only when Starlight Grotto is level 25: a faint glowing fractured egg floats near the hatchery and blocks nothing. No hint, badge or goal ever mentions it.
@@ -42,3 +42,6 @@ Tools: `node tools/fractal_anchor.ts active 1000 400` (the real rules: when leve
 - **Mochipedia (owner, 2026-12-26): "there will need to be a fractal tab, this area of Mochipedia shows all the fractal rarity of Mochi".** Comes with part 2 (`CHAPTERS` in `ui/pediaBook.ts`): the five rarities and the holiday ones. The tab may only show once the meadow is open.
 ## Part 1 as built
 `data/fractal.ts` (places, price rule), `game/fractal.ts` (rules), `world/echoEgg.ts`, `scenes/FractalScene.ts`, `scenes/FractalHud.ts`, `state.fractal` (save version 28), pictures from `work/fractal/bake.py`. The price is set at the first touch. After opening, the egg stays as the way in.
+
+## Part 2 as built
+See `DEVELOPMENT_TRACKER.md`, 112. Open for part 3: may Crystals shorten hatching and upgrading here?

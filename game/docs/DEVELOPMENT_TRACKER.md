@@ -1126,3 +1126,12 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Test copy:** Dev tools, "Hidden egg" makes the egg appear with enough coins, and closes the meadow again for the next try.
 - **Test page:** `http://egg.localhost:5188/?egg` (`core/testEgg.ts`, development builds only) starts at Starlight Grotto level 25 with coins; every reload begins anew.
 - **Next, part 2:** eggs, hatchery, first Mochi with Dream float, and the Fractal tab in the Mochipedia (hidden until the meadow is open). Not pushed.
+
+## 112. Fractal Meadow, part 2: eggs, hatchery, the first 100 Mochi and the Mochipedia tab (2026-12-26, not pushed)
+- **Eggs:** Echo, Prism, Kaleido, Infinite, Paradox. Each hatches exactly its own rarity (owner). Prices and hours are the approved ones ("Quick"). An egg goes straight into a free nest; there is no bag here (my choice). 10% repeats as in the towns; an egg is no longer sold once its rarity is complete. `src/game/fractal.ts`, `src/data/fractal.ts`.
+- **Hatchery:** 20 levels, 2 to 6 nests, 2.6 to 72 hours per upgrade. No Crystal shortcut yet: a question for part 3.
+- **Mochi:** 100 for now, 20 per rarity (`src/data/fractal_species.json`, made by `work/fractal/roster.py`; ids are saved, names provisional until part 4). The phone paints the approved "lines of light" from the drawings that ship anyway (`src/core/fractalPaint.ts`, in the painter's worker), so more Mochi add nothing to the download. They earn nothing until part 3.
+- **Planet:** the latest 24 Mochi float about with the Dream float (`src/world/fractalMochi.ts`); a tap chimes and shows the name. Their pictures leave the memory with the player.
+- **Mochipedia:** chapter "Fractal" only while the meadow is open. The totals of the towns do not count it.
+- **Save version 29** (`level`, `timer`, `slots`, `mochi` in `fractal`). 15 new lines in all languages. No PixelLab.
+- **Test page:** `http://hatch.localhost:5188/?hatch` (development builds only): meadow open, hatchery level 16, two ready eggs, coins; "Test: all ready now" in the hatchery; every reload begins anew.

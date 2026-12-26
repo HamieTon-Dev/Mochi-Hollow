@@ -12,7 +12,7 @@ const blend = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1
 const WHITE: Rgb = [255, 255, 255], PLUM: Rgb = [62, 50, 66];
 const rng = (seed: number) => { let t = (seed * 2654435761) >>> 0; return () => { t = (t + 0x6d2b79f5) >>> 0; let x = Math.imul(t ^ (t >>> 15), t | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
 
-function grow(m: Uint8Array): Uint8Array {
+export function grow(m: Uint8Array): Uint8Array {
   const r = m.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; if (!m[i] && ((x > 0 && m[i - 1]) || (x < N - 1 && m[i + 1]) || (y > 0 && m[i - N]) || (y < N - 1 && m[i + N]))) r[i] = 1; } return r;
 }
 const growBy = (m: Uint8Array, n: number): Uint8Array => { for (; n--;) m = grow(m); return m; };
@@ -24,7 +24,7 @@ function noise(seed: number, size: number): (x: number, y: number) => number {
 function hueOf(r: number, g: number, b: number): [number, number] { const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo + 1e-4; const h = hi === r ? (((g - b) / d) % 6 + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h / 6, (hi - lo) / (hi + 1e-4)]; }
 
 /** Shape, line work and eyes (small dark islands that never touch the outside) of one frame. */
-function parts(src: Uint8ClampedArray): Omit<Base, 'rgb' | 'mid'> {
+export function parts(src: Uint8ClampedArray): Omit<Base, 'rgb' | 'mid'> {
   const on = new Uint8Array(A), dark = new Uint8Array(A), eyes = new Uint8Array(A), lum = new Float32Array(A), seen = new Uint8Array(A); let x0 = N, x1 = 0, y0 = N, y1 = 0;
   for (let i = 0; i < A; i++) { lum[i] = src[i * 4] * 0.3 + src[i * 4 + 1] * 0.59 + src[i * 4 + 2] * 0.11; if (src[i * 4 + 3] > 127) { on[i] = 1; const x = i % N, y = (i / N) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (lum[i] < 74) dark[i] = 1; } }
   const rim = (i: number) => { const x = i % N, y = (i / N) | 0; return x === 0 || y === 0 || x === N - 1 || y === N - 1 || !on[i - 1] || !on[i + 1] || !on[i - N] || !on[i + N]; };

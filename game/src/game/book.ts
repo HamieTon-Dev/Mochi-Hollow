@@ -4,6 +4,8 @@ import { BIOMES } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { chapterOf, LAND_BOOK, landPedia, pediaFor, winterPedia, type PediaEntry } from './goals.ts';
 import type { GameState } from './economy.ts';
+import { FRACTAL, FRACTAL_RARITIES } from '../data/fractal.ts';
+import { fractalKinds, fractalOpen } from './fractal.ts';
 
 /** Mochi on one page: 5 across, 4 down. */
 export const PER_PAGE = 20;
@@ -23,6 +25,12 @@ export function bookPages(s: GameState, spread: boolean): Page[] {
   const all = landPedia(s).length, parts = Math.ceil(all / PER_PAGE), start = out.length; out.push({ kind: 'contents', biome: LAND_BOOK });
   for (let part = 0; part < parts; part++) out.push({ kind: 'list', biome: LAND_BOOK, tier: 0, part, parts, winter: false, from: part * PER_PAGE, to: Math.min(all, (part + 1) * PER_PAGE) });
   if (spread && (out.length - start) % 2) out.push({ kind: 'end', biome: LAND_BOOK });
+  // the hidden town: no page tells of it before it is open (owner, 2026-12-26)
+  if (fractalOpen(s)) {
+    const first = out.length; let from = 0; out.push({ kind: 'contents', biome: FRACTAL.id });
+    FRACTAL_RARITIES.forEach((_, tier) => { const n = fractalKinds(tier).length, of = Math.ceil(n / PER_PAGE); for (let part = 0; part < of; part++) out.push({ kind: 'list', biome: FRACTAL.id, tier, part, parts: of, winter: false, from: from + part * PER_PAGE, to: from + Math.min(n, (part + 1) * PER_PAGE) }); from += n; });
+    if (spread && (out.length - first) % 2) out.push({ kind: 'end', biome: FRACTAL.id });
+  }
   return out;
 }
 /** The page a Mochi is printed on. */

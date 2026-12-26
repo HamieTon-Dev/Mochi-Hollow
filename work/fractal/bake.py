@@ -27,3 +27,11 @@ if on('places'):
         x, y = g.uniform(-R, R, 2)
         if len(plants) < 40 and free(x, y, 55) and all(math.hypot(x - a, y - b) > 210 for a, b, _ in plants) and all(abs(x - a) > 90 or abs(y - b) > 70 for a, b in trees): plants.append((x, y, int(g.integers(4))))
     r = lambda t: [round(v) for v in t]; print(json.dumps(dict(trees=[r(t) for t in trees], plants=[r(t) for t in plants], places=[[n, *r(p), s, c] for n, _, p, s, c in ALL])))
+if on('eggs'):   # the owner's pick C, an egg inside an egg: 16 pictures each, the shell 100 px tall and standing on line 114 of 128, as every egg of the game (ui/hatchShow.ts cuts it open)
+    import eggs
+    for t in range(5):
+        S = Image.new('RGBA', (608, 512))
+        for f in range(16):
+            q = eggs.one('C', t, f / 16).resize((143, 164), Image.LANCZOS); S.paste(q.crop((0, 20, 143, 148)), (f % 4 * 152 + 4, f // 4 * 128))
+        save(S, 'egg_%d' % t, 88)
+if on('basin'): save(glassy('lotus_basin', 420, CALM[1], .1, .42, 40), 'basin')

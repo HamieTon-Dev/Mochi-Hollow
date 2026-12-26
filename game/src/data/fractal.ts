@@ -1,5 +1,7 @@
 // Fractal Meadow: the hidden town (docs/FRACTAL_MEADOW.md). Nothing in the game may hint at it before the player finds its egg.
 // The pictures and the places come from work/fractal/bake.py. Places are map pixels from the planet's middle.
+import species from './fractal_species.json' with { type: 'json' };
+
 export const FRACTAL = {
   id: 'fractal_meadow', name: 'Fractal Meadow',
   /** The egg floats in this town from this level on (owner, 2026-12-26). */
@@ -46,3 +48,19 @@ export const PLACES: readonly { id: string; x: number; y: number; w: number }[] 
   { id: 'home', x: -1368, y: 923, w: 270 },
   { id: 'home', x: -1342, y: -871, w: 270 },
 ];
+
+// ---- eggs, hatchery and Mochi (part 2)
+/** The five rarities. price: the first egg in coins; it grows by 1/50 with every Mochi found. hours: in the best hatchery, twice as long in a new one (owner: "Quick", 2026-12-26). opens: hatchery level. */
+export const FRACTAL_RARITIES = [
+  { name: 'Echo', color: '#8affd6', price: 1e19, hours: 4, opens: 1 },
+  { name: 'Prism', color: '#a79bff', price: 3e20, hours: 7, opens: 4 },
+  { name: 'Kaleido', color: '#ffc36b', price: 8e21, hours: 11, opens: 8 },
+  { name: 'Infinite', color: '#ff8ad8', price: 2e23, hours: 18, opens: 12 },
+  { name: 'Paradox', color: '#ffe27a', price: 5e24, hours: 30, opens: 16 },
+] as const;
+export const FRACTAL_HATCHERY = { max: 20, slots: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6], cost: 1e20, growth: 1.75, priceStep: 50, /** Upgrading: hours of the first, growth, longest. */ time: { first: 2.6, growth: 1.3, most: 72 } } as const;
+/** body: the drawn Mochi whose shape it has, from `town`. The list is made by work/fractal/roster.py; ids are saved, so only ever add. */
+export type FractalSpecies = { id: string; name: string; tier: number; town: string; body: string; feet: number; height: number; left: boolean };
+export const FRACTAL_SPECIES = species as FractalSpecies[];
+export const fractalSpecies = (id: string): FractalSpecies | undefined => BY_ID.get(id);
+const BY_ID = new Map(FRACTAL_SPECIES.map(x => [x.id, x]));

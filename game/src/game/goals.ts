@@ -1,5 +1,7 @@
 // Phase 6 rules: Mochipedia facts, daily gift, goals, awards, tutorial and decorations.
 // Pure and engine-free. Every reward goes through the ledger and is paid exactly once.
+import { FRACTAL } from '../data/fractal.ts';
+import { fractalPedia } from './fractal.ts';
 import { tr } from '../core/i18n.ts';
 import type { Family } from '../data/families.ts';
 import { festGiftReady } from './winter.ts';
@@ -78,7 +80,7 @@ export function landPedia(s: GameState): PediaEntry[] {
 /** The biome a star Mochi hatches in: the n-th Mochi in the n-th biome. */
 export const starHome = (k: number): string => BIOMES[k % BIOMES.length].id;
 /** The Mochi of a chapter of the Mochipedia. */
-export const chapterOf = (s: GameState, id: string): PediaEntry[] => id === LAND_BOOK ? landPedia(s) : pediaFor(s, id);
+export const chapterOf = (s: GameState, id: string): PediaEntry[] => id === LAND_BOOK ? landPedia(s) : id === FRACTAL.id ? fractalPedia(s) : pediaFor(s, id);
 /** What the ones living with you do: total pay, best earner and favourite jobs. */
 export function pediaStats(s: GameState, e: PediaEntry) {
   const crews = crewCounts(s), mine = (e.biome === LAND_BOOK ? BIOMES.flatMap(b => residents(s, b.id)) : residents(s, e.biome)).filter(m => speciesFor(m.biome, m.tier, m.index).art === e.art);

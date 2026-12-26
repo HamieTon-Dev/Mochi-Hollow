@@ -17,7 +17,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -121,8 +121,10 @@ export type GameState = {
   /** The hidden town (game/fractal.ts): what was asked for it, and when it was opened. */
   fractal: FractalState;
 };
-export type FractalState = { price: number | null; openedAt: number | null };
-export const newFractal = (): FractalState => ({ price: null, openedAt: null });
+/** An egg in the meadow's hatchery. Who is inside is settled when it is laid in. */
+export type FractalEgg = { id: string; startedAt: number; readyAt: number };
+export type FractalState = { price: number | null; openedAt: number | null; /** The meadow's hatchery. */ level: number; timer: { startedAt: number; endsAt: number } | null; slots: (FractalEgg | null)[]; /** Fractal Mochi that live there, by id: when the first came, and how many. */ mochi: Record<string, { first: number; count: number }> };
+export const newFractal = (): FractalState => ({ price: null, openedAt: null, level: 1, timer: null, slots: [null, null], mochi: {} });
 export const newCards = (): CardState => ({ own: {}, fresh: [], packs: [], opened: 0 });
 export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
