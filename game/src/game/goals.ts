@@ -200,6 +200,8 @@ const stepDone: Record<typeof TUTORIAL[number]['id'], (s: GameState) => boolean>
   upgrade: s => s.stats.upgrades > 0,
   second: s => Object.values(s.biomes[BIOMES[0].id].stations).filter(st => !workstationDef(st.type).housing && (st.level > 0 || st.timer)).length > 1,
   biomes: s => s.goals.tutorial.seen.includes('biomes'),
+  buy: s => Object.values(s.shop).some(spots => Object.values(spots).some(x => x.sold > 0)),
+  raise: s => s.stats.eggsHatched > 1,
   offline: s => s.goals.tutorial.seen.includes('offline'),
 };
 /** Note that a panel was opened. Only the current step counts, so nothing is skipped by accident. */

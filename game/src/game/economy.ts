@@ -17,7 +17,7 @@ import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */

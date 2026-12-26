@@ -491,7 +491,7 @@ export class HudScene extends Phaser.Scene {
     if (id === 'offline' || id === 'move') { tutorialSeen(game.state, id); game.commit(); return; }
     if (id === 'biomes') { this.openSheet({ kind: 'biomes' }); return; }
     if (game.biome !== BIOMES[0].id) { this.toast(tr`Visit ${BIOMES[0].name} for this step.`); return; }
-    this.world.select(id === 'egg' || id === 'hatch' ? { kind: 'hatchery' } : { kind: 'station', plot: id === 'second' ? 'p_flower' : 'p_berry' });
+    this.world.select(id === 'buy' ? { kind: 'eggs' } : id === 'egg' || id === 'hatch' || id === 'raise' ? { kind: 'hatchery' } : { kind: 'station', plot: id === 'second' ? 'p_flower' : 'p_berry' });
   }
   /** Red dots: an egg is ready, or something can be claimed. */
   private refreshDots(): void {

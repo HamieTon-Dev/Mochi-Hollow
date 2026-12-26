@@ -59,4 +59,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The reward ads need the advertising ID. Never remove it: Google Play refuses an update without it. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 </manifest>

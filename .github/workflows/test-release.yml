@@ -54,6 +54,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/aab" && unzip -q "$AAB" -d "$RUNNER_TEMP/aab"
           MANIFEST="$RUNNER_TEMP/aab/base/manifest/AndroidManifest.xml"
           grep -qa 'dev.hamieton.mochihollow' "$MANIFEST"
+          if ! grep -qaF 'com.google.android.gms.permission.AD_ID' "$MANIFEST"; then echo "::error::The advertising ID permission is missing: ads would lose money and Google Play would refuse the update"; exit 1; fi
           if grep -qaE 'mochihollow\.test|debuggable' "$MANIFEST"; then echo "Wrong app id, or debuggable"; exit 1; fi
           if ls "$RUNNER_TEMP"/aab/META-INF/*.RSA 2>/dev/null; then echo "Already signed"; exit 1; fi
           node tools/check_release.ts "$RUNNER_TEMP/aab/base/assets/public"

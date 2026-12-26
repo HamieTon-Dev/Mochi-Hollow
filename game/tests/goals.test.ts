@@ -10,6 +10,7 @@ import {
   goalProgress, pediaFor, petMochi, placeDecor, refreshGoals, skipTutorial, tutorialSeen, tutorialStep, weekOf,
 } from '../src/game/goals.ts';
 import { AWARDS, DECOR, GIFTS, TUTORIAL } from '../src/data/goals.ts';
+import { buyEgg } from '../src/game/eggShop.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 import { indicesFor } from '../src/data/roster.ts';
 import { BIOMES } from '../src/data/biomes.ts';
@@ -85,7 +86,9 @@ test('tutorial: follows play in order, opens menus step by step, rewards once', 
   advance(s, s.clock.simNow + 3600); advanceTutorial(s); assert.equal(at(), 'upgrade'); assert.ok(featureOpen(s, 'goals'));
   s.ledger.wallet.coins = 1e6; assert.ok(upgradeStation(s, B, 'p_berry').ok); advanceTutorial(s); assert.equal(at(), 'second');
   s.biomes[B].bestScore = 1e5; assert.ok(upgradeStation(s, B, 'p_flower').ok); advanceTutorial(s); assert.equal(at(), 'biomes');
-  tutorialSeen(s, 'biomes'); advanceTutorial(s); tutorialSeen(s, 'offline'); const c = s.ledger.wallet.crystals;
+  tutorialSeen(s, 'biomes'); advanceTutorial(s); assert.equal(at(), 'buy');
+  assert.ok(buyEgg(s, B, 0).ok); advanceTutorial(s); assert.equal(at(), 'raise'); assert.ok(eco.incubate(s, B, 0).ok); advanceTutorial(s); assert.equal(at(), 'raise');
+  advance(s, s.biomes[B].hatchery.slots[0]!.readyAt); claim(s, B, 0); advanceTutorial(s); assert.equal(at(), 'offline'); tutorialSeen(s, 'offline'); const c = s.ledger.wallet.crystals;
   advanceTutorial(s); assert.equal(at(), undefined); assert.equal(s.ledger.wallet.crystals, c + 3); advanceTutorial(s); assert.equal(s.ledger.wallet.crystals, c + 3);
 });
 test('tutorial: skipping opens everything and pays nothing', () => {
@@ -170,6 +173,12 @@ test('migration v8 -> v9: players keep their tutorial step when the zoom tip is 
   old.forEach((id, step) => {
     const s = fresh(); s.version = 8; s.goals.tutorial.step = step;
     assert.equal(tutorialStep(migrate(JSON.parse(JSON.stringify(s))))?.id, id);
+  });
+});
+
+test('migration v26 -> v27: players keep their tutorial step when buying and hatching a second egg are added', () => {
+  ['egg', 'hatch', 'move', 'crew', 'coins', 'upgrade', 'second', 'biomes', 'offline', undefined].forEach((id, step) => {
+    const s = fresh(); s.version = 26; s.goals.tutorial.step = step; assert.equal(tutorialStep(migrate(JSON.parse(JSON.stringify(s))))?.id, id);
   });
 });
 

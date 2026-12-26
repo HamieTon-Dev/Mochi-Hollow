@@ -160,6 +160,8 @@ const MIGRATIONS: Record<number, Migration> = {
   // v24 -> v25: family eggs (nothing to change, but older versions of the game would not know them). Boltcorgi became Neonpup: the same Mochi with a new look.
   24: old => { for (const m of Object.values((old as unknown as GameState).mochi)) if (m.name.endsWith('Boltcorgi')) m.name = m.name.replace('Boltcorgi', 'Neonpup'); return old; },
   // v25 -> v26: trading cards. Nobody has any yet. Eggs of the adventure lands still in the bag go to the home biome of their land (owner, 2026-12-21); eggs already warming and hatched Mochi stay where they are.
+  // v26 -> v27: the tutorial learned to buy and hatch a second egg, as steps 8 and 9 before the goodbye. Anyone at the goodbye, or done, stays there.
+  26: old => { const t = (old as unknown as GameState).goals.tutorial; if (t.step >= 8) t.step = Math.min(t.step + 2, TUTORIAL.length); return old; },
   25: old => { const s = old as unknown as GameState; s.cards ??= newCards(); for (const e of s.eggs ?? []) { const home = e.land ? LANDS.find(l => l.id === e.land)?.home : undefined; if (home) e.biome = home; } return old; },
 };
 export function migrate(raw: Record<string, unknown>): GameState {

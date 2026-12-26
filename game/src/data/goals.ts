@@ -124,6 +124,8 @@ export const TUTORIAL = [
   { id: 'upgrade', text: tr('Upgrade the Berry Patch so every job pays more.') },
   { id: 'second', text: tr('At town level 3, build the Flower Bed: your second workstation.') },
   { id: 'biomes', text: tr('Your town levels up as it grows. Open Mochi Towns to see what comes next.') },
+  { id: 'buy', text: tr('More eggs, more Mochi! Buy an egg with your coins at the Egg Merchant.') },
+  { id: 'raise', text: tr('Now hatch your new egg: warm it up in the Hatchery, then tap Hatch!') },
   { id: 'offline', text: tr('Mochi keep earning for up to 12 hours while you are away. Come back soon!') },
 ] as const;
 export const TUTORIAL_REWARD = { crystals: 3 } as const;

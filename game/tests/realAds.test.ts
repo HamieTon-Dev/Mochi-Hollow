@@ -51,3 +51,11 @@ test('real ads: the app files carry the same numbers', () => {
   const plist = read('ios/App/App/Info.plist');
   assert.match(plist, new RegExp(`GADApplicationIdentifier</key>\\s*<string>${AD_NUMBERS.ios.app}</string>`)); assert.match(plist, /NSUserTrackingUsageDescription/); assert.match(plist, /cstr6suwn9\.skadnetwork/);
 });
+
+test('the Android app always asks for the advertising ID, and the build checks it', () => {
+  // Without it Google Play refuses the update and the ads earn less (owner's rule, 2026-12-26).
+  const id = 'com.google.android.gms.permission.AD_ID';
+  const manifest = fs.readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  assert.ok(manifest.includes(`<uses-permission android:name="${id}" />`));
+  assert.ok(fs.readFileSync(new URL('../../.github/workflows/test-release.yml', import.meta.url), 'utf8').includes(id));
+});
