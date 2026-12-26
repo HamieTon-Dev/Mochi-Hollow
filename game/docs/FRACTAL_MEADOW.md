@@ -24,3 +24,6 @@ Names Echo, Prism, Kaleido, Infinite, Paradox. Coin scale one more step of 1,000
 - **Proposal:** 275, 250, 225, 210, 200 = 1,160, plus 40 holiday Mochi (8 for each holiday egg).
 ## Layout draft 1 (`work/fractal/planet.py`, sheets 8 and 9)
 Planet 4,000 map pixels across (a small town is 2,160 x 3,840, a large one 5,400 x 3,840). Middle: Hatchery, Egg Merchant, Food Cart, Mochi Arcade, Decoration Hut. Between the two round roads: eight machines. Outer ring: six homes, two rest pools, two sleep nests, two play stars. No concert, no card displays, no expansion.
+## Layout draft 2 (owner, 2026-12-26: "not a fan of the roads", "very easy and peaceful on the eyes")
+- No roads. Barely visible wandering trails of stardust. Machines and homes stand loosely, not in exact rings.
+- Quiet ground without streaks or patterns, plain soft light under buildings, 40 plants instead of 90, 11 trees instead of 14, one pale colour family. The Mochi and the eggs are the brightest things.
