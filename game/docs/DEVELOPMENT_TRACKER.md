@@ -1113,3 +1113,6 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - Two steps before the goodbye (`TUTORIAL` in `src/data/goals.ts`): `buy` (Show me opens the Egg Merchant; done when any shop egg was bought) and `raise` (Show me opens the Hatchery; done with the second hatch). 26 languages. Whoever has done it already passes the steps by.
 - **Save version 27:** the step number moves by two for players at the goodbye or done, so nobody gets the tutorial again.
 - Played through as a new player with real taps, 430 x 932: all 11 steps, 3 Crystals paid at the end, no overlaps; the second egg takes 59 seconds.
+
+## 110. Fractal Meadow, design choices (2026-12-26)
+- Secret late-game town. Plan, decisions and open picks: `docs/FRACTAL_MEADOW.md`. Art engine: `work/fractal/`. 0 PixelLab generations. No game code changed.
