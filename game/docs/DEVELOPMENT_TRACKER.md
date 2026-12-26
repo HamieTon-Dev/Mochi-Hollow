@@ -1124,4 +1124,5 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Songs:** four of the owner's songs, only there; both phones' copies made.  The game is 164 MB now (Google allows 200).
 - **Save version 28** (`fractal: { price, openedAt }`). Ten new lines in all languages.
 - **Test copy:** Dev tools, "Hidden egg" makes the egg appear with enough coins, and closes the meadow again for the next try.
+- **Test page:** `http://egg.localhost:5188/?egg` (`core/testEgg.ts`, development builds only) starts at Starlight Grotto level 25 with coins; every reload begins anew.
 - **Next, part 2:** eggs, hatchery, first Mochi with Dream float, and the Fractal tab in the Mochipedia (hidden until the meadow is open). Not pushed.

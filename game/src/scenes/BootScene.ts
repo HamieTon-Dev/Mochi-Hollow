@@ -21,6 +21,7 @@ export class BootScene extends Phaser.Scene {
     try { await Promise.race([Promise.all(fonts.map(f => document.fonts.load(f)).concat(document.fonts.load('40px MochiIcons', COIN + PUSH_COIN))), timeout]); } catch { /* fall back */ }
     ensureWordmarkTexture(this);
     game.boot();   // load save (main/temp/backup), migrate, validate, offline catch-up
+    if (import.meta.env.DEV && location.search === '?egg') { void import('../core/testEgg.ts').then(t => { t.readyForEgg(); this.scene.start('Splash'); }); return; }
     this.scene.start('Splash');
   }
 }
