@@ -36,3 +36,4 @@ Tools: `node tools/fractal_anchor.ts active 1000 400` (the real rules: when leve
 - Hours an egg in a full hatchery (twice as long at first): quick 4/7/11/18/30, middle 6/10/18/30/48, long 8/16/26/44/72.
 - Whole collection of 1,160: quick 5 months, middle 7, long 10 to 11. First Paradox egg hatched after 7 to 9 weeks in all three. For comparison: Starlight Grotto's hatchery alone needs about 9 months, long 8, middle 5.5, quick 3.5.
 - Not modelled: homes and room, food cart, arcade, journeys, holiday eggs, Crystals, ads, town levels.
+- **Owner, 2026-12-26: QUICK.** Hatch hours in a full hatchery 4 / 7 / 11 / 18 / 30, the whole collection in about 5 months. The prices above were shown with it; the go-ahead to build with them is asked for.
