@@ -514,6 +514,12 @@ export const drawTier = (odds: number[], roll: number): number => {
   for (; t < odds.length; t++) { if (odds[t] <= 0) continue; last = t; if (roll < odds[t]) return t; roll -= odds[t]; }
   return last;
 };
+/** Chances of an egg that promises `min` or better. It keeps its promise: when this hatchery hatches nothing that good by itself, or all of it is home, it is exactly the egg's own rarity.
+ * The Shop shows these numbers before the Supporter Pack is bought (Apple's rule 3.1.1), and incubate() rolls with them. */
+export function betterOdds(s: GameState, biome: string, min: number): number[] {
+  const odds = openOdds(s, biome);
+  return odds.slice(min).some(x => x > 0) ? atLeast(odds, min) : RARITIES.map((_, t) => t === min ? 1 : 0);
+}
 /** Real odds of the next egg, guarantees included and finished rarities left out. */
 export function nextEggOdds(b: BiomeState, done: Set<number> = new Set()): number[] {
   const left = pityLeft(b);
@@ -584,8 +590,7 @@ export function incubate(s: GameState, biome: string, slot: number, choice?: str
     const open = familyOdds(s, biome, egg.family); tier = drawTier(open.some(x => x > 0) ? open : eggOdds(b.hatchery.level), rand(s)); index = pickIndex(s, biome, tier, egg.family);
   }
   else if (egg.atLeast) {
-    // the egg keeps its promise: when this hatchery hatches nothing that good by itself, or all of it is home, it is exactly the egg's own rarity
-    const odds = without(eggOdds(b.hatchery.level), done), min = egg.atLeast; tier = odds.slice(min).some(x => x > 0) ? drawTier(atLeast(odds, min), rand(s)) : min;
+    tier = drawTier(betterOdds(s, biome, egg.atLeast), rand(s));
     index = pickIndex(s, biome, tier);
   }
   else {

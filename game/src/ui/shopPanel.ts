@@ -7,7 +7,7 @@ import { COIN_PACKS, EGG_PACK } from '../data/packs.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { PACK_DECOR } from '../data/goals.ts';
 import { biomeDef } from '../data/biomes.ts';
-import { fest, finishedTiers, winterOdds, type Result } from '../game/economy.ts';
+import { betterOdds, fest, finishedTiers, winterOdds, type Result } from '../game/economy.ts';
 import { buyCoinPack, buyEggPack, buyWinterPack, coinPackAmount, eggPackState } from '../game/packs.ts';
 import { owns, packEggTown } from '../game/purchases.ts';
 import type { Outcome } from '../core/purchases.ts';
@@ -28,13 +28,16 @@ const onSale = (p: Product) => !p.hidden && !!game.shop?.offers.has(p.id);
 const shelf = () => PRODUCTS.filter(p => !p.hidden);
 export function shopSig(sel: Sel): string {
   const s = game.state, tab = sel.tab ?? 'crystals', c = s.ledger.wallet.crystals;
-  return `${tab}:${sel.sure}:${c}:${fest(s)}:` + (tab === 'crystals' ? `${shelf().map(p => p.id + owns(s, p.id) + onSale(p)).join()}:${game.shop?.busy}:${packEggTown(s, game.biome)}`
+  return `${tab}:${sel.sure}:${c}:${fest(s)}:` + (tab === 'crystals' ? `${shelf().map(p => p.id + owns(s, p.id) + onSale(p)).join()}:${game.shop?.busy}:${packEggTown(s, game.biome)}:${s.biomes[packEggTown(s, game.biome)].hatchery.level}`
     : tab === 'coins' ? COIN_PACKS.map(p => fmt(coinPackAmount(s, p.id))).join() : `${s.biomes[game.biome].hatchery.level}:${[...finishedTiers(s, game.biome)]}`);
 }
 const inside = (p: Product) => [p.crystals && p.kind === 'once' ? `${fmt(p.crystals)} ◆` : '', ...p.decor.map(d => PACK_DECOR.find(x => x.id === d)!.name)].filter(Boolean).join(' + ') || p.note;
 /** The eggs of a pack and the town they are for: a line of its own, so nothing has to shrink. */
 const eggLine = (p: Product) => p.eggs ? tr`+ ${p.eggs.n} eggs for ${biomeDef(packEggTown(game.state, game.biome)).name}: ${RARITIES[p.eggs.atLeast].name} or better` : '';
 const percent = (x: number) => `${(x * 100).toFixed(x < 0.01 ? 2 : 1)}%`;
+/** What each egg can hold, in the hatchery as it is now. Apple wants the odds shown before anything with a surprise inside is bought. */
+const oddsLine = (odds: number[]) => tr`Each egg: ${odds.map((p, t) => [p, t] as const).filter(([p]) => p > 0.00005).map(([p, t]) => `${RARITIES[t].name} ${percent(p)}`).join(' · ')}`;
+const eggOddsLine = (p: Product) => p.eggs ? oddsLine(betterOdds(game.state, packEggTown(game.state, game.biome), p.eggs.atLeast)) : '';
 
 function buy(k: Kit, p: Product): void {
   const shop = game.shop;
@@ -64,12 +67,13 @@ export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
       k.put(fitText(k.txt(x, y + 150, onSale(p) ? shop!.offers.get(p.id)!.price : tr('Soon'), 21, onSale(p) ? CSS.mochi : CSS.shadow).setOrigin(0.5), { w: w - 14, h: 28 }));
     }, p => buy(k, p), p => ({ color: p.crystals >= 18000 ? C.honey : 0x9fc4ea, on: !shop?.busy }));
     const left = -k.width / 2 + 28, w = k.width - 56;
-    for (const p of shelf().filter(x => x.kind === 'once')) { const eggs = owns(s, p.id) ? '' : eggLine(p), h = eggs ? 102 : 76; rows.push({ h: h + 10, draw: y => {
+    for (const p of shelf().filter(x => x.kind === 'once')) { const eggs = owns(s, p.id) ? '' : eggLine(p), h = eggs ? 128 : 76; rows.push({ h: h + 10, draw: y => {
       const mine = owns(s, p.id), g = k.scene.add.graphics();
       card(g, left, y, w, h, 18, undefined, { edge: C.honey }); markFrame(g, left, y, w, h, 2); k.put(g);
       k.put(fitText(k.txt(left + 20, y + 25, p.name, 24).setOrigin(0, 0.5), { w: w - 220, h: 34 }));
       k.put(fitText(k.txt(left + 20, y + 55, inside(p), 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
       if (eggs) k.put(fitText(k.txt(left + 20, y + 81, eggs, 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
+      if (eggs) k.put(fitText(k.txt(left + 20, y + 107, eggOddsLine(p), 18, CSS.shadow).setOrigin(0, 0.5), { w: w - 220, h: 26 }));
       const b = makeButton(k.scene, left + w - 96, y + h / 2 - 2, 168, 56, mine ? tr('Yours') : onSale(p) ? shop!.offers.get(p.id)!.price : tr('Soon'), () => { k.tap(); buy(k, p); }, onSale(p), 24);
       b.setEnabled(!mine && !shop?.busy); k.put(b);
     } }); }
@@ -92,11 +96,11 @@ export function drawShop(k: Kit, rows: Rows, sel: Sel): void {
   const biome = game.biome, done = finishedTiers(s, biome), W = EGG_PACK.winter;
   const trio = (x: number, y: number, key: string) => { if (k.scene.textures.exists(key)) for (const d of [-25, 25, 0]) k.put(k.scene.add.image(x + d, y + (d ? -3 : 3), key).setOrigin(0.5, 114 / 128).setScale(d ? 0.46 : 0.56)); };
   if (fest(s) !== null) {
-    const at = price(W.crystals), odds = winterOdds(s, biome, W.atLeast).map((p, t) => [p, t] as const).filter(([p]) => p > 0.00005);
+    const at = price(W.crystals);
     cards(k, rows, [W], 1, 112, (_, x, y, w) => {
       const l = x - w / 2; trio(l + 74, y + 90, winterEggKey(0));
       k.put(fitText(k.txt(l + 142, y + 26, tr`${W.eggs} Winter eggs`, 24).setOrigin(0, 0.5), { w: w - 300, h: 32 }));
-      k.put(fitText(k.txt(l + 142, y + 74, tr`Each egg: ${odds.map(([p, t]) => `${RARITIES[t].name} ${percent(p)}`).join(' · ')}`, 16, CSS.shadow).setOrigin(0, 0.5), { w: w - 300, h: 56, wrap: true }));
+      k.put(fitText(k.txt(l + 142, y + 74, oddsLine(winterOdds(s, biome, W.atLeast)), 16, CSS.shadow).setOrigin(0, 0.5), { w: w - 300, h: 56, wrap: true }));
       k.put(fitText(k.txt(l + w - 78, y + 56, at.text, 26, at.color).setOrigin(0.5), { w: 130, h: 36 }));
     }, () => ask('winter', W.crystals), () => ({ color: sel.sure === 'winter' ? C.honey : 0xd9606c, on: true }));
   }

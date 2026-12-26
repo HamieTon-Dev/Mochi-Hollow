@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { eggsLeft, incubate, kindsOf, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
+import { betterOdds, eggsLeft, incubate, kindsOf, newGame, SAVE_VERSION, type GameState } from '../src/game/economy.ts';
 import { memoryStorage, migrate, readSave, validate, writeSave } from '../src/game/save.ts';
 import { grantPurchase, owns, packEggTown } from '../src/game/purchases.ts';
 import { credit, debit, debitEarned, earnedCrystals } from '../src/game/ledger.ts';
@@ -102,6 +102,15 @@ test('save v12 -> v13 keeps everything and counts all Crystals as earned', () =>
   const m = migrate(old); assert.equal(m.version, SAVE_VERSION); assert.deepEqual(validate(m), []); assert.equal(earnedCrystals(m.ledger), 77);
   grantPurchase(m, 'starter_pack', 'tok'); const disk = memoryStorage(); writeSave(disk, m, 5); const back = readSave(disk, 6).state;
   assert.deepEqual(back.store, { owned: ['starter_pack'], done: ['tok'] }); assert.equal(back.ledger.bought, 300);
+});
+test('the odds shown for the Supporter Pack are the ones its eggs hatch with', () => {
+  const min = productDef('supporter_pack')!.eggs!.atLeast, biome = 'sprout_meadow';
+  for (const level of [1, 25, 60]) {
+    const s = fresh(); s.biomes[biome].hatchery.level = level; const odds = betterOdds(s, biome, min), seen = odds.map(() => 0), N = 1500;
+    assert.ok(Math.abs(odds.reduce((a, x) => a + x, 0) - 1) < 1e-9); assert.ok(odds.slice(0, min).every(x => x === 0));
+    for (let i = 0; i < N; i++) { s.eggs = [{ id: 'e', biome, source: 'pack', at: 0, atLeast: min }]; s.biomes[biome].hatchery.slots = s.biomes[biome].hatchery.slots.map(() => null); assert.ok(incubate(s, biome, 0, 'e').ok); seen[s.biomes[biome].hatchery.slots[0]!.tier]++; }
+    odds.forEach((p, t) => assert.ok(Math.abs(seen[t] / N - p) < 0.06, `level ${level}, rarity ${t}: ${seen[t] / N} for ${p}`));
+  }
 });
 test('the App Store has its own ids for the one-time packs; the game and Google Play never see them', async () => {
   for (const [name, id] of [['AppleStore', 'supporter_pack_once'], ['PlayStore', 'supporter_pack']] as const) {

@@ -4,6 +4,8 @@
 import { tr } from '../core/i18n.ts';
 import { EGG_PACK } from './packs.ts';
 import { rarityIndex } from './rarity.ts';
+/** The privacy policy, opened from Settings in the phone's own browser. */
+export const PRIVACY_URL = 'https://hamieton-dev.github.io/Mochi-Hollow-Privacy-Policy/';
 export type Product = { id: string; kind: 'pack' | 'once'; name: string; note: string; crystals: number; decor: string[]; guide: string; /** Not offered. */ hidden?: boolean;
   /** Eggs in the pack: this many, each this rarity or better, for the town the player is in. */ eggs?: { n: number; atLeast: number } };
 /** Crystals, price in US dollars: the owner's six packs (2026-12-19). Bigger packs give more Crystals for the money. */

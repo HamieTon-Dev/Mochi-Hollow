@@ -16,6 +16,7 @@ import {
   goalReward, placeDecor, secondsToNextDay, secondsToNextWeek, type PediaEntry, type Reward, type Span,
 } from '../game/goals.ts';
 import { DECOR, GIFTS } from '../data/goals.ts';
+import { PRIVACY_URL } from '../data/products.ts';
 import { SHOP_CELL, shopDecor, shopList } from '../data/decorShop.ts';
 import { shopStage } from '../game/decorShop.ts';
 import { shopSheet } from '../world/decorShop.ts';
@@ -268,6 +269,8 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
   }
   // Google asks for this button wherever the law lets players change their answer about ads
   if (game.adNet?.canChange) k.buttons(rows, [{ label: tr('Ad privacy choices'), fn: () => { void game.adNet?.changeChoice().then(ok => { if (!ok && k.scene.sys.isActive()) k.toast(tr('This cannot be opened right now. Please try again later.')); }); }, primary: false }]);
+  // Apple (rule 5.1.1) and Google want the privacy policy inside the app too, not only on the store page
+  k.buttons(rows, [{ label: tr('Privacy policy'), fn: () => { window.open(PRIVACY_URL, '_blank'); }, primary: false }]);
   k.line(rows, tr('Less motion applies fully the next time you enter a town.'), 20, CSS.shadow);
   k.buttons(rows, [{ label: tr('Show all tips again'), fn: () => { resetTips(game.state); game.commit(); game.save(); k.toast(tr('Every tip will come once more.'), '#4d7a45'); }, primary: false }, { label: tr('Back to menu'), fn: () => k.open({ kind: 'menu' }), primary: false }]);
   return tr('Settings');
