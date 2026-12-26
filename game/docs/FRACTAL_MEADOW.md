@@ -8,10 +8,19 @@ Pictures: `fractal-meadow/` in the session folder, made by `work/fractal/*.py` (
 - Own shape, not the tall rectangle; space, an undiscovered planet. No expansion, no concert. Most normal mechanics; sci-fi machines; very expensive eggs and upgrades.
 - Movements are calm and stay with the Mochi. Copies in all directions, dissolving into triangles and a Mochi inside its own belly are out.
 - PixelLab only for what the engine cannot draw. Balance 2,067, reserve 2,000: 67 to spend at most.
-## Waiting for the owner's pick
-Hidden egg A/B/C, egg set A/B/C, Mochi look A/B/C, meadow shape A/B/C, the eight machines, the four movements, holiday set. Suggested: B, B, B, B.
+## Picked by the owner (2026-12-26, second message)
+- **Eggs: C**, an egg inside an egg. **Holiday set: approved as shown.** **Mochi: B, lines of light.** **Movement: 1, Dream float** (the other three are not used).
+- **Meadow: C, the tiny planet, but larger**, so that everything the town needs has room.
+## Waiting for the owner
+Hidden egg A/B/C (not picked), the eight machines (shown, no comment), the planet's layout.
 ## Proposals, not approved
 Names Echo, Prism, Kaleido, Infinite, Paradox. Coin scale one more step of 1,000 after Starlight Grotto; prices, times and odds need a simulation first.
 ## Building notes
 - 541 drawn town Mochi are available as bodies: 1,000 fractal Mochi means most bodies appear twice, in different rarities and textures. Ship recipes, paint on the phone (as `paint` in data/species.ts does): the install has no room for 1,000 sheets.
 - Needs a new save migration, and the 26 languages.
+## How many Mochi (owner, 2026-12-26)
+- About as many as the other towns, so more per rarity because there are only five; first rarity about 275 (the owner's rough example).
+- Counted in the game: Sprout Meadow 1,161, the other four towns 956 each (about 80 per rarity), plus 36 Winter Mochi each.
+- **Proposal:** 275, 250, 225, 210, 200 = 1,160, plus 40 holiday Mochi (8 for each holiday egg).
+## Layout draft 1 (`work/fractal/planet.py`, sheets 8 and 9)
+Planet 4,000 map pixels across (a small town is 2,160 x 3,840, a large one 5,400 x 3,840). Middle: Hatchery, Egg Merchant, Food Cart, Mochi Arcade, Decoration Hut. Between the two round roads: eight machines. Outer ring: six homes, two rest pools, two sleep nests, two play stars. No concert, no card displays, no expansion.
