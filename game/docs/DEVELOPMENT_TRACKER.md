@@ -1098,3 +1098,10 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Submitted on 2026-12-26, 2:19 PM, on the owner's yes:** app 1.9.13 (tag `ios-v1.9.13` on `847b4e62`, build `202612261855`) together with the eight products, all "Waiting for Review"; release stays manual. The old rejected submission was cancelled first, because an app version can only be in one submission. The same build waits for the test review for "Mochi testers". Android 1.9.13: tag `v1.9.13` on the same commit, version code 36 (35, the 1.9.12 bundle, was already uploaded at Google); it replaces 1.9.12 there. **Owner's rule, 2026-12-26: Android and iPhone always carry the same version; updates go to both at the same time.**
 - **Content Rights** now says yes, with the necessary rights; the owner confirmed that the bought songs may stay (`docs/MUSIC_LICENSE.md`). The store text still says "Original music".
 - **Type check:** the copy of TypeScript with a short path was partly cleaned from the temp folder; copy `node_modules/@typescript/typescript-win32-x64` to a short path and run its `lib/tsc.exe`.
+
+## 108. The advertising ID error on Google Play (2026-12-26)
+
+- **Cause, looked up in the Play Console:** the track Internal testing still has its release of Dec 19, "Mochi Hollow (testing)", version code 6, active. It has no `AD_ID` permission, because the game had no ads then. Google checks all active bundles of all tracks, so the message came with each upload although 1.9.11, 1.9.12 and 1.9.13 all have the permission.
+- **1.9.13 (version code 36):** passed once more with "Release without permission" and sent for review on "Alpha test" on 2026-12-26, full rollout.
+- **Lasting fix, waits for the owner's yes:** release 1.9.13 on Internal testing too, so code 6 is no longer active. Its tester lists hold about 50 addresses, and an internal release is live at once.
+- **Rule:** `AGENTS.md`, point 7.
