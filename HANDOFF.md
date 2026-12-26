@@ -13,7 +13,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 
 **Version 1.9.12 (tracker 106): 21 songs of the PC game's track list, on the owner's order for Android and the TestFlight group "Mochi testers" (8 people).** Bought songs: `game/docs/MUSIC_LICENSE.md`. The App Store submission of 1.9.11 was REJECTED on 2026-12-24 (Kids Category; switched off on 2026-12-26). The fixes are in version 1.9.13 (tracker 107): **submitted to the App Store on 2026-12-26 at 2:19 PM with the eight products, "Waiting for Review". Release is manual: after the approval the owner decides when it goes public.**
 - iPhone: builds `202612261855` (1.9.13) and `202612251937` (1.9.12) wait for Apple's test review. 1.9.11 is in testing on both phones.
-- Android: 1.9.13 (tag `v1.9.13`, version code 36) signed by the owner and sent to Google for review on "Alpha test" on 2026-12-26. Open: replace the old release on Internal testing (code 6), the cause of the advertising ID error (tracker 108, needs the owner's yes). **Android and iPhone always carry the same version (owner, 2026-12-26).**
+- Android: 1.9.13 (tag `v1.9.13`, version code 36) signed by the owner and sent to Google for review on "Alpha test" on 2026-12-26. Internal testing carries 1.9.13 too since that day, so the advertising ID error has no cause any more (tracker 108). **Not pushed yet:** the permission check in every build (108) and the longer tutorial (109); they go out with the next version, both phones together. **Android and iPhone always carry the same version (owner, 2026-12-26).**
 
 ## 0b. State on 2026-12-23, evening (still true where 0 says nothing)
 

@@ -1103,5 +1103,13 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 
 - **Cause, looked up in the Play Console:** the track Internal testing still has its release of Dec 19, "Mochi Hollow (testing)", version code 6, active. It has no `AD_ID` permission, because the game had no ads then. Google checks all active bundles of all tracks, so the message came with each upload although 1.9.11, 1.9.12 and 1.9.13 all have the permission.
 - **1.9.13 (version code 36):** passed once more with "Release without permission" and sent for review on "Alpha test" on 2026-12-26, full rollout.
-- **Lasting fix, waits for the owner's yes:** release 1.9.13 on Internal testing too, so code 6 is no longer active. Its tester lists hold about 50 addresses, and an internal release is live at once.
+- **Lasting fix, done on 2026-12-26, 3:12 PM, on the owner's yes:** 1.9.13 released on Internal testing; code 6 is no longer active, and Google's check page showed no error for it.
+- **Built into every update (after 1.9.13, goes out with the next one):** the permission stands in the app's own manifest (before, only the ad plugin brought it), the GitHub build stops when the finished bundle lacks it, and a test in `tests/realAds.test.ts` watches both.
 - **Rule:** `AGENTS.md`, point 7.
+
+## 109. The tutorial ends with buying and hatching an egg (2026-12-26, not pushed)
+
+- **Owner:** "The tutorial needs to lead the player at the end to learn to buy eggs and hatch them", and wants to test the whole tutorial at some point.
+- Two steps before the goodbye (`TUTORIAL` in `src/data/goals.ts`): `buy` (Show me opens the Egg Merchant; done when any shop egg was bought) and `raise` (Show me opens the Hatchery; done with the second hatch). 26 languages. Whoever has done it already passes the steps by.
+- **Save version 27:** the step number moves by two for players at the goodbye or done, so nobody gets the tutorial again.
+- Played through as a new player with real taps, 430 x 932: all 11 steps, 3 Crystals paid at the end, no overlaps; the second egg takes 59 seconds.
