@@ -1088,12 +1088,13 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **iPhone build:** the first try of `ios-v1.9.12` stopped in the tests. The shuffle test in `tests/music.test.ts` drew 200 times and wanted every song at least once; with the longer lists it failed by chance (54 of 1,000 runs). It draws 2,000 times now. The tag was moved to the commit with this fix; the game is the same as in the Android tag `v1.9.12`.
 - **State at 3 PM:** iPhone build `202612251937` is in the group "Mochi testers" and waits for Apple's test review. 1.9.11 is approved and in testing on both phones. The Android bundle is signed and checked (same key as 1.9.11); the owner still has to drop it into the draft release on the closed track "Alpha test".
 
-## 107. App Store rejection of 1.9.11 and the fixes, version 1.9.13 (2026-12-26, not pushed)
+## 107. App Store rejection of 1.9.11 and the fixes, version 1.9.13 (2026-12-26, submitted)
 
 - **Rejected on 2026-12-24** (automatic message, submission of 2026-12-23, 11:02 PM): the app was filed as "Made for Kids, ages 9 to 11", and Apple's rule 1.3 for that category hardly allows ads. Fixed in App Store Connect on 2026-12-26 ("Not Applicable"; checked after a reload). Never switch it on again: after an approval it is permanent. The rating stays 9+ from the answers.
 - **Found on the way, before Apple did:**
   - The submission held only the app. The eight products must go in with the next version ("Add for Review" on each product's page).
   - No privacy policy link inside the app (rule 5.1.1): button "Privacy policy" in Settings, 26 languages, `PRIVACY_URL` in `src/data/products.ts`.
   - The Supporter Pack sold surprise eggs without odds (rule 3.1.1): the Shop shows them now. `betterOdds()` in `src/game/economy.ts` is used by the Shop and by `incubate()`; no odds were changed.
-- **For the owner:** App Information › Content Rights says "no third-party content". With the bought songs (`docs/MUSIC_LICENSE.md`) it should say yes, with the rights. The store text says "Original music".
+- **Submitted on 2026-12-26, 2:19 PM, on the owner's yes:** app 1.9.13 (tag `ios-v1.9.13` on `847b4e62`, build `202612261855`) together with the eight products, all "Waiting for Review"; release stays manual. The old rejected submission was cancelled first, because an app version can only be in one submission. The same build waits for the test review for "Mochi testers". No Android 1.9.13.
+- **Content Rights** now says yes, with the necessary rights; the owner confirmed that the bought songs may stay (`docs/MUSIC_LICENSE.md`). The store text still says "Original music".
 - **Type check:** the copy of TypeScript with a short path was partly cleaned from the temp folder; copy `node_modules/@typescript/typescript-win32-x64` to a short path and run its `lib/tsc.exe`.

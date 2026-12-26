@@ -9,10 +9,10 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 
 **Start here:** run the checks in section 6, then read sections 2 and 4. `game/docs/DEVELOPMENT_TRACKER.md` is the long-form log.
 
-## 0. State on 2026-12-25 (newest)
+## 0. State on 2026-12-26 (newest)
 
-**Version 1.9.12 (tracker 106): 21 songs of the PC game's track list, on the owner's order for Android and the TestFlight group "Mochi testers" (8 people).** Bought songs: `game/docs/MUSIC_LICENSE.md`. The App Store submission of 1.9.11 was REJECTED on 2026-12-24 (Kids Category; switched off on 2026-12-26). The fixes are in version 1.9.13, committed and not pushed: tracker 107. The next submission needs the 1.9.13 build and the eight products.
-- iPhone: build `202612251937` waits for Apple's test review. 1.9.11 is in testing on both phones.
+**Version 1.9.12 (tracker 106): 21 songs of the PC game's track list, on the owner's order for Android and the TestFlight group "Mochi testers" (8 people).** Bought songs: `game/docs/MUSIC_LICENSE.md`. The App Store submission of 1.9.11 was REJECTED on 2026-12-24 (Kids Category; switched off on 2026-12-26). The fixes are in version 1.9.13 (tracker 107): **submitted to the App Store on 2026-12-26 at 2:19 PM with the eight products, "Waiting for Review". Release is manual: after the approval the owner decides when it goes public.**
+- iPhone: builds `202612261855` (1.9.13) and `202612251937` (1.9.12) wait for Apple's test review. 1.9.11 is in testing on both phones.
 - Android: `google-play/MochiHollow-1.9.12-google-play-signed.aab` is signed and checked; next: the owner drops it into the draft release on "Alpha test", then release notes and send.
 
 ## 0b. State on 2026-12-23, evening (still true where 0 says nothing)
