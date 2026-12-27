@@ -1148,3 +1148,8 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Numbers played with the real rules** (`tools/fractal_real.ts`): all 1,160 found after 152 to 167 days for four kinds of players (model: 147 to 162). Holiday eggs are not in that figure.
 - **Checks:** 456 tests, type check, production build, release check; play-throughs upright, sideways and in German without overlaps or warnings; a planet with all 1,200 Mochi and level 20 machines on this PC. Not tried on a real phone. Packed game about 166 MB (Google allows 200). No PixelLab.
 - **Open for the owner:** Crystals cannot shorten waits in the meadow.
+
+## 114. Version 1.9.14 for both phones (2026-12-27, owner: "Push and build both")
+- Contains Fractal Meadow (111 to 113, accepted by the owner with "Looks good"), the longer tutorial (109) and the permission check in every Android build (108).
+- Tags `v1.9.14` and `ios-v1.9.14` on the same commit. Before the push: 456 tests, type check, production build and release check passed.
+- Not tried on a real phone yet. Store texts and tester notes must not mention Fractal Meadow.
