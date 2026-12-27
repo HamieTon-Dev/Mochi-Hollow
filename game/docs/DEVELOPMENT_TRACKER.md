@@ -1153,3 +1153,4 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - Contains Fractal Meadow (111 to 113, accepted by the owner with "Looks good"), the longer tutorial (109) and the permission check in every Android build (108).
 - Tags `v1.9.14` and `ios-v1.9.14` on the same commit. Before the push: 456 tests, type check, production build and release check passed.
 - Not tried on a real phone yet. Store texts and tester notes must not mention Fractal Meadow.
+- **Built on 2026-12-27:** both GitHub builds of `fbb52eed` succeeded. iPhone: uploaded to App Store Connect, not yet given to testers. Android: version code 38, signed by the owner; the signed bundle has `AD_ID`, the same content as GitHub's file and the same key as 1.9.13. Not uploaded to Google Play yet: first look at every track (AGENTS.md rule 6).
