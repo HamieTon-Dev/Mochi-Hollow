@@ -11,12 +11,12 @@ import { BIOMES, biomeDef } from '../data/biomes.ts';
 import { RARITIES } from '../data/rarity.ts';
 import { WINTER } from '../data/winter.ts';
 import { LANDS } from '../data/lands.ts';
-import { FRACTAL, FRACTAL_RARITIES } from '../data/fractal.ts';
+import { FRACTAL, FRACTAL_HOLIDAY, FRACTAL_RARITIES, FRACTAL_SPECIES, FRACTAL_WORK } from '../data/fractal.ts';
 import { fractalOpen } from '../game/fractal.ts';
 import { chapterOf, LAND_BOOK, landPedia, pediaFor, pediaStats, winterPedia, type PediaEntry } from '../game/goals.ts';
 import { bend, bookPages, entriesOf, pageOf, PER_PAGE, type Page } from '../game/book.ts';
 import { loadSettings, view as sizes } from '../core/settings.ts';
-import { idleKey, petFitScale, petOriginY, petReady, PIXEL_PETS, portraitKey, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
+import { freePets, idleKey, petFitScale, petOriginY, petReady, PIXEL_PETS, portraitKey, preparePixelArt, queuePixelPets, queuePortraits } from '../core/pixelMochi.ts';
 import { coins as fmt } from './format.ts';
 import { fitText, markFrame, type Box } from './fit.ts';
 import { C, CSS, FONT, makeButton, type Button } from './theme.ts';
@@ -34,7 +34,7 @@ export const RIBBON = [0xb9e1ae, 0xf8c9d4, 0xf8d98c, 0xa9d8f0, 0xcdbdf0, 0xffc79
 const CHAPTERS = [...BIOMES.map(b => ({ id: b.id, name: b.name })), { id: LAND_BOOK, name: tr('Adventure') }];
 const titleOf = (id: string) => id === LAND_BOOK ? tr('Adventure Mochi') : id === FRACTAL.id ? FRACTAL.name : biomeDef(id).name;
 /** The hidden town has five rarities of its own, and night behind its Mochi, so that their light shows. */
-const isFractal = (id: string) => id === FRACTAL.id, rarityOf = (biome: string, tier: number) => isFractal(biome) ? FRACTAL_RARITIES[tier] : RARITIES[tier], winterOf = (biome: string) => isFractal(biome) || biome === LAND_BOOK ? [] : winterPedia(game.state, biome);
+const isFractal = (id: string) => id === FRACTAL.id, rarityOf = (biome: string, tier: number, winter = false) => isFractal(biome) ? (winter ? FRACTAL_HOLIDAY : FRACTAL_RARITIES)[tier] : RARITIES[tier], winterOf = (biome: string) => biome === LAND_BOOK ? [] : winterPedia(game.state, biome);
 const NIGHT = 0x26224f;
 const isStarArt = (art: string) => STAR_SPECIES.some(x => x.id === art);
 /** ReaderGecko, the last of every town's Glitched Encrypted Mochi: his page says that he earns no coins. */
@@ -49,7 +49,7 @@ const hex = (tier: number, biome = '') => Phaser.Display.Color.HexStringToColor(
 const day = (t: number) => new Date(t * 1000).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 let serial = 0;
 
-export type BookHost = { close(): void; tap(): void; rustle(): void; audit(): void; /** Opens the Duplicate Mochis window. Only the Mochipedia has it: the button lives on this screen (owner, 2026-12-22). */ twins?: () => void };
+export type BookHost = { close(): void; tap(): void; rustle(): void; audit(): void; /** Mochi whose pictures are needed outside of the book too. */ alive?: () => string[]; /** Opens the Duplicate Mochis window. Only the Mochipedia has it: the button lives on this screen (owner, 2026-12-22). */ twins?: () => void };
 export class PediaBook {
   readonly w: number; readonly h: number; readonly spread: boolean;
   /** One page. */ protected pw = PW; protected ph = PH;
@@ -209,7 +209,7 @@ export class PediaBook {
     const cols = 5, gap = 8, w = (this.pw - 52 - gap * (cols - 1)) / cols, h = 131;
     list.forEach((e, i) => {
       const x = 26 + (i % cols) * (w + gap), y = 76 + Math.floor(i / cols) * (h + gap), on = e.hatched > 0, g = add(this.scene.add.graphics());
-      g.fillStyle(on ? 0xffffff : 0xeadfc8, on ? 0.95 : 0.6).fillRoundedRect(x, y, w, h, 16); if (on && isFractal(e.biome)) g.fillStyle(NIGHT, 1).fillRoundedRect(x + 4, y + 4, w - 8, h - (e.name.length > 13 ? 45 : 32), 12); g.lineStyle(4, hex(e.tier, e.biome), on ? 1 : 0.4).strokeRoundedRect(x, y, w, h, 16); markFrame(g, x, y, w, h, 2);
+      g.fillStyle(on ? 0xffffff : 0xeadfc8, on ? 0.95 : 0.6).fillRoundedRect(x, y, w, h, 16); if (on && isFractal(e.biome)) g.fillStyle(NIGHT, 1).fillRoundedRect(x + 4, y + 4, w - 8, h - 32, 12); g.lineStyle(4, hex(e.tier, e.biome), on ? 1 : 0.4).strokeRoundedRect(x, y, w, h, 16); markFrame(g, x, y, w, h, 2);
       const two = on && e.name.length > 13 && e.name.includes(' '); this.picture(box, e, x + w / 2, y + h - (two ? 42 : 31), two ? 80 : 88);
       add(this.text(x + w / 2, y + h - (two ? 22 : 16), on ? e.name : '???', two ? 15 : 16, on ? INK : CSS.shadow, two ? { w: w - 8, h: 37, wrap: true } : { w: w - 10, h: 22 }).setOrigin(0.5));
       this.touch(box, x, y, w, h, () => this.go({ biome: p.biome, winter: p.winter, i: p.from + i }));
@@ -227,18 +227,18 @@ export class PediaBook {
   }
   /** A Mochi's own page. Two open pages: the picture left, its story right. */
   protected friend(box: Phaser.GameObjects.Container, v: Exclude<View, { at: number }>, k: number): void {
-    const s = game.state, e = this.list(v)[v.i], r = rarityOf(e.biome, e.tier), space = isFractal(e.biome), two = this.spread, name = e.hatched || v.winter ? e.name : tr('Unknown Mochi'), land = e.biome === LAND_BOOK ? landAt(e) : null, where = land ? land.name : space ? FRACTAL.name : biomeDef(e.biome).name;
+    const s = game.state, e = this.list(v)[v.i], r = rarityOf(e.biome, e.tier, v.winter), space = isFractal(e.biome), two = this.spread, name = e.hatched || v.winter ? e.name : tr('Unknown Mochi'), land = e.biome === LAND_BOOK ? landAt(e) : null, where = land ? land.name : space ? FRACTAL.name : biomeDef(e.biome).name;
     const add = (y: number, t: string, size: number, color: string, h = 30, font?: string) => { box.add(this.text(this.pw / 2, y, t, size, color, { w: this.pw - 96, h, wrap: h > 40 }, font).setOrigin(0.5).setAlign('center')); };
     const pic = (y: number, size: number) => { const g = this.scene.add.graphics().fillStyle(space && e.hatched ? NIGHT : hex(e.tier, e.biome), space && e.hatched ? 1 : 0.3).fillCircle(this.pw / 2, y, size * 0.62).lineStyle(5, hex(e.tier, e.biome), 0.9).strokeCircle(this.pw / 2, y, size * 0.62); box.add(g); this.picture(box, e, this.pw / 2, y + size * (space ? 0.42 : 0.48), space ? size * 0.88 : size, true); };
     const reads = isReaderArt(e.art);
     const facts: [string, string][] = e.hatched ? (() => { if (space) return [[tr('Hatched'), fmt(e.hatched)], [tr('Living with you'), fmt(e.owned)], [tr('First met'), day(e.first!)]]; const st = pediaStats(s, e), rows: [string, string][] = [[tr('Hatched'), fmt(e.hatched)], [tr('Living with you'), fmt(e.owned)], [tr('First met'), day(e.first!)], [tr('Earns together'), tr`${fmt(st.total)} coins/hour`], [tr('Best earner'), tr`${fmt(st.best)} coins/hour`], [tr('Jobs done'), fmt(st.jobs)], [tr('Favourite jobs'), st.loves.join(', ') || tr('None living with you right now')]]; return reads ? rows.slice(0, 3) : rows; })() : [];
     const story = (y: number, step: number) => {
-      if (!facts.length) { add(y + 60, space ? tr`Not found yet. It hatches only from ${r.name} eggs.` : land && !land.egg ? tr('Not found yet. It hatches only from its own Star egg. Star eggs come from awards and special events.') : land ? tr`Not found yet. It hatches only from the ${land.egg} of ${land.name}, in Adventure Mode.` : v.winter ? tr`Not found yet. It hatches only from Winter eggs of ${where} during the ${WINTER.name}.` : e.family ? (RARITIES[e.tier].unlockHatcheryLevel > 1 ? tr`Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}, from hatchery level ${RARITIES[e.tier].unlockHatcheryLevel}.` : tr`Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}.`) : RARITIES[e.tier].unlockHatcheryLevel > 1 ? tr`Not found yet. ${where} eggs can hatch it from hatchery level ${RARITIES[e.tier].unlockHatcheryLevel}.` : tr`Not found yet. ${where} eggs can hatch it.`, 23, CSS.shadow, 110); return; }
+      if (!facts.length) { add(y + 60, space ? (v.winter ? tr`Not found yet. It hatches only from ${r.name} eggs during the ${WINTER.name}.` : tr`Not found yet. It hatches only from ${r.name} eggs.`) : land && !land.egg ? tr('Not found yet. It hatches only from its own Star egg. Star eggs come from awards and special events.') : land ? tr`Not found yet. It hatches only from the ${land.egg} of ${land.name}, in Adventure Mode.` : v.winter ? tr`Not found yet. It hatches only from Winter eggs of ${where} during the ${WINTER.name}.` : e.family ? (RARITIES[e.tier].unlockHatcheryLevel > 1 ? tr`Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}, from hatchery level ${RARITIES[e.tier].unlockHatcheryLevel}.` : tr`Not found yet. It hatches only from ${FAMILY_NAMES[e.family].name} eggs of ${where}.`) : RARITIES[e.tier].unlockHatcheryLevel > 1 ? tr`Not found yet. ${where} eggs can hatch it from hatchery level ${RARITIES[e.tier].unlockHatcheryLevel}.` : tr`Not found yet. ${where} eggs can hatch it.`, 23, CSS.shadow, 110); return; }
       facts.forEach(([a, b], i) => { const yy = y + i * step, g = this.scene.add.graphics().lineStyle(2, 0xdcc9a4, 1).lineBetween(56, yy + step / 2, this.pw - 56, yy + step / 2); box.add([g, this.text(60, yy, a, 20, CSS.shadow, { w: 180, h: 28 }).setOrigin(0, 0.5), this.text(this.pw - 60, yy, b, 20, INK, { w: 320, h: 28 }).setOrigin(1, 0.5)]); });
       if (reads) add(y + facts.length * step + 50, tr('Earns no coins. Reads beside water and wind chimes. Builds when no other Mochi is free, and far faster than anyone else.'), 22, CSS.shadow, 110);
     };
     if (two && k === 1) { add(84, tr('About this Mochi'), 34, CSS.hollow, 48, FONT.display); story(160, 62); return; }
-    pic(two ? 270 : 158, two ? 300 : 190); add(two ? 520 : 312, name, two ? 42 : 36, CSS.hollow, two ? 58 : 50, FONT.display); add(two ? 572 : 350, reads || !('production' in r) ? `${r.name} · ${where}` : tr`${r.name} · ${where} · ${fmt(r.production)}× coins`, 21, CSS.mochi);
+    pic(two ? 270 : 158, two ? 300 : 190); add(two ? 520 : 312, name, two ? 42 : 36, CSS.hollow, two ? 58 : 50, FONT.display); add(two ? 572 : 350, reads ? `${r.name} · ${where}` : tr`${r.name} · ${where} · ${fmt('production' in r ? r.production : FRACTAL_WORK.rarity[e.tier])}× coins`, 21, CSS.mochi);
     if (!two) story(394, 38);
   }
 
@@ -246,10 +246,15 @@ export class PediaBook {
   /** Shows the pages of this view, lying still. */
   protected settle(): void {
     if (this.gone) return;
-    for (const p of this.open) p.destroy(); this.open = this.draw(this.view); this.furniture();
+    for (const p of this.open) p.destroy(); this.open = this.draw(this.view); this.furniture(); this.tidy();
     // the pages before and after are fetched now, so turning never waits
     for (const d of [1, -1]) { const v = this.beside(d); if (v) this.need(v, () => {}); }
     this.host.audit();
+  }
+  /** The hidden town's 1,200 Mochi are drawn while the game runs. Only those on this page and the ones beside it stay in the memory (and those the player can see on the planet). */
+  private tidy(): void {
+    const of = (v: View | null | undefined): string[] => !v ? [] : isFriend(v) ? [this.list(v)[v.i].art] : this.shownPages(v).flatMap(p => this.onPage(p)).map(e => e.art), keep = new Set([this.view, this.beside(1), this.beside(-1)].flatMap(of).concat(this.host.alive?.() ?? []));
+    freePets(this.scene, FRACTAL_SPECIES.map(x => x.id).filter(id => !keep.has(id) && this.scene.textures.exists(portraitKey(id))));
   }
   /** What tells where in the book we are: page edges, bookmarks and buttons. They change in place. */
   protected furniture(): void {
@@ -313,7 +318,7 @@ export class PediaBook {
     const u = this.turn; if (!u) return; this.turn = null; u.tween?.stop(); this.shade.destroy(); for (const l of u.leaves) l.box.destroy(); for (const k of u.keys) this.scene.textures.remove(k);
     const gone = end ? this.open : u.next; if (end) { this.open = u.next; this.view = u.to; } for (const p of gone) p.destroy(); for (const p of this.open) p.setVisible(true);
     this.furniture(); for (const d of [1, -1]) { const v = this.beside(d); if (v) this.need(v, () => {}); }
-    if (!this.need(this.view, () => {})) return; this.host.audit();
+    this.tidy(); if (!this.need(this.view, () => {})) return; this.host.audit();
   }
 
   // ------------------------------------------------------------ pulling a page over with a finger

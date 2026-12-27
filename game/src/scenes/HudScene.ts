@@ -71,6 +71,7 @@ import { ArcadeWindow, arcadeWide, layRoom, queueRoom } from '../ui/arcadeWindow
 import { isleOpen } from '../game/isle.ts';
 import { CloudScene } from './CloudScene.ts';
 import { FRACTAL } from '../data/fractal.ts';
+import type { Door } from '../world/fractalMachines.ts';
 import { fractalHome, fractalOpen, fractalPrice, fractalReady, openFractal, settleFractal } from '../game/fractal.ts';
 import { drawEggs, drawPanel, rarityHex, panelSig, type Kit, type PanelSel, type Rows } from '../ui/goalPanels.ts';
 import { decorDef, decorNews, seenDecor, type Reward, landPedia, pediaFor, winterPedia, claimable, featureOpen, skipTutorial, tutorialSeen, tutorialStep } from '../game/goals.ts';
@@ -1407,8 +1408,10 @@ export class HudScene extends Phaser.Scene {
   }
   private onAdventureOver(): void {
     this.layout(); this.world.refreshViews(true); this.onChanged();
-    void CloudScene.of(this).reveal().then(() => { this.travelling = false; });
+    void CloudScene.of(this).reveal().then(() => { this.travelling = false; const go = this.toOpen; this.toOpen = undefined; if (go && !this.modal && !this.sheet) this.world.select({ kind: go }); });
   }
+  /** A shop of the town the player chose in Fractal Meadow: opened as soon as the town is there. */
+  toOpen?: Door;
 
   /** Duplicate Mochis: every Mochi the player owns more than once. Two of them become an egg, shown on top of this window; the player stays here until they tap the X, which goes back to the Mochipedia (the window is opened from there since 2026-12-22).
    *  `made`: the rarity of the egg that was just made. `still`: the window is already open, so it changes in place without a bounce. */

@@ -29,8 +29,8 @@ for (const [biome, list] of [...Object.entries(SPECIES), ...Object.entries(WINTE
     ...(s.paint ? { painted: { url: `${ROOT}${biome}/${s.base}/idle_4x2_128px.png`, still: `px_${s.id}_south`, sheet: `px_${s.id}_south_idle`, look: s.paint.look, tier: s.tier, seed: s.paint.seed, blink: s.paint.blink } } : {}) };
 
 // the Mochi of Fractal Meadow: a drawn Mochi's shape, painted in lines of light
-FRACTAL_SPECIES.forEach((x, i) => { PIXEL_PETS[x.id] = { id: x.id, folder: `${x.town}/${x.body}`, sheets: { south: ['idle'] }, front: { feet: x.feet, height: x.height, scale: 1, blink: 0, frames: Array.from({ length: FRAMES }, (_, k) => k), left: x.left, cells: 16 },
-  painted: { url: `${ROOT}${x.town}/${x.body}/idle_4x2_128px.png`, still: `px_${x.id}_south`, sheet: `px_${x.id}_south_idle`, look: [], tier: x.tier, seed: i + 1, blink: 0, fractal: x.tier } }; });
+FRACTAL_SPECIES.forEach(x => { PIXEL_PETS[x.id] = { id: x.id, folder: `${x.town}/${x.body}`, sheets: { south: ['idle'] }, front: { feet: x.feet, height: x.height, scale: 1, blink: 0, frames: Array.from({ length: FRAMES }, (_, k) => k), left: x.left, cells: 16 },
+  painted: { url: `${ROOT}${x.town}/${x.body}/idle_4x2_128px.png`, still: `px_${x.id}_south`, sheet: `px_${x.id}_south_idle`, look: [], tier: x.tier, seed: (x.winter ? 9000 : x.tier * 1000) + Number(x.id.replace(/\D/g, '')) % 1000 + 1, blink: 0, fractal: x.tier, winter: x.winter } }; });
 
 PIXEL_PETS.readergecko.more = [{ name: 'read', file: '8x5_128px' }];   // sitting down, the eyes on the page, a blink, the page turn (game/reading.ts)
 /** The texture of one of a Mochi's further sheets. */

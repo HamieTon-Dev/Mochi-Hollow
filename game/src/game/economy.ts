@@ -13,11 +13,12 @@ import { familyOf, indicesFor, isReader, isStar, isWinter, READER_GECKO, readerI
 import { starCard } from '../data/goals.ts';
 import { FAMILIES, FAMILY_EGG_WIN, eggOfFamily, familyOfEgg, type Family } from '../data/families.ts';
 import { WINTER, winterAt } from '../data/winter.ts';
+import { fractalPerHour, nextDue } from './fractalWork.ts';
 import { credit, debit, newLedger, type LedgerState } from './ledger.ts';
 import { GATHER, type FruitId } from '../data/kitchen.ts';
 import { newClock, observe, type ClockState } from './clock.ts';
 
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 export type Activity = 'work' | 'play' | 'rest' | 'sleep';
 
 /** builders: Mochi uids helping (visual + recorded speed-up); optional for older saves. */
@@ -123,8 +124,8 @@ export type GameState = {
 };
 /** An egg in the meadow's hatchery. Who is inside is settled when it is laid in. */
 export type FractalEgg = { id: string; startedAt: number; readyAt: number };
-export type FractalState = { price: number | null; openedAt: number | null; /** The meadow's hatchery. */ level: number; timer: { startedAt: number; endsAt: number } | null; slots: (FractalEgg | null)[]; /** Fractal Mochi that live there, by id: when the first came, and how many. */ mochi: Record<string, { first: number; count: number }> };
-export const newFractal = (): FractalState => ({ price: null, openedAt: null, level: 1, timer: null, slots: [null, null], mochi: {} });
+export type FractalState = { price: number | null; openedAt: number | null; /** The meadow's hatchery. */ level: number; timer: { startedAt: number; endsAt: number } | null; slots: (FractalEgg | null)[]; /** Fractal Mochi that live there, by id: when the first came, and how many. */ mochi: Record<string, { first: number; count: number }>; /** Its machines (data/fractal.ts), once building one has begun. */ machines: Record<string, { level: number; timer: { startedAt: number; endsAt: number } | null }> };
+export const newFractal = (): FractalState => ({ price: null, openedAt: null, level: 1, timer: null, slots: [null, null], mochi: {}, machines: {} });
 export const newCards = (): CardState => ({ own: {}, fresh: [], packs: [], opened: 0 });
 export type WinterState = { /** Year of the last fest whose gift was taken. */ gift: number; /** Per biome: when the next Winter egg is out. */ shop: Record<string, number> };
 export const newWinter = (): WinterState => ({ gift: 0, shop: {} });
@@ -364,10 +365,10 @@ export function gatherRate(s: GameState, m: Mochi): { item: string; perSec: numb
   if (!st || !item || st.level <= 0) return null;
   return { item, perSec: (1 + GATHER.perLevel * (st.level - 1)) * (1 + GATHER.perTier * m.tier) / GATHER.sec };
 }
-/** All biomes together, or just one. */
+/** All towns together with Fractal Meadow, or just one town. */
 export const incomePerHour = (s: GameState, biome?: string) => {
   const crews = crewCounts(s);
-  return (biome ? residents(s, biome) : Object.values(s.mochi)).reduce((a, m) => { const rh = rhythmOf(m.seed); return a + workRate(s, m, crews) * 3600 * rh.workPerCycle / rh.cycle; }, 0);
+  return (biome ? residents(s, biome) : Object.values(s.mochi)).reduce((a, m) => { const rh = rhythmOf(m.seed); return a + workRate(s, m, crews) * 3600 * rh.workPerCycle / rh.cycle; }, biome ? 0 : fractalPerHour(s.fractal));
 };
 
 // ------------------------------------------------------------------ new game
@@ -413,6 +414,7 @@ export function advance(s: GameState, t: number, incomeUntil = Infinity): Advanc
         done = () => { st.level++; st.timer = null; assignHomes(s, b.id); rep.finished.push(st.id); };
       }
     }
+    const far = nextDue(s.fractal); if (far && far.at <= next) { next = Math.max(s.clock.simNow, far.at); done = () => { far.done(); rep.finished.push(far.id); }; }
     if (!done && s.clock.simNow >= t) break;   // nothing is due, and the clock is where it should be
     const t0 = s.clock.simNow, t1 = Math.min(next, Math.max(t0, incomeUntil));
     const crews = crewCounts(s);
@@ -428,6 +430,7 @@ export function advance(s: GameState, t: number, incomeUntil = Infinity): Advanc
       const got = gatherRate(s, m); if (got) s.kitchen.pantry[got.item] = (s.kitchen.pantry[got.item] ?? 0) + got.perSec * sec;
       for (let j = 0; j < jobs; j++) rep.drops += rollDrop(s, m, t0 + (t1 - t0) * (j + 1) / (jobs + 1)) ? 1 : 0;
     }
+    const light = t1 > t0 ? fractalPerHour(s.fractal) / 3600 * (t1 - t0) : 0; if (light > 0) { credit(s.ledger, 'coins', light); rep.coins += light; }
     s.clock.simNow = next;
     if (done) done();
     rep.unlocked.push(...refreshProgress(s));
@@ -452,7 +455,7 @@ export function syncToWall(s: GameState, wall: number, offline = false): Advance
   const away = Math.max(0, target - s.clock.simNow);
   const rep = advance(s, target, s.clock.simNow + OFFLINE.capHours * 3600);
   if (offline && away > 60) {
-    const eggsReady = Object.values(s.biomes).reduce((a, b) => a + b.hatchery.slots.filter(x => x && x.readyAt <= target).length, 0);
+    const eggsReady = Object.values(s.biomes).reduce((a, b) => a + b.hatchery.slots.filter(x => x && x.readyAt <= target).length, s.fractal.slots.filter(x => x && x.readyAt <= target).length);
     s.pendingOffline = { id: id(s, 'off'), away, credited: rep.coins, coins: rep.coins, jobs: rep.jobs, eggsReady, finished: rep.finished };
   }
   return { ...rep, away };

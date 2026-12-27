@@ -16,7 +16,7 @@ export const FRACTAL_DIR = 'assets/mochi_hollow/world/fractal/';
 export const fracKey = (id: string): string => `frac_${id}`;
 export const TREES: readonly (readonly [number, number])[] = [[-1243, -1283], [466, -254], [1525, -259], [-366, -430], [-329, 1604], [-828, 1063], [-1536, 606], [805, 1146], [-374, -1655], [1208, -1361], [417, -1655]];
 /** x, y, which of the four plants. */
-export const PLANTS: readonly (readonly [number, number, number])[] = [[-1724, -429, 3], [-437, -167, 0], [1114, -55, 3], [-559, -363, 3], [-139, -1156, 0], [961, -284, 2], [523, -394, 3], [1484, 216, 0], [617, 724, 1], [-1738, 470, 1], [214, -1102, 1], [1543, -573, 1], [-1388, 434, 3], [-1307, 86, 0], [-912, -965, 3], [769, 347, 2], [900, 1587, 2], [-252, -1622, 0], [-1112, 1185, 3], [-113, 1145, 1], [1075, 987, 1], [-208, 1776, 3], [1196, 1257, 3], [-1519, 154, 0], [438, 585, 3], [-759, 427, 3], [16, 242, 2], [-1145, -1335, 2], [403, 1413, 2], [651, 1133, 0], [-855, -198, 1], [-568, 1510, 0], [1080, -1324, 3], [1282, -593, 0], [-277, 344, 2], [710, -988, 2], [-241, -551, 3], [326, 1702, 3], [-973, 782, 1], [1184, -349, 2]];
+export const PLANTS: readonly (readonly [number, number, number])[] = [[-1724, -429, 3], [-437, -167, 0], [1114, -55, 3], [-559, -363, 3], [-139, -1156, 0], [961, -284, 2], [523, -394, 3], [1484, 216, 0], [617, 724, 1], [-1738, 470, 1], [1543, -573, 1], [-1307, 86, 0], [-912, -965, 3], [900, 1587, 2], [-252, -1622, 0], [-1112, 1185, 3], [-113, 1145, 1], [1075, 987, 1], [-208, 1776, 3], [1196, 1257, 3], [-1519, 154, 0], [438, 585, 3], [-759, 427, 3], [16, 242, 2], [-1145, -1335, 2], [403, 1413, 2], [-855, -198, 1], [-568, 1510, 0], [1080, -1324, 3], [-277, 344, 2], [-241, -551, 3], [326, 1702, 3], [-973, 782, 1], [1184, -349, 2]];
 /** Where Mochi will rest, sleep and play: picture, x, y, width. */
 export const RESTS: readonly { art: 'pool' | 'nest' | 'star'; x: number; y: number; w: number }[] = [
   { art: 'pool', x: 810, y: -1403, w: 260 },
@@ -59,8 +59,24 @@ export const FRACTAL_RARITIES = [
   { name: 'Paradox', color: '#ffe27a', price: 5e24, hours: 30, opens: 16 },
 ] as const;
 export const FRACTAL_HATCHERY = { max: 20, slots: [2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6], cost: 1e20, growth: 1.75, priceStep: 50, /** Upgrading: hours of the first, growth, longest. */ time: { first: 2.6, growth: 1.3, most: 72 } } as const;
+/** The holiday eggs, in the order of the rarities they count as. They are sold during the Winter Mochi Fest, for a normal egg's price times WINTER.egg.price as in the towns, and hold only their own eight Mochi. */
+export const FRACTAL_HOLIDAY = [
+  { name: 'Frost', color: '#9fe0ff' }, { name: 'Candy', color: '#ff9aa8' }, { name: 'Evergreen', color: '#7fe0a8' }, { name: 'Aurora', color: '#9fd8ff' }, { name: 'Everwinter', color: '#ffe08a' },
+] as const;
+
+// ---- machines (part 3). The numbers are the owner's approved ones: tools/fractal_sim.ts, "Quick"
+/** From the first to the best, and the light of each. Every machine opens when the one before it is level `opens`. */
+export const FRACTAL_MACHINES = [
+  { id: 'prism_harvester', name: 'Prism Harvester', light: 0xa8ece0 }, { id: 'gravity_loom', name: 'Gravity Loom', light: 0xb4d8f8 },
+  { id: 'comet_engine', name: 'Comet Engine', light: 0xffd9b0 }, { id: 'echo_fountain', name: 'Echo Fountain', light: 0xa6e2ee },
+  { id: 'quantum_mill', name: 'Quantum Mill', light: 0xeec6de }, { id: 'crystal_reactor', name: 'Crystal Reactor', light: 0xa8ece0 },
+  { id: 'orbit_swing', name: 'Orbit Swing', light: 0xb4d8f8 }, { id: 'memory_cube', name: 'Memory Cube', light: 0xffd9b0 },
+] as const;
+export const FRACTAL_WORK = { opens: 3, max: 50, /** Coins: building the first, times this for each next machine, times this for each level. */ build: 5e19, buildStep: 6, up: 1.7,
+  /** Coins an hour of one Echo Mochi at the first machine; each next machine and each level multiply it. */ yield: 6e18, yieldStep: 3, grow: 1.2, /** How much more the rarer ones do. */ rarity: [1, 3, 9, 27, 81],
+  /** Mochi at work by level. */ workers: [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5], /** Hours: first, growth, longest. */ time: { first: 2, growth: 1.28, most: 72 } } as const;
 /** body: the drawn Mochi whose shape it has, from `town`. The list is made by work/fractal/roster.py; ids are saved, so only ever add. */
-export type FractalSpecies = { id: string; name: string; tier: number; town: string; body: string; feet: number; height: number; left: boolean };
+export type FractalSpecies = { id: string; name: string; tier: number; town: string; body: string; feet: number; height: number; left: boolean; /** From a holiday egg. */ winter?: true };
 export const FRACTAL_SPECIES = species as FractalSpecies[];
 export const fractalSpecies = (id: string): FractalSpecies | undefined => BY_ID.get(id);
 const BY_ID = new Map(FRACTAL_SPECIES.map(x => [x.id, x]));

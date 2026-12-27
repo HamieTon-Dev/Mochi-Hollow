@@ -1135,3 +1135,16 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Mochipedia:** chapter "Fractal" only while the meadow is open. The totals of the towns do not count it.
 - **Save version 29** (`level`, `timer`, `slots`, `mochi` in `fractal`). 15 new lines in all languages. No PixelLab.
 - **Test page:** `http://hatch.localhost:5188/?hatch` (development builds only): meadow open, hatchery level 16, two ready eggs, coins; "Test: all ready now" in the hatchery; every reload begins anew.
+
+## 113. Fractal Meadow, parts 3 to 5: machines, homes, all 1,200 Mochi, holiday eggs, languages (2026-12-26, owner: "Finish MObile game development of the Fractal realm"; not pushed)
+- **Machines:** eight, drawn by `work/fractal/machines.py` (sheet `fractal-meadow/12-machines.png`), with slow moving light (`src/world/fractalMachines.ts`). Prices, times and earnings are the approved ones; rules in `src/game/fractalWork.ts` and `fractal.ts`. Each has its own clock; the next opens at level 3 of the one before.
+- **Crew (my choice):** the rarest Mochi work at the best machines by themselves; repeats count as workers. Two are seen at each machine, 16 more float about. Earnings run in `advance()` with the 12-hour offline limit and count in the income of all towns (so also in ad rewards).
+- **Homes (my choice):** free, one per rarity and one for the holidays; each appears with its first Mochi and opens its Mochipedia page.
+- **Buildings:** Egg Merchant sells the holiday eggs; Mochi Arcade, Food cart and Decoration shop are doors to the same places in the town the player came from (my choice).
+- **Mochi:** 275 / 250 / 225 / 210 / 200 + 40 holiday (`work/fractal/roster.py`, `names.py`). The first 100 kept ids and bodies. Drawn on the phone from art that ships anyway.
+- **Holiday eggs:** Frost, Candy, Evergreen, Aurora, Everwinter, 8 Mochi each, only during the Winter Mochi Fest, 1.5 times the price of the normal egg of that rank (as in the towns), then the usual 25% off (price and opening levels my choice).
+- **Mochipedia:** all fractal pages plus the holiday pages; only pictures on and beside the open page stay in memory (653 down to 174 after 14 turns).
+- **Save version 30** (`fractal.machines`). 21 new lines in all languages.
+- **Numbers played with the real rules** (`tools/fractal_real.ts`): all 1,160 found after 152 to 167 days for four kinds of players (model: 147 to 162). Holiday eggs are not in that figure.
+- **Checks:** 456 tests, type check, production build, release check; play-throughs upright, sideways and in German without overlaps or warnings; a planet with all 1,200 Mochi and level 20 machines on this PC. Not tried on a real phone. Packed game about 166 MB (Google allows 200). No PixelLab.
+- **Open for the owner:** Crystals cannot shorten waits in the meadow.

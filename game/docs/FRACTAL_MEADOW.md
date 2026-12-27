@@ -45,3 +45,6 @@ Tools: `node tools/fractal_anchor.ts active 1000 400` (the real rules: when leve
 
 ## Part 2 as built
 See `DEVELOPMENT_TRACKER.md`, 112. Open for part 3: may Crystals shorten hatching and upgrading here?
+
+## Parts 3 to 5 as built
+See `DEVELOPMENT_TRACKER.md`, 113, with the choices that were mine.

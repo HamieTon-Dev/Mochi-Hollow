@@ -29,6 +29,7 @@ export function bookPages(s: GameState, spread: boolean): Page[] {
   if (fractalOpen(s)) {
     const first = out.length; let from = 0; out.push({ kind: 'contents', biome: FRACTAL.id });
     FRACTAL_RARITIES.forEach((_, tier) => { const n = fractalKinds(tier).length, of = Math.ceil(n / PER_PAGE); for (let part = 0; part < of; part++) out.push({ kind: 'list', biome: FRACTAL.id, tier, part, parts: of, winter: false, from: from + part * PER_PAGE, to: from + Math.min(n, (part + 1) * PER_PAGE) }); from += n; });
+    const cold = winterPedia(s, FRACTAL.id).length, parts = Math.ceil(cold / PER_PAGE); for (let part = 0; part < parts; part++) out.push({ kind: 'list', biome: FRACTAL.id, tier: 0, part, parts, winter: true, from: part * PER_PAGE, to: Math.min(cold, (part + 1) * PER_PAGE) });
     if (spread && (out.length - first) % 2) out.push({ kind: 'end', biome: FRACTAL.id });
   }
   return out;

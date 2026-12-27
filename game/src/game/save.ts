@@ -165,6 +165,8 @@ const MIGRATIONS: Record<number, Migration> = {
   27: old => { (old as unknown as GameState).fractal ??= newFractal(); return old; },
   // v28 -> v29: the meadow has a hatchery and Mochi of its own.
   28: old => { const s = old as unknown as GameState; s.fractal = { ...newFractal(), ...s.fractal }; return old; },
+  // v29 -> v30: machines of the meadow. None is built yet.
+  29: old => { const s = old as unknown as GameState; s.fractal = { ...newFractal(), ...s.fractal }; return old; },
   // v26 -> v27: the tutorial learned to buy and hatch a second egg, as steps 8 and 9 before the goodbye. Anyone at the goodbye, or done, stays there.
   26: old => { const t = (old as unknown as GameState).goals.tutorial; if (t.step >= 8) t.step = Math.min(t.step + 2, TUTORIAL.length); return old; },
   25: old => { const s = old as unknown as GameState; s.cards ??= newCards(); for (const e of s.eggs ?? []) { const home = e.land ? LANDS.find(l => l.id === e.land)?.home : undefined; if (home) e.biome = home; } return old; },

@@ -6,7 +6,7 @@ import { CELL, FractalPainter, paintFractal, type FractalJob } from './fractalPa
 type Job = PaintJob | FractalJob;
 const sheetOf = (job: Job): Uint8ClampedArray<ArrayBuffer> => 'fractal' in job ? paintFractal(job) : paintSheet(job);
 
-export type Painted = { url: string; /** Texture of the still picture and of the 4x4 sheet. */ still: string; sheet: string; look: readonly string[]; tier: number; seed: number; blink: number; /** A fractal Mochi (core/fractalPaint.ts) of this rarity: larger pictures. */ fractal?: number };
+export type Painted = { url: string; /** Texture of the still picture and of the 4x4 sheet. */ still: string; sheet: string; look: readonly string[]; tier: number; seed: number; blink: number; /** A fractal Mochi (core/fractalPaint.ts) of this rarity: larger pictures. */ fractal?: number; /** One from a holiday egg. */ winter?: boolean };
 type Worker1 = { w: Worker; busy: number };
 let crew: Worker1[] | null = null, serial = 0; const wait = new Map<number, { ok: (px: Uint8ClampedArray<ArrayBuffer>) => void; job: Job; by: Worker1 }>();
 function workers(): Worker1[] {
@@ -39,7 +39,7 @@ export class PaintedFile extends Phaser.Loader.File {
   private async make(): Promise<void> {
     const { p } = this; let ok = false;
     if (p.fractal !== undefined) {
-      try { const job: FractalJob = { frame: (await framesOf(p.url))[0], fractal: p.fractal, seed: p.seed }; this.px = this.stillOnly ? new FractalPainter(job).cell(0) : await paint(job); ok = true; } catch (e) { console.warn('fractal Mochi', p.sheet, e); }
+      try { const job: FractalJob = { frame: (await framesOf(p.url))[0], fractal: p.fractal, seed: p.seed, winter: p.winter }; this.px = this.stillOnly ? new FractalPainter(job).cell(0) : await paint(job); ok = true; } catch (e) { console.warn('fractal Mochi', p.sheet, e); }
     } else try { const frames = await framesOf(p.url), job = { frames, blink: frames[p.blink], look: p.look, tier: p.tier, seed: p.seed }; this.px = this.stillOnly ? new MochiPainter({ ...job, frames: [frames[0]], blink: frames[0] }).cell(0) : await paint(job); ok = true; } catch (e) { console.warn('painted Mochi', p.sheet, e); }
     if (this.loader) { this.state = ok ? Phaser.Loader.FILE_LOADED : Phaser.Loader.FILE_ERRORED; this.loader.nextFile(this, ok); }
   }

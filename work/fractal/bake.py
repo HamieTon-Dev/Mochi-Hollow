@@ -1,7 +1,7 @@
 """The pictures of Fractal Meadow for the game: world/fractal/*.webp, and where trees and plants stand. python bake.py [part ...]"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from planet import *
-import echo_egg
+import echo_egg, tempfile
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/public/assets/mochi_hollow/world/fractal/'); os.makedirs(OUT, exist_ok=True); want = sys.argv[1:]
 def save(im, name, q=88): im.save(OUT + name + '.webp', quality=q, method=6, alpha_quality=95); print(name, im.size, os.path.getsize(OUT + name + '.webp') // 1000, 'kB', flush=True)
 on = lambda n: not want or n in want
@@ -35,3 +35,16 @@ if on('eggs'):   # the owner's pick C, an egg inside an egg: 16 pictures each, t
             q = eggs.one('C', t, f / 16).resize((143, 164), Image.LANCZOS); S.paste(q.crop((0, 20, 143, 148)), (f % 4 * 152 + 4, f // 4 * 128))
         save(S, 'egg_%d' % t, 88)
 if on('basin'): save(glassy('lotus_basin', 420, CALM[1], .1, .42, 40), 'basin')
+if on('machines'):   # machines.py; the wings of the mill turn in the game round their hub (160, 170)
+    import machines
+    for i, n in enumerate(machines.IDS): save(machines.draw(i), 'm_' + n, 90)
+    save(machines.draw(4, 'wings').crop((20, 30, 300, 310)), 'm_wings', 90)
+if on('houses'):   # the approved draft of the planet: homes, basket, cart, arcade, hut
+    import meadow; _h = Image.open(meadow.PROP('hut')).convert('RGBA'); _h = _h.crop(_h.getbbox()); _h = _h.resize((_h.width * 2, _h.height * 2), Image.NEAREST); _p = os.path.join(tempfile.gettempdir(), 'fractal_hut.png'); _h.save(_p); _was = meadow.PROP; meadow.PROP = lambda n: _p if n == 'hut' else _was(n)
+    for k, n, c, w in (('home', 'mushroom_cottage', 1, 270), ('egg_merchant', 'three_egg_basket_empty', 2, 270), ('food_cart', 'cart', 3, 300), ('mochi_arcade', 'arcade', 4, 330), ('decoration_hut', 'hut', 0, 270)): save(glassy(n, w, CALM[c], .1 * c, .42, 40), 'b_' + k, 90)
+if on('winter'):   # the approved holiday eggs, in the same cells as the others
+    import eggs
+    for t in range(5):
+        S = Image.new('RGBA', (608, 512))
+        for f in range(16): q = eggs.one('W', t, f / 16).resize((143, 164), Image.LANCZOS); S.paste(q.crop((0, 20, 143, 148)), (f % 4 * 152 + 4, f // 4 * 128))
+        save(S, 'egg_w%d' % t, 88)

@@ -67,6 +67,7 @@ export function pediaFor(s: GameState, biome: string): PediaEntry[] {
 }
 /** The biome's Winter Mochi, in list order, with what this player knows about them. */
 export function winterPedia(s: GameState, biome: string): PediaEntry[] {
+  if (biome === FRACTAL.id) return fractalPedia(s, true);
   return RARITIES.flatMap((_, t) => winterIndices(biome, t).map(i => { const x = speciesFor(biome, t, i), p = s.pedia[i];
     return { art: x.art, name: x.name, biome, tier: t, hatched: p?.count ?? 0, owned: residents(s, biome).filter(m => m.index === i).length, first: p?.first ?? null }; }));
 }
