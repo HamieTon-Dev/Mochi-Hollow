@@ -6,7 +6,7 @@ import { sfx, tapSfx } from '../core/sfx.ts';
 import { sizeSliders, soundSliders } from '../ui/slider.ts';
 import { music } from '../core/music.ts';
 import { Settings, loadSettings, saveSettings } from '../core/settings';
-import { Meadow } from '../ui/meadow.ts';
+import { Meadow, queueMeadow } from '../ui/meadow.ts';
 import { freshInstall, view } from '../core/settings.ts';
 import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import { C, CSS, DESIGN_H, DESIGN_W, FONT, makeButton, safeOrigin } from '../ui/theme';
@@ -32,6 +32,7 @@ export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
 
   /** `opening`: the first showing after the studio card plays the little story; coming back from the game does not. */
+  preload(): void { queueMeadow(this); }   // the painting leaves the memory during play (core/tidy.ts)
   create(data?: { opening?: boolean }): void {
     for (const k of ['keydown-ENTER', 'keydown-SPACE']) this.input.keyboard?.on(k, this.playKey);
     this.starting = false; this.skippedAt = -1;

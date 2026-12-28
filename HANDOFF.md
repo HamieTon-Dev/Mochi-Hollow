@@ -17,6 +17,8 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 - iPhone: builds `202612261855` (1.9.13) and `202612251937` (1.9.12) wait for Apple's test review. 1.9.11 is in testing on both phones.
 - Android: 1.9.13 (tag `v1.9.13`, version code 36) signed by the owner and sent to Google for review on "Alpha test" on 2026-12-26. Internal testing carries 1.9.13 too since that day, so the advertising ID error has no cause any more (tracker 108). The permission check in every build (108) and the longer tutorial (109) go out with 1.9.14. **Android and iPhone always carry the same version (owner, 2026-12-26).**
 
+**2026-12-28, later: more speed work (tracker 116) and version 1.9.15 are committed locally, NOT pushed: the owner said "push to both testers", then "wait". Push only on a new word. Order then: push the branch, wait for the Xcode 27 trial and the Android build, then the two tags.**
+
 **2026-12-28: speed work (tracker 115) is committed locally, not pushed.** The owner tries it on the local test page first ("Let me see a local test before we push this as an update for testers"). Before a release: compile the Android change on GitHub, try the newest iPhone SDK.
 
 **Newest state, 2026-12-27 (replaces the 1.9.13 lines above):** 1.9.14 waits for Apple's App Store review (with the eight products, manual release) and TestFlight review; the owner uploaded Android code 38. The 1.9.13 App Store submission was withdrawn by us ("Developer Rejected" is not a rejection by Apple). Still to do: look at every Google Play track. Tracker 114.

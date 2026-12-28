@@ -313,6 +313,7 @@ export class WorldScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { game.off('changed', this.onChanged, this); game.off('hatched', this.onHatched, this); this.show?.destroy(); });
     if (isSnowy()) { this.scene.launch('Snow'); this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scene.stop('Snow')); }
     music.place(this.biome.id);
+    tidySoon(this.game, () => this.inShow || !!(this.scene.get('Hud') as unknown as { modal?: unknown }).modal);   // the painting of the title screen is not needed now
     if (!this.scene.isActive('Hud')) this.scene.launch('Hud'); else this.scene.get('Hud').events.emit('world-ready');
     this.cameras.main.fadeIn(300, 0xff, 0xf5, 0xdf);
   }

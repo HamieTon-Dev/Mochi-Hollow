@@ -17,10 +17,11 @@ permissions:
   contents: read
 jobs:
   upload:
-    # Xcode 26 on GitHub's Intel Mac (owner, 2026-12-23: "Maybe we should build on Xcode 26.5 or 26"). The one "xcode-27" Mac built the app and then
-    # lost its connection, and there are few of them. Apple takes Xcode 26 uploads until April 2027 (warning 90725): go back to "xcode-27" before then.
+    # The newest Xcode and iOS SDK (owner, 2026-12-27: "next time we push an iphone update we need to try to build it in the newest SDK").
+    # Apple requires the iOS 27 SDK from April 2027. xcode-27-probe.yml tries the build first, without signing. There are few of these Macs:
+    # going back to Xcode 26 ("macos-26-intel", used from 1.9.11 to 1.9.14) needs the owner's word.
     # Starting the app in a simulator is left to ios-check.yml, so that a simulator that hangs never holds back an upload.
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 60
     outputs: { started: '${{ steps.mac.outputs.started }}' }
     defaults: { run: { working-directory: game } }

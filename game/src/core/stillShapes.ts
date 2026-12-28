@@ -26,7 +26,7 @@ export function boxOf(v: Float32Array, step: number, n: number): [number, number
 }
 
 const options = { multiTexturing: true, lighting: null, smoothPixelArt: false };
-let frame = 0, used = 0, serial = 0, painting = false;
+let frame = 0, used = 0, serial = 0, painting = false, proved = false;
 const kept = new Set<Shape>(), jobs: Job[] = [];
 export const stillStats = () => ({ pictures: kept.size, pixels: used });
 
@@ -65,14 +65,18 @@ export function setupStillShapes(game: Phaser.Game): void {
   };
   const paint = (j: Job) => {
     const { src, look, box: [x0, y0, x1, y1] } = j, q = src.still; if (!src.active || !q || q.shot || !sameLook(q, look) || src.commandBuffer.length !== look.len || (src.stillVer ?? 0) !== look.ver) return;
-    const tex = game.textures.addDynamicTexture(`still_${++serial}`, x1 - x0, y1 - y0, true); if (!tex) { q.never = true; return; }
+    // For every new picture the engine asks the graphics chip whether it can be painted on, and waits until the chip has finished everything else.
+    // They are all of the same kind, so the first answer is good for all (the wait was most of the work of painting, measured 2026-12-28).
+    const gl = (r as Phaser.Renderer.WebGL.WebGLRenderer).gl, asks = gl as unknown as { checkFramebufferStatus?: unknown }; if (proved) asks.checkFramebufferStatus = () => gl.FRAMEBUFFER_COMPLETE;
+    let tex: Phaser.Textures.DynamicTexture | null; try { tex = game.textures.addDynamicTexture(`still_${++serial}`, x1 - x0, y1 - y0, true); proved = true; } finally { delete asks.checkFramebufferStatus; }
+    if (!tex) { q.never = true; return; }
     const g = new Phaser.GameObjects.Graphics(src.scene, { x: j.tx - x0, y: j.ty - y0 }) as Shape, own = g.commandBuffer; g.setScale(look.a, look.d).setAlpha(look.alpha);
     const from = src as unknown as Record<string, unknown>; for (const k of ['hardEdges', 'pathDetailThreshold', 'defaultMiterLimit', 'defaultLineJoin']) if (from[k] !== undefined) (g as unknown as Record<string, unknown>)[k] = from[k];
     g.commandBuffer = src.commandBuffer; painting = true;
     try { tex.draw(g); tex.render(); } finally { painting = false; g.commandBuffer = own; g.destroy(); }
     q.shot = { ...look, tex, x: x0, y: y0, tx: j.tx, ty: j.ty, w: tex.width, h: tex.height }; used += tex.width * tex.height; kept.add(src);
   };
-  game.events.on(Phaser.Core.Events.CONTEXT_LOST, dropStill);
+  game.events.on(Phaser.Core.Events.CONTEXT_LOST, () => { proved = false; dropStill(); });
   game.events.on(Phaser.Core.Events.POST_RENDER, () => {
     frame++; for (const j of jobs.splice(0)) paint(j);
     if (frame % 120 === 0) for (const s of [...kept]) if (frame - s.still!.seen > STILL.forget) { forget(s); s.still!.same = 0; }   // hidden for a while: its picture leaves the memory

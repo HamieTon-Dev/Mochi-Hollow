@@ -27,6 +27,8 @@ import { deviceStore } from './core/purchases.ts';
 import { applySpeed, setupSpeed, speedState } from './core/speed.ts';
 import { deviceDrive } from './core/cloud.ts';
 import { setupScripts } from './ui/scripts.ts';
+import { quick, setupQuickDraw } from './core/quickDraw.ts';
+import { setPoints, setupSmallPicture } from './core/smallPicture.ts';
 import { dropStill, setupStillShapes, STILL, stillStats } from './core/stillShapes.ts';
 
 // Portrait 720x1280 design frame. EXPAND grows the canvas to fill tall or wide
@@ -49,12 +51,13 @@ const game = new Phaser.Game({
     height: frameHeight(),
   },
   // Phones too put up to 8 pictures into one drawing job. The engine allows them only one, which made 480 jobs of a full town instead of about 70 (measured 2026-12-28).
-  render: { antialias: true, autoMobileTextures: false, maxTextures: 8 },
+  // No smoothing of edges by the graphics chip: it keeps every point four times (about 40 MB on an iPad), and pictures with soft edges of their own do not need it.
+  render: { antialias: true, antialiasGL: false, autoMobileTextures: false, maxTextures: 8 },
   input: { activePointers: 2 },
   scene: [BootScene, SplashScene, TitleScene, WorldScene, AdventureScene, AdvMapScene, IsleScene, LandScene, FractalScene, SnowScene, HudScene, AdventureHud, IsleHud, LandHud, FractalHud, CloudScene],
 });
 
-game.events.once(Phaser.Core.Events.READY, () => setupStillShapes(game));
+game.events.once(Phaser.Core.Events.READY, () => { setupStillShapes(game); setupQuickDraw(game); setupSmallPicture(game); });
 setupNative(game); setupKeys(game, () => goBack(game));
 game.events.once(Phaser.Core.Events.READY, () => {
   if (import.meta.env.DEV) void import('./core/testStore.ts').then(t => mochi.openShop(new t.TestStore()));
@@ -64,7 +67,7 @@ game.events.once(Phaser.Core.Events.READY, () => {
   else mochi.openCloud(deviceDrive());
 });
 game.events.once(Phaser.Core.Events.READY, () => setupRescue(game));
-game.events.once(Phaser.Core.Events.POST_RENDER, () => setupSpeed(game));   // after the first picture: only then the engine's clock runs
+game.events.once(Phaser.Core.Events.POST_RENDER, () => setupSpeed(game, () => (game.scene.getScene('World') as WorldScene).inShow));   // after the first picture: only then the engine's clock runs
 
 // Handy for debugging in the browser console during development only.
-if (import.meta.env.DEV) Object.assign(window as object, { speed: { tidy, applySpeed, speedState, STILL, stillStats, dropStill }, game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });
+if (import.meta.env.DEV) Object.assign(window as object, { speed: { tidy, quick, setPoints, applySpeed, speedState, STILL, stillStats, dropStill }, game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });

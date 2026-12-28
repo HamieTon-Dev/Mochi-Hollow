@@ -1,9 +1,9 @@
-// Gives memory back (owner, 2026-12-28: an iPad 9 got slow and then closed the game): the art and the sounds of the concert and of the machines
+// Gives memory back (owner, 2026-12-28: an iPad 9 got slow and then closed the game): the art and the sounds of the concert, of the machines and of the title screen
 // were loaded once and stayed until the game was closed. They are taken out again when nothing on any screen shows them; every place that needs them loads them again by itself.
 import Phaser from 'phaser';
 
 /** Only these: their owners ask for them again at every opening. */
-export const MAY_GO = { art: /^(mh_band_|mh_show_prop_|px_claw_|px_push_|px_vend_)/, sounds: /^mh_show_/ };
+export const MAY_GO = { art: /^(mh_band_|mh_show_prop_|px_claw_|px_push_|px_vend_|px_m_|px_arcade_room|title_)/, sounds: /^mh_show_/ };
 /** Closing a window and opening it again soon must not load anything. */
 const WAIT = 20000;
 type Node = Phaser.GameObjects.GameObject & { texture?: Phaser.Textures.Texture; list?: Node[] };

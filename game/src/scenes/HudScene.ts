@@ -1326,6 +1326,9 @@ export class HudScene extends Phaser.Scene {
   /** A machine's own mini game. Until it was used once, a card first shows how it works. */
   openMachine(kind: MachineKind): void {
     if (this.modal) return;
+    if (!this.textures.exists(machineArt(kind))) {   // it left the memory (core/tidy.ts)
+      queueRoom(this, arcadeWide(this.wholeScreen())); this.load.once(Phaser.Loader.Events.COMPLETE, () => { if (this.textures.exists(machineArt(kind))) this.openMachine(kind); }); if (!this.load.isLoading()) this.load.start(); return;
+    }
     this.arcadeBack = kind; this.showRoom();
     const go = () => kind === 'capsule' ? this.openCapsules() : kind === 'mart' ? this.openVending() : kind === 'claw' ? this.openClaw() : this.openPusher();
     if (machineUses(game.state, kind) > 0) { go(); return; }
