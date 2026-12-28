@@ -1,4 +1,5 @@
 // "Expand Sprout Meadow": the button under the coins line (owner's place and moves, 2026-12-21) and its window: the town now, an arrow, the larger town with its concert stage, and both prices.
+import { playable } from '../core/sound.ts';
 import { tr } from '../core/i18n.ts';
 import { queueStage, stageKey, STAGE_NAMES } from '../world/stage.ts';
 import Phaser from 'phaser';
@@ -17,7 +18,7 @@ const PICS = ['small', 'large'] as const, picKey = (biome: string, pic: typeof P
 /** Hammer and saw, heard behind the clouds while a town is made larger (owner, 2026-12-21). */
 export const BUILD_SFX = ['mh_t_hammer', 'mh_t_saw'] as const;
 export function queueTownPics(scene: Phaser.Scene, biome: string): boolean {
-  for (const k of BUILD_SFX) if (!scene.cache.audio.exists(k)) scene.load.audio(k, `assets/mochi_hollow/world/town/${k.slice(5)}.ogg`);
+  for (const k of BUILD_SFX) if (!scene.cache.audio.exists(k)) scene.load.audio(k, playable(`assets/mochi_hollow/world/town/${k.slice(5)}.ogg`));
   const stage = queueStage(scene, biome), need = PICS.filter(p => !scene.textures.exists(picKey(biome, p))); for (const p of need) scene.load.image(picKey(biome, p), `assets/mochi_hollow/world/town/${biome}_${p}.webp`); return stage || need.length > 0;
 }
 

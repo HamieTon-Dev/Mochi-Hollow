@@ -1,3 +1,4 @@
+import { tidySoon } from '../core/tidy.ts';
 import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { aPack, cardOf, cardPets } from '../data/cards.ts';
@@ -1738,7 +1739,7 @@ export class HudScene extends Phaser.Scene {
     this.modal = this.modalClosed = undefined;
     if (!m) return;
     this.tweens.add({ targets: m, alpha: 0, duration: 150, onComplete: () => m.destroy() });
-    done?.();
+    done?.(); tidySoon(this.game, () => !!this.modal || this.world.inShow);
     // out of a machine's game: back into the arcade
     const back = this.arcadeBack, seen = this.arcadeRoom; this.arcadeBack = this.arcadeRoom = undefined; if (seen) this.tweens.add({ targets: seen, alpha: 0, delay: back ? 200 : 0, duration: 150, onComplete: () => seen.destroy() });
     if (back) this.openArcade(back);

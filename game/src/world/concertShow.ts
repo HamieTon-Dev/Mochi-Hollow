@@ -1,5 +1,6 @@
 // The concert as it is seen and heard: the band walks in, puts up its instruments, checks the sound, plays its songs with lights, lasers and fog,
 // and leaves; the Mochi of the town gather, dance and cheer. Only a show: nothing of the game waits for it (data/concert.ts has the order).
+import { playable } from '../core/sound.ts';
 import { isLight } from '../core/speed.ts';
 import { oval } from '../core/ovals.ts';
 import { tr } from '../core/i18n.ts';
@@ -53,7 +54,7 @@ export function queueBand(scene: Phaser.Scene, played: number): boolean {
 export function queueShow(scene: Phaser.Scene, played: number): boolean {
   let need = queueBand(scene, played); const img = (k: string, f: string) => { if (scene.textures.exists(k)) return; need = true; scene.load.image(k, DIR + f); };
   for (const p of PROPS) img(propKey(p), `prop_${p}.png`);
-  for (const s of SFX) if (!scene.cache.audio.exists(sKey(s))) { need = true; scene.load.audio(sKey(s), `${DIR}sfx_${s}.ogg`); }
+  for (const s of SFX) if (!scene.cache.audio.exists(sKey(s))) { need = true; scene.load.audio(sKey(s), playable(`${DIR}sfx_${s}.ogg`)); }
   if (!scene.cache.json.exists(sKey('songs'))) { need = true; scene.load.json(sKey('songs'), `${DIR}songs.json`); }
   return need;
 }

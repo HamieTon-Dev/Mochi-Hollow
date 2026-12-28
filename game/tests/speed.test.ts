@@ -32,3 +32,10 @@ test('the engine still has the parts the painted shapes lean on', () => {
   const shape = src('node_modules/phaser/src/renderer/webgl/renderNodes/BatchHandlerShape.js'), quad = src('node_modules/phaser/src/renderer/webgl/renderNodes/BatchHandlerQuad.js');
   assert.match(shape, /name: 'inPosition',\s+size: 4/); assert.match(quad, /texX, texY,\s+texWidth, texHeight,\s+tintMode,/);
 });
+test('sounds are asked for by the name the iPhone app has', () => {
+  for (const f of ['src/world/concertShow.ts', 'src/ui/townWindow.ts', 'src/core/music.ts']) for (const line of src(f).split('\n')) if (/\.ogg`/.test(line)) assert.match(line, /playable\(`[^`]*\.ogg`\)/, f);
+});
+test('only art and sounds that are loaded again at every opening may be taken out', () => {
+  const m = /export const MAY_GO = \{ art: (\/.*?\/), sounds: (\/.*?\/) \}/.exec(src('src/core/tidy.ts')); assert.ok(m); const art = new RegExp(m[1].slice(1, -1)), snd = new RegExp(m[2].slice(1, -1));
+  for (const k of ['mh_band_singer_a', 'px_push_coin0', 'px_claw_bunny', 'px_vend_front', 'mh_show_prop_amp']) assert.match(k, art); for (const k of ['px_m_claw', 'px_arcade', 'px_sproutbun_south', 'mh_c_display_book']) assert.doesNotMatch(k, art); assert.match('mh_show_cheer', snd); assert.doesNotMatch('mh_sfx_ui_tap', snd);
+});

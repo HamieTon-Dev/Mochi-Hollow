@@ -1,3 +1,4 @@
+import { tidySoon } from '../core/tidy.ts';
 import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { cardOf, cardPets } from '../data/cards.ts';
@@ -779,6 +780,7 @@ export class WorldScene extends Phaser.Scene {
   /** During a concert the sky turns to night, whatever the hour: the clock at the top still tells the real time. */
   private skyHour(h: number): number { const f = this.showNight, e = f * f * (3 - 2 * f); return f <= 0 ? h : h + ((h >= 12 ? 24 : 0) - h) * e; }
   /** The band is on its way. False where there is no stage: a town that has not been made larger never has a concert. */
+  get inShow(): boolean { return this.sys.isActive() && (!!this.show || this.showComing); }
   startConcert(): boolean {
     if (!this.stageAt || !this.places.wide) return false; if (this.show || this.showComing) return true;
     const at = this.stageAt, played = beginConcert(game.state, concertWish()), hud = this.scene.get('Hud') as Phaser.Scene & { toast?(m: string): void };
@@ -788,7 +790,7 @@ export class WorldScene extends Phaser.Scene {
       night: f => { if (f === this.showNight) return; this.showNight = f; this.sky.setHour(this.skyHour(hourAt(game.state.clock.simNow))); },
       phase: step => { if (step?.kind === 'announce') hud.toast?.(tr`A concert is starting at the ${STAGE_NAMES[this.biome.id] ?? tr('Concert Stage')}!`); },
     };
-    const go = () => { this.showComing = false; this.show = new ConcertShow(this, host, this.biome.id, at.x, at.y, played, concertScript(), () => { this.show = null; this.stageView?.front(false); }); this.stageView?.front(true); };
+    const go = () => { this.showComing = false; this.show = new ConcertShow(this, host, this.biome.id, at.x, at.y, played, concertScript(), () => { this.show = null; this.stageView?.front(false); tidySoon(this.game, () => this.inShow); }); this.stageView?.front(true); };
     this.showComing = true;
     if (queueShow(this, played)) { this.load.once(Phaser.Loader.Events.COMPLETE, go); if (!this.load.isLoading()) this.load.start(); } else go();
     return true;

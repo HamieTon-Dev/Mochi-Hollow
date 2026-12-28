@@ -1,3 +1,4 @@
+import { tidy } from './core/tidy.ts';
 import { deviceAds } from './core/deviceAds.ts';
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
@@ -66,4 +67,4 @@ game.events.once(Phaser.Core.Events.READY, () => setupRescue(game));
 game.events.once(Phaser.Core.Events.POST_RENDER, () => setupSpeed(game));   // after the first picture: only then the engine's clock runs
 
 // Handy for debugging in the browser console during development only.
-if (import.meta.env.DEV) Object.assign(window as object, { speed: { applySpeed, speedState, STILL, stillStats, dropStill }, game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });
+if (import.meta.env.DEV) Object.assign(window as object, { speed: { tidy, applySpeed, speedState, STILL, stillStats, dropStill }, game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });
