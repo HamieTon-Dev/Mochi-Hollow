@@ -24,3 +24,15 @@ test('the other choices of a first launch: full sound, normal sizes, concerts on
   const s = loadSettings();
   assert.deepEqual([s.sound, s.music, s.gather, s.ui, s.text, s.bar, s.tint, s.tap, s.concerts, s.saver], [1, 1, 1, 1, 1, 1, 0, 0, true, false]);
 });
+
+test('"Less motion" is on below 4 GB of memory until the player decides; the choice then stays', async () => {
+  const { flipMotion } = await import('../src/core/settings.ts'), had = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), gb = (n?: number) => Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { deviceMemory: n } });
+  try {
+    store.clear(); for (const [n, on] of [[1, true], [2, true], [3, true], [4, false], [8, false], [undefined, false]] as const) { gb(n); assert.equal(loadSettings().reduceMotion, on, `${n} GB`); }
+    gb(2); const s = loadSettings(); s.tap = 2; saveSettings(s); assert.equal('reduceMotion' in JSON.parse(store.get(KEY)!), false, 'the usual value is not saved as a choice'); assert.equal(loadSettings().reduceMotion, true);
+    assert.equal(flipMotion(), false); assert.equal(loadSettings().reduceMotion, false, 'switched off on a small device: stays off'); const t = loadSettings(); t.tap = 1; saveSettings(t); assert.equal(loadSettings().reduceMotion, false);
+    gb(8); store.clear(); assert.equal(flipMotion(), true); assert.equal(loadSettings().reduceMotion, true, 'switched on by the player');
+    store.set(KEY, JSON.stringify({ reduceMotion: false })); assert.equal(loadSettings().reduceMotion, false); gb(2); assert.equal(loadSettings().reduceMotion, true, 'saved by an older version, never chosen');
+    gb(8); store.set(KEY, JSON.stringify({ reduceMotion: true })); assert.equal(loadSettings().reduceMotion, true, 'an older "on" is kept');
+  } finally { if (had) Object.defineProperty(globalThis, 'navigator', had); store.clear(); }
+});

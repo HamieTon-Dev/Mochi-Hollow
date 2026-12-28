@@ -21,7 +21,7 @@ import { SHOP_CELL, shopDecor, shopList } from '../data/decorShop.ts';
 import { shopStage } from '../game/decorShop.ts';
 import { shopSheet } from '../world/decorShop.ts';
 import { RARITIES } from '../data/rarity.ts';
-import { loadSettings, saveSettings } from '../core/settings.ts';
+import { flipMotion, loadSettings, saveSettings } from '../core/settings.ts';
 import { tapOf, TAPS, tapSfx } from '../core/sfx.ts';
 import { BAND, BAND_NAME, bandKey, CONCERT_EVERY, MEMBERS, outfitOf, ROLES, type Role } from '../data/concert.ts';
 import { concertWait, retime } from '../game/concert.ts';
@@ -232,7 +232,7 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return tr('Concert poster');
   }
   const st = loadSettings();
-  const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applySpeed(); k.redraw(); };
+  const flip = (key: 'reduceMotion' | 'saver') => { if (key === 'reduceMotion') flipMotion(); else { const n = loadSettings(); n.saver = !n.saver; saveSettings(n); } applySpeed(); k.redraw(); };
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: st.reduceMotion ? tr('Less motion: on') : tr('Less motion: off'), fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: st.saver ? tr('Battery saver: on') : tr('Battery saver: off'), fn: () => flip('saver'), primary: st.saver }]);
   // The light picture for weak devices (owner, 2026-12-28): the game decides by itself, the player can choose

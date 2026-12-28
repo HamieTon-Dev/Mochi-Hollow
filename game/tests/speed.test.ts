@@ -13,8 +13,8 @@ const rules = await import(`data:text/javascript,${encodeURIComponent(stripTypeS
   startLevel(k: { memory?: number; found?: 0 | 1 | 2; cut?: boolean }): number; every(hz: number, calm: boolean): number; isSlow(s: { gap: number; spread: number; work: number }, calm?: boolean): boolean };
 
 test('little memory, an earlier find or a game that was cut off start light; a device that says nothing starts full', () => {
-  assert.equal(rules.startLevel({ memory: 2 }), 1); assert.equal(rules.startLevel({ memory: 1 }), 1); assert.equal(rules.startLevel({ memory: 4 }), 0);
-  assert.equal(rules.startLevel({}), 0, 'iPhone and iPad do not tell their memory'); assert.equal(rules.startLevel({ found: 1 }), 1); assert.equal(rules.startLevel({ memory: 8, cut: true }), 1);
+  assert.equal(rules.startLevel({ memory: 2 }), 1); assert.equal(rules.startLevel({ memory: 1 }), 1); assert.equal(rules.startLevel({ memory: 3 }), 1, 'the 9th generation iPad'); assert.equal(rules.startLevel({ memory: 4 }), 0);
+  assert.equal(rules.startLevel({}), 0, 'nobody tells'); assert.equal(rules.startLevel({ found: 1 }), 1); assert.equal(rules.startLevel({ memory: 8, cut: true }), 1);
 });
 test('cut off again although the picture was light: the small picture, and never lower', () => {
   assert.equal(rules.startLevel({ memory: 2, cut: true }), 2); assert.equal(rules.startLevel({ found: 1, cut: true }), 2); assert.equal(rules.startLevel({ found: 2, cut: true }), 2); assert.equal(rules.startLevel({ found: 2, memory: 2 }), 2);

@@ -1182,3 +1182,11 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Painting shapes for reuse** no longer makes the graphics chip finish everything first.
 - **Checks:** 468 tests, type check, production build, release check; levels after a cut-off, rest and touch, graphics loss on the small picture, sideways, Fractal Meadow, Paradise Island, a land, touches on the small picture.
 - **Not checked:** any real phone or tablet; the Android change of 115 and the Xcode 27 build are still not compiled. Whole-picture times old against new were too uneven to state, because this PC was busy.
+
+## 117. Less motion: only by choice or below 4 GB (2026-12-28; not pushed)
+- **Owner:** "the Mochi are just moving in a line and are no longer animated. They should only look this way if the user turns on less motion please", then "less motion will be turned on by default if the device has less than 4GB of ram".
+- **Cause:** the switch counted only for the next visit of a town. On the owner's test page it was off again in the settings, while the open town still ran with less motion. Now the Mochi follow the switch within half a second; lights and water still follow with the next visit.
+- **Default:** below 4 GB "Less motion" is on until the player switches it off; that choice is kept (`motionSet` in the settings). An "off" saved by an older version does not count as a choice, an "on" does. From 4 GB on it is off, unless the device itself asks for less motion.
+- **How much memory:** Android's web view tells it (a 3 GB device counts as 2). iPhone and iPad do not, so the app passes it on (`GameViewController.swift`, `src/core/memory.ts`), rounded to whole GB. The light picture now also starts below 4 GB instead of up to 2, which takes in the 9th generation iPad (3 GB).
+- **Watched in the browser, about 57 Mochi:** full, light, smallest picture and rest mode: every walking Mochi animated. Less motion on: none. Pretend devices with 2 and 3 GB start calm, 4 and 8 GB do not.
+- **Not checked:** the iPhone code is not compiled yet; no real device.

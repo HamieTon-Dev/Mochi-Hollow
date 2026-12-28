@@ -3,13 +3,14 @@
 // Then the real speed is watched, because a device can have memory and still be slow. A device that is slow or cut off even with the light picture gets the
 // small one: the same, painted with fewer points. While nobody touches the screen every device rests. Income, timers, eggs and odds never depend on any of this.
 import Phaser from 'phaser';
+import { deviceMemory } from './memory.ts';
 import { loadSettings } from './settings.ts';
 import { setPoints } from './smallPicture.ts';
 import { APP_VERSION } from './version.ts';
 
 export type Quality = 'auto' | 'light' | 'full';
-/** Up to this much memory (GB, as the browser rounds it) a device starts light. A window of watching in ms; how many slow ones in a row; slower than this is slow (ms per picture; `slowCalm` where 30 a second are asked for). `rest`: ms without a touch until the game rests. `small`: how many of the points across the small picture keeps. */
-export const SPEED = { memory: 2, window: 6000, windows: 2, slow: 25, slowCalm: 45, work: 12, uneven: 0.28, settle: 15000, rest: 30000, small: 0.75 };
+/** Up to this much memory (GB; less than 4, owner 2026-12-28) a device starts light. A window of watching in ms; how many slow ones in a row; slower than this is slow (ms per picture; `slowCalm` where 30 a second are asked for). `rest`: ms without a touch until the game rests. `small`: how many of the points across the small picture keeps. */
+export const SPEED = { memory: 3, window: 6000, windows: 2, slow: 25, slowCalm: 45, work: 12, uneven: 0.28, settle: 15000, rest: 30000, small: 0.75 };
 const KEY = 'mh_speed_v1', ON = 'mh_on_screen';
 /** 0 the full picture, 1 the light one, 2 the small one. */
 export type Level = 0 | 1 | 2;
@@ -36,7 +37,7 @@ export function applySpeed(): void { const s = loadSettings(); saver = s.saver; 
 type Loop = Phaser.Core.TimeStep & { callback: (time: number, delta: number) => void };
 /** `lively`: something is to be watched without touching, such as a concert, so the game does not rest. */
 export function setupSpeed(game: Phaser.Game, lively: () => boolean = () => false): void {
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const memory = deviceMemory();
   const [version, level] = (read(KEY) ?? '').split('|'), cut = read(ON) === '1'; auto = startLevel({ memory, found: version === APP_VERSION ? (level === '2' ? 2 : 1) : 0, cut });
   if (cut) write(KEY, `${APP_VERSION}|${auto}`);   // otherwise the start after the next one would be the full picture again, and be cut off again
   const touch = () => { touched = performance.now(); if (resting) { resting = false; pace(); } }; touch(); for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(e, touch, { capture: true, passive: true });

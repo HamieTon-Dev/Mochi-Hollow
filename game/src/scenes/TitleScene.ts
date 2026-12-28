@@ -5,9 +5,9 @@ import Phaser from 'phaser';
 import { sfx, tapSfx } from '../core/sfx.ts';
 import { sizeSliders, soundSliders } from '../ui/slider.ts';
 import { music } from '../core/music.ts';
-import { Settings, loadSettings, saveSettings } from '../core/settings';
+import { Settings, loadSettings } from '../core/settings';
 import { Meadow, queueMeadow } from '../ui/meadow.ts';
-import { freshInstall, view } from '../core/settings.ts';
+import { flipMotion, freshInstall, view } from '../core/settings.ts';
 import { canTurn, nextTurn, turnLabel } from '../core/turn.ts';
 import { C, CSS, DESIGN_H, DESIGN_W, FONT, makeButton, safeOrigin } from '../ui/theme';
 import { fitText, markFrame } from '../ui/fit';
@@ -226,7 +226,7 @@ export class TitleScene extends Phaser.Scene {
     panel.add(sizeSliders(this, 0, top + 252, 480, () => { this.modal?.destroy(); this.modal = undefined; this.openSettings(); }));
     if (canTurn()) { const turn = makeButton(this, 0, top + 535, 440, 76, turnLabel(), () => { nextTurn(); turn.setLabel(turnLabel()); }, false, 28); panel.add(turn); }
     const b = makeButton(this, 0, top + 442, 440, 84, label(), () => {
-      const s = loadSettings(); s.reduceMotion = this.settings.reduceMotion = !s.reduceMotion; saveSettings(s);
+      this.settings.reduceMotion = flipMotion();
       b.setLabel(label());
     }, false, 30);
     panel.add(b);

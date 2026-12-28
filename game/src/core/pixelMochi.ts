@@ -295,5 +295,11 @@ export class PixelMochi extends Phaser.GameObjects.Container {
     ], onComplete: () => { this.busy = false; this.face(this.dir); } });
   }
 
+  /** "Less motion" was switched on or off while this Mochi is about. */
+  setMotion(on: boolean): void {
+    if (on === this.motion) return;
+    this.motion = on; if (!on && this.walking) { this.sprite.y = 0; this.sprite.angle = 0; }
+    if (!this.busy) this.face(this.dir);
+  }
   get facing(): Dir { return this.dir; }
 }

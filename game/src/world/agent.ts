@@ -244,6 +244,11 @@ export class MochiAgent {
     });
   }
 
+  /** "Less motion" was switched: it goes on with what it does, now with or without its movements. */
+  setMotion(on: boolean): void {
+    this.view.setMotion(on);
+    if (this.seat && !this.called && !this.book && this.activity === this.target) { this.endPose(); this.pose(this.activity as Activity, this.seat); }
+  }
   private endPose(): void { this.poseTimer?.remove(); this.poseTimer = undefined; this.view.depthOverride = null; this.book?.stop(); }
 
   /** Engine-driven action poses (stand-ins until featured Mochi get drawn job/sleep/bath animations). */

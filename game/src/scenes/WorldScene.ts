@@ -846,7 +846,7 @@ export class WorldScene extends Phaser.Scene {
       if (key.zoom) { cam.zoomEffect.reset(); this.zoomAt(cam.zoom * (1 + key.zoom * 1.2 * s), cam.width / 2, cam.height / 2); }
     }
     if (time - this.lastTick > 250) { this.lastTick = time; game.tick(); }
-    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.rewards(); this.lookForEcho(); }
+    if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.followMotion(); this.refreshViews(); this.rewards(); this.lookForEcho(); }
     for (const a of this.agents.values()) {
       a.update(time);
       const v = cam.worldView, on = a.x > v.x - 60 && a.x < v.right + 60 && a.y > v.y - 20 && a.y < v.bottom + 130;
@@ -859,6 +859,11 @@ export class WorldScene extends Phaser.Scene {
     this.stats = { ...c, agents: this.agents.size, fps: Math.round(1000 / Math.max(1, delta)) };
   }
 
+  /** "Less motion" counts at once for the Mochi (owner, 2026-12-28: they glided although it was off); lights and water follow with the next visit. */
+  private followMotion(): void {
+    const calm = loadSettings().reduceMotion; if (calm === this.reduce) return;
+    this.reduce = this.agentWorld.reduceMotion = calm; for (const a of this.agents.values()) a.setMotion(!calm);
+  }
   /** When each Mochi last showed a reward, and gathered amounts not shown yet. Only for show: the economy pays by time. */
   private rewarded = new Map<string, { at: number; item: boolean; rest: number }>();
   /** A Mochi that finishes a job shows what it earned. At a patch, coins and ingredients take turns. */
