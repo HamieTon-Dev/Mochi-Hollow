@@ -1,5 +1,7 @@
 // The concert as it is seen and heard: the band walks in, puts up its instruments, checks the sound, plays its songs with lights, lasers and fog,
 // and leaves; the Mochi of the town gather, dance and cheer. Only a show: nothing of the game waits for it (data/concert.ts has the order).
+import { isLight } from '../core/speed.ts';
+import { oval } from '../core/ovals.ts';
 import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { music } from '../core/music.ts';
@@ -96,10 +98,10 @@ const stickTex = (scene: Phaser.Scene) => tex(scene, sKey('stick'), 8, 26, g => 
 
 /** Somebody of the band: walks in with a hop, then plays. */
 class Member extends Phaser.GameObjects.Container {
-  readonly pic: Phaser.GameObjects.Sprite; private shadow: Phaser.GameObjects.Ellipse; walking = false; /** In the air, on the way up to the stage. */ jumping = false; private t = Math.random() * 9; waving = false; readonly role: Role; readonly outfit: string;
+  readonly pic: Phaser.GameObjects.Sprite; private shadow: Phaser.GameObjects.Image; walking = false; /** In the air, on the way up to the stage. */ jumping = false; private t = Math.random() * 9; waving = false; readonly role: Role; readonly outfit: string;
   constructor(scene: Phaser.Scene, role: Role, outfit: string, x: number, y: number, still: boolean) {
     super(scene, x, y); this.role = role; this.outfit = outfit; scene.add.existing(this); const key = bandKey(role, outfit); scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.shadow = scene.add.ellipse(0, -2, 58, 15, 0x3e3242, 0.22); this.pic = scene.add.sprite(0, 0, key, 0).setOrigin(0.5, BAND[role].feet / 128).setScale(BAND_SIZE); this.add([this.shadow, this.pic]);
+    this.shadow = oval(scene, 0, -2, 58, 15, 0x3e3242, 0.22); this.pic = scene.add.sprite(0, 0, key, 0).setOrigin(0.5, BAND[role].feet / 128).setScale(BAND_SIZE); this.add([this.shadow, this.pic]);
     if (outfit === 'glitched' && !still) glitchPet(scene, this, this.pic, BAND_SIZE);   // her glitched dress flickers like a Glitched Mochi
   }
   /** Along the points, one after the other. */
@@ -293,6 +295,7 @@ export class ConcertShow {
     // moving heads: shafts of warm light with soft edges that sweep over the crowd and on, out past the edge of the map.
     // Each has a wide soft body, thin rays of dust that flicker inside it, a bright core, and a pool of light where it meets the ground.
     this.air.setAlpha(L * (0.14 + 0.1 * bass)).setTint(warm(0));
+    const plain = isLight(); for (const im of [...this.rays, ...this.cores]) if (im.visible === plain) im.setVisible(!plain);   // a weak device: the wide shafts and their pools, without the dust and the cores inside
     this.beams.forEach((im, i) => {
       const p = this.lamp(i, n), a = (i - (n - 1) / 2) * 0.3 + (still ? 0 : Math.sin(T * (0.42 + i * 0.06) + i * 1.3) * 0.62), c = warm(i), power = Math.min(1, L * (0.5 + 0.35 * bass)); this.aim[i] = a;
       im.setPosition(p.x, p.y).setRotation(-a).setDisplaySize(wide, BEAM_LEN).setTint(c).setAlpha(power * 0.4);
@@ -311,14 +314,16 @@ export class ConcertShow {
       }
       // the haze between the lines glows as a thin sheet; every line has a halo around a bright core, and glitters where it crosses the fog
       for (let j = 1; j < ends.length; j++) g.fillStyle(c, (0.035 + 0.025 * Math.sin(T * 3 + j)) * L).fillTriangle(o.x, o.y, ends[j - 1].x, ends[j - 1].y, ends[j].x, ends[j].y);
-      for (const [w, al] of [[11, 0.05], [5, 0.14], [1.6, 0.85]] as const) { g.lineStyle(w, c, al * L); for (const e of ends) g.lineBetween(o.x, o.y, e.x, e.y); }
-      ends.forEach((e, j) => { for (let k = 1; k <= 3; k++) { const f = (0.045 * k + ((T * 0.11 + j * 0.37 + k * 0.21) % 0.045)), tw = still ? 0.5 : 0.5 + 0.5 * Math.sin(T * 9 + j * 3 + k * 5); g.fillStyle(0xffffff, 0.5 * tw * L).fillCircle(o.x + (e.x - o.x) * f, o.y + (e.y - o.y) * f, 2.2); } });
+      for (const [w, al] of plain ? [[1.8, 0.85]] as const : [[11, 0.05], [5, 0.14], [1.6, 0.85]] as const) { g.lineStyle(w, c, al * L); for (const e of ends) g.lineBetween(o.x, o.y, e.x, e.y); }
+      if (!plain) ends.forEach((e, j) => { for (let k = 1; k <= 3; k++) { const f = (0.045 * k + ((T * 0.11 + j * 0.37 + k * 0.21) % 0.045)), tw = still ? 0.5 : 0.5 + 0.5 * Math.sin(T * 9 + j * 3 + k * 5); g.fillStyle(0xffffff, 0.5 * tw * L).fillCircle(o.x + (e.x - o.x) * f, o.y + (e.y - o.y) * f, 2.2); } });
       for (const [r, al] of [[26, 0.08], [14, 0.2], [6, 0.9]] as const) g.fillStyle(c, al * L).fillCircle(o.x, o.y, r);
     }
   }
   private moveFog(dt: number, song: boolean): void {
     const want = this.onStage ? (song ? 0.5 : 0.26) : 0, pal = PALETTES[Math.max(0, this.songNo) % PALETTES.length], r = this.rig, T = this.clock;
+    const plain = isLight();
     this.fog.forEach((f, i) => {
+      if (plain !== (f.getData('plain') ?? false)) { f.setData('plain', plain); f.setVisible(!plain || i < 8); this.fogLit[i].setVisible(!plain); } if (!f.visible) return;
       const s = f.getData('s') as number, drift = this.host.still ? 0 : T * 0.05, u = ((i / this.fog.length + drift * (i % 2 ? 1 : -1) + s) % 1 + 1) % 1, low = i % 2 === 1;
       f.setPosition(this.x + (u * 2 - 1) * (r.wide + 110) * K, this.y - (low ? -14 + 16 * Math.sin(T * 0.4 + s) : r.floor * K * 0.7 + 22 * Math.sin(T * 0.3 + s))).setDisplaySize(low ? 330 : 250, low ? 150 : 120)
         .setTint(Phaser.Display.Color.Interpolate.ColorWithColor(Phaser.Display.Color.ValueToColor(0xffffff), Phaser.Display.Color.ValueToColor(pal[i % pal.length]), 100, 35 * this.light).color)

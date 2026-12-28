@@ -18,7 +18,10 @@ export function setupNative(game: Phaser.Game): void {
   void App.addListener('backButton', () => { if (!goBack(game)) { mochi.save(); void App.minimizeApp(); } });
   void App.addListener('pause', () => mochi.save());
 }
-/** Battery saver: 30 frames per second instead of the screen's full rate. Income and timers are not affected. */
-export function applyFrameRate(game: Phaser.Game, saver: boolean): void {
-  game.loop.setFPSLimit(saver ? 30 : 0);
+/** The graphics chip can take its pictures away, mostly when memory runs out. The engine puts them back; if that does not happen while the game is on the screen, the game is saved and opened again. */
+export function setupRescue(game: Phaser.Game): void {
+  let lost = false; const again = () => { if (lost && !document.hidden) { mochi.save(); location.reload(); } };
+  game.events.on('contextlost', () => { lost = true; mochi.save(); setTimeout(again, 4000); });
+  game.renderer.on('restorewebgl', () => { lost = false; });   // the engine tells this on its renderer, not on the game
+  document.addEventListener('visibilitychange', () => { if (lost && !document.hidden) setTimeout(again, 1500); });
 }

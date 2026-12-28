@@ -1,12 +1,13 @@
 // Falling snow between the world and the buttons. Screen-sized, so zooming the map never changes it. It takes no taps.
 import Phaser from 'phaser';
 import { loadSettings } from '../core/settings.ts';
+import { isLight } from '../core/speed.ts';
 
 type Flake = { im: Phaser.GameObjects.Image; near: number; sway: number; fall: number };
 const KEY = 'mh_w_flake';
 export class SnowScene extends Phaser.Scene {
   private flakes: Flake[] = [];
-  private last = { x: 0, y: 0 };
+  private last = { x: 0, y: 0 }; private light = false;
   constructor() { super('Snow'); }
   create(): void {
     if (!this.textures.exists(KEY)) {
@@ -19,7 +20,7 @@ export class SnowScene extends Phaser.Scene {
   }
   /** Light snow: about one flake per 100 px square. The blue rim keeps it visible on pale ground. */
   private fill(): void {
-    const { width: W, height: H } = this.scale, want = Math.round(Phaser.Math.Clamp(W * H / 9500, 60, 200) * (loadSettings().reduceMotion ? 0.4 : 1));
+    const { width: W, height: H } = this.scale, want = Math.round(Phaser.Math.Clamp(W * H / 9500, 60, 200) * (loadSettings().reduceMotion || (this.light = isLight()) ? 0.4 : 1));
     while (this.flakes.length > want) this.flakes.pop()!.im.destroy();
     while (this.flakes.length < want) {
       const near = Math.random() ** 1.6;
@@ -28,6 +29,7 @@ export class SnowScene extends Phaser.Scene {
   }
   update(time: number, dt: number): void {
     const { width: W, height: H } = this.scale, calm = loadSettingsCalm(), s = Math.min(dt, 60) / 1000, cam = this.scene.get('World')?.cameras?.main;
+    if (this.light !== isLight()) { this.light = isLight(); this.fill(); }
     let mx = 0, my = 0;
     // where the map really is: at its edge the finger may pull further than the map goes, and the snow must not follow it there
     if (cam) { const at = { x: cam.useBounds ? cam.clampX(cam.scrollX) : cam.scrollX, y: cam.useBounds ? cam.clampY(cam.scrollY) : cam.scrollY }; mx = (at.x - this.last.x) * cam.zoom; my = (at.y - this.last.y) * cam.zoom; this.last = at; if (Math.abs(mx) + Math.abs(my) > 300) mx = my = 0; }

@@ -1,5 +1,6 @@
 // Winter looks for the whole world: snow painted onto any picture when it is first needed, roof lights, and the fest corner.
 // Pure presentation. Nothing here ships as extra art: snowy pictures are made from the normal ones and kept under their own keys.
+import { oval } from '../core/ovals.ts';
 import Phaser from 'phaser';
 
 const END = '~snow', DIR = 'assets/mochi_hollow/winter/', ABOVE_SKY = 1.5e6 + 5;
@@ -136,7 +137,7 @@ export class FestCorner extends Phaser.GameObjects.Container {
     super(scene, x, y);
     scene.add.existing(this);
     const K = 1.2, at = (id: 'tree' | 'presents' | 'snowman', dx: number, dy: number, k: number, oy: number) => scene.add.image(dx, dy, festKey(id)).setOrigin(0.5, oy).setScale(k);
-    this.add([scene.add.ellipse(0, -6, 300, 64, 0x4a3350, 0.18), at('tree', 0, 0, K, 250 / 256), at('snowman', -128, 8, 0.75, 113 / 128), at('presents', 124, 14, 0.75, 115 / 128)]);
+    this.add([oval(scene, 0, -6, 300, 64, 0x4a3350, 0.18), at('tree', 0, 0, K, 250 / 256), at('snowman', -128, 8, 0.75, 113 / 128), at('presents', 124, 14, 0.75, 115 / 128)]);
     const spots = [[0.3, 0.1], [0.42, 0.16], [0.54, 0.22], [0.66, 0.28]].flatMap(([v, half], row) => Array.from({ length: row + 3 }, (_, i) => { const f = row + 2 ? i / (row + 2) : 0.5; return { x: (f * 2 - 1) * half * 256 * K, y: (v - 250 / 256 + Math.sin(f * Math.PI) * 0.045) * 256 * K }; }));
     bulbs(scene, this, spots, 0.95, true);
     // the star: a wide soft halo, a bright heart and slow rays, day and night

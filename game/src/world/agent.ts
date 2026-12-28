@@ -1,3 +1,4 @@
+import { ovalRing } from '../core/ovals.ts';
 import Phaser from 'phaser';
 import { PixelMochi } from '../core/pixelMochi.ts';
 import type { Activity } from '../game/economy.ts';
@@ -54,7 +55,7 @@ export class MochiAgent {
   private settled = false;
   private poseTimer?: Phaser.Time.TimerEvent;
   private rand: Phaser.Math.RandomDataGenerator;
-  ring?: Phaser.GameObjects.Ellipse;
+  ring?: Phaser.GameObjects.Image;
 
   readonly scene: Phaser.Scene;
   readonly world: AgentWorld;
@@ -65,7 +66,7 @@ export class MochiAgent {
     this.view = new PixelMochi(scene, at.x, at.y, info.art, scale, !world.reduceMotion);
     if (info.reader) this.book = new Reader(scene, this.view.sprite, () => this.rand.frac(), world.reduceMotion);
     // rarity ring under the feet: readable at a distance even with placeholder art
-    this.ring = scene.add.ellipse(0, -2, 70 * scale, 20 * scale).setStrokeStyle(3, tierColor, 0.9);
+    this.ring = ovalRing(scene, 0, -2, scale, tierColor, 0.9);
     this.view.addAt(this.ring, 0);
     // Phaser measures a sized container's tap area from its top-left corner, not from the feet
     this.view.setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(this.view.displayOriginX - 40 * scale, this.view.displayOriginY - 110 * scale, 80 * scale, 115 * scale), hitAreaCallback: Phaser.Geom.Rectangle.Contains });

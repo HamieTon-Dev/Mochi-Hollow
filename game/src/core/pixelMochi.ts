@@ -2,6 +2,7 @@ import { FAMILIES, type Family } from '../data/families.ts';
 import { FRACTAL_SPECIES } from '../data/fractal.ts';
 import { CELL, FRAMES, PAD } from './fractalPaint.ts';
 import Phaser from 'phaser';
+import { oval } from './ovals.ts';
 import { LAND_SPECIES, SPECIAL_SPECIES, SPECIES, STAR_SPECIES, WINTER_SPECIES, type FrontArt } from '../data/species.ts';
 import { PaintedFile, type Painted } from './paintedPets.ts';
 
@@ -150,7 +151,7 @@ export function preparePixelArt(scene: Phaser.Scene, ids: readonly string[]): vo
 export class PixelMochi extends Phaser.GameObjects.Container {
   readonly def: PixelPetDef;
   readonly sprite: Phaser.GameObjects.Sprite;
-  private shadow: Phaser.GameObjects.Ellipse;
+  private shadow: Phaser.GameObjects.Image;
   private dir: Dir = 'south';
   private walking = false;
   private t = Math.random() * 10;
@@ -167,7 +168,7 @@ export class PixelMochi extends Phaser.GameObjects.Container {
     this.motion = motion;
     this.def = PIXEL_PETS[id];
     this.baseScale = scale * (this.def.front?.scale ?? 1);
-    this.shadow = scene.add.ellipse(0, -2, 84 * scale, 22 * scale, 0x3e3242, 0.22);
+    this.shadow = oval(scene, 0, -2, 84 * scale, 22 * scale, 0x3e3242, 0.22);
     this.sprite = scene.add.sprite(0, 0, rotKey(id, 'south')).setOrigin(0.5, petOriginY(id)).setScale(this.baseScale);
     this.add([this.shadow, this.sprite]);
     this.setSize(100 * scale, 110 * scale);

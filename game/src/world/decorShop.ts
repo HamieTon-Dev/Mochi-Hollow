@@ -1,5 +1,6 @@
 // The Decoration shop on the map (the owner's design, 2026-12-22): its hut, the Decorator who sells there, and the decorations bought from him.
 // Pure presentation: the rules are in game/decorShop.ts, the drawings and their frames in data/decorShop.ts (made by tools/make_decor_shop.py).
+import { oval } from '../core/ovals.ts';
 import { tr } from '../core/i18n.ts';
 import { hourAt } from '../game/daytime.ts';
 import { HUT_COUNTER, HUT_STAND, shopSide } from '../game/goals.ts';
@@ -144,7 +145,7 @@ export class DecoratorView extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, still: boolean) {
     super(scene, 0, 0); scene.add.existing(this);
     this.sprite = scene.add.sprite(0, 0, DECORATOR_KEY, 0).setOrigin(0.5, DECORATOR_ART.feet / 128).setScale(DECORATOR_SCALE);
-    this.add([scene.add.ellipse(0, -2, 78, 20, 0x3e3242, 0.22), this.sprite]); this.actor = new DecoratorActor(this.sprite, still);
+    this.add([oval(scene, 0, -2, 78, 20, 0x3e3242, 0.22), this.sprite]); this.actor = new DecoratorActor(this.sprite, still);
     this.setVisible(false).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-48, -108, 96, 122), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   /** He stands at the shop, as if he had been there for long. */

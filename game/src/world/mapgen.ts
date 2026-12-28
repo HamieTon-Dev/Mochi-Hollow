@@ -135,7 +135,7 @@ export class Culler {
   add(p: Placed): void { this.all.push(p); }
   remove(obj: Placed['obj']): void { this.all = this.all.filter(p => p.obj !== obj); }
   update(cam: Phaser.Cameras.Scene2D.Camera, lowDetail: boolean): { visible: number; total: number } {
-    const v = cam.worldView, m = 260;
+    const v = cam.worldView, m = 70;   // was 260: more than half of what was drawn lay outside the screen (2026-12-28). One frame of a fast drag moves less than this
     let visible = 0;
     for (const p of this.all) {
       const on = p.x + p.r > v.x - m && p.x - p.r < v.right + m && p.y + p.r > v.y - m && p.y - p.r < v.bottom + m && !(lowDetail && p.detail);

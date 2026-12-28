@@ -1,4 +1,5 @@
 // The wooden sign, top left in every small town: it tells about the larger town, and glows when the town can grow (owner, 2026-12-21).
+import { oval } from '../core/ovals.ts';
 import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { LAND_CLOUD_DEPTH } from './landClouds.ts';
@@ -18,7 +19,7 @@ export class TownSign extends Phaser.GameObjects.Container {
     super(scene, x, y); scene.add.existing(this);
     const g = scene.add.graphics(), words = (at: number, s: string, size: number) => scene.add.text(0, at, s, { fontFamily: FONT.body, fontSize: `${size}px`, fontStyle: 'bold', color: CSS.plum, stroke: CSS.cream, strokeThickness: 6 }).setOrigin(0.5);
     drawTownSign(g, 0, 0, 1); this.halo = scene.add.image(0, -98, 'mh_soft_glow').setTint(0xffd257).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(330, 260).setAlpha(0); this.note = words(56, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -2, 90, 22, C.plumDeep, 0.2), this.halo, g, words(28, tr('Larger Town'), 24), this.note]);
+    this.add([oval(scene, 0, -2, 90, 22, C.plumDeep, 0.2), this.halo, g, words(28, tr('Larger Town'), 24), this.note]);
     this.setScale(TOWN_SIGN_SCALE).setDepth(LAND_CLOUD_DEPTH + 40).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-90, -145, 180, 225), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(ready: boolean, level: number, still: boolean): void {

@@ -29,7 +29,7 @@ import { isWide } from '../game/town.ts';
 import { resetTips } from '../game/tips.ts';
 import { swatches } from './arrange.ts';
 import type { ShopTab } from './shopPanel.ts';
-import { applyFrameRate } from '../core/native.ts';
+import { applySpeed, isLight, type Quality } from '../core/speed.ts';
 import { petFitScale, petOriginY, portraitKey, idleKey } from '../core/pixelMochi.ts';
 import { coins as fmt, duration, withCoin } from './format.ts';
 import { fitText, markFrame } from './fit.ts';
@@ -232,9 +232,12 @@ export function drawPanel(k: Kit, sel: PanelSel, rows: Rows, live: (() => void)[
     return tr('Concert poster');
   }
   const st = loadSettings();
-  const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applyFrameRate(k.scene.game, n.saver); k.redraw(); };
+  const flip = (key: 'reduceMotion' | 'saver') => { const n = loadSettings(); n[key] = !n[key]; saveSettings(n); applySpeed(); k.redraw(); };
   rows.push({ h: 264, draw: y => k.put(k.scene.add.container(0, 0, soundSliders(k.scene, 0, y + 42, k.width - 90))) });
   k.buttons(rows, [{ label: st.reduceMotion ? tr('Less motion: on') : tr('Less motion: off'), fn: () => flip('reduceMotion'), primary: st.reduceMotion }, { label: st.saver ? tr('Battery saver: on') : tr('Battery saver: off'), fn: () => flip('saver'), primary: st.saver }]);
+  // The light picture for weak devices (owner, 2026-12-28): the game decides by itself, the player can choose
+  const looks: Quality[] = ['auto', 'light', 'full'], names = [tr('Automatic'), tr('Light'), tr('Full')], look = looks.indexOf(st.quality);
+  k.buttons(rows, [{ label: tr`Picture: ${st.quality === 'auto' && isLight() ? tr('Automatic (light now)') : names[look]}`, fn: () => pickList(k.scene, { title: tr('Picture'), items: names, cols: 1, chosen: look, tap: () => k.tap(), pick: i => { const n = loadSettings(); n.quality = looks[i]; saveSettings(n); applySpeed(); k.redraw(); return true; } }), primary: false }]);
   // The sound of a tap (owner, 2026-12-22): the sounds the owner chose, and the tap of before. The chosen one is played at once.
   const tapNow = tapOf(st.tap), setTap = (i: number) => { const n = loadSettings(); n.tap = i; saveSettings(n); tapSfx(k.scene); k.redraw(); };
   // Both lists are drawn on top of Settings, which stays open under them (owner, 2026-12-23). A sound is played as it is picked and the list stays, so several can be tried.

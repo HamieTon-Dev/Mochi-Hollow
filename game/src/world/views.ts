@@ -1,3 +1,4 @@
+import { oval } from '../core/ovals.ts';
 import { tr } from '../core/i18n.ts';
 import Phaser from 'phaser';
 import { cartArt, CART_SPOT, iconKey, smokePuff, softGlow } from '../ui/kitchenArt.ts';
@@ -189,7 +190,7 @@ export class HatcheryView extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
     scene.add.existing(this);
-    const shadow = scene.add.ellipse(0, -4, 200, 50, C.plumDeep, 0.2);
+    const shadow = oval(scene, 0, -4, 200, 50, C.plumDeep, 0.2);
     const inc = scene.add.image(0, 0, snowed(scene, 'px_incubator')).setOrigin(0.5, 114 / 128).setScale(1.7);
     this.status = new BuildStatus(scene, x, y + STATUS_Y.hatchery);
     this.badge = label(scene, -230, tr('Hatchery'), 24);
@@ -287,7 +288,7 @@ export class CartView extends Phaser.GameObjects.Container {
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.alive?.forEach(e => e.remove()));
     this.art = scene.add.image(0, 0, this.pic); this.status = new BuildStatus(scene, x, y + STATUS_Y.cart);
     this.note = label(scene, 62, '', 22).setColor('#bc7b50');
-    this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, label(scene, 34, tr('Food Cart'), 24), this.note]);
+    this.add([oval(scene, 0, -2, 230, 36, C.plumDeep, 0.2), this.art, this.warm, label(scene, 34, tr('Food Cart'), 24), this.note]);
     this.setDepth(y).setInteractive({ useHandCursor: true, hitArea: new Phaser.Geom.Rectangle(-125, -240, 250, 320), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
   }
   refresh(stage: 'locked' | 'open' | 'building' | 'ready', level: number, frac: number, canCook: boolean, reduceMotion: boolean): void {
@@ -326,7 +327,7 @@ export class EggCartView extends Phaser.GameObjects.Container {
     scene.add.existing(this);
     this.seller = seller;
     const pic = iconKey('cart_eggs'), snowy = snowed(scene, pic), cart = () => scene.add.image(0, 0, snowy).setOrigin(129 / 256, 0.97), top = -0.97 * 256;
-    const stall = cart(); this.add([scene.add.ellipse(0, -2, 230, 36, C.plumDeep, 0.2), stall]);
+    const stall = cart(); this.add([oval(scene, 0, -2, 230, 36, C.plumDeep, 0.2), stall]);
     if (petReady(scene, seller)) {   // stands between the dark window and the nests on the counter
       const pet = scene.add.sprite(10, top + 157, idleKey(seller)).setOrigin(0.5, petOriginY(seller)).setScale(petFitScale(seller, 56, 0.8));
       if (!loadSettings().reduceMotion && scene.anims.exists(idleKey(seller))) pet.play(idleKey(seller));

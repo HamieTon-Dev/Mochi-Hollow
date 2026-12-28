@@ -21,11 +21,12 @@ import { game as mochi, devSkip } from './game/service.ts';
 import { setDevHour } from './game/daytime.ts';
 import * as eco from './game/economy.ts';
 import { setupKeys } from './core/keys.ts';
-import { applyFrameRate, goBack, setupNative } from './core/native.ts';
+import { goBack, setupNative, setupRescue } from './core/native.ts';
 import { deviceStore } from './core/purchases.ts';
-import { loadSettings } from './core/settings.ts';
+import { applySpeed, setupSpeed, speedState } from './core/speed.ts';
 import { deviceDrive } from './core/cloud.ts';
 import { setupScripts } from './ui/scripts.ts';
+import { dropStill, setupStillShapes, STILL, stillStats } from './core/stillShapes.ts';
 
 // Portrait 720x1280 design frame. EXPAND grows the canvas to fill tall or wide
 // screens (phones, tablets, a future Steam window) while scenes keep their key
@@ -46,11 +47,13 @@ const game = new Phaser.Game({
     width: DESIGN_W,
     height: frameHeight(),
   },
-  render: { antialias: true },
+  // Phones too put up to 8 pictures into one drawing job. The engine allows them only one, which made 480 jobs of a full town instead of about 70 (measured 2026-12-28).
+  render: { antialias: true, autoMobileTextures: false, maxTextures: 8 },
   input: { activePointers: 2 },
   scene: [BootScene, SplashScene, TitleScene, WorldScene, AdventureScene, AdvMapScene, IsleScene, LandScene, FractalScene, SnowScene, HudScene, AdventureHud, IsleHud, LandHud, FractalHud, CloudScene],
 });
 
+game.events.once(Phaser.Core.Events.READY, () => setupStillShapes(game));
 setupNative(game); setupKeys(game, () => goBack(game));
 game.events.once(Phaser.Core.Events.READY, () => {
   if (import.meta.env.DEV) void import('./core/testStore.ts').then(t => mochi.openShop(new t.TestStore()));
@@ -59,7 +62,8 @@ game.events.once(Phaser.Core.Events.READY, () => {
   if (import.meta.env.DEV && location.search.includes('cloud')) void import('./core/testDrive.ts').then(t => mochi.openCloud(new t.TestDrive(location.search.includes('cloud=apple') ? 'apple' : 'google')));
   else mochi.openCloud(deviceDrive());
 });
-game.events.once(Phaser.Core.Events.READY, () => applyFrameRate(game, loadSettings().saver));
+game.events.once(Phaser.Core.Events.READY, () => setupRescue(game));
+game.events.once(Phaser.Core.Events.POST_RENDER, () => setupSpeed(game));   // after the first picture: only then the engine's clock runs
 
 // Handy for debugging in the browser console during development only.
-if (import.meta.env.DEV) Object.assign(window as object, { game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });
+if (import.meta.env.DEV) Object.assign(window as object, { speed: { applySpeed, speedState, STILL, stillStats, dropStill }, game, mh: mochi, devSkip, devHour: setDevHour, eco, goBack: () => goBack(game) });

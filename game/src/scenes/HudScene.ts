@@ -605,28 +605,31 @@ export class HudScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------- per-frame
+  private numAt = 0; private numFor?: Phaser.GameObjects.Text; private barShown = ''; private clockAt = 0; private calm = false;
   update(time: number): void {
     this.watchCloud(time);
     this.tipNews(time);
     const s = game.state, lv = biomeLevel(s, game.biome), b = s.biomes[game.biome];
+    if (time - this.numAt > 120 || time < this.numAt || this.numFor !== this.coinsText) { this.numAt = time; this.numFor = this.coinsText;   // eight times a second is as good as sixty, and new texts are filled at once
     setFitted(this.coinsText, fmt(s.ledger.wallet.coins), BOX.coins);
     setFitted(this.crystalText, fmt(s.ledger.wallet.crystals), BOX.crystals);
     setFitted(this.townText, biomeDef(game.biome).name, BOX.town); setFitted(this.levelText, tr`Lv ${lv.level}`, BOX.level);
     const f = lv.next > lv.prev ? (lv.score - lv.prev) / (lv.next - lv.prev) : 1;
-    jellyBar(this.levelBar.clear(), this.lvBar.x, this.lvBar.y, this.lvBar.w, 9, Math.max(0.001, f), C.honey);
-    setFitted(this.infoText, tr`${withCoin(incomePerHour(s) / 60)}/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  Eggs ${s.eggs.length}`, this.infoBox);
+    const bar = `${this.lvBar.x},${this.lvBar.y},${this.lvBar.w},${f.toFixed(4)}`;
+    if (bar !== this.barShown || !this.levelBar.commandBuffer.length) { this.barShown = bar; jellyBar(this.levelBar.clear(), this.lvBar.x, this.lvBar.y, this.lvBar.w, 9, Math.max(0.001, f), C.honey); }
+    setFitted(this.infoText, tr`${withCoin(incomePerHour(s) / 60)}/min  ·  Mochi ${residents(s, game.biome).length}/${capacity(b)}  ·  Eggs ${s.eggs.length}`, this.infoBox); }
     const show = this.scene.isActive('World') ? this.world.show : null, party = !!show?.crowd;
-    this.drawClock(hourAt(s.clock.simNow), party ? time : null);
+    if (party || this.clockParty || !this.clockShown || time - this.clockAt > 500 || time < this.clockAt) { this.clockAt = time; this.drawClock(hourAt(s.clock.simNow), party ? time : null); }
     // the way to the stage: only while a concert is on and the stage is not on the screen (owner)
     const gig = CONCERT_PLAN.stageButton && party && !this.coach && !this.travelling && !this.world.sees(show!.centre); if (gig !== this.gig.visible) { this.gig.setVisible(gig); this.lastDots = 0; }
-    this.gig.live(time, loadSettings().reduceMotion);
+    this.gig.live(time, this.calm);
     if (import.meta.env.DEV && this.devText) {
       const st = this.world?.stats;
       this.devText.setText(st ? `FPS ${this.game.loop.actualFps.toFixed(0)} · Mochi views ${st.agents} · zoom ${this.world.cameras.main.zoom.toFixed(2)} · ${this.world.size?.id}` : '');
     }
-    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.refreshCoach(); this.side.refresh(); const due = this.expandDue(), shop = !due && this.shopDue(); this.expand.setVisible(due || shop); if (due) this.expand.show(game.biome); else if (shop) this.expand.say(tr('Build the Decoration shop')); this.placeDocks(); this.refreshDots(); }
-    this.expand.live(time, loadSettings().reduceMotion);
-    this.side.setVisible(!this.sheet); this.side.live(time, loadSettings().reduceMotion);
+    if (this.lastDots === 0 || time - this.lastDots > 1000) { this.lastDots = time || 1; this.calm = loadSettings().reduceMotion; this.refreshCoach(); this.side.refresh(); const due = this.expandDue(), shop = !due && this.shopDue(); this.expand.setVisible(due || shop); if (due) this.expand.show(game.biome); else if (shop) this.expand.say(tr('Build the Decoration shop')); this.placeDocks(); this.refreshDots(); }
+    this.expand.live(time, this.calm);
+    this.side.setVisible(!this.sheet); this.side.live(time, this.calm);
     this.bottom.setVisible(!this.sheet || !this.sheetBox || !touch(this.sheetBox, this.docks.menu.rect));   // a sheet never lies over the menu
     const lineOn = !this.sheet || !this.sheetBox || !this.lineBox || !touch(this.sheetBox, this.lineBox); this.numLine.setVisible(!this.tabbed && lineOn); this.devText?.setVisible(!this.sheet);   // nor over the line of numbers
     this.markOpen();

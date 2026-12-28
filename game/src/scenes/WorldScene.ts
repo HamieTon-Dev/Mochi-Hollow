@@ -846,7 +846,7 @@ export class WorldScene extends Phaser.Scene {
     if (time - this.lastRefresh > 500) { this.lastRefresh = time; this.refreshViews(); this.rewards(); this.lookForEcho(); }
     for (const a of this.agents.values()) {
       a.update(time);
-      const v = cam.worldView, on = a.x > v.x - 120 && a.x < v.right + 120 && a.y > v.y - 160 && a.y < v.bottom + 80;
+      const v = cam.worldView, on = a.x > v.x - 60 && a.x < v.right + 60 && a.y > v.y - 20 && a.y < v.bottom + 130;
       if (a.view.visible !== on) a.view.setVisible(on);
     }
     this.landClouds = this.landClouds.filter(l => l.update(time, delta, cam.worldView));
