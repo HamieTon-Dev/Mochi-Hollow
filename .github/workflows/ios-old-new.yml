@@ -32,12 +32,12 @@ jobs:
             echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
           fi
           echo "APP=$(find "$PWD/build/sim" -name App.app -path '*Products*' | head -1)" >> "$GITHUB_ENV"
-      - name: Start it on the newest iOS
-        if: ${{ !cancelled() && env.APP != '' }}
-        run: bash tools/ios_start.sh "$APP" newest
       - name: Start it on iOS 16.4
         if: ${{ !cancelled() && env.APP != '' }}
         run: bash tools/ios_start.sh "$APP" 16.4
+      - name: Start it on the newest iOS
+        if: ${{ !cancelled() && env.APP != '' }}
+        run: bash tools/ios_start.sh "$APP" newest
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with: { name: 'start-${{ matrix.mac }}', path: 'game/start-*.png', if-no-files-found: ignore }
