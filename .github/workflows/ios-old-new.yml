@@ -1,0 +1,43 @@
+# Does the iPhone app open on old and on new iOS? (owner, 2026-12-29: an iPhone 8 Plus with iOS 16.7.16 closed the app at launch;
+# "make sure that changes won't affect newer iOS"). Built with Xcode 26 and with Xcode 27, each started on iOS 16.4 and on the newest iOS there is.
+# It uses no secrets, signs nothing, uploads nothing to Apple and publishes nothing. A simulator is not a real old phone: memory and speed are not tested.
+name: iOS old and new
+on:
+  push:
+    branches: ['codex/phase5-stability']
+    paths: ['.github/workflows/ios-old-new.yml', 'game/tools/ios_start.sh', 'game/ios/**']
+permissions:
+  contents: read
+jobs:
+  start:
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-26-intel, xcode-27] }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 75
+    defaults: { run: { working-directory: game } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: What this Mac has
+        run: |
+          xcrun simctl list runtimes
+          echo "::notice title=Mac::$(xcodebuild -version | tr '\n' ' '), $(uname -m)"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Build for the simulator, like a release
+        run: |
+          if ! xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
+            echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
+          fi
+          echo "APP=$(find "$PWD/build/sim" -name App.app -path '*Products*' | head -1)" >> "$GITHUB_ENV"
+      - name: Start it on the newest iOS
+        if: ${{ !cancelled() && env.APP != '' }}
+        run: bash tools/ios_start.sh "$APP" newest
+      - name: Start it on iOS 16.4
+        if: ${{ !cancelled() && env.APP != '' }}
+        run: bash tools/ios_start.sh "$APP" 16.4
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'start-${{ matrix.mac }}', path: 'game/start-*.png', if-no-files-found: ignore }

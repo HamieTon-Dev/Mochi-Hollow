@@ -1190,3 +1190,9 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **How much memory:** Android's web view tells it (a 3 GB device counts as 2). iPhone and iPad do not, so the app passes it on (`GameViewController.swift`, `src/core/memory.ts`), rounded to whole GB. The light picture now also starts below 4 GB instead of up to 2, which takes in the 9th generation iPad (3 GB).
 - **Watched in the browser, about 57 Mochi:** full, light, smallest picture and rest mode: every walking Mochi animated. Less motion on: none. Pretend devices with 2 and 3 GB start calm, 4 and 8 GB do not.
 - **Not checked:** the iPhone code is not compiled yet; no real device.
+
+## 118. iPhone 8 Plus closes the game at launch (2026-12-29; cause open, nothing changed in the app)
+- **Owner:** iPhone 8 Plus, iOS 16.7.16: the app closes as soon as it is opened. Which version was on it is not known; 1.9.14 was not tried on it. "make sure that changes won't affect newer iOS".
+- **Suspect, not proven:** 1.9.15 is the first upload built with Xcode 27. Other apps built with it closed at launch on iOS 16 and 17 (margelo/nitro issue 1652, Swift together with C++). No such code was found in our app, Capacitor or the ad plugin's own sources; the ready-made parts of Google and of `webview-native-ui/engine` could not be looked into. The only change of our own iPhone code since 1.9.14 is the memory line in `GameViewController.swift`.
+- **Test prepared, not run yet:** `.github/workflows/ios-old-new.yml` with `tools/ios_start.sh` builds with Xcode 26 and 27 and starts each on iOS 16.4 and on the newest iOS, and prints the crash report. Any fix has to pass on both. It runs when the branch is pushed.
+- **If 1.9.14 closes too,** the App Store version has the fault: talk with the owner before it goes public.
