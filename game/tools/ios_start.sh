@@ -27,7 +27,8 @@ touch before
 # what the app and the system's loader print goes to said.txt: a missing part of iOS is named there
 xcrun simctl launch --console-pty --terminate-running-process "$ID" dev.hamieton.mochihollow > said.txt 2>&1 &
 sleep 60
-if xcrun simctl spawn "$ID" launchctl list | grep -q dev.hamieton.mochihollow; then
+xcrun simctl spawn "$ID" launchctl list | grep dev.hamieton.mochihollow
+if xcrun simctl spawn "$ID" launchctl list | grep dev.hamieton.mochihollow | grep -qE '^[0-9]+'; then
   xcrun simctl io "$ID" screenshot "start-$VERSION.png"
   echo "::notice title=iOS $VERSION::The app opened and stayed open"; END=0
 else

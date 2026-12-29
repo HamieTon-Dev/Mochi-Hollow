@@ -5,39 +5,49 @@ name: iOS old and new
 on:
   push:
     branches: ['codex/phase5-stability']
-    paths: ['.github/workflows/ios-old-new.yml', 'game/tools/ios_start.sh', 'game/ios/**']
+    paths: ['.github/workflows/ios-old-new.yml', '.github/workflows/ios-start.yml', 'game/tools/ios_start.sh', 'game/ios/**']
 permissions:
   contents: read
 jobs:
-  start:
-    strategy:
-      fail-fast: false
-      matrix: { mac: [macos-26-intel, xcode-27] }
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 75
-    defaults: { run: { working-directory: game } }
-    steps:
-      - uses: actions/checkout@v4
-      - name: What this Mac has
-        run: |
-          xcrun simctl list runtimes
-          echo "::notice title=Mac::$(xcodebuild -version | tr '\n' ' '), $(uname -m)"
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
-      - run: npm ci && npm run build && npx cap sync ios
-      - name: Build for the simulator, like a release
-        run: |
-          if ! xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-              -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
-            echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
-          fi
-          echo "APP=$(find "$PWD/build/sim" -name App.app -path '*Products*' | head -1)" >> "$GITHUB_ENV"
-      - name: Start it on iOS 16.4
-        if: ${{ !cancelled() && env.APP != '' }}
-        run: bash tools/ios_start.sh "$APP" 16.4
-      - name: Start it on the newest iOS
-        if: ${{ !cancelled() && env.APP != '' }}
-        run: bash tools/ios_start.sh "$APP" newest
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with: { name: 'start-${{ matrix.mac }}', path: 'game/start-*.png', if-no-files-found: ignore }
+  xcode-26:
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: macos-26-intel }
+  # GitHub has few Macs with Xcode 27 and gives up after 15 minutes: ask again, up to eight times, until one took the job (as in ios-release.yml).
+  xcode-27-try-1:
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-2:
+    needs: [xcode-27-try-1]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-3:
+    needs: [xcode-27-try-1, xcode-27-try-2]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-4:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-5:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-6:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-7:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5, xcode-27-try-6]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-8:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5, xcode-27-try-6, xcode-27-try-7]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
