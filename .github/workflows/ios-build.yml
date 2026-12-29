@@ -97,6 +97,8 @@ jobs:
           APP="$RUNNER_TEMP/MochiHollow.xcarchive/Products/Applications/App.app"
           ls "$APP/PrivacyInfo.xcprivacy" "$APP/public/assets/mochi_hollow/music/mochi_morning.m4a"
           node tools/check_release.ts "$APP/public"
+          # a part of iOS that only newer versions have would close the app at launch on older ones (1.9.15 and before did on iOS 16 and 17)
+          if otool -L "$APP/App" | grep SwiftUICore | grep -vq weak; then echo "::error title=Old iOS::The app asks for SwiftUICore, which iOS 16 and 17 do not have: it would close at launch there"; exit 1; fi
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = dev.hamieton.mochihollow ]
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")" = "$VERSION" ]
           # the app icon: right in the project, compiled into the app, and named where App Store Connect and TestFlight look for it

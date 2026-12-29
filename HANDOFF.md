@@ -10,6 +10,7 @@ Work happens on the branch `codex/phase5-stability`. Do not merge to `main` with
 **Start here:** run the checks in section 6, then read sections 2 and 4. `game/docs/DEVELOPMENT_TRACKER.md` is the long-form log.
 
 ## 0. State on 2026-12-26 (newest)
+- **2026-12-29: iPhones with iOS 16 and 17 close the game at launch**, very likely in every version up to 1.9.15, also 1.9.14 in App Store review. Cause and fix: tracker section 118. Before 1.9.14 is released to the public, tell the owner this again and let them choose.
 
 **Fractal Meadow, the secret late-game town, is built completely (tracker 111 to 113, `game/docs/FRACTAL_MEADOW.md`), and goes out with version 1.9.14 on both phones (tags `v1.9.14` and `ios-v1.9.14`, 2026-12-27, owner: "Push and build both"; tracker 114).** Test page of the development build: `http://hatch.localhost:5188/?hatch`. It must never be hinted at in the game, tips or store texts.
 

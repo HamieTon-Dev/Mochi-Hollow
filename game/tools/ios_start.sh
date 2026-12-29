@@ -1,23 +1,27 @@
 #!/bin/bash
 # Starts a simulator build of the app on one iOS version and reports whether it stays open.
-# Use: ios_start.sh <App.app> <iOS version, or "newest">   (needs a Mac; called by .github/workflows/ios-old-new.yml)
+# Use: ios_start.sh <App.app> <iOS versions, best first, or "newest">   (needs a Mac; called by .github/workflows/ios-old-new.yml)
 set -u
-APP="$1"; WANT="$2"
-if [ "$WANT" != newest ]; then
-  if ! xcrun simctl list runtimes available | grep -q "^iOS $WANT "; then
-    echo "Fetching the iOS $WANT simulator from Apple"
-    xcodebuild -downloadPlatform iOS -buildVersion "$WANT" > runtime.log 2>&1 || { tail -5 runtime.log; echo "::error title=iOS $WANT::This Mac could not get the iOS $WANT simulator, so nothing was tested on it"; exit 2; }
-  fi
-  LINE=$(xcrun simctl list runtimes available | grep "^iOS $WANT " | head -1)
-else
+APP="$1"; shift; LINE=""
+if [ "$1" = newest ]; then
   LINE=$(xcrun simctl list runtimes available | grep '^iOS ' | sort -V -k2,2 | tail -1)
+else
+  for WANT in "$@"; do   # the first of these versions this Mac has or can get
+    LINE=$(xcrun simctl list runtimes available | grep "^iOS $WANT " | head -1)
+    if [ -z "$LINE" ]; then
+      echo "Fetching the iOS $WANT simulator from Apple"
+      xcodebuild -downloadPlatform iOS -buildVersion "$WANT" > runtime.log 2>&1 || echo "::warning title=iOS $WANT not available::$(tail -3 runtime.log | cut -c1-300 | tr '\n' ' ')"
+      LINE=$(xcrun simctl list runtimes available | grep "^iOS $WANT " | head -1)
+    fi
+    [ -z "$LINE" ] || break
+  done
 fi
 RUNTIME=$(echo "$LINE" | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS[-0-9]+' | head -1)
 VERSION=$(echo "$LINE" | awk '{print $2}')
-[ -n "$RUNTIME" ] || { xcrun simctl list runtimes; echo "::error title=iOS $WANT::No such simulator on this Mac, so nothing was tested on it"; exit 2; }
+[ -n "$RUNTIME" ] || { xcrun simctl list runtimes; echo "::error title=Simulator::No such simulator on this Mac, so nothing was tested on it"; exit 2; }
 ID=""
-for TYPE in iPhone-8-Plus iPhone-14 iPhone-16 iPhone-17; do
-  ID=$(xcrun simctl create "start-$VERSION" "com.apple.CoreSimulator.SimDeviceType.$TYPE" "$RUNTIME" 2>/dev/null) && { echo "Testing on $TYPE, iOS $VERSION"; break; }
+for TYPE in com.apple.CoreSimulator.SimDeviceType.iPhone-8-Plus $(xcrun simctl list devicetypes | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.iPhone[-0-9A-Za-z]+' | sort -rV); do
+  ID=$(xcrun simctl create "start-$VERSION" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "Testing on $TYPE, iOS $VERSION"; break; }
   ID=""
 done
 [ -n "$ID" ] || { echo "::error title=iOS $VERSION::No iPhone could be made for this iOS version"; exit 2; }

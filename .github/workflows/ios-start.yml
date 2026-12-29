@@ -34,13 +34,14 @@ jobs:
       - name: What it needs from iOS
         if: ${{ !cancelled() && env.APP != '' }}
         run: |
-          # parts that must exist on the phone, or iOS closes the app before it starts. The two named ones are missing on old iOS (seen in other apps built with Xcode 27).
+          # parts that must exist on the phone, or iOS closes the app before it starts
           for F in "$APP/App" $(find "$APP/Frameworks" -type f -perm +111 2>/dev/null); do
             echo "== $F"; otool -L "$F"; nm -um "$F" 2>/dev/null | grep -E 'from_native_exception_pointer|allocateMetadataPack|allocateWitnessTablePack' | grep -v weak | sed 's/^/::warning title=Missing on old iOS::/' || true
           done
-      - name: Start it on iOS 16.4
+          if otool -L "$APP/App" | grep SwiftUICore | grep -vq weak; then echo "::error title=Old iOS::The app asks for SwiftUICore, which iOS 16 and 17 do not have: it would close at launch there"; exit 1; fi
+      - name: Start it on old iOS
         if: ${{ !cancelled() && env.APP != '' }}
-        run: bash tools/ios_start.sh "$APP" 16.4
+        run: bash tools/ios_start.sh "$APP" 16.4 17.5 17.0
       - name: Start it on the newest iOS
         if: ${{ !cancelled() && env.APP != '' }}
         run: bash tools/ios_start.sh "$APP" newest
