@@ -39,8 +39,17 @@ jobs:
             echo "== $F"; otool -L "$F"; nm -um "$F" 2>/dev/null | grep -E 'from_native_exception_pointer|allocateMetadataPack|allocateWitnessTablePack' | grep -v weak | sed 's/^/::warning title=Missing on old iOS::/' || true
           done
           if otool -L "$APP/App" | grep SwiftUICore | grep -vq weak; then echo "::error title=Old iOS::The app asks for SwiftUICore, which iOS 16 and 17 do not have: it would close at launch there"; exit 1; fi
+      # Macs with Xcode 27 cannot get an iOS 16 or 17 simulator: ios-old-new.yml takes their app to an Intel Mac for that
+      - name: Keep the app for the old iOS test
+        if: ${{ !cancelled() && env.APP != '' && inputs.mac == 'xcode-27' }}
+        run: |
+          echo "::notice title=Built for::$(lipo -archs "$APP/App")"
+          tar -czf app27.tgz -C "$(dirname "$APP")" App.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && env.APP != '' && inputs.mac == 'xcode-27' }}
+        with: { name: app-xcode-27, path: game/app27.tgz, retention-days: 1 }
       - name: Start it on old iOS
-        if: ${{ !cancelled() && env.APP != '' }}
+        if: ${{ !cancelled() && env.APP != '' && inputs.mac != 'xcode-27' }}
         run: bash tools/ios_start.sh "$APP" 16.4 17.5 17.0
       - name: Start it on the newest iOS
         if: ${{ !cancelled() && env.APP != '' }}

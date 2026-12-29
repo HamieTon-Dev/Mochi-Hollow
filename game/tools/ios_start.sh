@@ -19,12 +19,14 @@ fi
 RUNTIME=$(echo "$LINE" | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS[-0-9]+' | head -1)
 VERSION=$(echo "$LINE" | awk '{print $2}')
 [ -n "$RUNTIME" ] || { xcrun simctl list runtimes; echo "::error title=Simulator::No such simulator on this Mac, so nothing was tested on it"; exit 2; }
-ID=""
-for TYPE in com.apple.CoreSimulator.SimDeviceType.iPhone-8-Plus $(xcrun simctl list devicetypes | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.iPhone[-0-9A-Za-z]+' | sort -rV); do
-  ID=$(xcrun simctl create "start-$VERSION" "$TYPE" "$RUNTIME" 2>/dev/null) && { echo "Testing on $TYPE, iOS $VERSION"; break; }
+# an iPhone this Mac already has for that iOS version, otherwise a new one
+ID=$(xcrun simctl list devices available | awk -v want="-- iOS $VERSION --" '/^-- /{on=($0==want)} on && /iPhone/' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+MADE=""
+if [ -n "$ID" ]; then echo "Testing on an iPhone this Mac already has, iOS $VERSION"; else for TYPE in com.apple.CoreSimulator.SimDeviceType.iPhone-8-Plus $(xcrun simctl list devicetypes | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.iPhone[-0-9A-Za-z]+' | sort -rV); do
+  ID=$(xcrun simctl create "start-$VERSION" "$TYPE" "$RUNTIME" 2>create.log) && { MADE=1; echo "Testing on $TYPE, iOS $VERSION"; break; }
   ID=""
-done
-[ -n "$ID" ] || { echo "::error title=iOS $VERSION::No iPhone could be made for this iOS version"; exit 2; }
+done; fi
+[ -n "$ID" ] || { xcrun simctl list runtimes; xcrun simctl list devicetypes; echo "::error title=iOS $VERSION::No iPhone could be made for this iOS version ($RUNTIME): $(tail -3 create.log 2>/dev/null | cut -c1-300 | tr '\n' ' ')"; exit 2; }
 xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" > /dev/null
 xcrun simctl install "$ID" "$APP" || { echo "::error title=iOS $VERSION::The app could not be installed"; exit 2; }
 touch before
@@ -55,5 +57,5 @@ PY
   fi
   tell "system log" "$(xcrun simctl spawn "$ID" log show --last 3m --style compact --predicate '(process == "App" AND messageType >= 16) OR (eventMessage CONTAINS "dev.hamieton.mochihollow" AND eventMessage CONTAINS[c] "exit") OR (eventMessage CONTAINS "Symbol not found") OR (eventMessage CONTAINS "Library not loaded")' 2>&1 | tail -25)"
 fi
-xcrun simctl shutdown "$ID"; xcrun simctl delete "$ID"
+xcrun simctl shutdown "$ID"; [ -z "$MADE" ] || xcrun simctl delete "$ID"
 exit $END

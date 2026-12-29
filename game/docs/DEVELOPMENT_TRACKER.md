@@ -1191,7 +1191,7 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Watched in the browser, about 57 Mochi:** full, light, smallest picture and rest mode: every walking Mochi animated. Less motion on: none. Pretend devices with 2 and 3 GB start calm, 4 and 8 GB do not.
 - **Not checked:** the iPhone code is not compiled yet; no real device.
 
-## 118. iPhone 8 Plus closes the game at launch (2026-12-29; cause found, fix written, not tried on iOS yet)
+## 118. iPhone 8 Plus closes the game at launch (2026-12-29; cause found, fixed; Xcode 26 build opens on old and new iOS, Xcode 27 start still to be tested)
 - **Owner:** iPhone 8 Plus, iOS 16.7.16: the app closes as soon as it is opened. "make sure that changes won't affect newer iOS".
 - **Cause, seen in the crash report of the iOS 16.4 simulator:** "Library not loaded: SwiftUICore". That part of iOS exists only from iOS 18 on. It came in with Capacitor 9's own starter files (`App.swift`, `CapacitorView.swift`), which open the window with SwiftUI: github.com/ionic-team/capacitor/issues/8844. Not Xcode 27: the Xcode 26 build does it too.
 - **Which versions:** the starter files are in every iPhone version since 2026-12-19, so very likely 1.9.14 (in App Store review) and 1.9.15 close on iOS 16 and 17. iOS 26.5 opened normally.
@@ -1199,4 +1199,5 @@ Everything here follows the owner's notes (`Mochi_Hollow_GUI_Upgrade.md`), their
 - **Second fault:** the memory line for "Less motion below 4 GB" never reached the game on iPhone and iPad, because Capacitor replaces the content controller it was added to. It is now added in `capacitorDidLoad`.
 - **Guards:** `tests/iosStart.test.ts` (no SwiftUI, project list complete), the release build stops when the app asks for SwiftUICore, and `ios-old-new.yml` starts the app on old and new iOS with Xcode 26 and 27.
 - **False results on the way:** the test's second run said iOS 16.4 was fine, because it also counted a program that had already closed. Corrected.
-- **Not checked:** the fixed app on any iOS, and any real iPhone.
+- **Result of the fix (run 52608829370, commit 4cb1c1a7):** built with Xcode 26.6 the app opened and stayed open on iOS 16.4 and on iOS 26.5. Xcode 27.1 built it, and the app no longer asks for SwiftUICore, but it was not started: that Mac cannot get iOS 16.4, 17.0 or 17.5, and no test iPhone could be made for iOS 27.2. The test now uses an iPhone the Mac already has, prints the reason if none can be made, and takes the Xcode 27 app to an Intel Mac for iOS 16.4.
+- **Not checked:** the start of the Xcode 27 build (the one releases use) on any iOS, and any real iPhone.
