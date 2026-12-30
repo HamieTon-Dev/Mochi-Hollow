@@ -3,6 +3,7 @@
 // font until it fits. Live labels re-fit on every setText via fitLive.
 // In DEV, auditOverlaps() reports any text that touches another UI element.
 import Phaser from 'phaser';
+import { glued, pieces } from '../core/i18n.ts';
 
 export type Box = { w: number; h: number; wrap?: boolean; min?: number };
 
@@ -18,7 +19,7 @@ export function fitText(t: Phaser.GameObjects.Text, box: Box): Phaser.GameObject
   baseSize.set(t, base);
   const min = box.min ?? 10;
   const fits = () => t.width <= box.w + 0.5 && t.height <= box.h + 0.5;
-  const longestWord = () => Math.max(...t.text.split(/\s+/).map(w => t.context.measureText(w).width));
+  const longestWord = () => Math.max(...(glued() ? pieces(t.text) : t.text.split(/\s+/)).map(w => t.context.measureText(w).width));   // Chinese, Japanese and Thai break between characters
   const tryAt = (size: number, wrap: boolean) => {
     t.setFontSize(size);
     t.setWordWrapWidth(wrap ? box.w : (null as unknown as number), false);

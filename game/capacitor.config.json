@@ -1,0 +1,8 @@
+{
+  "appId": "dev.hamieton.mochihollow",
+  "appName": "Mochi Hollow",
+  "webDir": "dist",
+  "backgroundColor": "#bfe2f7",
+  "ios": { "scrollEnabled": false, "contentInset": "never", "allowsLinkPreview": false },
+  "android": { "allowMixedContent": false }
+}

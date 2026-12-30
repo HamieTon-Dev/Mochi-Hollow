@@ -1,6 +1,7 @@
 # Mochi Hollow: Phase 4 balance proposal
 
 **Status: proposal E with the 2× rarity curve APPROVED by the owner and applied on 2026-12-18.**
+**The egg price of E (+20% per Mochi) was replaced on 2026-12-19 at the owner's request: see section 21 of `DEVELOPMENT_TRACKER.md`.**
 "Today" below means the Phase 3 values that E replaced.
 
 Check on the live values (`tools/sim.ts`, 15 seeds): next biome 12.2 d active / 16.1 d casual / 20.0 d offline;

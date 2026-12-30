@@ -2,39 +2,25 @@ import Phaser from 'phaser';
 import { CSS, FONT } from './theme';
 
 // The Mochi Hollow™ wordmark, typeset at runtime (not painted into art) so the
-// spelling stays exact and editable. Rendered once to a canvas texture and
-// shared by the splash and the title. Treatment carried over from the startup
-// pack: plum shadow, cream rim, sage "Mochi", toffee "Hollow".
+// spelling stays exact and editable. Same look as the store graphic: toffee
+// letters, cream rim, plum edge with a little depth below.
 export const WORDMARK_KEY = 'mh_wordmark';
 export const WORDMARK_W = 720;
-export const WORDMARK_H = 290;
+export const WORDMARK_H = 340;
 
-function layer(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number,
-  fill: string, rim: string, rimWidth: number) {
-  ctx.font = `700 ${size}px ${FONT.display}`;
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = rimWidth * 2;
-  ctx.strokeStyle = rim;
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = fill;
-  ctx.fillText(text, x, y);
-}
-
-export function drawWordmark(ctx: CanvasRenderingContext2D, ox = 0, oy = 0): void {
+export function drawWordmark(ctx: CanvasRenderingContext2D): void {
+  const cx = WORDMARK_W / 2, size = 150, rows: [string, number][] = [['Mochi', 98], ['Hollow', 238]];
   ctx.save();
-  ctx.translate(ox, oy);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const cx = WORDMARK_W / 2;
-  layer(ctx, 'Mochi', cx, 84, 119, CSS.shadow, CSS.shadow, 14);
-  layer(ctx, 'Mochi', cx, 76, 119, CSS.mochi, CSS.cream, 9);
-  layer(ctx, 'Hollow', cx, 204, 108, CSS.shadow, CSS.shadow, 14);
-  layer(ctx, 'Hollow', cx, 196, 108, CSS.hollow, CSS.cream, 9);
-  // ™ sits after "Hollow"; measure so it tracks the real glyph width.
-  ctx.font = `700 108px ${FONT.display}`;
-  const right = cx + ctx.measureText('Hollow').width / 2;
-  ctx.textAlign = 'left';
-  layer(ctx, '™', right + 6, 150, 30, CSS.plum, CSS.cream, 3);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `700 ${size}px ${FONT.display}`;
+  const tm = cx + ctx.measureText('Hollow').width / 2 + 8;
+  const pass = (color: string, rim: number, dy: number) => {
+    ctx.strokeStyle = ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.font = `700 ${size}px ${FONT.display}`;
+    for (const [t, y] of rows) { if (rim) { ctx.lineWidth = rim * 2; ctx.strokeText(t, cx, y + dy); } ctx.fillText(t, cx, y + dy); }
+    ctx.textAlign = 'left'; ctx.font = `700 30px ${FONT.display}`;
+    if (rim) { ctx.lineWidth = rim * 0.62; ctx.strokeText('™', tm, 178 + dy * 0.4); } ctx.fillText('™', tm, 178 + dy * 0.4);
+  };
+  pass(CSS.plum, 21, 9); pass(CSS.plum, 21, 0); pass(CSS.cream, 12, 0); pass('#c4683e', 0, 0);
   ctx.restore();
 }
 

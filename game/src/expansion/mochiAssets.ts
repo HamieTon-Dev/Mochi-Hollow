@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playable } from '../core/sound.ts';
 
 // Resolve this URL relative to the deployed app, including Capacitor's web root.
 export const EXPANSION_ROOT = './assets/mochi_expansion/';
@@ -34,7 +35,7 @@ export type ExpansionMap = {
   slots?: NestSlot[];
 };
 export function preloadExpansionManifests(scene: Phaser.Scene, root = EXPANSION_ROOT): void {
-  for (const name of ['assets', 'animations', 'pets', 'maps', 'props', 'eggs', 'hatch_animations']) {
+  for (const name of ['assets']) {   // the game uses only the asset list; the pack's other manifests stay in the dev library
     const key = 'mh_manifest_' + name;
     if (!scene.cache.json.exists(key)) scene.load.json(key, root + 'data/' + name + '.json');
   }
@@ -51,7 +52,7 @@ export function queueExpansionAssets(
     if (!wantedGroups.has(asset.group) && !wantedKeys.has(asset.key)) continue;
     const url = root + asset.path;
     if (asset.type === 'audio') {
-      if (!scene.cache.audio.exists(asset.key)) scene.load.audio(asset.key, [url]);
+      if (!scene.cache.audio.exists(asset.key)) scene.load.audio(asset.key, [playable(url)]);
     } else if (!scene.textures.exists(asset.key)) {
       if (asset.type === 'spritesheet' && asset.frameConfig)
         scene.load.spritesheet(asset.key, url, asset.frameConfig);

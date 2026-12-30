@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mochi Hollow: putting the friends server online, step by step</title>
+<link rel="stylesheet" href="guide.css"></head><body>
+
+<h1>Mochi Hollow™<br>Putting the friends server online</h1>
+<p class="sub">So that friend codes, coin bags and trades work between real players. About 15 minutes, all by clicking in your web browser.</p>
+<p class="small">First edition, 22 December 2026 · <b>No keys, no secrets, no command window.</b><br><b>Every blue, underlined text is a link: click it and that page opens in your browser.</b></p>
+
+<div class="box good"><b class="t">What this is</b>
+Friends needs one small helper on the internet that passes messages between players: who is friends with whom, a coin bag on its way, a trade that waits for an answer. It runs at <b>Cloudflare</b>, a company that keeps such helpers online; a small one is free. The account has to be yours, so this part is yours to do. Everything the helper needs is already written: you make two things by clicking and paste one file.
+</div>
+
+<h2 style="margin-top:10pt">The whole job on one page</h2>
+<table>
+<tr><th style="width:9%">Part</th><th>What you do</th><th style="width:16%">Time</th></tr>
+<tr><td class="k"><a href="#partA">A</a></td><td>Make a free Cloudflare account, and choose the name in your address</td><td>5 min</td></tr>
+<tr><td class="k"><a href="#partB">B</a></td><td>Make the database (one name to type, nothing else)</td><td>2 min</td></tr>
+<tr><td class="k"><a href="#partC">C</a></td><td>Make the server (Cloudflare calls it a "Worker")</td><td>2 min</td></tr>
+<tr><td class="k"><a href="#partD">D</a></td><td>Connect the database to the server</td><td>2 min</td></tr>
+<tr><td class="k"><a href="#partE">E</a></td><td>Paste the server's code from the file <span class="id">friends-server.txt</span></td><td>3 min</td></tr>
+<tr><td class="k"><a href="#partF">F</a></td><td>Check it: its page says "ready"</td><td>1 min</td></tr>
+<tr><td class="k"><a href="#partG">G</a></td><td>Write me the address</td><td>1 min</td></tr>
+</table>
+
+<h2 id="links">Where everything is</h2>
+<p>Everything happens on one website, the <b>Cloudflare dashboard</b>. Cloudflare's help pages are on a second one; you only read those.</p>
+<table class="links">
+<tr><th style="width:7%">Part</th><th style="width:21%">Page</th><th style="width:40%">Link</th><th>The same page by clicking</th></tr>
+<tr><td class="k">A</td><td>Make an account</td><td><a class="url" href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com/sign-up</a></td><td>(a page of its own)</td></tr>
+<tr><td class="k">all</td><td>The dashboard (sign in)</td><td><a class="url" href="https://dash.cloudflare.com">dash.cloudflare.com</a></td><td>(the start page after signing in)</td></tr>
+<tr><td class="k">A, C to F</td><td>Workers &amp; Pages</td><td><a class="url" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">dash.cloudflare.com/?to=/:account/workers-and-pages</a></td><td>Dashboard › menu on the left › <b>Compute (Workers)</b> › <b>Workers &amp; Pages</b></td></tr>
+<tr><td class="k">B</td><td>D1 SQL database</td><td><a class="url" href="https://dash.cloudflare.com/?to=/:account/workers/d1">dash.cloudflare.com/?to=/:account/workers/d1</a></td><td>Dashboard › menu on the left › <b>Storage &amp; Databases</b> › <b>D1 SQL Database</b></td></tr>
+<tr><td class="k">help</td><td>Cloudflare's help: a database</td><td><a class="url" href="https://developers.cloudflare.com/d1/get-started/">developers.cloudflare.com/d1/get-started</a></td><td>(read only; follow its "Dashboard" steps, not the "CLI" ones)</td></tr>
+<tr><td class="k">help</td><td>Cloudflare's help: a Worker</td><td><a class="url" href="https://developers.cloudflare.com/workers/get-started/dashboard/">developers.cloudflare.com/workers/get-started/dashboard</a></td><td>(read only)</td></tr>
+<tr><td class="k">help</td><td>Cloudflare's help: the address</td><td><a class="url" href="https://developers.cloudflare.com/workers/configuration/routing/workers-dev/">developers.cloudflare.com/workers/configuration/routing/workers-dev</a></td><td>(read only)</td></tr>
+<tr><td class="k">cost</td><td>What a Worker costs</td><td><a class="url" href="https://developers.cloudflare.com/workers/platform/pricing/">developers.cloudflare.com/workers/platform/pricing</a></td><td>(read only)</td></tr>
+<tr><td class="k">cost</td><td>What the database costs</td><td><a class="url" href="https://developers.cloudflare.com/d1/platform/pricing/">developers.cloudflare.com/d1/platform/pricing</a></td><td>(read only)</td></tr>
+</table>
+<div class="box"><b class="t">Good to know about these links</b>
+<ul>
+<li>The two dashboard links carry the words <span class="id">:account</span>. That is correct: after you sign in, Cloudflare puts your own account in their place.</li>
+<li>I cannot sign in to your Cloudflare account, so I could not look at the pages behind the sign-in myself. The names of the buttons are from Cloudflare's own help pages as they read on 22 December 2026. If the menu on the left looks different, use the link, or type the page's name into the search box at the top of the dashboard.</li>
+</ul></div>
+
+<h2 class="pagebreak" id="partA">Part A: a free Cloudflare account</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com/sign-up</a></span></div>
+<div class="row"><span class="tag">Help</span><span class="v"><a href="https://developers.cloudflare.com/fundamentals/account/create-account/">Create a Cloudflare account</a></span></div>
+</div>
+<ol class="steps">
+<li>Enter your e-mail address and a password of your own, made new for Cloudflare. Keep it in your password manager. <b>Never write it to me.</b> I do not need it.</li>
+<li>Cloudflare sends you an e-mail. Click the link in it to confirm your address.</li>
+<li>If Cloudflare asks what you want to start with or offers paid plans: you need nothing paid. Skip, or choose the free option. As far as I know the free plan asks for no payment card (the help pages I read do not say). If a page asks for one, stop and tell me what it says.</li>
+<li><b>Choose the name in your address.</b> Open <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">Workers &amp; Pages</a>. The page shows <b>Your subdomain</b> with a name ending in <span class="id">.workers.dev</span>. Cloudflare makes that name up for you, often from your e-mail name. Every copy of the game will carry this address, so press <b>Change</b> beside it and choose a name you are happy to show, for example your studio's name. <span class="small">If you do not see "Your subdomain" yet, come back to this step right after Part C. It has to be done before Part G: changing the name later cuts off games that already use the old address.</span></li>
+</ol>
+
+<h2 id="partB">Part B: the database</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://dash.cloudflare.com/?to=/:account/workers/d1">dash.cloudflare.com/?to=/:account/workers/d1</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://dash.cloudflare.com">Dashboard</a> › menu on the left › <b>Storage &amp; Databases</b> › <b>D1 SQL Database</b></span></div>
+<div class="row"><span class="tag">Help</span><span class="v"><a href="https://developers.cloudflare.com/d1/get-started/">Getting started with D1</a>: where it creates a database, its steps for the dashboard (not the ones for the command line)</span></div>
+</div>
+<ol class="steps">
+<li>Press <b>Create Database</b>.</li>
+<li>Name: <span class="id">mochi-hollow-friends</span> Leave everything else as it is.</li>
+<li>Press <b>Create</b>. That is all: you type nothing into the database. The server makes its own tables the first time it is used.</li>
+</ol>
+
+<h2 id="partC">Part C: the server</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">dash.cloudflare.com/?to=/:account/workers-and-pages</a></span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://dash.cloudflare.com">Dashboard</a> › menu on the left › <b>Compute (Workers)</b> › <b>Workers &amp; Pages</b></span></div>
+<div class="row"><span class="tag">Help</span><span class="v"><a href="https://developers.cloudflare.com/d1/get-started/">Getting started with D1</a>: where it creates a Worker, its steps for the dashboard</span></div>
+</div>
+<ol class="steps">
+<li>Press <b>Create application</b>.</li>
+<li>Choose <b>Start with Hello World!</b> and press <b>Get started</b>.</li>
+<li>Name: <span class="id">mochi-hollow-friends</span> Press <b>Deploy</b>.</li>
+<li>Cloudflare now shows the server's address. It looks like <span class="id">mochi-hollow-friends.your-name.workers.dev</span> For now it only answers "Hello World!".</li>
+</ol>
+
+<h2 id="partD">Part D: connect the database to the server</h2>
+<div class="go">
+<div class="row"><span class="tag">Link</span><span class="v"><a class="url" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">dash.cloudflare.com/?to=/:account/workers-and-pages</a>, then click <b>mochi-hollow-friends</b> in the list</span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://dash.cloudflare.com">Dashboard</a> › <b>Compute (Workers)</b> › <b>Workers &amp; Pages</b> › <b>mochi-hollow-friends</b> › the tab <b>Bindings</b></span></div>
+<div class="row"><span class="tag">Help</span><span class="v"><a href="https://developers.cloudflare.com/d1/get-started/">Getting started with D1</a>: where it binds the Worker to the database, its steps for the dashboard</span></div>
+</div>
+<ol class="steps">
+<li>On the tab <b>Bindings</b> press <b>Add binding</b>.</li>
+<li>Choose <b>D1 database</b> and press <b>Add binding</b>.</li>
+<li><b>Variable name:</b> <span class="id">DB</span> Exactly these two capital letters. The server looks for this name.</li>
+<li><b>D1 database:</b> choose <span class="id">mochi-hollow-friends</span> from the list.</li>
+<li>Press <b>Add binding</b> (on some accounts the last button says <b>Deploy</b> or <b>Save</b>).</li>
+</ol>
+
+<h2 id="partE">Part E: paste the server's code</h2>
+<div class="go">
+<div class="row"><span class="tag">The file</span><span class="v"><span class="id">friends-server.txt</span> It lies beside this guide, in the folder <b>store-guides</b>.</span></div>
+<div class="row"><span class="tag">By clicking</span><span class="v"><a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">Workers &amp; Pages</a> › <b>mochi-hollow-friends</b> › the icon <b>Edit code</b>, which looks like <b>&lt;/&gt;</b>, usually near the top right</span></div>
+</div>
+<ol class="steps">
+<li>On your computer, double-click <span class="id">friends-server.txt</span> It opens in Notepad. Press <b>Ctrl+A</b> (select everything), then <b>Ctrl+C</b> (copy).</li>
+<li>In the dashboard, on the server's page, press the <b>Edit code</b> icon <b>&lt;/&gt;</b>. An editor opens with a few lines about "Hello World".</li>
+<li>Click once into those lines. Press <b>Ctrl+A</b>, then <b>Ctrl+V</b>: the copied text takes the place of everything that was there. The first line now begins with <span class="id">// Mochi Hollow friends server</span></li>
+<li>Press <b>Save</b> (on some accounts <b>Deploy</b> or <b>Save and deploy</b>) and confirm if it asks.</li>
+</ol>
+
+<h2 id="partF">Part F: check it</h2>
+<ol class="steps">
+<li>Open the server's address in a new browser tab. It is on the server's page (a link named <b>Visit</b>, or under <b>Settings</b> › <b>Domains &amp; Routes</b>) and ends in <span class="id">.workers.dev</span></li>
+<li>The page must show exactly one line: <span class="id">Mochi Hollow friends server: ready.</span></li>
+</ol>
+<table>
+<tr><th style="width:44%">What the page says</th><th>What it means</th></tr>
+<tr><td><b>Mochi Hollow friends server: ready.</b></td><td>Done. Go to Part G.</td></tr>
+<tr><td>Hello World!</td><td>The code was not saved. Do Part E again and press Save or Deploy at its end.</td></tr>
+<tr><td>NOT READY. The database is not connected…</td><td>Part D is missing, or the variable name is not exactly <span class="id">DB</span>. Open the tab Bindings and look.</td></tr>
+<tr><td>NOT READY. The database is connected but its tables could not be made.</td><td>That one is mine to fix. Tell me that it says this.</td></tr>
+<tr><td>An error page from Cloudflare with a number, such as 1101</td><td>Also mine. Tell me the number.</td></tr>
+</table>
+
+<h2 id="partG">Part G: write me the address</h2>
+<p>The address is <b>not a secret</b>: write it to me in the chat. Then one of two things, as you like:</p>
+<ul>
+<li><b>"Test the friends server"</b>: I run my two test players against your server (friend request, coin bag, a trade) and tell you what happened. The games you release stay without Friends.</li>
+<li><b>"Add in friends feature"</b>: I do that test, then put the address into the iPhone and Android builds, so the Friends button appears for players. Before that goes to the stores, the privacy page and Apple's privacy answers must name the friends server; I write the words, you approve and publish them.</li>
+</ul>
+
+<h2 id="cost">What it costs</h2>
+<table>
+<tr><th style="width:26%"></th><th>Free plan</th><th style="width:36%">Paid plan</th></tr>
+<tr><td class="k">Price</td><td>Nothing</td><td>At least 5 US dollars a month</td></tr>
+<tr><td class="k">How much it carries</td><td>100,000 calls a day (and the database writes 100,000 rows a day; every call writes at least one row)</td><td>10 million calls a month are included, then 30 cents for each further million; the database's daily limits are gone</td></tr>
+<tr><td class="k">In players</td><td>A game with a friend code calls once every 3 minutes while it is open, and once for each thing tapped on the Friends page. That is about 5,000 hours of play a day: for example 2,500 players for two hours each.</td><td>About three times that for the 5 dollars; each further 50,000 hours of play in a month add about 30 cents</td></tr>
+<tr><td class="k">When a day is used up</td><td>Friends says it is busy until midnight UTC (7 in the evening Eastern, 4 in the afternoon Pacific, in winter). Nothing is lost: things offered in a trade stay set aside until the server answers again.</td><td>Does not happen</td></tr>
+</table>
+<p class="small">The numbers are Cloudflare's, from its two pricing pages (links in the table above) as they read on 22 December 2026. Whether and when to pay is your decision; the free plan is enough to start. Only a player who has opened Friends at least once ever calls the server.</p>
+
+<h2>What the server keeps</h2>
+<p>You will need this for the privacy page and for Apple's privacy questions.</p>
+<ul>
+<li><b>For each player who opens Friends:</b> a random id the game made up for them, a check value of their secret key, their friend code, when they first opened Friends, and when their game last called.</li>
+<li><b>Between players:</b> who is friends with whom, friend requests that wait, coin bags on their way (from whom, to whom, when), and trades that wait (which kinds of Mochi and which cards each side offers).</li>
+<li><b>Not kept:</b> no name, no e-mail address, no Apple or Google account, nothing about the phone, and nothing else from the save. Nicknames for friends stay on the player's own device. There is no chat. The server does not write down internet addresses; Cloudflare, as the company running it, handles each call's internet address the way every web host does.</li>
+</ul>
+
+<h2>Later</h2>
+<ul>
+<li><b>When I change the server</b> (a new feature such as visiting a friend's town), I give you a new <span class="id">friends-server.txt</span> and you do Part E again. Nothing else: new tables make themselves.</li>
+<li><b>To switch it off:</b> <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">Workers &amp; Pages</a> › <b>mochi-hollow-friends</b> › <b>Settings</b> › at the bottom, <b>Delete</b>. Games then show that Friends cannot be reached; everything else in the game goes on as before.</li>
+</ul>
+
+<h2>What has not been tried yet</h2>
+<ul>
+<li><b>This server has never run at Cloudflare.</b> Its rules and every database statement run in my tests on a real database of the same kind, and the file you paste was tried against an empty database. Part F is its first real run. If it does not say "ready", tell me what it says.</li>
+<li><b>Nothing yet stops someone from calling the server over and over on purpose.</b> The worst that can do on the free plan is use up the day, so that Friends is busy until midnight UTC. It cannot reach anybody's save.</li>
+<li>The server cannot check that a player really owns what they offer in a trade, because saves live on the players' devices. A player with a changed game could offer what they do not have.</li>
+</ul>
+
+<h2>Checklist to tick off</h2>
+<ul class="check">
+<li>Cloudflare account made, e-mail confirmed</li>
+<li>"Your subdomain" is a name you are happy to show</li>
+<li>Database <span class="id">mochi-hollow-friends</span> made</li>
+<li>Server <span class="id">mochi-hollow-friends</span> made (Hello World)</li>
+<li>Binding added: variable name <span class="id">DB</span>, database <span class="id">mochi-hollow-friends</span></li>
+<li>Code pasted from <span class="id">friends-server.txt</span> and saved</li>
+<li>The address shows "Mochi Hollow friends server: ready."</li>
+<li>Address written to me, with "test the friends server" or "add in friends feature"</li>
+</ul>
+
+</body></html>

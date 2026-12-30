@@ -1,0 +1,16 @@
+guitar_plug 21e8a801-15d0-4bee-b1e7-d7616ec0103d
+mic_tap 0fdd33c4-73f6-4bd3-bc18-7cf774df8659
+piano_test 076ea3a3-0dfb-4bf2-bff9-f18fe462d27d
+guitar_test 85ace82d-4855-4c7d-a042-3e1e4ea9f8cb
+drums_test b260a747-9e8f-4c4d-9a1e-7f0c3549b01c
+dj_scratch 6296ae8e-85b8-4c2c-86f7-10b5855b824e
+dj_beat 0c61597d-e91e-4e7a-93c6-2a5115daeb2f
+cheer 499afcc0-5140-4155-bf9f-ff8827febf77
+keys_a 22279b8a-e282-490f-9d0e-31622ac09622
+keys_b 76bc37f2-9c39-4cff-ab3c-46caeb1baa56
+keys_c b4208b2a-9e39-4b90-a592-2eea081c453a
+dj_a 1edc7082-2a3f-410d-a5d1-ee476e330219
+dj_b 748a5e3d-7541-4856-aa38-6401e5cd7901
+dj_c 85c4200d-b58a-4e10-b222-38f8f34458ae
+sticks b9e1421d-2eb8-4972-a9ca-1e534028064b
+a72ed312-4246-4c95-a8c1-145176d00b2e sticks (second try; the first was silent)

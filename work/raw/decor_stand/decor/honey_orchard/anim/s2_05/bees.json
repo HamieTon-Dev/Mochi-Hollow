@@ -1,0 +1,31 @@
+{
+ "frames": 24,
+ "bee": "bee.png",
+ "rings": [
+  {
+   "cx": 41,
+   "cy": 38,
+   "rx": 19,
+   "ry": 7,
+   "start": 0.0,
+   "turn": 1
+  },
+  {
+   "cx": 41,
+   "cy": 45,
+   "rx": 16,
+   "ry": 9,
+   "start": 2.1,
+   "turn": -1
+  },
+  {
+   "cx": 40,
+   "cy": 30,
+   "rx": 21,
+   "ry": 5,
+   "start": 4.2,
+   "turn": 1
+  }
+ ],
+ "note": "made in code: three bees, each on its own ring round the lantern; the top half of a ring passes behind the lantern. bees_day = unlit, bees_night = lit (glow frames 1,2,3)."
+}

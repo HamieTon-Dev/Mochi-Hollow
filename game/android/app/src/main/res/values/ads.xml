@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google AdMob, the App ID of the Android app (not a secret). The same number stands in src/data/adNumbers.ts. -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-6528853108114708~8271000853</string>
+</resources>

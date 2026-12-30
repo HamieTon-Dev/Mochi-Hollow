@@ -1,0 +1,11 @@
+import { boot } from './boot.mjs';
+const W = process.argv[2], vw = Number(process.argv[3]), vh = Number(process.argv[4]), lay = JSON.parse(process.argv[5]), name = process.argv[6];
+const c = await boot(W, vw, vh);
+console.log('canvas', await c.run(`__film.size(${vw}, ${vh})`));
+await c.run(`__film.pretend(true); 1`);
+console.log(JSON.stringify(await c.run(`__film.title(${JSON.stringify(lay)})`)));
+await c.run(`__vt.hold(); __film.frames(45); 1`);
+console.log('bytes', await c.run(`__film.shot('out/${name}.png', 'image/png')`));
+await c.run(`__vt.free(); 1`); await c.sleep(500);
+await c.look(`${W}/hdr/out/${name}_look.jpg`, vw, vh, 1280 / vw);
+console.log(c.said.slice(0, 6).join('\n')); c.close();

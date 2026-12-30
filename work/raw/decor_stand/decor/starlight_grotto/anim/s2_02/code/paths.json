@@ -1,0 +1,41 @@
+{
+ "frames": 24,
+ "paths": [
+  {
+   "kind": "circle",
+   "cx": 24,
+   "cy": 13,
+   "rx": 5,
+   "ry": 4
+  },
+  {
+   "kind": "eight",
+   "cx": 46,
+   "cy": 9,
+   "rx": 8,
+   "ry": 3
+  },
+  {
+   "kind": "circle",
+   "cx": 61,
+   "cy": 20,
+   "rx": 4,
+   "ry": 4
+  },
+  {
+   "kind": "eight",
+   "cx": 34,
+   "cy": 22,
+   "rx": 6,
+   "ry": 3
+  },
+  {
+   "kind": "circle",
+   "cx": 52,
+   "cy": 27,
+   "rx": 3,
+   "ry": 3
+  }
+ ],
+ "note": "jar glow is drawn; the five loose fireflies are made in code, each on its own circle or figure eight"
+}

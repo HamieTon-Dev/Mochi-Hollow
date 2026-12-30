@@ -3,7 +3,8 @@ import json, pathlib, sys
 from PIL import Image, ImageDraw, ImageFont
 R = pathlib.Path(__file__).parent.parent; P = R / 'public/assets/mochi_hollow/pets'; b = sys.argv[1]
 S = json.load(open(R / f'src/data/species_{b}.json', encoding='utf-8')); T = ['Common','Uncommon','Rare','Epic','Legendary','Glitched','Forged','Voltaic','Celestial','Abyssal','Encrypted','Glitched Encrypted']
-f = lambda n: ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf', n); W, H = 150, 190; out = []
+# Use the game's bundled font so review sheets work on Windows and Linux.
+f = lambda n: ImageFont.truetype(str(R / 'public/assets/startup/fonts/Nunito-Bold.ttf'), n); W, H = 150, 190; out = []
 def sheet(s):
     if 'front' in s: return Image.open(P / b / s['id'] / 'idle_4x2_128px.png').convert('RGBA')
     d = next(P.glob(f"pet_*_{s['id']}"), None)  # a pilot Mochi: its idle clip, or its front held still

@@ -1,0 +1,8 @@
+name = "mochi-hollow-friends"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mochi-hollow-friends"
+database_id = "PUT-THE-ID-FROM-STEP-3-HERE"

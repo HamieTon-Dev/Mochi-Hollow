@@ -1,0 +1,699 @@
+[
+ {
+  "name": "Sandpip",
+  "art": "sandpip",
+  "tier": 0,
+  "winter": false,
+  "idea": "sandy brown sandpiper chick with a short thin beak and speckled back",
+  "skip": []
+ },
+ {
+  "name": "Mudhop",
+  "art": "mudhop",
+  "tier": 0,
+  "winter": false,
+  "idea": "grey-brown mudskipper with bulging eyes on top of its head and a small sail fin on its back",
+  "skip": []
+ },
+ {
+  "name": "Sandollop",
+  "art": "sandollop",
+  "tier": 0,
+  "winter": false,
+  "idea": "cream-white sand dollar, a flat round disc with a five-petal flower pattern on its forehead",
+  "skip": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Guppop",
+  "art": "guppop",
+  "tier": 0,
+  "winter": false,
+  "idea": "small teal guppy fish with a big orange fan tail",
+  "skip": []
+ },
+ {
+  "name": "Lilyhop",
+  "art": "lilyhop",
+  "tier": 0,
+  "winter": false,
+  "idea": "light green frog wearing a lily pad as a hat",
+  "skip": []
+ },
+ {
+  "name": "Flamingle",
+  "art": "flamingle",
+  "tier": 1,
+  "winter": false,
+  "idea": "fluffy pink flamingo chick with a curved black-tipped beak",
+  "skip": []
+ },
+ {
+  "name": "Crocodip",
+  "art": "crocodip",
+  "tier": 1,
+  "winter": false,
+  "idea": "baby green crocodile with a pale belly, small teeth and a bumpy tail",
+  "skip": [
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ {
+  "name": "Hippobob",
+  "art": "hippobob",
+  "tier": 1,
+  "winter": false,
+  "idea": "lilac-grey baby hippo with tiny ears and a white water lily on its head",
+  "skip": []
+ },
+ {
+  "name": "Bluetoes",
+  "art": "bluetoes",
+  "tier": 1,
+  "winter": false,
+  "idea": "white and brown booby seabird with a long grey beak and bright blue webbed feet",
+  "skip": []
+ },
+ {
+  "name": "Geckove",
+  "art": "geckove",
+  "tier": 1,
+  "winter": false,
+  "idea": "turquoise gecko with orange spots, round toe pads and a curled tail",
+  "skip": []
+ },
+ {
+  "name": "Dumbopus",
+  "art": "dumbopus",
+  "tier": 2,
+  "winter": false,
+  "idea": "peach orange dumbo octopus with two round ear fins on its head and short webbed arms",
+  "skip": [],
+  "left_out": "owner 2026-12-22: leave out entirely"
+ },
+ {
+  "name": "Manatuft",
+  "art": "manatuft",
+  "tier": 2,
+  "winter": false,
+  "idea": "grey-blue manatee with a round paddle tail, whiskers, holding a tuft of green seagrass",
+  "skip": []
+ },
+ {
+  "name": "Toucove",
+  "art": "toucove",
+  "tier": 2,
+  "winter": false,
+  "idea": "black toucan with a white chest and a huge orange, yellow and green beak",
+  "skip": []
+ },
+ {
+  "name": "Platypaddle",
+  "art": "platypaddle",
+  "tier": 2,
+  "winter": false,
+  "idea": "teal-brown platypus with a wide flat dark bill and a flat paddle tail",
+  "skip": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Angelfin",
+  "art": "angelfin",
+  "tier": 2,
+  "winter": false,
+  "idea": "tall angelfish with yellow, white and black vertical stripes and long trailing fins",
+  "skip": [
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "name": "Bettafrill",
+  "art": "bettafrill",
+  "tier": 3,
+  "winter": false,
+  "idea": "magenta and violet betta fish with huge flowing frilly fins like a ball gown",
+  "skip": []
+ },
+ {
+  "name": "Macawave",
+  "art": "macawave",
+  "tier": 3,
+  "winter": false,
+  "idea": "scarlet macaw parrot with blue and yellow wings and a long red tail",
+  "skip": [
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Hibisloth",
+  "art": "hibisloth",
+  "tier": 3,
+  "winter": false,
+  "idea": "cream and tan sloth with a big red hibiscus flower behind its ear",
+  "skip": []
+ },
+ {
+  "name": "Leilobster",
+  "art": "leilobster",
+  "tier": 3,
+  "winter": false,
+  "idea": "red lobster wearing a pink and white flower lei necklace",
+  "skip": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Parrotfin",
+  "art": "parrotfin",
+  "tier": 3,
+  "winter": false,
+  "idea": "parrotfish with turquoise, pink and yellow rainbow scales and a small beak mouth",
+  "skip": []
+ },
+ {
+  "name": "Kingcroak",
+  "art": "kingcroak",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden frog king wearing a gold crown and a small red royal cape",
+  "skip": []
+ },
+ {
+  "name": "Neptuna",
+  "art": "neptuna",
+  "tier": 4,
+  "winter": false,
+  "idea": "deep blue tuna fish wearing a golden crown and holding a small golden trident",
+  "skip": []
+ },
+ {
+  "name": "Buccaneel",
+  "art": "buccaneel",
+  "tier": 4,
+  "winter": false,
+  "idea": "teal moray eel wearing a black pirate captain hat with gold trim and a gold earring",
+  "skip": []
+ },
+ {
+  "name": "Regalfin",
+  "art": "regalfin",
+  "tier": 4,
+  "winter": false,
+  "idea": "white and gold fancy goldfish with long veil tails wearing a jeweled tiara",
+  "skip": []
+ },
+ {
+  "name": "Pinapuff",
+  "art": "pinapuff",
+  "tier": 4,
+  "winter": false,
+  "idea": "golden pineapple-bodied creature with a diamond pattern body and a green leafy crown on top",
+  "skip": []
+ },
+ {
+  "name": "Staticstar",
+  "art": "staticstar",
+  "tier": 5,
+  "winter": false,
+  "idea": "lavender starfish with television static noise patches and pixel glitch squares breaking off one arm",
+  "skip": []
+ },
+ {
+  "name": "Errorca",
+  "art": "errorca",
+  "tier": 5,
+  "winter": false,
+  "idea": "black and white orca whose tail dissolves into cyan and magenta glitch pixel blocks",
+  "skip": []
+ },
+ {
+  "name": "Pixelican",
+  "art": "pixelican",
+  "tier": 5,
+  "winter": false,
+  "idea": "pastel violet pelican with a big beak pouch made of chunky pixel blocks, cyan and magenta glitch lines",
+  "skip": []
+ },
+ {
+  "name": "Narwarp",
+  "art": "narwarp",
+  "tier": 5,
+  "winter": false,
+  "idea": "magenta narwhal with a cyan spiral horn that is glitching into shifted pixel slices",
+  "skip": []
+ },
+ {
+  "name": "Cuttlebit",
+  "art": "cuttlebit",
+  "tier": 5,
+  "winter": false,
+  "idea": "cuttlefish with a wavy skirt fin, its skin flashing neon pixel checkerboard patterns, glitch squares around it",
+  "skip": []
+ },
+ {
+  "name": "Steamseal",
+  "art": "steamseal",
+  "tier": 6,
+  "winter": false,
+  "idea": "bronze steam-powered seal with brass pipes, rivets, a pressure gauge on its chest and puffs of steam",
+  "skip": []
+ },
+ {
+  "name": "Lobsteel",
+  "art": "lobsteel",
+  "tier": 6,
+  "winter": false,
+  "idea": "dark steel armored lobster with riveted plates and red-hot glowing orange claws",
+  "skip": []
+ },
+ {
+  "name": "Diverocto",
+  "art": "diverocto",
+  "tier": 6,
+  "winter": false,
+  "idea": "orange octopus wearing a big brass deep sea diving helmet with a round glass window, face visible inside",
+  "skip": [],
+  "was": "Helmetpus"
+ },
+ {
+  "name": "Sawforge",
+  "art": "sawforge",
+  "tier": 6,
+  "winter": false,
+  "idea": "iron-grey sawfish with a long steel saw-blade snout, copper rivets and small embers",
+  "skip": []
+ },
+ {
+  "name": "Pistonprawn",
+  "art": "pistonprawn",
+  "tier": 6,
+  "winter": false,
+  "idea": "copper-plated prawn with riveted shell segments, brass piston legs, long antennae and a puff of steam",
+  "skip": []
+ },
+ {
+  "name": "Mantispark",
+  "art": "mantispark",
+  "tier": 7,
+  "winter": false,
+  "idea": "rainbow mantis shrimp with big round punching claws crackling with yellow lightning sparks",
+  "skip": []
+ },
+ {
+  "name": "Tetrawatt",
+  "art": "tetrawatt",
+  "tier": 7,
+  "winter": false,
+  "idea": "round dark blue tetra fish with glowing neon cyan and red stripes and tiny white sparks",
+  "skip": []
+ },
+ {
+  "name": "Plasmaclam",
+  "art": "plasmaclam",
+  "tier": 7,
+  "winter": false,
+  "idea": "purple giant clam shell open, holding a glowing plasma ball pearl with pink electric arcs, face on the shell",
+  "skip": []
+ },
+ {
+  "name": "Whiskerzap",
+  "art": "whiskerzap",
+  "tier": 7,
+  "winter": false,
+  "idea": "navy blue catfish with long yellow lightning-bolt whiskers and glowing yellow spots",
+  "skip": []
+ },
+ {
+  "name": "Coilkrait",
+  "art": "coilkrait",
+  "tier": 7,
+  "winter": false,
+  "idea": "yellow and black banded sea snake coiled up like a spring coil with electric sparks on top",
+  "skip": [
+   1,
+   2,
+   3,
+   5,
+   6
+  ]
+ },
+ {
+  "name": "Solarmola",
+  "art": "solarmola",
+  "tier": 8,
+  "winter": false,
+  "idea": "round ocean sunfish, golden orange like the sun, with a glowing corona of sun rays and tall fins",
+  "skip": []
+ },
+ {
+  "name": "Mooncrab",
+  "art": "mooncrab",
+  "tier": 8,
+  "winter": false,
+  "idea": "silver-white crab with crescent moon shaped claws and a dark blue starry shell",
+  "skip": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Saturnsnail",
+  "art": "saturnsnail",
+  "tier": 8,
+  "winter": false,
+  "idea": "sea snail whose shell is a striped planet with a golden ring around it, lilac body, tiny stars",
+  "skip": []
+ },
+ {
+  "name": "Starotter",
+  "art": "starotter",
+  "tier": 8,
+  "winter": false,
+  "idea": "midnight blue otter sprinkled with white stars, hugging a glowing yellow star",
+  "skip": []
+ },
+ {
+  "name": "Cliostar",
+  "art": "cliostar",
+  "tier": 8,
+  "winter": false,
+  "idea": "translucent pale blue sea angel with two small wing fins, a glowing pink heart core and star sparkles",
+  "skip": []
+ },
+ {
+  "name": "Vampsquid",
+  "art": "vampsquid",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark crimson vampire squid with a webbed cape between its arms and pale blue glowing eyes",
+  "skip": [],
+  "hold": "halloween event (owner 2026-12-22): not in the normal eggs"
+ },
+ {
+  "name": "Gloomblob",
+  "art": "gloomblob",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark purple-grey blobfish with a big droopy nose and a sleepy face",
+  "skip": [
+   7
+  ]
+ },
+ {
+  "name": "Abyssopod",
+  "art": "abyssopod",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark indigo giant isopod with segmented armor plates, small antennae and many tiny legs",
+  "skip": [
+   7
+  ]
+ },
+ {
+  "name": "Fangfin",
+  "art": "fangfin",
+  "tier": 9,
+  "winter": false,
+  "idea": "black deep sea viperfish with two long white fangs and a row of glowing blue dots along its belly",
+  "skip": []
+ },
+ {
+  "name": "Coelashade",
+  "art": "coelashade",
+  "tier": 9,
+  "winter": false,
+  "idea": "dark navy coelacanth ancient fish with white speckles and thick lobed fins",
+  "skip": []
+ },
+ {
+  "name": "Cipherocto",
+  "art": "cipherocto",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark teal octopus covered in glowing green circuit lines, holding a small glowing green key",
+  "skip": [],
+  "was": "Cryptopus"
+ },
+ {
+  "name": "Binareel",
+  "art": "binareel",
+  "tier": 10,
+  "winter": false,
+  "idea": "dark green eel with rows of glowing bright green dots and dashes along its body like data",
+  "skip": []
+ },
+ {
+  "name": "Hashshark",
+  "art": "hashshark",
+  "tier": 10,
+  "winter": false,
+  "idea": "teal-green shark with a glowing green grid mesh pattern on its back and a green glowing fin",
+  "skip": []
+ },
+ {
+  "name": "Cipherhorse",
+  "art": "cipherhorse",
+  "tier": 10,
+  "winter": false,
+  "idea": "emerald green seahorse with glowing green circuit lines, its curled tail ends in a key shape",
+  "skip": []
+ },
+ {
+  "name": "Vaulthermit",
+  "art": "vaulthermit",
+  "tier": 10,
+  "winter": false,
+  "idea": "green hermit crab living inside a small dark green steel vault safe with a round dial, glowing green light",
+  "skip": []
+ },
+ {
+  "name": "Holomingo",
+  "art": "holomingo",
+  "tier": 11,
+  "winter": false,
+  "idea": "holographic pastel rainbow flamingo with iridescent feathers and neon pink glitch pixels",
+  "skip": []
+ },
+ {
+  "name": "Neongecko",
+  "art": "neongecko",
+  "tier": 11,
+  "winter": false,
+  "idea": "pastel rainbow holographic gecko with neon glowing spots, glitch pixel blocks breaking off its tail",
+  "skip": []
+ },
+ {
+  "name": "Spectrotter",
+  "art": "spectrotter",
+  "tier": 11,
+  "winter": false,
+  "idea": "pastel rainbow iridescent otter holding a clear prism crystal that casts a rainbow, glitch pixels",
+  "skip": []
+ },
+ {
+  "name": "Prismocto",
+  "art": "prismocto",
+  "tier": 11,
+  "winter": false,
+  "idea": "iridescent holographic octopus with pastel rainbow shimmer skin, neon rings and glitch pixel squares",
+  "skip": [],
+  "was": "Iridopus"
+ },
+ {
+  "name": "Lumipuff",
+  "art": "lumipuff",
+  "tier": 11,
+  "winter": false,
+  "idea": "holographic pufferfish with pastel rainbow gradient body, glowing crystal spikes and glitch pixels",
+  "skip": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ {
+  "name": "Muffgull",
+  "art": "muffgull",
+  "tier": 0,
+  "winter": true,
+  "idea": "white seagull wearing fluffy blue earmuffs, snow on its head",
+  "skip": []
+ },
+ {
+  "name": "Bobblebox",
+  "art": "bobblebox",
+  "tier": 0,
+  "winter": true,
+  "idea": "yellow spotted boxfish wearing a red knitted bobble hat",
+  "skip": []
+ },
+ {
+  "name": "Cocoatee",
+  "art": "cocoatee",
+  "tier": 1,
+  "winter": true,
+  "idea": "grey manatee wearing a green bobble hat and holding a mug of hot cocoa with marshmallows",
+  "skip": []
+ },
+ {
+  "name": "Knitgator",
+  "art": "knitgator",
+  "tier": 1,
+  "winter": true,
+  "idea": "baby green crocodile wearing a red and white knitted winter sweater",
+  "skip": []
+ },
+ {
+  "name": "Skatotter",
+  "art": "skatotter",
+  "tier": 2,
+  "winter": true,
+  "idea": "brown otter wearing a blue scarf and silver ice skates on its feet",
+  "skip": []
+ },
+ {
+  "name": "Snowmingo",
+  "art": "snowmingo",
+  "tier": 2,
+  "winter": true,
+  "idea": "pale pink flamingo wearing a light blue striped scarf and white earmuffs, snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Mistletoucan",
+  "art": "mistletoucan",
+  "tier": 3,
+  "winter": true,
+  "idea": "toucan with a red and green striped beak, holding a sprig of mistletoe, wearing a green scarf",
+  "skip": []
+ },
+ {
+  "name": "Hollyhippo",
+  "art": "hollyhippo",
+  "tier": 3,
+  "winter": true,
+  "idea": "lilac hippo wearing a holly wreath collar with red berries and a big red bow",
+  "skip": []
+ },
+ {
+  "name": "Jingleshark",
+  "art": "jingleshark",
+  "tier": 4,
+  "winter": true,
+  "idea": "blue shark with golden reindeer antlers, a red harness with golden jingle bells",
+  "skip": []
+ },
+ {
+  "name": "Clawcracker",
+  "art": "clawcracker",
+  "tier": 4,
+  "winter": true,
+  "idea": "red lobster dressed as a nutcracker toy soldier with a tall black hat, gold trim and blue coat",
+  "skip": []
+ },
+ {
+  "name": "Pixelprawn",
+  "art": "pixelprawn",
+  "tier": 5,
+  "winter": true,
+  "idea": "pink prawn shrimp wearing a santa hat, its tail breaking into cyan and magenta glitch pixels",
+  "skip": []
+ },
+ {
+  "name": "Frostbyte",
+  "art": "frostbyte",
+  "tier": 5,
+  "winter": true,
+  "idea": "ice blue gecko made of chunky pixels wearing a glitching purple beanie, pixel snowflakes",
+  "skip": []
+ },
+ {
+  "name": "Chimneel",
+  "art": "chimneel",
+  "tier": 6,
+  "winter": true,
+  "idea": "dark grey eel popping out of a small red brick chimney with snow on top and a puff of smoke",
+  "skip": []
+ },
+ {
+  "name": "Hearthfin",
+  "art": "hearthfin",
+  "tier": 6,
+  "winter": true,
+  "idea": "round iron lantern-shaped fish with a glowing orange fire window in its belly, snow cap on top",
+  "skip": []
+ },
+ {
+  "name": "Twinklurchin",
+  "art": "twinklurchin",
+  "tier": 7,
+  "winter": true,
+  "idea": "dark green sea urchin with every spine tipped by a glowing colored christmas light bulb",
+  "skip": []
+ },
+ {
+  "name": "Joltjumper",
+  "art": "joltjumper",
+  "tier": 7,
+  "winter": true,
+  "idea": "yellow-green frog wearing a blue winter sweater with a yellow lightning bolt, electric sparks",
+  "skip": []
+ },
+ {
+  "name": "Borealuga",
+  "art": "borealuga",
+  "tier": 8,
+  "winter": true,
+  "idea": "white beluga whale with green and purple aurora light glowing on its back, star earmuffs",
+  "skip": []
+ },
+ {
+  "name": "Frostmare",
+  "art": "frostmare",
+  "tier": 9,
+  "winter": true,
+  "idea": "dark navy seahorse with an icicle mane, glowing ice-blue eyes and a dark purple scarf",
+  "skip": []
+ },
+ {
+  "name": "Hashflake",
+  "art": "hashflake",
+  "tier": 10,
+  "winter": true,
+  "idea": "dark teal whale shark whose spots are glowing green snowflakes, wearing a green scarf",
+  "skip": []
+ },
+ {
+  "name": "Prismclaw",
+  "art": "prismclaw",
+  "tier": 11,
+  "winter": true,
+  "idea": "fluffy white yeti crab with holographic pastel rainbow fur, a tiny santa hat and glitch pixels",
+  "skip": []
+ }
+]

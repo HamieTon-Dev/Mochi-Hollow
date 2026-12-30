@@ -1,0 +1,59 @@
+# One try of ios-old-new.yml on one kind of Mac. It never runs by itself. No secrets, no signing, no upload to Apple.
+name: iOS start
+on:
+  workflow_call:
+    inputs:
+      mac: { type: string, required: true }
+    outputs:
+      started: { description: 'true once a Mac took the job', value: '${{ jobs.start.outputs.started }}' }
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 75
+    outputs: { started: '${{ steps.mac.outputs.started }}' }
+    defaults: { run: { working-directory: game } }
+    steps:
+      - uses: actions/checkout@v4
+      - { name: A Mac took the job, id: mac, working-directory: '${{ github.workspace }}', run: 'echo "started=true" >> "$GITHUB_OUTPUT"' }
+      - name: What this Mac has
+        run: |
+          xcrun simctl list runtimes
+          echo "::notice title=Mac::$(xcodebuild -version | tr '\n' ' '), $(uname -m)"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Build for the simulator, like a release
+        run: |
+          if ! xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
+            echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
+          fi
+          echo "APP=$(find "$PWD/build/sim" -name App.app -path '*Products*' | head -1)" >> "$GITHUB_ENV"
+      - name: What it needs from iOS
+        if: ${{ !cancelled() && env.APP != '' }}
+        run: |
+          # parts that must exist on the phone, or iOS closes the app before it starts
+          for F in "$APP/App" $(find "$APP/Frameworks" -type f -perm +111 2>/dev/null); do
+            echo "== $F"; otool -L "$F"; nm -um "$F" 2>/dev/null | grep -E 'from_native_exception_pointer|allocateMetadataPack|allocateWitnessTablePack' | grep -v weak | sed 's/^/::warning title=Missing on old iOS::/' || true
+          done
+          if otool -L "$APP/App" | grep SwiftUICore | grep -vq weak; then echo "::error title=Old iOS::The app asks for SwiftUICore, which iOS 16 and 17 do not have: it would close at launch there"; exit 1; fi
+      # Macs with Xcode 27 cannot get an iOS 16 or 17 simulator: ios-old-new.yml takes their app to an Intel Mac for that
+      - name: Keep the app for the old iOS test
+        if: ${{ !cancelled() && env.APP != '' && inputs.mac == 'xcode-27' }}
+        run: |
+          echo "::notice title=Built for::$(lipo -archs "$APP/App")"
+          tar -czf app27.tgz -C "$(dirname "$APP")" App.app
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && env.APP != '' && inputs.mac == 'xcode-27' }}
+        with: { name: app-xcode-27, path: game/app27.tgz, retention-days: 1 }
+      - name: Start it on old iOS
+        if: ${{ !cancelled() && env.APP != '' && inputs.mac != 'xcode-27' }}
+        run: bash tools/ios_start.sh "$APP" 16.4 17.5 17.0
+      - name: Start it on the newest iOS
+        if: ${{ !cancelled() && env.APP != '' }}
+        run: bash tools/ios_start.sh "$APP" newest
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: 'start-${{ inputs.mac }}', path: 'game/start-*.png', if-no-files-found: ignore }

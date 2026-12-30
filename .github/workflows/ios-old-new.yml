@@ -1,0 +1,72 @@
+# Does the iPhone app open on old and on new iOS? (owner, 2026-12-29: an iPhone 8 Plus with iOS 16.7.16 closed the app at launch;
+# "make sure that changes won't affect newer iOS"). Built with Xcode 26 and with Xcode 27, each started on iOS 16.4 and on the newest iOS there is.
+# It uses no secrets, signs nothing, uploads nothing to Apple and publishes nothing. A simulator is not a real old phone: memory and speed are not tested.
+name: iOS old and new
+on:
+  push:
+    branches: ['codex/phase5-stability']
+    paths: ['.github/workflows/ios-old-new.yml', '.github/workflows/ios-start.yml', 'game/tools/ios_start.sh', 'game/ios/**']
+permissions:
+  contents: read
+jobs:
+  xcode-26:
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: macos-26-intel }
+  # GitHub has few Macs with Xcode 27 and gives up after 15 minutes: ask again, up to eight times, until one took the job (as in ios-release.yml).
+  xcode-27-try-1:
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-2:
+    needs: [xcode-27-try-1]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-3:
+    needs: [xcode-27-try-1, xcode-27-try-2]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-4:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-5:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-6:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-7:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5, xcode-27-try-6]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  xcode-27-try-8:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5, xcode-27-try-6, xcode-27-try-7]
+    if: ${{ always() && !contains(needs.*.outputs.started, 'true') }}
+    uses: ./.github/workflows/ios-start.yml
+    with: { mac: xcode-27 }
+  # The app that Xcode 27 built, on iOS 16.4: only the Intel Macs can get that simulator.
+  xcode-27-app-on-old-ios:
+    needs: [xcode-27-try-1, xcode-27-try-2, xcode-27-try-3, xcode-27-try-4, xcode-27-try-5, xcode-27-try-6, xcode-27-try-7, xcode-27-try-8]
+    if: ${{ always() && contains(needs.*.outputs.started, 'true') }}
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    defaults: { run: { working-directory: game } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app-xcode-27, path: game/from27 }
+      - name: Start it on old iOS
+        run: |
+          tar -xzf from27/app27.tgz -C from27
+          lipo -archs from27/App.app/App | grep -q x86_64 || { echo "::error title=Old iOS::Xcode 27 built the app for Apple chips only, so nothing was tested on old iOS"; exit 2; }
+          bash tools/ios_start.sh "$PWD/from27/App.app" 16.4 17.5 17.0
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: start-xcode-27-old-ios, path: 'game/start-*.png', if-no-files-found: ignore }

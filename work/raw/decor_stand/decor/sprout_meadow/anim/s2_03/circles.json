@@ -1,0 +1,33 @@
+{
+ "frames": 24,
+ "still": "gate.png",
+ "butterflies": [
+  "butterfly_1.png",
+  "butterfly_2.png",
+  "butterfly_3.png"
+ ],
+ "circles": [
+  {
+   "cx": 16.02,
+   "cy": 20.27,
+   "r": 8.0,
+   "start": 2.2495,
+   "turn": 1
+  },
+  {
+   "cx": 45.0,
+   "cy": 16.5,
+   "r": 9.0,
+   "start": 0.0,
+   "turn": -1
+  },
+  {
+   "cx": 67.0,
+   "cy": 20.31,
+   "r": 6.5,
+   "start": 1.2588,
+   "turn": 1
+  }
+ ],
+ "note": "made in code, not generated: the game can move the three butterfly pictures itself on these circles (centre and radius in pixels of the 80 px picture; wings half shut on frames 2,3 of every 4)"
+}

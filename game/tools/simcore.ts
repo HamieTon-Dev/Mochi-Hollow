@@ -1,9 +1,21 @@
 // Shared simulator core: bots play the REAL rules (src/game/economy.ts).
 import {
   advance, biomeLevel, capacity, claim, eggPrice, eggSlots, hatcheryUpgradeCost, incomePerHour, incubate, newGame,
-  plotsOf, residents, stationUpgradeCost, unlockTerritory, upgradeHatchery, upgradeStation, type GameState,
+  plotsOf, residents, sale, stationUpgradeCost, unlockTerritory, upgradeHatchery, upgradeStation, type GameState,
 } from '../src/game/economy.ts';
+import { awards, claimAward, claimGift, claimGoal, refreshGoals } from '../src/game/goals.ts';
 import { BIOMES, biomeDef } from '../src/data/biomes.ts';
+import { machinesOpen } from '../src/game/machines.ts';
+import { capsuleFree, turnCapsule } from '../src/game/capsules.ts';
+import { freeItem, vendBuy, vendFreeLeft } from '../src/game/vending.ts';
+import { buyPush, drawPrize, payPush, pushPlays } from '../src/game/pusher.ts';
+import { PUSHER } from '../src/data/pusher.ts';
+import { clawFree, clawGrab, endClaw, startClaw } from '../src/game/claw.ts';
+import { buildCart, cartStage, cooksFor, finishCook, recipeOpen, sellFood, startCook, stock } from '../src/game/kitchen.ts';
+import { buyEgg, offers } from '../src/game/eggShop.ts';
+import { combine, combineWhy, duplicates } from '../src/game/combine.ts';
+import { feedEgg, journeyStage, sendJourney, travellers, welcomeJourney } from '../src/game/journey.ts';
+import { FRUIT_IDS, isFood, recipeDef, recipesOf, type Recipe } from '../src/data/kitchen.ts';
 import { RARITIES } from '../src/data/rarity.ts';
 import { workstationDef, WORKSTATIONS } from '../src/data/workstations.ts';
 import { BIOME_LEVEL, EGGS, HATCHERY, PITY } from '../src/data/economy.ts';
@@ -24,22 +36,66 @@ export const fmtT = (sec?: number) => sec === undefined || !Number.isFinite(sec)
 export { num as fmtN } from '../src/ui/format.ts';
 export const pct = (xs: number[], p: number) => { const a = [...xs].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(p * a.length))]; };
 
+/** REWARDS=0 plays without the Phase 6 gift, goals and awards, to compare pacing. Crystals are never spent. */
+const REWARDS = process.env.REWARDS !== '0';
+function collect(s: GameState): void {
+  refreshGoals(s); claimGift(s);
+  for (const span of ['daily', 'weekly'] as const) s.goals[span].list.forEach((_, i) => claimGoal(s, span, i));
+  for (const x of awards(s)) if (x.done && !x.claimed) claimAward(s, x.id);
+}
+/** MACHINE=0 plays without the machines. Only what is free is used, and Mochi Push with coins (without its physics: every dropped coin counts as one fallen, a prize for every 12); the claw aims at random; Crystals are never spent. */
+const USE_MACHINE = process.env.MACHINE !== '0', USE_PUSH = process.env.PUSH !== '0';
+/** KITCHEN=0 plays without cooking, journeys and fruit. DISHES: how many dishes a visit, cooked with middling skill. No ad resets. */
+const USE_KITCHEN = process.env.KITCHEN !== '0', DISHES = Number(process.env.DISHES ?? 3), SKILL = 0.6;
+function kitchen(s: GameState): void {
+  for (const b of Object.values(s.biomes)) {
+    if (!b.unlocked) continue;
+    welcomeJourney(s, b.id);
+    if (journeyStage(s, b.id) === 'home') { const idle = residents(s, b.id).filter(m => !m.home).length, team = travellers(s, b.id, Math.min(10, Math.max(1, idle))); if (team.length && residents(s, b.id).length > 3) sendJourney(s, b.id, team.map(m => m.uid)); }
+    b.hatchery.slots.forEach((x, i) => { const k = FRUIT_IDS.find(f => s.fruit[f] > 0); if (x && k) feedEgg(s, b.id, i, k); });
+    if (cartStage(s, b.id) === 'open') buildCart(s, b.id);
+    if (cartStage(s, b.id) !== 'ready') continue;
+    let left = DISHES; const cook = cooksFor(s, b.id)[0]?.uid;
+    const make = (r: Recipe): boolean => {
+      if (!cook || left <= 0 || !recipeOpen(s, r)) return false;
+      for (const [id, n] of Object.entries(r.needs)) { if (isFood(id)) { while (stock(s, id) < n) if (!make(recipeDef(id))) return false; } else if (stock(s, id) < n) return false; }
+      if (!startCook(s, r.id, cook).ok) return false;
+      finishCook(s, SKILL); left--; return true;
+    };
+    for (const r of [...recipesOf(b.id)].reverse()) while (left > 0 && make(r)) sellFood(s, r.id);
+  }
+}
 export function act(s: GameState, p: Profile): void {
+  if (USE_KITCHEN) kitchen(s);
+  if (USE_MACHINE) {
+    const at = Object.values(s.biomes).filter(b => b.unlocked).pop()!.id;   // the newest biome pays best
+    if (machinesOpen(s)) {
+      while (capsuleFree(s) > 0 && turnCapsule(s, at, 'free').ok);
+      while (vendFreeLeft(s) > 0 && vendBuy(s, at, freeItem(s, at), 'free').ok);
+      while (clawFree(s) > 0 && startClaw(s, at)) { for (let i = 0; i < 3; i++) clawGrab(s, ((s.clock.simNow / 60 + i * 37) % 97) / 97, ((s.clock.simNow / 60 + i * 53) % 89) / 89); endClaw(s); }
+      if (USE_PUSH) while (pushPlays(s) > 0 && buyPush(s, 'coins').ok) for (; s.push.coins > 0; s.push.coins--) { payPush(s, at, 'coin', 0); if (++s.push.dropped % PUSHER.prizeEvery === 0) { const p = drawPrize(s, at); payPush(s, at, p.kind, p.tier); } }
+    }
+  }
+  if (REWARDS) collect(s);
   for (const b of Object.values(s.biomes)) if (b.unlocked) b.hatchery.slots.forEach((_, i) => claim(s, b.id, i));
   for (let guard = 0; guard < 300; guard++) {
     const opts: { cost: number; score: number; run: () => boolean }[] = [];
     for (const b of Object.values(s.biomes)) {
       if (!b.unlocked) continue;
+      // a player combines spare Mochi (TWINS=0 plays without it)
+      if (process.env.TWINS !== '0') for (;;) { const two: string[] = []; for (const m of duplicates(s, b.id)) if (two.length < 2 && !combineWhy(s, b.id, [...two, m.uid])) two.push(m.uid); if (!combine(s, b.id, two).ok) break; }
       const room = residents(s, b.id).length + b.hatchery.slots.filter(Boolean).length < capacity(b);
       for (let i = 0; i < eggSlots(b.hatchery.level); i++) if (!b.hatchery.slots[i] && room) {
-        const c = s.eggs.some(e => e.biome === b.id) ? 0 : eggPrice(s, b.id);
-        opts.push({ cost: c, score: c * p.eggBias, run: () => incubate(s, b.id, i).ok });
+        if (s.eggs.some(e => e.biome === b.id)) { opts.push({ cost: 0, score: 0, run: () => incubate(s, b.id, i, [...s.eggs].filter(e => e.biome === b.id).sort((x, y) => (y.atLeast ?? 0) - (x.atLeast ?? 0))[0].id).ok }); continue; }
+        // a player takes the best egg on sale they can pay for
+        const shop = offers(s, b.id).filter(o => !o.wait), best = shop.filter(o => o.price <= s.ledger.wallet.coins).sort((x, y) => y.price - x.price)[0] ?? shop[0], c = eggPrice(s, b.id);
+        if (best) opts.push({ cost: best.price, score: c * p.eggBias, run: () => buyEgg(s, b.id, best.spot).ok });
       }
-      if (!b.hatchery.timer) { const c = hatcheryUpgradeCost(b.hatchery.level, b.id); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeHatchery(s, b.id).ok }); }
+      if (!b.hatchery.timer) { const c = sale(s, hatcheryUpgradeCost(b.hatchery.level, b.id)); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeHatchery(s, b.id).ok }); }
       for (const pl of plotsOf(b)) {
         const st = b.stations[pl.id], d = workstationDef(st.type);
         if (!st.timer && st.level < d.maxLevel && biomeLevel(s, b.id).level >= d.unlock.biomeLevel) {
-          const c = stationUpgradeCost(d, st.level); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeStation(s, b.id, pl.id).ok });
+          const c = sale(s, stationUpgradeCost(d, st.level)); opts.push({ cost: c, score: c * p.buildBias, run: () => upgradeStation(s, b.id, pl.id).ok });
         }
       }
       for (const t of biomeDef(b.id).territories) if (!b.territories.includes(t.id) && biomeLevel(s, b.id).level >= t.biomeLevel)
@@ -101,7 +157,7 @@ const ORIGINAL: Knobs = {
   upgradeGrowth: workstationDef('berry_patch').upgrade.costGrowth,
   hatchGrowth: HATCHERY.upgrade.costGrowth,
   homeGrowth: workstationDef('cozy_cottage').upgrade.costGrowth,
-  eggGrowth: EGGS.costGrowth, luck: EGGS.luckPerLevel,
+  eggGrowth: EGGS.pricePow, luck: EGGS.luckPerLevel,
   levelBase: BIOME_LEVEL.base, levelPow: BIOME_LEVEL.pow,
   incomeGrowth: workstationDef('berry_patch').incomeGrowth,
   pityRare: PITY.rareAt, pityHigh: PITY.highAt, quickBonus: PITY.quickBonus,
@@ -123,7 +179,8 @@ export function applyKnobs(k: Knobs): void {
   }
   const num = (o: object) => o as unknown as Record<string, number>;
   num(HATCHERY.upgrade).costGrowth = k.hatchGrowth;
-  num(EGGS).costGrowth = k.eggGrowth; num(EGGS).luckPerLevel = k.luck;
+  num(EGGS).pricePow = k.eggGrowth;   // the 1.1 to 1.22 in old balance.ts scenarios meant growth per Mochi, a formula that is gone
+  num(EGGS).luckPerLevel = k.luck;
   num(PITY).rareAt = k.pityRare; num(PITY).highAt = k.pityHigh; num(PITY).quickBonus = k.quickBonus;
   num(BIOME_LEVEL).base = k.levelBase; num(BIOME_LEVEL).pow = k.levelPow;
 }

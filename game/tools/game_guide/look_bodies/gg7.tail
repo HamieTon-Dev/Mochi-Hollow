@@ -1,0 +1,11 @@
+await setup('sprout_meadow');
+await js("(window.H=game.scene.getScene('Hud'),mh.state.goals.tutorial.seen.push('tip_off'),mh.state.adv.done=1,mh.state.isle.hearts=400,mh.state.isle.step=11,mh.state.isle.ask={day:Math.floor(mh.state.clock.simNow/86400),kind:'fish',got:3,done:true},['village','lagoon','jungle','volcano'].forEach(id=>mh.state.lands[id]={step:13,got:0,best:3,plays:3,wish:null,wishes:1,pop:8,eggs:0,pos:null}),mh.state.landEggs.isle=1,H.openAdvMap(),1)");await zz(5000);
+await js("(void game.scene.getScene('AdvMap').visit(Object.keys(mh.state.mochi)[0],null),1)");await zz(7000);
+const IS="game.scene.getScene('Isle')",IH="game.scene.getScene('IsleHud')";
+const hitBtn=(l,h=IH)=>js(`(()=>{let hit=null;const w=o=>o.list?.forEach(c=>{if(c.setLabel&&c.list.filter(t=>t.text).map(t=>t.text).join('')===${JSON.stringify(l)})hit=c.list.find(z=>z.type==='Zone');w(c)});w(${h}.modal??{list:[]});if(!hit)return 'NO BUTTON '+${JSON.stringify(l)};hit.emit('pointerdown');hit.emit('pointerup');return 'ok'})()`);
+await js(`(${IS}.lead.setPosition(${IS}.coco.x-60,${IS}.coco.y+90),1)`);await zz(1500);
+await js(`(${IH}.onAct(),1)`);await zz(1200);await shot('i_r_replay');console.log(await hitBtn('Aye aye!'));await zz(900);
+for(let i=0;i<8;i++){await js(`(()=>{const t=${IS}.things[0];if(t)${IS}.lead.setPosition(t.at.x,t.at.y+20);return 1})()`);await zz(500)}
+await js(`(${IS}.lead.setPosition(${IS}.coco.x-60,${IS}.coco.y+90),1)`);await zz(1200);
+await js(`(${IH}.onAct(),1)`);await zz(900);console.log(await hitBtn('You are welcome!'));await zz(1500);await shot('i_r_replay_gift');
+console.log('errs',await js('JSON.stringify(errs)'));

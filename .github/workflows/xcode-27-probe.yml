@@ -1,0 +1,35 @@
+# Trial build of the iPhone app with the newest Xcode and iOS SDK GitHub offers, before a release tag is pushed (owner, 2026-12-27).
+# It uses no secrets, signs nothing, uploads nothing and publishes nothing.
+name: Xcode 27 trial
+on:
+  push:
+    branches: ['codex/phase5-stability']
+    paths: ['.github/workflows/xcode-27-probe.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults: { run: { working-directory: game } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: What this Mac has
+        run: |
+          sw_vers; uname -m; xcodebuild -version; xcodebuild -showsdks
+          echo "::notice title=Mac::$(xcodebuild -version | tr '\n' ' '), iOS $(xcrun --sdk iphoneos --show-sdk-version) SDK, $(uname -m)"
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: game/package-lock.json }
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Build the archive without signing
+        run: |
+          if ! xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/MochiHollow.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build.log 2>&1; then
+            echo "::error title=Build::$(grep -E 'error:' build.log | sort -u | head -15 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; tail -40 build.log; exit 1
+          fi
+      - name: Check the built app
+        run: |
+          APP="$RUNNER_TEMP/MochiHollow.xcarchive/Products/Applications/App.app"
+          node tools/check_release.ts "$APP/public"
+          node tools/check_ios_icon.ts "$APP"
+          echo "::notice title=Built with::$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$APP/Info.plist"), from iOS $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"

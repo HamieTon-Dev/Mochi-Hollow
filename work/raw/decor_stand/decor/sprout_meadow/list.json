@@ -1,0 +1,290 @@
+[
+ {
+  "file": "s1_00",
+  "name": "Sprout Lamp",
+  "n": 1,
+  "spare": false
+ },
+ {
+  "file": "s1_01",
+  "name": "Carrot Bench",
+  "n": 2,
+  "spare": false
+ },
+ {
+  "file": "s1_02",
+  "name": "Radish Mailbox",
+  "n": 3,
+  "spare": false
+ },
+ {
+  "file": "s1_03",
+  "name": "Daisy Wheelbarrow",
+  "n": 4,
+  "spare": false
+ },
+ {
+  "file": "s1_04",
+  "name": "Friendly Scarecrow",
+  "n": 5,
+  "spare": false
+ },
+ {
+  "file": "s1_05",
+  "name": "Watering Can Fountain",
+  "n": 6,
+  "spare": false
+ },
+ {
+  "file": "s1_06",
+  "name": "Hay Bale Stack",
+  "n": 7,
+  "spare": false
+ },
+ {
+  "file": "s1_07",
+  "name": "Sunflower Windmill",
+  "n": 8,
+  "spare": false
+ },
+ {
+  "file": "s1_08",
+  "name": "Pumpkin Lantern House",
+  "n": 9,
+  "spare": false
+ },
+ {
+  "file": "s1_09",
+  "name": "Vine Arch",
+  "n": 10,
+  "spare": false
+ },
+ {
+  "file": "s1_10",
+  "name": "Mushroom Table",
+  "n": 11,
+  "spare": false
+ },
+ {
+  "file": "s1_11",
+  "name": "Clover Signpost",
+  "n": 12,
+  "spare": false
+ },
+ {
+  "file": "s1_12",
+  "name": "Leaf Birdbath",
+  "n": 13,
+  "spare": false
+ },
+ {
+  "file": "s1_13",
+  "name": "Tomato Crate",
+  "n": 14,
+  "spare": false
+ },
+ {
+  "file": "s1_14",
+  "name": "Picnic Blanket",
+  "n": 15,
+  "spare": false
+ },
+ {
+  "file": "s1_15",
+  "name": "Sprout Wishing Well",
+  "n": 16,
+  "spare": false
+ },
+ {
+  "file": "s2_00",
+  "name": "Dandelion Lamp",
+  "n": 17,
+  "spare": false
+ },
+ {
+  "file": "s2_01",
+  "name": "Pea Pod Swing",
+  "n": 18,
+  "spare": false
+ },
+ {
+  "file": "s2_02",
+  "name": "Cabbage Patch",
+  "n": 19,
+  "spare": false
+ },
+ {
+  "file": "s2_03",
+  "name": "Picket Gate",
+  "n": 20,
+  "spare": false
+ },
+ {
+  "file": "s2_04",
+  "name": "Snail Topiary",
+  "n": 21,
+  "spare": false
+ },
+ {
+  "file": "s2_05",
+  "name": "Bunny Topiary",
+  "n": 22,
+  "spare": false
+ },
+ {
+  "file": "s2_06",
+  "name": "Seed Packet Stand",
+  "n": 23,
+  "spare": false
+ },
+ {
+  "file": "s2_07",
+  "name": "Strawberry Pot Tower",
+  "n": 24,
+  "spare": false
+ },
+ {
+  "file": "s2_08",
+  "name": "Little Garden Shed",
+  "n": 25,
+  "spare": false
+ },
+ {
+  "file": "s2_09",
+  "name": "Daisy Kite",
+  "n": 26,
+  "spare": false
+ },
+ {
+  "file": "s2_10",
+  "name": "Garden Gnome",
+  "n": 27,
+  "spare": false
+ },
+ {
+  "file": "s2_11",
+  "name": "Frog Pond",
+  "n": 28,
+  "spare": false
+ },
+ {
+  "file": "s2_12",
+  "name": "Pinwheel Rain Barrel",
+  "n": 29,
+  "spare": false
+ },
+ {
+  "file": "s2_13",
+  "name": "Corn Bundle",
+  "n": 30,
+  "spare": false
+ },
+ {
+  "file": "s2_14",
+  "name": "Daisy Clock",
+  "n": 31,
+  "spare": false
+ },
+ {
+  "file": "s2_15",
+  "name": "Veggie Cart",
+  "n": 32,
+  "spare": false
+ },
+ {
+  "file": "s3_00",
+  "name": "Golden Sprout Statue",
+  "n": 33,
+  "spare": false
+ },
+ {
+  "file": "s3_01",
+  "name": "Leaf Umbrella Table",
+  "n": 34,
+  "spare": false
+ },
+ {
+  "file": "s3_02",
+  "name": "Ladybug Stepping Stones",
+  "n": 35,
+  "spare": false
+ },
+ {
+  "file": "s3_03",
+  "name": "Tulip Lamp",
+  "n": 36,
+  "spare": false
+ },
+ {
+  "file": "s3_04",
+  "name": "Sweet Pea Fence",
+  "n": 37,
+  "spare": true
+ },
+ {
+  "file": "s3_05",
+  "name": "Balloon Basket",
+  "n": 38,
+  "spare": false
+ },
+ {
+  "file": "s3_06",
+  "name": "Acorn Birdhouse",
+  "n": 39,
+  "spare": false
+ },
+ {
+  "file": "s3_07",
+  "name": "Turnip House",
+  "n": 40,
+  "spare": false
+ },
+ {
+  "file": "s3_08",
+  "name": "Daisy Bunting",
+  "n": 41,
+  "spare": false
+ },
+ {
+  "file": "s3_09",
+  "name": "Stump Tea Table",
+  "n": 42,
+  "spare": true
+ },
+ {
+  "file": "s3_10",
+  "name": "Flower Tractor",
+  "n": 43,
+  "spare": true
+ },
+ {
+  "file": "s3_11",
+  "name": "Cloud Beanstalk",
+  "n": 44,
+  "spare": false
+ },
+ {
+  "file": "s3_12",
+  "name": "Leafy Swing Seat",
+  "n": 45,
+  "spare": false
+ },
+ {
+  "file": "s3_13",
+  "name": "Firefly Lantern",
+  "n": 46,
+  "spare": false
+ },
+ {
+  "file": "s3_14",
+  "name": "Kettle Fountain",
+  "n": 47,
+  "spare": false
+ },
+ {
+  "file": "s3_15",
+  "name": "Dewdrop Ball",
+  "n": 48,
+  "spare": false
+ }
+]
